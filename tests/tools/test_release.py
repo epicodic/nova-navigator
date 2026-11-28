@@ -1,5 +1,6 @@
 import hashlib
 import json
+import tomllib
 import urllib.error
 from pathlib import Path
 
@@ -158,3 +159,9 @@ def test_fetch_needs_one_built_wheel_and_sdist(tmp_path: Path) -> None:
 def test_the_default_opener_refuses_other_schemes() -> None:
     with pytest.raises(ReleaseError, match="non-https"):
         release._open("file:///etc/hostname")
+
+
+def test_the_real_changelog_has_a_section_for_the_project_version() -> None:
+    root = Path(__file__).parent.parent.parent
+    version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    assert extract_section((root / "CHANGELOG.md").read_text(encoding="utf-8"), version)
