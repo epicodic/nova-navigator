@@ -8,6 +8,8 @@ import yaml
 _WORKFLOWS = Path(__file__).parent.parent.parent / ".github" / "workflows"
 _PINNED = re.compile(r"[\w.-]+/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+")
 _PUBLISH_JOBS = ("publish-testpypi", "publish-pypi")
+# Words that would hide a failure or skip a check.
+_FORBIDDEN = ("always()", "cancelled()", "failure()", "continue-on-error", "skip-existing", "secrets", "password", "||")
 
 
 def _text(name: str) -> str:
@@ -35,6 +37,12 @@ def _runs(job: str) -> str:
     return "\n".join(step.get("run", "") for step in _steps(job))
 
 
+def _only_step(steps: list[dict[str, Any]], fragment: str) -> int:
+    matches = [index for index, step in enumerate(steps) if fragment in step.get("run", "")]
+    assert len(matches) == 1, fragment
+    return matches[0]
+
+
 def test_triggers_are_version_tags_and_manual_start_only() -> None:
     # YAML 1.1 reads the key "on" as the boolean True.
     assert _load("release.yml")[True] == {"push": {"tags": ["v*"]}, "workflow_dispatch": None}
@@ -42,7 +50,7 @@ def test_triggers_are_version_tags_and_manual_start_only() -> None:
 
 def test_publishing_to_pypi_needs_a_pushed_version_tag() -> None:
     assert _jobs()["publish-pypi"]["if"] == "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
-    assert _jobs()["publish-testpypi"]["if"] == "github.event_name == 'workflow_dispatch'"
+    assert _jobs()["publish-testpypi"]["if"] == "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"
 
 
 def test_each_publish_job_has_its_own_environment_and_index() -> None:
@@ -73,11 +81,15 @@ def test_nothing_is_published_without_preflight_qa_and_install_check() -> None:
     assert _needs("publish-testpypi") == {"build"}
     assert _needs("publish-pypi") == {"build"}
     assert _needs("verify-testpypi") == {"preflight", "publish-testpypi"}
-    assert _needs("github-release") == {"publish-pypi"}
+    assert _needs("github-release") == {"publish-pypi", "preflight"}
     assert _jobs()["qa"]["uses"] == "./.github/workflows/ci.yml"
     assert "install_check --dist dist" in _runs("build")
-    for name in ("always()", "continue-on-error", "skip-existing", "secrets", "password"):
-        assert name not in _text("release.yml"), name
+
+
+@pytest.mark.parametrize("name", ["release.yml", "ci.yml"])
+def test_nothing_hides_a_failure_or_skips_a_check(name: str) -> None:
+    for word in _FORBIDDEN:
+        assert word not in _text(name), word
 
 
 def test_ci_can_be_called_and_keeps_its_jobs() -> None:
@@ -90,6 +102,20 @@ def test_ci_can_be_called_and_keeps_its_jobs() -> None:
     assert "uv run qa" in [step.get("run") for step in job["steps"]]
 
 
+@pytest.mark.parametrize("job", ["preflight", "qa", "build", "verify-testpypi", "github-release"])
+def test_jobs_that_are_not_publishing_have_no_condition(job: str) -> None:
+    assert "if" not in _jobs()[job]
+
+
+def test_preflight_outputs_the_version_and_the_pre_release_flag() -> None:
+    assert _jobs()["preflight"]["outputs"] == {
+        "version": "${{ steps.version.outputs.version }}",
+        "prerelease": "${{ steps.version.outputs.prerelease }}",
+    }
+    step = next(step for step in _steps("preflight") if step.get("id") == "version")
+    assert '>> "$GITHUB_OUTPUT"' in step["run"]
+
+
 def test_the_rehearsal_version_is_stamped_and_verified_on_both_ubuntu_versions() -> None:
     stamp = next(step for step in _steps("build") if "uv version" in step.get("run", ""))
     assert stamp["if"] == "github.event_name == 'workflow_dispatch'"
@@ -100,9 +126,22 @@ def test_the_rehearsal_version_is_stamped_and_verified_on_both_ubuntu_versions()
     assert "install_check --tool --dist fetched" in runs
 
 
-def test_the_release_carries_the_extracted_notes() -> None:
+def test_verify_stamps_the_version_before_it_fetches_and_installs() -> None:
+    steps = _steps("verify-testpypi")
+    stamp = _only_step(steps, 'uv version "$VERSION" --frozen')
+    fetch_step = _only_step(steps, "release_tool fetch")
+    install = _only_step(steps, "install_check --tool --dist fetched")
+    assert stamp < fetch_step < install
+    assert steps[stamp]["env"] == {"VERSION": "${{ needs.preflight.outputs.version }}"}
+
+
+def test_the_release_carries_the_extracted_notes_and_the_pre_release_flag() -> None:
+    step = _steps("github-release")[-1]
+    assert 'gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md' in step["run"]
+    assert "--prerelease" in step["run"]
+    assert '"${prerelease[@]}"' in step["run"]
+    assert step["env"]["PRERELEASE"] == "${{ needs.preflight.outputs.prerelease }}"
     assert "release_tool preflight" in _runs("preflight")
-    assert 'gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md' in _runs("github-release")
 
 
 def test_ref_names_reach_scripts_through_the_environment_only() -> None:
@@ -122,6 +161,13 @@ def test_every_job_is_time_limited_and_the_build_uses_no_cache() -> None:
     assert _load("ci.yml")["jobs"]["qa"]["timeout-minutes"] == 15
     setup = next(step for step in _steps("build") if "setup-uv" in step.get("uses", ""))
     assert setup["with"] == {"enable-cache": False}
+
+
+def test_checkouts_do_not_keep_credentials() -> None:
+    checkouts = [step for job in _jobs().values() for step in job.get("steps", []) if step.get("uses", "").startswith("actions/checkout")]
+    assert len(checkouts) == 3
+    for step in checkouts:
+        assert step["with"]["persist-credentials"] is False
 
 
 @pytest.mark.parametrize("name", ["release.yml", "ci.yml"])
