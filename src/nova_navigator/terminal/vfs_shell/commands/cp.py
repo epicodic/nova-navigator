@@ -6,6 +6,7 @@ import argparse
 
 from nova_navigator.filemanager.tasks import is_into_itself, would_overwrite_source
 from nova_navigator.terminal.vfs_shell.command import Command, ShellArgumentParser, ShellContext
+from nova_navigator.vfs.filesystem import finish_writer
 from nova_navigator.vfs.vpath import VPath
 
 
@@ -95,8 +96,10 @@ class CpCommand(Command):
                     if not chunk:
                         break
                     writer.write(chunk)
-            finally:
-                writer.close()
+            except BaseException:
+                finish_writer(writer, failed=True)  # an atomic writer discards the partial data
+                raise
+            writer.close()
         except OSError as e:
             ctx.write_error(f"cp: cannot create '{dest.path}': {e}\r\n")
             return 1

@@ -12,7 +12,7 @@ from nova_widgets import Response
 
 from ..file_filter import FileFilter
 from ..vfs import VPath
-from ..vfs.filesystem import Filesystem, StreamReaderLike, StreamWriterLike
+from ..vfs.filesystem import AtomicWriterLike, Filesystem, StreamReaderLike, StreamWriterLike, finish_writer
 from ..vfs.filesystems.local import LocalFilesystem
 from ..vfs.local_copy import MAX_LINK_HOPS
 from ..vfs.types import Stat
@@ -267,14 +267,21 @@ def _restore_link(dst: VPath, claim: _Claim) -> None:
         dst.filesystem.symlink(dst, claim.removed_link_text)
 
 
-def _close_streams(reader: StreamReaderLike | None, writer: StreamWriterLike | None) -> None:
-    """Close the reader and then the writer; the writer is closed even if the reader close raises."""
+def _close_streams(reader: StreamReaderLike | None, writer: StreamWriterLike | None, *, failed: bool) -> None:
+    """Close the reader, then finish the writer (see :func:`finish_writer`).
+
+    The writer is finished even if the reader close raises, and a reader that fails to close
+    counts as a failed copy, so an atomic writer is aborted rather than published.
+    """
     try:
         if reader:
             reader.close()
+    except BaseException:
+        failed = True
+        raise
     finally:
         if writer:
-            writer.close()
+            finish_writer(writer, failed=failed)
 
 
 DirOutcome = Literal["created", "merged", "skipped"]
@@ -371,14 +378,15 @@ async def copy_file(
     finally:
         try:
             try:
-                _close_streams(reader, writer)
+                _close_streams(reader, writer, failed=_failed)
             except BaseException:
                 if not _failed:  # an earlier error stays the one that is raised
                     _failed = True
                     raise
         finally:
             if _failed:
-                if writer:
+                # An atomic writer was aborted, so the destination is untouched and must not be removed.
+                if writer and not isinstance(writer, AtomicWriterLike):
                     with contextlib.suppress(Exception):
                         dst_path.filesystem.remove(dst_path)
                 _restore_link(dst_path, claim)

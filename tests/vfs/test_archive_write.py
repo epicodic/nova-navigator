@@ -1,5 +1,6 @@
 """Tests for writing archive members through ArchiveFilesystem."""
 
+import errno
 import io
 import tarfile
 import time
@@ -10,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from nova_navigator.archive.backing import CopiedArchiveBacking, LocalArchiveBacking
-from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem
+from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem, _MemberWriter
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.local_copy import LocalCopy
 from tests._utils.local_copy_helpers import SchemeFs, overwrite
@@ -315,3 +316,24 @@ def test_write_keeps_zip_symlink_entry(tmp_path: Path) -> None:
     with zipfile.ZipFile(archive) as z:
         assert z.getinfo("lnk").external_attr >> 16 == 0o120777
         assert z.read("lnk") == b"keep.txt"
+
+
+def test_abort_removes_the_spool_when_flush_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    archive, fs = _mount(tmp_path)
+    writer = fs.write(fs.path("/dir/edit.txt"))
+    assert isinstance(writer, _MemberWriter)
+    writer.write(b"new")
+    spool = writer._path
+    real_close = writer._exit_stack.close
+
+    def flush_then_fail() -> None:
+        real_close()
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(writer._exit_stack, "close", flush_then_fail)
+
+    writer.abort()
+
+    assert not spool.exists()
+    with zipfile.ZipFile(archive) as z:
+        assert z.read("dir/edit.txt") == b"old"

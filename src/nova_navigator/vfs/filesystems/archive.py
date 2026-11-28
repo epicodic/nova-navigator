@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import errno
 import hashlib
 import io
@@ -362,11 +363,20 @@ class _MemberWriter:
             self._path.unlink(missing_ok=True)
 
     def abort(self) -> None:
+        """Discard the written data; the archive is not touched.
+
+        A failure to flush the spool (for example a full disk, the likely reason for
+        aborting) is suppressed so it cannot replace the error that caused the abort.
+        The spool file is removed in every case.
+        """
         if self._done:
             return
         self._done = True
-        self._exit_stack.close()
-        self._path.unlink(missing_ok=True)
+        try:
+            with contextlib.suppress(OSError):
+                self._exit_stack.close()
+        finally:
+            self._path.unlink(missing_ok=True)
 
 
 def _stamp_of(path: Path) -> _Stamp | None:

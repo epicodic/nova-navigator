@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import tempfile
 import threading
 from abc import ABC, abstractmethod
@@ -7,7 +8,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import ExitStack, asynccontextmanager
 from dataclasses import dataclass
 from pathlib import PurePath
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from .types import ExecResult, Stat
 from .vpath import VPath
@@ -27,16 +28,32 @@ class StreamWriterLike(Protocol):
     def close(self) -> None: ...
 
 
+@runtime_checkable
 class AtomicWriterLike(Protocol):
     """Writer whose ``close()`` publishes all data at once and ``abort()`` discards it.
 
     Callers must call exactly one of ``close()`` or ``abort()`` — typically ``abort()``
-    from an ``except`` block when writing fails partway through.
+    from an ``except`` block when writing fails partway through. Use :func:`finish_writer`
+    to do that.
     """
 
     def write(self, data: bytes) -> int: ...
     def close(self) -> None: ...
     def abort(self) -> None: ...
+
+
+def finish_writer(writer: StreamWriterLike, *, failed: bool) -> None:
+    """Finish *writer* after a copy: discard an atomic writer when *failed*, otherwise close it.
+
+    An atomic writer aborted here keeps its destination unchanged. An error from ``abort()``
+    is suppressed so it cannot replace the error that caused the abort. Any other writer is closed,
+    as before, whether or not the copy failed.
+    """
+    if failed and isinstance(writer, AtomicWriterLike):
+        with contextlib.suppress(Exception):
+            writer.abort()
+        return
+    writer.close()
 
 
 class _SpooledAtomicWriter:
