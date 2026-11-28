@@ -9,6 +9,7 @@
   SSH is tested with OpenSSH servers on Debian and on Alpine (BusyBox) in containers: password and key-file login, identity files from `~/.ssh/config`, ProxyJump, host key prompts, listing, copy, move, delete, symbolic links and editing.
 - Open tar and zip archives as folders.
   A copy or move into an archive that fails or is cancelled leaves the archive as it was; no partial member is written, and a member whose upload failed does not appear in the archive.
+  Quitting while a member is being written into an archive on SSH or Azure asks first, as it does for a running write-back: keep waiting, or quit and keep the local copy of the archive.
 - A live shell in the same window.
   The embedded terminal runs the shell named by `$SHELL`; bash and zsh have full integration.
   With them, text you are typing on the command line is normally kept when the shell follows the panels, in emacs and vi editing modes.
@@ -50,6 +51,7 @@
 - Killing the application while it replaces a link can leave the destination missing.
   Changes made by other programs during a copy are not detected.
 - An interrupted save can damage a configuration file: `remotes.toml` and `keybindings.toml` always, `settings.toml` and `bookmarks.toml` when the directory is read-only.
+- A copy with `cp` in the built-in shell that hangs freezes the application; the quit key does not work until it returns.
 
 #### Terminal
 

@@ -13,6 +13,8 @@ member whose write-back never returns, quit through the write-back dialog:
 - ``typed_after_report``: as ``hung_exit``, and the process waits after the report until the test has typed.
 - ``hung_unsynced``, ``hung_session_save``: reading the unsynced state, or saving the session state, never returns.
 - ``teardown_error``: textual's teardown raises.
+- ``hung_archive_write``: a member of an archive inside a local archive is written and its write-back never returns; this
+  is a non-local mount, so the quit asks through the write-back dialog, with no unsynced copy.
 
 Progress and failures are recorded in files below ``WORK_DIR``.
 """
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import contextlib
 import faulthandler
+import io
 import os
 import queue
 import sys
@@ -140,6 +143,30 @@ async def _quit_with_hung_write_back(pilot: Pilot[None], app: NovaNavigator) -> 
     app.screen.query_one("#IGNORE", Button).press()
 
 
+async def _quit_with_hung_archive_write(pilot: Pilot[None], app: NovaNavigator) -> None:
+    inner = io.BytesIO()
+    with zipfile.ZipFile(inner, "w") as content:
+        content.writestr("a.txt", "original\n")
+    outer = _work / "outer.zip"
+    with zipfile.ZipFile(outer, "w") as content:
+        content.writestr("inner.zip", inner.getvalue())
+    local = LocalFilesystem.singleton()
+    mounted = ArchiveFilesystem(VPath(_work, local), VPath(outer, local))
+    archive = await app.run_worker(app.local_copies.mount_archive(mounted.root() / "inner.zip")).wait()
+    assert archive is not None
+
+    def write_member() -> None:
+        writer = archive.write(archive.path("/a.txt"))
+        writer.write(b"EDITED\n")
+        writer.close()
+
+    threading.Thread(target=write_member, daemon=True).start()
+    await _until(pilot, (_work / "write-entered").exists)
+    await pilot.press("ctrl+q")
+    await _until(pilot, lambda: isinstance(app.screen, WriteBackRunningDialog))
+    app.screen.query_one("#IGNORE", Button).press()
+
+
 async def _drive(pilot: Pilot[Any]) -> None:
     try:
         app = pilot.app
@@ -147,6 +174,8 @@ async def _drive(pilot: Pilot[Any]) -> None:
         await pilot.pause()
         if _case == "nothing_pending":
             await pilot.press("ctrl+q")
+        elif _case == "hung_archive_write":
+            await _quit_with_hung_archive_write(pilot, app)
         else:
             await _quit_with_hung_write_back(pilot, app)
     except BaseException:

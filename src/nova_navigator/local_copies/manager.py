@@ -100,6 +100,8 @@ class LocalCopyManager:
         # (see _rebase_siblings) -- a fresh instance would defeat it even if it wrapped the
         # very same local file.
         self._archive_mounts: dict[str, ArchiveFilesystem] = {}
+        # Every non-local archive mount, including one that a concurrent first mount of the same URI replaced in the cache.
+        self._mounts: list[ArchiveFilesystem] = []
         self._shutdown_started = False
         self._abandoned = False
         # Reopen jobs by the task running them, so a write of an "Overwrite" answer is known like a sync is.
@@ -327,6 +329,19 @@ class LocalCopyManager:
                 entries.append(entry)
         return entries
 
+    def writing_archives(self) -> list[str]:
+        """Names of the non-local archives that a member is being written into."""
+        return [mount.source.name for mount in self._mounts if mount.writing]
+
+    async def wait_for_writes(self) -> None:
+        """Wait until no sync and no reopen write-back is running; the change detectors keep running."""
+        for entry in list(self._entries.values()):
+            if entry.sync_task is not None:
+                with contextlib.suppress(Exception):
+                    await entry.sync_task
+        while writes := [task for task, (_, result) in self._reopens.items() if result.writing and not task.done()]:
+            await asyncio.wait(writes)  # unlike awaiting the task, a cancelled shutdown does not cancel the write
+
     def abandon(self) -> None:
         """Give up on every running write: keep all local files and start no further write.
 
@@ -368,18 +383,17 @@ class LocalCopyManager:
             if entry.detector is not None:
                 await entry.detector.stop()
                 entry.detector = None
-            if entry.sync_task is not None:
-                with contextlib.suppress(Exception):
-                    await entry.sync_task
-        while writes := [task for task, (_, result) in self._reopens.items() if result.writing and not task.done()]:
-            await asyncio.wait(writes)  # unlike awaiting the task, a cancelled shutdown does not cancel the write
+        await self.wait_for_writes()
         if self._abandoned:
             return  # checked after the last wait and before any removal
-        if remove_files and self.unsynced():
+        # Nothing is removed while an archive is written into: its writer still needs the local copy and the work directory.
+        if remove_files and (self.unsynced() or self.writing_archives()):
             remove_files = False  # only a synced copy may be deleted without the user asking for it
         self._entries.clear()
-        for archive_fs in self._archive_mounts.values():
-            archive_fs.close()
+        # A mount that gets a writer between the check above and its close stays open, and keeps the files.
+        for archive_fs in self._mounts:
+            if not archive_fs.close_if_idle(refuse_writes=remove_files):
+                remove_files = False
         self._archive_mounts.clear()
         doomed = self._root if remove_files else self._root / "view"
         await asyncio.to_thread(shutil.rmtree, doomed, ignore_errors=True)
@@ -454,4 +468,5 @@ class LocalCopyManager:
             result.copy.discard()
             raise
         self._archive_mounts[key] = archive_fs
+        self._mounts.append(archive_fs)
         return archive_fs

@@ -107,6 +107,9 @@ While a quit is under way, a quit key is ignored, except that it still closes a 
 A running write-back cannot be interrupted, so the application stays open until it finishes or fails.
 Any other way the application ends, such as a crash, keeps the local files whenever a copy is unsynced.
 
+While a member is written into a non-local archive, a quit asks the same question as for a running write-back, even with no unsynced copy: **Keep waiting** (also Escape) or **Quit and keep files**, and the dialog names the archive.
+After Keep waiting, the quit key asks again once the write has ended, or quits at once when nothing is written.
+
 ### When a write-back does not finish
 
 **Sync and quit** and **Quit and keep files** both wait for a running write-back: a sync, or a reopen answered **Overwrite**.
@@ -131,7 +134,9 @@ SSH, local, and Azure targets are replaced in one step, so they hold the old or 
 A temporary `.<name>.<hex>.nn-tmp` file can stay beside an SSH or local target.
 For an archive member, the member copy is kept, and so is the local copy of a non-local archive.
 
-This does not cover a file copied or moved into an archive with F5, F6 or the terminal's `cp`, which is not listed as a local copy and is not waited for.
+A file copied or moved into a non-local archive with F5 or F6 is not listed as a local copy.
+Quitting while such a write runs asks as described above, and **Quit and keep files** keeps the archive's local copy and its work files.
+The terminal's `cp` is not covered: it runs on the interface thread, so the quit key does not work while it runs (known issue).
 
 ### Reopening a changed file
 

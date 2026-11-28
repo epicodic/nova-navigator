@@ -16,8 +16,10 @@ exactly what the Ctrl+Q binding, the "Quit" menu item, and any other action look
 from __future__ import annotations
 
 import asyncio
+import io
 import tempfile
 import threading
+import zipfile
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +31,7 @@ from textual.pilot import Pilot
 
 from nova_editor.screen import EditorScreen
 from nova_navigator import nova_navigator as nova_navigator_module
+from nova_navigator.archive.backing import CopiedArchiveBacking
 from nova_navigator.config import loader
 from nova_navigator.dialogs import InputNameDialog, WriteBackRunningDialog
 from nova_navigator.local_copies import CopyEntry, CopyStatus, LocalCopyManager
@@ -36,6 +39,7 @@ from nova_navigator.nova_navigator import NovaNavigator
 from nova_navigator.scheduler import Job
 from nova_navigator.usermenu import MenuEntry, MenuView
 from nova_navigator.usermenu.popup import UserMenuPopup
+from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.local_copy import Baseline, LocalCopy, ProgressCallback, SourceFingerprint
 from nova_navigator.vfs.vpath import VPath
@@ -697,6 +701,132 @@ async def test_after_a_forced_quit_the_sync_and_quit_does_nothing_more(app_ctx: 
 
     assert notices == []
     assert exits == [True]
+
+
+# ---------------------------------------------------------------------------
+# Quitting while a member is written into a non-local archive
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class _ArchiveWrites:
+    """A non-local archive mount whose member write is held in its commit until ``gate`` is set."""
+
+    manager: LocalCopyManager
+    archive: ArchiveFilesystem
+    entered: threading.Event
+    gate: threading.Event
+    writers: list[threading.Thread]
+
+    async def start_write(self, pilot: Pilot[None]) -> None:
+        writer = threading.Thread(target=_write_member, args=(self.archive,), daemon=True)
+        self.writers.append(writer)
+        writer.start()
+        await poll_until(pilot, self.entered.is_set)
+
+    def finish(self) -> None:
+        self.gate.set()
+        for writer in self.writers:
+            writer.join(10)
+
+
+def _write_member(archive: ArchiveFilesystem) -> None:
+    writer = archive.write(archive.path("/a.txt"))
+    writer.write(b"A2")
+    writer.close()
+
+
+@pytest_asyncio.fixture
+async def archive_mount(_no_orphan_scan: None, app_ctx: AppCtx, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[_ArchiveWrites]:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "A1")
+    fs = SchemeFs({"/d/x.zip": buffer.getvalue()})
+    manager = LocalCopyManager(tmp_path / "copies", app_ctx.app.start_job, poll_interval=0.05, settle_time=0.1)
+    app_ctx.app.local_copies = manager
+    worker = app_ctx.app.run_worker(manager.mount_archive(fs.path("/d/x.zip")))
+    await poll_until(app_ctx.pilot, lambda: worker.is_finished)
+    archive = worker.result
+    assert archive is not None
+
+    entered = threading.Event()
+    gate = threading.Event()
+    original_commit = CopiedArchiveBacking.commit
+
+    def held_commit(self: CopiedArchiveBacking, rebuilt: Path) -> None:
+        entered.set()
+        gate.wait(60)
+        original_commit(self, rebuilt)
+
+    monkeypatch.setattr(CopiedArchiveBacking, "commit", held_commit)
+    writes = _ArchiveWrites(manager, archive, entered, gate, [])
+    yield writes
+    writes.finish()
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_ctrl_q_during_an_archive_write_asks(app_ctx: AppCtx, archive_mount: _ArchiveWrites) -> None:
+    await archive_mount.start_write(app_ctx.pilot)
+
+    dialog = await _open_write_back_dialog(app_ctx.pilot)
+
+    text = "\n".join(str(label.content) for label in dialog.query(widgets.Label))
+    assert "x.zip" in text
+    assert str(archive_mount.manager.root) in text
+    assert app_ctx.app.is_running
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_keep_waiting_stays_open_and_a_later_quit_exits(app_ctx: AppCtx, archive_mount: _ArchiveWrites) -> None:
+    await archive_mount.start_write(app_ctx.pilot)
+    await _open_write_back_dialog(app_ctx.pilot)
+
+    await app_ctx.pilot.click("#CANCEL")
+    await app_ctx.pilot.pause()
+    assert app_ctx.app.is_running
+    assert _write_back_dialogs(app_ctx.app) == []
+
+    archive_mount.finish()
+    await app_ctx.pilot.press("ctrl+q")
+    await poll_until(app_ctx.pilot, lambda: not app_ctx.app.is_running)
+
+    assert not app_ctx.app.is_running
+    assert not archive_mount.archive.writing
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_quit_and_keep_files_keeps_the_archive_copy(app_ctx: AppCtx, archive_mount: _ArchiveWrites) -> None:
+    await archive_mount.start_write(app_ctx.pilot)
+    await _open_write_back_dialog(app_ctx.pilot)
+
+    await app_ctx.pilot.click("#IGNORE")
+    await poll_until(app_ctx.pilot, lambda: not app_ctx.app.is_running)
+
+    assert not app_ctx.app.is_running
+    assert archive_mount.archive.writing
+    assert archive_mount.archive.local_path.is_file()
+    archive_mount.finish()
+    assert archive_mount.archive.local_path.is_file()
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_archive_write_running_after_the_quit_prompt_asks(app_ctx: AppCtx, archive_mount: _ArchiveWrites, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(archive_mount.manager, "unsynced", lambda: [_entry()])  # an unsynced copy, so the quit prompt comes first
+    await app_ctx.pilot.press("ctrl+q")
+    await poll_until(app_ctx.pilot, lambda: bool(app_ctx.app.screen.query("#IGNORE")))
+
+    await archive_mount.start_write(app_ctx.pilot)
+    await app_ctx.pilot.click("#IGNORE")
+    await poll_until(app_ctx.pilot, lambda: isinstance(app_ctx.app.screen, WriteBackRunningDialog))
+
+    assert app_ctx.app.is_running
+    await app_ctx.pilot.click("#IGNORE")
+    await poll_until(app_ctx.pilot, lambda: not app_ctx.app.is_running)
+    assert archive_mount.archive.local_path.is_file()
 
 
 # ---------------------------------------------------------------------------

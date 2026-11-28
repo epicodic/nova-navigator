@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from nova_navigator.archive.backing import CopiedArchiveBacking, LocalArchiveBacking
+from nova_navigator.vfs.filesystems import archive as archive_module
 from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem, _MemberWriter
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.local_copy import LocalCopy
@@ -488,3 +489,84 @@ def test_failed_upload_of_a_nested_archive_restores_both_levels(tmp_path: Path) 
         assert z.read("inner.zip") == archive_bytes("zip")
     assert list((inner_root / "work").iterdir()) == []
     assert list((outer_root / "work").iterdir()) == []
+
+
+def test_writing_until_close_or_abort(tmp_path: Path) -> None:
+    fs = SchemeFs({"/archives/a.zip": _zip_bytes({"dir/edit.txt": b"old", "keep.txt": b"keep"})})
+    archive_fs, _ = _mount_remote(fs, "/archives/a.zip", tmp_path)
+
+    writer = archive_fs.write(archive_fs.path("/dir/edit.txt"))
+    assert archive_fs.writing
+    writer.write(b"new")
+    writer.close()
+    writer.abort()
+    writer.close()
+    assert not archive_fs.writing
+
+    aborted = archive_fs.write(archive_fs.path("/keep.txt"))
+    assert archive_fs.writing
+    aborted.abort()
+    aborted.close()
+    assert not archive_fs.writing
+
+
+def test_not_writing_after_a_failed_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fs = SchemeFs({"/archives/a.zip": _zip_bytes({"dir/edit.txt": b"old", "keep.txt": b"keep"})})
+    archive_fs, _ = _mount_remote(fs, "/archives/a.zip", tmp_path)
+
+    def full_disk(*_args: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(archive_module, "rebuild_zip", full_disk)
+    writer = archive_fs.write(archive_fs.path("/dir/edit.txt"))
+    writer.write(b"new")
+    with pytest.raises(OSError, match="No space left"):
+        writer.close()
+
+    assert not archive_fs.writing
+    writer.close()
+    writer.abort()
+    assert not archive_fs.writing
+
+
+def test_not_writing_when_the_writer_cannot_be_created(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _archive, archive_fs = _mount(tmp_path)
+
+    def no_spool(*_args: object, **_kwargs: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(archive_module.tempfile, "NamedTemporaryFile", no_spool)
+    with pytest.raises(OSError, match="No space left"):
+        archive_fs.write(archive_fs.path("/keep.txt"))
+
+    assert not archive_fs.writing
+
+
+def test_concurrent_writers_are_counted(tmp_path: Path) -> None:
+    fs = SchemeFs({"/archives/a.zip": _zip_bytes({"dir/edit.txt": b"old", "keep.txt": b"keep"})})
+    archive_fs, _ = _mount_remote(fs, "/archives/a.zip", tmp_path)
+
+    first = archive_fs.write(archive_fs.path("/dir/edit.txt"))
+    second = archive_fs.write(archive_fs.path("/keep.txt"))
+    first.write(b"new")
+    first.close()
+    assert archive_fs.writing
+
+    second.abort()
+    assert not archive_fs.writing
+
+
+def test_close_if_idle_leaves_a_busy_mount_open(tmp_path: Path) -> None:
+    fs = SchemeFs({"/archives/a.zip": _zip_bytes({"dir/edit.txt": b"old", "keep.txt": b"keep"})})
+    archive_fs, _ = _mount_remote(fs, "/archives/a.zip", tmp_path)
+
+    writer = archive_fs.write(archive_fs.path("/dir/edit.txt"))
+    assert archive_fs.close_if_idle(refuse_writes=True) is False
+    writer.write(b"new")
+    writer.close()
+    with zipfile.ZipFile(io.BytesIO(_read_remote(fs, "/archives/a.zip"))) as z:
+        assert z.read("dir/edit.txt") == b"new"
+
+    assert archive_fs.close_if_idle(refuse_writes=True) is True
+    with pytest.raises(OSError, match="closed"):
+        archive_fs.write(archive_fs.path("/keep.txt"))
