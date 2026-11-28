@@ -26,6 +26,15 @@ def test_development_setup_has_its_own_page() -> None:
         assert command in text
 
 
+def test_development_page_explains_releasing() -> None:
+    text = _read("docs/development.md")
+    assert "## Releasing" in text
+    for command in ("uv run release_tool preflight", "uv run release_tool fetch", "uv run install_check --tool"):
+        assert command in text
+    for name in ("trusted publishing", "`testpypi`", "`pypi`"):
+        assert name in text
+
+
 _TARGET_ATTRIBUTES = {"link_open": "href", "image": "src"}
 
 

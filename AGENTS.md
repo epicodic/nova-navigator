@@ -91,6 +91,7 @@ Always run `uv run qa` after changes and confirm zero failures before claiming w
 ```sh
 uv run install_check              # build, then install wheel and sdist into empty environments and start nn and ned
 uv run install_check --dist DIR   # check an existing build
+uv run install_check --tool       # build, then install with uv tool install instead of a virtual environment
 ```
 
 ---

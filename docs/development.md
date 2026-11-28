@@ -71,9 +71,35 @@ uv run ty check .     # type check
 ```sh
 uv run install_check              # build, then install the wheel and the sdist into empty environments
 uv run install_check --dist DIR   # check an existing build in DIR
+uv run install_check --tool       # build, then install with uv tool install instead of a virtual environment
 ```
 
 The install check starts `nn` and `ned` from each installed environment.
+
+## Releasing
+
+The workflow in `.github/workflows/release.yml` publishes the package.
+A pushed `v*` tag publishes to PyPI, and the tag must equal `v` plus the project version.
+A manual run on `main` rehearses the release: it publishes a `.devN` version to TestPyPI, downloads it again, and installs it on Ubuntu 24.04 and 26.04.
+A manual run on any other branch only runs the checks and the build.
+Both publish jobs wait for the QA job and the build, which includes the install check.
+If one of them fails, nothing is published.
+Each release needs a section in `CHANGELOG.md` for the project version.
+
+Before the first run, the owner must set up:
+
+- trusted publishing on TestPyPI and on PyPI for this project, so that the workflow can publish with its OpenID Connect token;
+- the GitHub environments `testpypi` and `pypi`, which the two publish jobs use.
+
+The release steps are also available as commands:
+
+```sh
+uv run release_tool preflight --event EVENT --ref-name REF --run-number N --run-attempt N --notes FILE
+uv run release_tool fetch --version VERSION --built DIR --out DIR
+```
+
+`preflight` computes the version, checks the tag and changelog, and writes the release notes to `FILE`.
+`fetch` downloads the files of `VERSION` from TestPyPI and compares their SHA-256 with the files in `DIR`.
 
 ## Continuous integration
 
