@@ -1,7 +1,10 @@
 """Tests for writing archive members through ArchiveFilesystem."""
 
+import asyncio
 import errno
 import io
+import os
+import shutil
 import tarfile
 import time
 import zipfile
@@ -14,7 +17,8 @@ from nova_navigator.archive.backing import CopiedArchiveBacking, LocalArchiveBac
 from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem, _MemberWriter
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.local_copy import LocalCopy
-from tests._utils.local_copy_helpers import SchemeFs, overwrite
+from tests._utils.archive_mounts import INITIAL_MEMBERS, ArchiveFormat, MountedArchive, archive_bytes
+from tests._utils.local_copy_helpers import FlakyUploadFs, SchemeFs, overwrite
 from tests._utils.tar_fixtures import build_tar_with_symlink_tree
 
 
@@ -337,3 +341,150 @@ def test_abort_removes_the_spool_when_flush_fails(tmp_path: Path, monkeypatch: p
     assert not spool.exists()
     with zipfile.ZipFile(archive) as z:
         assert z.read("dir/edit.txt") == b"old"
+
+
+# ---------------------------------------------------------------------------
+# A failed upload restores the local archive copy (CopiedArchiveBacking.commit)
+# ---------------------------------------------------------------------------
+
+_FORMATS = pytest.mark.parametrize("fmt", ["zip", "tar.gz"])
+
+
+def _flaky_mount(tmp_path: Path, fmt: ArchiveFormat) -> tuple[FlakyUploadFs, str, ArchiveFilesystem]:
+    """Mount a remote archive of *fmt* whose uploads fail while ``fs.error`` is set."""
+    remote_path = "/archives/a.zip" if fmt == "zip" else "/archives/a.tar.gz"
+    fs = FlakyUploadFs({remote_path: archive_bytes(fmt)})
+    archive_fs, _ = _mount_remote(fs, remote_path, tmp_path)
+    return fs, remote_path, archive_fs
+
+
+def _listed_names(archive_fs: ArchiveFilesystem) -> set[str]:
+    """The names directly under the mount's root, as its listing shows them."""
+
+    async def collect() -> set[str]:
+        return {vp.name async for vp in archive_fs.iterdir(archive_fs.path("/"))}
+
+    return asyncio.run(collect())
+
+
+def _remote_members(archive_fs: ArchiveFilesystem, fs: SchemeFs, remote_path: str, fmt: ArchiveFormat) -> dict[str, bytes]:
+    """The members of the archive as stored on the remote *fs*."""
+    return MountedArchive(archive_fs, lambda: _read_remote(fs, remote_path), fmt).members()
+
+
+@_FORMATS
+def test_failed_upload_lists_no_new_member(tmp_path: Path, fmt: ArchiveFormat) -> None:
+    _, _, archive_fs = _flaky_mount(tmp_path, fmt)
+
+    with pytest.raises(OSError, match="No space left"):
+        _write(archive_fs, "/new.txt", b"n")
+
+    assert "new.txt" not in _listed_names(archive_fs)
+
+
+@_FORMATS
+def test_failed_upload_keeps_the_old_member_content(tmp_path: Path, fmt: ArchiveFormat) -> None:
+    fs, remote_path, archive_fs = _flaky_mount(tmp_path, fmt)
+
+    with pytest.raises(OSError, match="No space left"):
+        _write(archive_fs, "/dir/edit.txt", b"new")
+
+    assert archive_fs.read(archive_fs.path("/dir/edit.txt")).read(10) == b"old"
+    assert _remote_members(archive_fs, fs, remote_path, fmt) == INITIAL_MEMBERS
+
+
+@_FORMATS
+def test_write_after_a_failed_upload_succeeds(tmp_path: Path, fmt: ArchiveFormat) -> None:
+    fs, remote_path, archive_fs = _flaky_mount(tmp_path, fmt)
+    with pytest.raises(OSError, match="No space left"):
+        _write(archive_fs, "/new.txt", b"n")
+
+    fs.error = None
+    _write(archive_fs, "/dir/edit.txt", b"newer")
+
+    assert _remote_members(archive_fs, fs, remote_path, fmt) == {"dir/edit.txt": b"newer", "keep.txt": b"keep"}
+    assert archive_fs.read(archive_fs.path("/dir/edit.txt")).read(10) == b"newer"
+
+
+@_FORMATS
+def test_failed_upload_restores_without_hard_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fmt: ArchiveFormat) -> None:
+    fs, remote_path, archive_fs = _flaky_mount(tmp_path, fmt)
+    link_attempts: list[str] = []
+
+    def no_hard_links(_src: str, dst: str) -> None:
+        link_attempts.append(str(dst))
+        raise OSError(errno.EPERM, "hard links are not supported")
+
+    monkeypatch.setattr(os, "link", no_hard_links)
+
+    with pytest.raises(OSError, match="No space left"):
+        _write(archive_fs, "/dir/edit.txt", b"new")
+
+    assert link_attempts, "the backup should have been attempted as a hard link first"
+    assert archive_fs.read(archive_fs.path("/dir/edit.txt")).read(10) == b"old"
+    assert _remote_members(archive_fs, fs, remote_path, fmt) == INITIAL_MEMBERS
+
+
+@_FORMATS
+def test_failed_upload_leaves_nothing_in_the_work_directory(tmp_path: Path, fmt: ArchiveFormat) -> None:
+    _, _, archive_fs = _flaky_mount(tmp_path, fmt)
+
+    with pytest.raises(OSError, match="No space left"):
+        _write(archive_fs, "/dir/edit.txt", b"new")
+
+    assert list((tmp_path / "work").iterdir()) == []
+
+
+def test_failed_backup_leaves_nothing_in_the_work_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A backup that cannot be made (no hard link, and the copy fails half way) is removed and changes nothing."""
+    fs, remote_path, archive_fs = _flaky_mount(tmp_path, "zip")
+
+    def no_hard_links(_src: str, _dst: str) -> None:
+        raise OSError(errno.EPERM, "hard links are not supported")
+
+    def partial_copy(_src: str, dst: str) -> None:
+        Path(dst).write_bytes(b"partial")
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(os, "link", no_hard_links)
+    monkeypatch.setattr(shutil, "copy2", partial_copy)
+
+    with pytest.raises(OSError, match="No space left"):
+        _write(archive_fs, "/dir/edit.txt", b"new")
+
+    assert list((tmp_path / "work").iterdir()) == []
+    assert archive_fs.read(archive_fs.path("/dir/edit.txt")).read(10) == b"old"
+    assert _remote_members(archive_fs, fs, remote_path, "zip") == INITIAL_MEMBERS
+
+
+def test_cancelled_upload_restores_the_archive_copy(tmp_path: Path) -> None:
+    fs, remote_path, archive_fs = _flaky_mount(tmp_path, "zip")
+    fs.error = asyncio.CancelledError()
+
+    with pytest.raises(asyncio.CancelledError):
+        _write(archive_fs, "/new.txt", b"n")
+
+    assert "new.txt" not in _listed_names(archive_fs)
+    assert _remote_members(archive_fs, fs, remote_path, "zip") == INITIAL_MEMBERS
+    assert list((tmp_path / "work").iterdir()) == []
+
+
+def test_failed_upload_of_a_nested_archive_restores_both_levels(tmp_path: Path) -> None:
+    outer_root = tmp_path / "outer"
+    outer_root.mkdir()
+    inner_root = tmp_path / "inner"
+    inner_root.mkdir()
+    fs = FlakyUploadFs({"/archives/outer.zip": _zip_bytes({"inner.zip": archive_bytes("zip")})})
+    outer_fs, _ = _mount_remote(fs, "/archives/outer.zip", outer_root)
+    inner_source = outer_fs.path("/inner.zip")
+    inner_copy = LocalCopy.create(inner_source, inner_root)
+    inner_fs = ArchiveFilesystem(inner_source.parent, CopiedArchiveBacking(inner_copy), work_dir=inner_root / "work")
+
+    with pytest.raises(OSError, match="No space left"):
+        _write(inner_fs, "/dir/edit.txt", b"new")
+
+    assert inner_fs.read(inner_fs.path("/dir/edit.txt")).read(10) == b"old"
+    with zipfile.ZipFile(io.BytesIO(_read_remote(fs, "/archives/outer.zip"))) as z:
+        assert z.read("inner.zip") == archive_bytes("zip")
+    assert list((inner_root / "work").iterdir()) == []
+    assert list((outer_root / "work").iterdir()) == []

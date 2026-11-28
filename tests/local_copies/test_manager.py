@@ -18,7 +18,7 @@ from nova_navigator.vfs.filesystem import FilesystemCapabilities, StreamWriterLi
 from nova_navigator.vfs.local_copy import LocalCopy, ProgressCallback
 from nova_navigator.vfs.vpath import VPath
 from nova_widgets import Response
-from tests._utils.local_copy_helpers import SchemeFs, overwrite
+from tests._utils.local_copy_helpers import FlakyUploadFs, SchemeFs, overwrite
 
 
 class _Runner:
@@ -400,6 +400,37 @@ async def test_shutdown_closes_cached_archive_mounts(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="closed"):
         archive_fs.refresh_from_source()
+
+
+@pytest.mark.asyncio
+async def test_failed_member_sync_into_a_remote_archive_retries_without_conflict(tmp_path: Path) -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "A1")
+        zf.writestr("b.txt", "B1")
+    fs = FlakyUploadFs({"/d/x.zip": buffer.getvalue()})
+    runner = _Runner()
+    manager = await _manager(tmp_path, runner)
+    archive_fs = await manager.mount_archive(fs.path("/d/x.zip"))
+    assert archive_fs is not None
+    entry = await manager.open(archive_fs.path("/a.txt"))
+    assert entry is not None
+    entry.copy.path.write_bytes(b"A2")
+
+    await manager.wait_idle(max_wait=3)
+    assert entry.status is CopyStatus.FAILED
+    assert archive_fs.read(archive_fs.path("/a.txt")).read(10) == b"A1"
+
+    fs.error = None
+    await manager.sync_now(entry)
+
+    assert entry.status is CopyStatus.SYNCED
+    assert runner.prompts == []
+    data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert zf.read("a.txt") == b"A2"
+        assert zf.read("b.txt") == b"B1"
+    await manager.shutdown()
 
 
 # ---------------------------------------------------------------------------

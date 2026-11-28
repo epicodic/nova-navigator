@@ -314,7 +314,9 @@ Directories left behind by a crash are covered by the cleanup of the process roo
 Archive writes keep existing tar symlink members and ZIP link entries unchanged but cannot add links.
 `ArchiveFilesystem.mkdir` is an implicit no-op, so empty directories are not stored.
 `LocalArchiveBacking` commits straight through `Filesystem.write_atomic()` on the archive's own source.
-`CopiedArchiveBacking` wraps a `LocalCopy` of a non-local archive: `prepare_write()` refreshes it if the source changed underneath, and `commit()` replaces the local copy's file and calls its `write_back()`.
+`CopiedArchiveBacking` wraps a `LocalCopy` of a non-local archive: `prepare_write()` refreshes it if the source changed underneath, and `commit()` replaces the local copy's file and calls its `write_back()`. If the upload or anything before it fails, or the commit is cancelled, `commit()` puts the old file back:
+it first keeps the old bytes under a `.previous` name in the work directory (a hard link, or a real copy where hard links are not supported), and removes that name again in every case.
+The mount then lists and reads the old archive, and a later write starts from it without a false conflict.
 A copy or move into an archive member goes through `_MemberWriter`, which is an `AtomicWriterLike`.
 When the copy fails, or is cancelled, or its reader fails to close, `finish_writer()` (`vfs/filesystem.py`) calls `abort()` instead of `close()`, so nothing is committed and the archive keeps its old content.
 `abort()` removes the spool file even if flushing it fails, and an error from `abort()` is suppressed so the original error is the one raised.

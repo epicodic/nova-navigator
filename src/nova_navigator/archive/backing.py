@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -92,5 +94,32 @@ class CopiedArchiveBacking(ArchiveBacking):
             self._copy.refresh()
 
     def commit(self, rebuilt: Path) -> None:
-        rebuilt.replace(self._copy.path)
-        self._copy.write_back()
+        """Replace the local copy with *rebuilt*, then upload it.
+
+        If anything fails, including a cancellation, the local copy is put back as it was, so the
+        mount keeps showing the old archive and a later write does not see a phantom change.
+        """
+        copy_path = self._copy.path
+        backup = rebuilt.with_name(rebuilt.name + ".previous")
+        try:
+            _keep_previous(copy_path, backup)
+            try:
+                rebuilt.replace(copy_path)
+                self._copy.write_back()
+            except BaseException:
+                os.replace(backup, copy_path)
+                raise
+        finally:
+            backup.unlink(missing_ok=True)
+
+
+def _keep_previous(path: Path, backup: Path) -> None:
+    """Make *backup* hold the bytes of *path* as they are now, so a later replace of *path* can be undone.
+
+    A hard link is enough because the copy is only ever replaced, never written in place. A
+    filesystem without hard links gets a real copy instead.
+    """
+    try:
+        os.link(path, backup)
+    except OSError:
+        shutil.copy2(path, backup)

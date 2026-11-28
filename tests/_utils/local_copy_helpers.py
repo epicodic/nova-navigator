@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import errno
 from pathlib import PurePath
 
 from nova_navigator.scheduler import Job, ResponseRequest
@@ -32,6 +33,22 @@ class RefusingFs(SchemeFs):
 
     def write_atomic(self, path: VPath) -> AtomicWriterLike:
         raise OSError("disk full")
+
+
+class FlakyUploadFs(SchemeFs):
+    """SchemeFs whose uploads raise ``error`` while it is set, before any byte reaches the source.
+
+    Set ``error`` to None to let uploads through again.
+    """
+
+    def __init__(self, files: dict[str, bytes | None] | None = None) -> None:
+        super().__init__(files)
+        self.error: BaseException | None = OSError(errno.ENOSPC, "No space left on device")
+
+    def write_atomic(self, path: VPath) -> AtomicWriterLike:
+        if self.error is not None:
+            raise self.error
+        return super().write_atomic(path)
 
 
 class ScriptedRunner:
