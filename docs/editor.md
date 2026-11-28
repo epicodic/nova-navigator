@@ -916,7 +916,7 @@ The view keeps one window of bytes: the rows from one screen above the first vis
 A miss refills the window with one `LazyDocument.read_bytes` call.
 `byte_at_cursor` (the byte of the status line) uses the window only for a cursor on a visible row.
 For a cursor outside the visible rows it reads that one byte and leaves the window in place, so a status refresh and a paint do not evict each other.
-The view never asks for rows, lines or the line index, so it works while the scan runs and on a document of billions of rows (the virtual height is the row count; Textual's scrollbar maths holds at 8 GiB, see `widget/test_hex_scroll_spike.py`).
+The view never asks for rows, lines or the line index, so it works while the scan runs and on a document of billions of rows (the virtual height is the row count; Textual's scrollbar maths holds at 8 GiB).
 The window is dropped when the document is replaced, its revision changes or the row size changes.
 A failed read keeps the old window and draws blanks.
 A `SourceChanged` from a read is reported once, through `on_source_changed`, which `DocumentView` connects to `NovaTextArea.report_source_changed`: the text widget enters its failed state and posts `SourceChanged`, so the screen asks the usual question.
@@ -2718,7 +2718,7 @@ The properties compare the job with it over random piece layouts, random needles
 Further properties check that the tiers return the same result on ASCII data and that the reversed pattern agrees with the forward scan.
 
 **Hex view:**
-- `widget/test_hex_layout.py`, `widget/test_hex_scroll_spike.py` — the pure layout and the Textual spike for billions of virtual rows.
+- `widget/test_hex_layout.py` — the pure layout.
 - `widget/test_hex_view.py`, `widget/test_hex_view_budget.py` — rendering, cursor, selection, keys and mouse, and the view budget (REQ-21) on an 8 GiB sparse file; `widget/hex_helpers.py` holds the helpers.
 - `test_document_view_hex.py`, `test_editor_screen_hex.py` — `DocumentView.show_hex` and the F4 action, menu item, focus, save and reload in hex mode, and the guards of hex mode (Line Numbers and Wrap Mode do nothing while the hex view is shown).
 - `test_hex_mapping.py`, `test_text_area_view_switch.py` — the byte-offset mapping between the views and the three `NovaTextArea` methods of the switch.
