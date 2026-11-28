@@ -2720,7 +2720,7 @@ Further properties check that the tiers return the same result on ASCII data and
 **Hex view:**
 - `widget/test_hex_layout.py` — the pure layout.
 - `widget/test_hex_view.py`, `widget/test_hex_view_budget.py` — rendering, cursor, selection, keys and mouse, and the view budget (REQ-21) on an 8 GiB sparse file; `widget/hex_helpers.py` holds the helpers.
-- `test_document_view_hex.py`, `test_editor_screen_hex.py` — `DocumentView.show_hex` and the F4 action, menu item, focus, save and reload in hex mode, and the guards of hex mode (Line Numbers and Wrap Mode do nothing while the hex view is shown).
+- `test_document_view_hex.py`, `test_editor_screen_hex.py` — `DocumentView.show_hex` and the F4 action, menu item, focus, save and reload in hex mode. The guards of hex mode (Line Numbers and Wrap Mode do nothing while the hex view is shown) are in `test_hex_view_menu.py`.
 - `test_hex_mapping.py`, `test_text_area_view_switch.py` — the byte-offset mapping between the views and the three `NovaTextArea` methods of the switch.
 - `document/test_hex_edit.py`, `document/test_lazy_byte_content.py` — `HexEdit` (shape, characters, coalescing, grouping in a real `EditHistory` with a fake clock) and `content_of_bytes` / `content_between`.
 - `widget/test_hex_input.py` — `plan_digit`, `format_hex_pairs`, `char_text` and `parse_hex_text` without Pilot.
