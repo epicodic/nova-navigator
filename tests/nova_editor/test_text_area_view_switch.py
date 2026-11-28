@@ -65,7 +65,7 @@ async def test_place_cursor_at_byte_waits_for_the_scan(tmp_path: Path) -> None:
             release_line_scan(area)
             await wait_until(pilot, lambda: area.pending_progress is None and area.cursor_byte_offset == target)
             assert area.cursor_location == (data[:target].count(b"\n"), 0)
-            assert "JumpCompleted" in host.names()
+            await wait_until(pilot, lambda: "JumpCompleted" in host.names())  # posted with the cursor move, delivered later
         finally:
             release_line_scan(area)
 

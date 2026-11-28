@@ -260,6 +260,7 @@ async def test_goto_byte_in_a_long_row_is_pending_with_wrap_and_resolves_later(t
             await wait_until(pilot, lambda: area.pending_progress is None and area.cursor_byte_offset == target)
             assert area.column_exact
             assert area.cursor_location[0] == _LONG_ROW
+            await wait_until(pilot, lambda: app.names().count("JumpCompleted") == 2)  # of `goto_line` and of `goto_byte`
             assert [m.row for m in app.messages if isinstance(m, NovaTextArea.JumpCompleted)][-1] == _LONG_ROW
         finally:
             source.release()
