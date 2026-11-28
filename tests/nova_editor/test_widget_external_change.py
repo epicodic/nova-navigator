@@ -215,7 +215,7 @@ async def test_save_after_a_change_asks_for_confirmation_and_starts_nothing(tmp_
         await pilot.press("x")
         change(path)
         assert area.save() is False
-        await pilot.pause(0.1)
+        await wait_until(pilot, lambda: host.confirmations() == [(kind, path)])
         assert not area.saving
         assert host.confirmations() == [(kind, path)]
         assert host.terminals() == []
@@ -379,7 +379,7 @@ async def test_save_as_onto_an_existing_file_after_a_change_needs_confirmation(t
         await pilot.press("x")
         _append(path)
         assert area.save(target) is False
-        await pilot.pause(0.1)
+        await wait_until(pilot, lambda: host.confirmations() == [(ChangeKind.EXISTS, target)])
         assert host.confirmations() == [(ChangeKind.EXISTS, target)]
         assert target.read_bytes() == b"taken"
 

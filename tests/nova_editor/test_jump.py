@@ -108,8 +108,8 @@ async def test_a_new_request_cancels_the_pending_one(tmp_path: Path) -> None:
         area.goto_line(2000)
         release_line_scan(area)
         await wait_until(pilot, lambda: area.pending_progress is None and area.indexing_complete)
-        await pilot.pause()
         assert area.cursor_location == (1999, 0)
+        await wait_until(pilot, lambda: [(m.row, m.column) for m in app.messages if isinstance(m, NovaTextArea.JumpCompleted)] == [(1999, 0)])
         assert [(m.row, m.column) for m in app.messages if isinstance(m, NovaTextArea.JumpCompleted)] == [(1999, 0)]
 
 
@@ -229,6 +229,7 @@ async def test_goto_byte_in_a_long_row_is_provisional_without_wrap(tmp_path: Pat
             source.release()
             await wait_until(pilot, lambda: area.column_exact)
             assert area.cursor_byte_offset == target
+            await wait_until(pilot, lambda: app.names().count("JumpCompleted") == 2)  # of `goto_line` and of `goto_byte`
             done = [m for m in app.messages if isinstance(m, NovaTextArea.JumpCompleted)]
             assert done
             assert done[-1].row == _LONG_ROW
