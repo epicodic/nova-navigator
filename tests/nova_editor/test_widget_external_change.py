@@ -399,6 +399,7 @@ async def test_reload_discards_edits_and_clears_the_stale_state(tmp_path: Path) 
         assert area.reload() is True
         await wait_until(pilot, lambda: area.cursor_location == (5, 0))
         await wait_until(pilot, lambda: host.reloaded == 1)
+        await pilot.pause(0.1)
         assert host.reloaded == 1
         assert not area.modified
         assert not area.history.undo_stack
@@ -462,6 +463,7 @@ async def test_reload_moves_the_cursor_to_the_last_row_when_its_row_is_gone(tmp_
         path.write_bytes(b"a\nb\nc")
         assert area.reload() is True
         await wait_until(pilot, lambda: host.reloaded == 1)
+        await pilot.pause(0.1)
         assert area.cursor_location == (2, 0)
         assert host.reloaded == 1
 
