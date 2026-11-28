@@ -1,9 +1,14 @@
-"""Release steps of the publishing workflow: ``uv run release_tool preflight``."""
+"""Release steps of the publishing workflow: ``uv run release_tool preflight|fetch``."""
 
 import argparse
+import hashlib
+import json
 import re
 import sys
+import time
 import tomllib
+import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 _ROOT = Path(__file__).parent.parent.parent
@@ -12,6 +17,9 @@ _PLAIN_VERSION = re.compile(r"\d+\.\d+\.\d+")
 _ATTEMPTS_PER_RUN = 100
 # A link reference definition such as "[0.1.0]: https://..." ends the last changelog section.
 _LINK_REFERENCE = re.compile(r"\[[^\]]+\]:\s")
+_INDEX = "https://test.pypi.org/pypi/nova-navigator"
+_FETCH_ATTEMPTS = 30
+_FETCH_DELAY_SECONDS = 10.0
 
 
 class ReleaseError(Exception):
@@ -62,6 +70,86 @@ def extract_section(changelog: str, version: str) -> str:
     return text
 
 
+class _NotYetListed(Exception):
+    """The index does not list all files yet."""
+
+
+def _open(url: str) -> bytes:
+    if not url.startswith("https://"):
+        raise ReleaseError(f"refusing a non-https URL: {url}")
+    with urllib.request.build_opener().open(url, timeout=60) as response:
+        data: bytes = response.read()
+    return data
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _built_hashes(built: Path) -> dict[str, str]:
+    wheels = list(built.glob("*.whl"))
+    sdists = list(built.glob("*.tar.gz"))
+    if len(wheels) != 1 or len(sdists) != 1:
+        raise ReleaseError(f"expected one wheel and one sdist in {built}")
+    return {path.name: _sha256(path.read_bytes()) for path in (*wheels, *sdists)}
+
+
+def _download(version: str, expected: dict[str, str], opener: Callable[[str], bytes]) -> dict[str, bytes]:
+    listing = json.loads(opener(f"{_INDEX}/{version}/json"))
+    listed = {entry["filename"]: entry for entry in listing["urls"]}
+    extra = sorted(set(listed) - set(expected))
+    if extra:
+        raise ReleaseError(f"TestPyPI lists unexpected files: {', '.join(extra)}")
+    missing = sorted(set(expected) - set(listed))
+    if missing:
+        raise _NotYetListed(f"not listed: {', '.join(missing)}")
+    files: dict[str, bytes] = {}
+    for name, digest in expected.items():
+        if listed[name]["digests"]["sha256"] != digest:
+            raise ReleaseError(f"SHA-256 listed for {name} differs from the built file")
+        data = opener(listed[name]["url"])
+        if _sha256(data) != digest:
+            raise ReleaseError(f"SHA-256 of the downloaded {name} differs from the built file")
+        files[name] = data
+    return files
+
+
+def fetch(
+    version: str,
+    built: Path,
+    out: Path,
+    *,
+    opener: Callable[[str], bytes] = _open,
+    sleep: Callable[[float], None] = time.sleep,
+    attempts: int = _FETCH_ATTEMPTS,
+    delay: float = _FETCH_DELAY_SECONDS,
+) -> None:
+    """Download the files of *version* from TestPyPI into *out* and compare them with the files in *built*.
+
+    Raises:
+        ReleaseError: If the files differ, or the index does not list them within *attempts* tries.
+    """
+    expected = _built_hashes(built)
+    last: Exception | None = None
+    for attempt in range(attempts):
+        if attempt:
+            sleep(delay)
+        try:
+            files = _download(version, expected, opener)
+        except (OSError, _NotYetListed) as error:
+            last = error
+            continue
+        out.mkdir(parents=True, exist_ok=True)
+        for name, data in files.items():
+            (out / name).write_bytes(data)
+        return
+    raise ReleaseError(f"TestPyPI did not serve {version} after {attempts} attempts: {last}") from last
+
+
+def _fetch(args: argparse.Namespace) -> None:
+    fetch(args.version, args.built, args.out)
+
+
 def _preflight(args: argparse.Namespace) -> None:
     project: str = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     version = release_version(args.event, args.ref_name, args.run_number, args.run_attempt, project)
@@ -84,6 +172,11 @@ def _build_parser() -> argparse.ArgumentParser:
     preflight.add_argument("--run-attempt", type=int, required=True)
     preflight.add_argument("--notes", type=Path, required=True, help="file to write the release notes to")
     preflight.set_defaults(run=_preflight)
+    download = commands.add_parser("fetch", help="download the TestPyPI files and compare their hashes")
+    download.add_argument("--version", required=True)
+    download.add_argument("--built", type=Path, required=True, help="directory with the built files")
+    download.add_argument("--out", type=Path, required=True, help="directory for the downloaded files")
+    download.set_defaults(run=_fetch)
     return parser
 
 

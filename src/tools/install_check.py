@@ -1,4 +1,4 @@
-"""Verify that the built distribution installs and starts: ``uv run install_check [--dist DIR]``."""
+"""Verify that the built distribution installs and starts: ``uv run install_check [--dist DIR] [--tool]``."""
 
 import argparse
 import contextlib
@@ -155,11 +155,31 @@ def _run(argv: list[str], *, env: dict[str, str] | None = None, cwd: Path | None
         raise CheckError(f"{' '.join(argv[:4])} failed:\n{result.stdout}{result.stderr}")
 
 
-def _check_artifact(artifact: Path, work: Path, version: str) -> None:
+def _python_version() -> str:
+    return f"{sys.version_info.major}.{sys.version_info.minor}"
+
+
+def _install_venv(artifact: Path, work: Path) -> tuple[Path, Path]:
+    """Install into a new virtual environment; return its interpreter and command directory."""
     venv = work / "venv"
     python = venv / "bin" / "python"
-    _run(["uv", "venv", "--python", f"{sys.version_info.major}.{sys.version_info.minor}", str(venv)], cwd=work)
+    _run(["uv", "venv", "--python", _python_version(), str(venv)], cwd=work)
     _run(["uv", "pip", "install", "--python", str(python), str(artifact)], cwd=work)
+    return python, venv / "bin"
+
+
+def _install_tool(artifact: Path, work: Path) -> tuple[Path, Path]:
+    """Install with ``uv tool install`` into own directories; return the interpreter and command directory."""
+    tools = work / "tools"
+    commands = work / "bin"
+    env = {**os.environ, "UV_TOOL_DIR": str(tools), "UV_TOOL_BIN_DIR": str(commands)}
+    _run(["uv", "tool", "install", "--python", _python_version(), str(artifact)], env=env, cwd=work)
+    return tools / "nova-navigator" / "bin" / "python", commands
+
+
+def _check_artifact(artifact: Path, work: Path, version: str, *, tool: bool) -> None:
+    install = _install_tool if tool else _install_venv
+    python, commands = install(artifact, work)
 
     home = work / "home"
     files = work / "files"
@@ -167,7 +187,7 @@ def _check_artifact(artifact: Path, work: Path, version: str) -> None:
     files.mkdir()
     env = {
         "HOME": str(home),
-        "PATH": f"{venv / 'bin'}:/usr/bin:/bin",
+        "PATH": f"{commands}:/usr/bin:/bin",
         "TERM": "xterm-256color",
         "LANG": "C.UTF-8",
         "SHELL": "/bin/bash",
@@ -175,10 +195,10 @@ def _check_artifact(artifact: Path, work: Path, version: str) -> None:
     _run([str(python), "-I", "-c", _PROBE, version], env=env, cwd=files)
 
     (files / "NNCHECK").touch()
-    run_until([str(venv / "bin" / "nn")], b"NNCHECK", env=env, cwd=files, timeout=60)
+    run_until([str(commands / "nn")], b"NNCHECK", env=env, cwd=files, timeout=60)
     sample = files / "sample.txt"
     sample.write_text("first line\nNEDCHECKCONTENT\n", encoding="utf-8")
-    run_until([str(venv / "bin" / "ned"), str(sample)], b"NEDCHECKCONTENT", env=env, cwd=files, timeout=60)
+    run_until([str(commands / "ned"), str(sample)], b"NEDCHECKCONTENT", env=env, cwd=files, timeout=60)
 
 
 def _find_one(dist: Path, pattern: str) -> Path:
@@ -191,6 +211,7 @@ def _find_one(dist: Path, pattern: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Check that the wheel and the sdist install and start.")
     parser.add_argument("--dist", type=Path, help="directory with an existing build; default: build now")
+    parser.add_argument("--tool", action="store_true", help="install with 'uv tool install' instead of a virtual environment")
     args = parser.parse_args()
     version = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     try:
@@ -201,7 +222,7 @@ def main() -> None:
             for kind, pattern in (("wheel", "*.whl"), ("sdist", "*.tar.gz")):
                 work = Path(tmp) / kind
                 work.mkdir()
-                _check_artifact(_find_one(dist, pattern), work, version)
+                _check_artifact(_find_one(dist, pattern), work, version, tool=args.tool)
                 sys.stdout.write(f"{kind}: OK\n")
     except CheckError as error:
         sys.stderr.write(f"install check failed: {error}\n")

@@ -1,9 +1,12 @@
+import hashlib
+import json
+import urllib.error
 from pathlib import Path
 
 import pytest
 
 from tools import release
-from tools.release import ReleaseError, extract_section, release_version
+from tools.release import ReleaseError, extract_section, fetch, release_version
 
 
 def test_a_tag_run_releases_the_project_version() -> None:
@@ -80,3 +83,78 @@ def test_preflight_fails_with_one_line(changelog: str | None, tmp_path: Path, mo
     assert captured.out == ""
     assert captured.err.count("\n") == 1
     assert "CHANGELOG.md" in captured.err
+
+
+_FILES = {"nova_navigator-1.0-py3-none-any.whl": b"wheel", "nova_navigator-1.0.tar.gz": b"sdist"}
+
+
+def _built(root: Path) -> Path:
+    built = root / "built"
+    built.mkdir()
+    for name, data in _FILES.items():
+        (built / name).write_bytes(data)
+    return built
+
+
+class _Index:
+    """A fake index: the JSON listing plus the file downloads."""
+
+    def __init__(self, files: dict[str, bytes], *, failures: int = 0, served: bytes | None = None) -> None:
+        self.files = files
+        self.failures = failures
+        self.served = served
+        self.urls: list[str] = []
+
+    def __call__(self, url: str) -> bytes:
+        self.urls.append(url)
+        if url.endswith("/json"):
+            if self.failures:
+                self.failures -= 1
+                raise urllib.error.URLError("not there yet")
+            entries = [{"filename": n, "url": f"https://files.invalid/{n}", "digests": {"sha256": hashlib.sha256(d).hexdigest()}} for n, d in self.files.items()]
+            return json.dumps({"urls": entries}).encode()
+        return self.served if self.served is not None else self.files[url.rsplit("/", 1)[1]]
+
+
+def _fetch(root: Path, index: _Index, sleeps: list[float]) -> Path:
+    out = root / "fetched"
+    fetch("1.0", _built(root), out, opener=index, sleep=sleeps.append, attempts=3, delay=5.0)
+    return out
+
+
+def test_fetch_retries_until_the_index_answers(tmp_path: Path) -> None:
+    index = _Index(_FILES, failures=2)
+    sleeps: list[float] = []
+    out = _fetch(tmp_path, index, sleeps)
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == _FILES
+    assert sleeps == [5.0, 5.0]
+    assert index.urls[0] == "https://test.pypi.org/pypi/nova-navigator/1.0/json"
+
+
+@pytest.mark.parametrize(
+    ("index", "message", "waits"),
+    [
+        (_Index(_FILES, failures=9), "after 3 attempts", 2),
+        (_Index({"nova_navigator-1.0.tar.gz": b"sdist"}), "after 3 attempts", 2),
+        (_Index({**_FILES, "other.whl": b"x"}), "unexpected", 0),
+        (_Index({**_FILES, "nova_navigator-1.0.tar.gz": b"changed"}), "SHA-256", 0),
+        (_Index(_FILES, served=b"tampered"), "SHA-256", 0),
+    ],
+    ids=["unreachable", "missing-file", "extra-file", "listed-hash", "downloaded-hash"],
+)
+def test_fetch_fails(index: _Index, message: str, waits: int, tmp_path: Path) -> None:
+    sleeps: list[float] = []
+    with pytest.raises(ReleaseError, match=message):
+        _fetch(tmp_path, index, sleeps)
+    assert len(sleeps) == waits
+    assert not (tmp_path / "fetched").exists()
+
+
+def test_fetch_needs_one_built_wheel_and_sdist(tmp_path: Path) -> None:
+    with pytest.raises(ReleaseError, match="one wheel and one sdist"):
+        fetch("1.0", tmp_path, tmp_path / "out", opener=_Index(_FILES), sleep=[].append, attempts=1, delay=0.0)
+
+
+def test_the_default_opener_refuses_other_schemes() -> None:
+    with pytest.raises(ReleaseError, match="non-https"):
+        release._open("file:///etc/hostname")
