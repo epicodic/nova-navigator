@@ -1506,7 +1506,7 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         try:
             answer = await dialog.run()
         finally:
-            self._write_back_dialog = None
+            self._forget_write_back_dialog(dialog)
         # With every write over meanwhile, the quit goes on as chosen before. Between two writes of "Sync and quit"
         # nothing is being written for a moment, but the choice still counts.
         if answer == Response.IGNORE and self._quit_awaits_write_back and (self._quit_has_more_to_sync or self.local_copies.writing()):
@@ -1520,7 +1520,8 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         """
         self.local_copies.abandon()  # first: from here on nothing removes a local copy
         entries = self.local_copies.writing()
-        self._report_forced_quit(entries)
+        archives = self.local_copies.writing_archives()
+        self._report_forced_quit(entries, archives)
         # The backstop is armed before anything that reads files, so that a hang there is covered too.
         if self._owns_process:
             self._forced_quit_deadline = time.monotonic() + self.BACKSTOP_SECONDS
@@ -1529,12 +1530,13 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
             backstop.daemon = True
             backstop.start()
         with contextlib.suppress(OSError):  # a copy that cannot be read must not stop the quit
-            self._report_forced_quit(entries + [entry for entry in self.local_copies.unsynced() if entry not in entries])
+            self._report_forced_quit(entries + [entry for entry in self.local_copies.unsynced() if entry not in entries], archives)
         self._main_screen.save_session_state()
         self.exit()
 
-    def _report_forced_quit(self, entries: list[CopyEntry]) -> None:
-        self._forced_quit_report = _format_forced_quit_report(self.local_copies.root, [entry.copy.source.name for entry in entries])
+    def _report_forced_quit(self, entries: list[CopyEntry], archives: list[str]) -> None:
+        names = [entry.copy.source.name for entry in entries] + archives
+        self._forced_quit_report = _format_forced_quit_report(self.local_copies.root, names)
 
     @override
     async def run_async(
@@ -1712,10 +1714,7 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         """
         pending = self.local_copies.unsynced()
         if not pending:
-            with self._awaiting_write_back():
-                await self.local_copies.shutdown()
-            if self._forced_quit_report is None:
-                self.exit()
+            await self._finish_quit(remove_files=True)
             return
 
         dialog = MessageBox(
@@ -1742,10 +1741,50 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
                 return
         elif answer != Response.IGNORE:
             return
+        await self._finish_quit(remove_files=answer != Response.IGNORE)
+
+    async def _finish_quit(self, *, remove_files: bool) -> None:
+        """The last step of a quit: wait for the write-backs, ask about a running archive write, then shut down and exit.
+
+        A forced quit that happened meanwhile has ended the application already, so nothing more is done then.
+        """
         with self._awaiting_write_back():
-            await self.local_copies.shutdown(remove_files=answer != Response.IGNORE)
+            await self.local_copies.wait_for_writes()
+        if self._forced_quit_report is not None:
+            return
+        if not await self._archive_writes_finished():
+            return
+        with self._awaiting_write_back():
+            await self.local_copies.shutdown(remove_files=remove_files)
         if self._forced_quit_report is None:
             self.exit()
+
+    async def _archive_writes_finished(self) -> bool:
+        """Ask while a member is written into a non-local archive: keep waiting, or quit and keep the local files.
+
+        Returns True when no archive is being written. "Keep waiting" returns False and leaves the application open;
+        the next quit key starts the quit again. Nothing quits by itself when the write ends, since the count is briefly
+        zero between two files of one job.
+        """
+        archives = self.local_copies.writing_archives()
+        if not archives:
+            return True
+        if self._write_back_dialog is not None:
+            self._write_back_dialog.withdraw()  # one dialog at a time: the open one is answered "Keep waiting"
+        dialog = WriteBackRunningDialog(archives, self.local_copies.root)
+        self._write_back_dialog = dialog
+        try:
+            answer = await dialog.run()
+        finally:
+            self._forget_write_back_dialog(dialog)
+        if answer == Response.IGNORE:
+            self._force_quit()
+        return False
+
+    def _forget_write_back_dialog(self, dialog: WriteBackRunningDialog) -> None:
+        """Drop the reference to *dialog* once it closes, unless a newer dialog has replaced it."""
+        if self._write_back_dialog is dialog:
+            self._write_back_dialog = None
 
     async def on_unmount(self) -> None:
         """Stop local-copy detectors/syncs and remove this process's local-copy directory on exit.

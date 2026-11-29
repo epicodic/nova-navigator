@@ -107,6 +107,10 @@ While a quit is under way, a quit key is ignored, except that it still closes a 
 A running write-back cannot be interrupted, so the application stays open until it finishes or fails.
 Any other way the application ends, such as a crash, keeps the local files whenever a copy is unsynced.
 
+While a member is written into a non-local archive, a quit asks the same question as for a running write-back, even with no unsynced copy: **Keep waiting** (also Escape) or **Quit and keep files**, and the dialog names the archive.
+After Keep waiting, the quit stops and the application stays open.
+The next quit key asks again while the member is still being written, and otherwise quits; when a copy is also unsynced, it first shows the unsynced-changes question.
+
 ### When a write-back does not finish
 
 **Sync and quit** and **Quit and keep files** both wait for a running write-back: a sync, or a reopen answered **Overwrite**.
@@ -121,6 +125,11 @@ Press the quit key again to decide; the dialog names the files being written and
 If the write-back finishes while the dialog is open, Nova Navigator quits as chosen before.
 If it fails and Nova Navigator stays open, the dialog closes.
 
+The dialog for a member written into a non-local archive behaves differently.
+If the write ends while that dialog is open, the dialog stays open and nothing quits by itself.
+Keep waiting closes it, and the quit stops with the application open.
+Quit and keep files ends the application and keeps the local copy of the archive.
+
 After quitting this way, the terminal shows the directory holding the local copies and the names of the files not written back.
 This quit removes no local copy, except private viewer copies, and the next start names the directory again.
 A later Nova Navigator can still change or remove the kept files, see the known issue under "Where the files live".
@@ -131,7 +140,9 @@ SSH, local, and Azure targets are replaced in one step, so they hold the old or 
 A temporary `.<name>.<hex>.nn-tmp` file can stay beside an SSH or local target.
 For an archive member, the member copy is kept, and so is the local copy of a non-local archive.
 
-This does not cover a file copied or moved into an archive with F5, F6 or the terminal's `cp`, which is not listed as a local copy and is not waited for.
+A file copied or moved into a non-local archive with F5 or F6 is not listed as a local copy.
+Quitting while such a write runs asks as described above, and **Quit and keep files** keeps the archive's local copy and its work files.
+The terminal's `cp` is not covered: it runs on the interface thread, so the quit key does not work while it runs (known issue).
 
 ### Reopening a changed file
 
@@ -314,7 +325,16 @@ Directories left behind by a crash are covered by the cleanup of the process roo
 Archive writes keep existing tar symlink members and ZIP link entries unchanged but cannot add links.
 `ArchiveFilesystem.mkdir` is an implicit no-op, so empty directories are not stored.
 `LocalArchiveBacking` commits straight through `Filesystem.write_atomic()` on the archive's own source.
-`CopiedArchiveBacking` wraps a `LocalCopy` of a non-local archive: `prepare_write()` refreshes it if the source changed underneath, and `commit()` replaces the local copy's file and calls its `write_back()`.
+`CopiedArchiveBacking` wraps a `LocalCopy` of a non-local archive: `prepare_write()` refreshes it if the source changed underneath, and `commit()` replaces the local copy's file and calls its `write_back()`. If the upload or anything before it fails, or the commit is cancelled, `commit()` puts the old file back.
+A failure of `write_back()` after the upload was already published restores the old local copy too, although the source has the new content; the next refresh downloads it.
+To do so, it first keeps the old bytes under a `.previous` name in the work directory (a hard link, or a real copy where hard links are not supported), and removes that name again in every case except a failed restore, also after a successful write.
+The mount then lists and reads the old archive, and a later write starts from it without a false conflict.
+If restoring the old file fails too, the `.previous` name is kept for the rest of the run, because it is then the only copy of the old archive; a normal quit removes it with the local-copy directory, unless another copy is still unsynced and keeps the files.
+A forced quit during a hung upload ends the process before that removal, so the `.previous` name stays in the work directory with the other files of the local copies.
+A copy or move into an archive member goes through `_MemberWriter`, which is an `AtomicWriterLike`.
+When the copy fails, or is cancelled, or its reader fails to close, `finish_writer()` (`vfs/filesystem.py`) calls `abort()` instead of `close()`, so nothing is committed and the archive keeps its old content.
+`abort()` removes the spool file even if flushing it fails, and an error from `abort()` is suppressed so the original error is the one raised.
+Plain (non-archive) destinations are unchanged: `close()` is called and the partial destination is removed, as before.
 `archive/zip_rebuild.py` rebuilds a ZIP by copying every unchanged entry's bytes verbatim and only patching the changed entry and its central-directory offsets (stored, deflate, and bzip2 are supported for the changed entry); it rejects encrypted entries, multi-volume archives, an unsupported archive prefix, and an ambiguous duplicate member name.
 #### Why ZIP archives are rebuilt by hand
 

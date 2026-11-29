@@ -6,6 +6,7 @@ import argparse
 
 from nova_navigator.filemanager.tasks import is_into_itself, would_overwrite_source
 from nova_navigator.terminal.vfs_shell.command import Command, ShellArgumentParser, ShellContext
+from nova_navigator.vfs.filesystem import finish_writer
 from nova_navigator.vfs.vpath import VPath
 
 
@@ -87,6 +88,7 @@ class CpCommand(Command):
             ctx.write_error(f"cp: cannot open '{src_str}': {e}\r\n")
             return 1
 
+        reader_closed = False
         try:
             writer = ctx.filesystem.write(dest)
             try:
@@ -95,13 +97,20 @@ class CpCommand(Command):
                     if not chunk:
                         break
                     writer.write(chunk)
-            finally:
-                writer.close()
+                # The reader is closed before the writer is finished, as in copy_file: a failing close
+                # must abort an atomic writer rather than publish the member.
+                reader_closed = True
+                reader.close()
+            except BaseException:
+                finish_writer(writer, failed=True)  # an atomic writer discards the partial data
+                raise
+            writer.close()
         except OSError as e:
             ctx.write_error(f"cp: cannot create '{dest.path}': {e}\r\n")
             return 1
         finally:
-            reader.close()
+            if not reader_closed:
+                reader.close()
         return 0
 
     async def _cp_tree(self, src: VPath, dest: VPath, src_str: str, ctx: ShellContext) -> int:

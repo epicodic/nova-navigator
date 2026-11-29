@@ -16,6 +16,7 @@ import subprocess
 import sys
 import termios
 import time
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -232,6 +233,25 @@ def test_a_shell_that_ignores_the_hangup_is_ended(tmp_path: Path) -> None:
 
     assert (tmp_path / "home" / "shell-ignores-hangup").exists()
     _assert_quit_and_kept_the_copy(run)
+
+
+@pytest.mark.integration
+def test_a_hung_archive_write_can_be_quit_keeping_the_copy(tmp_path: Path) -> None:
+    run = _run_app("hung_archive_write", tmp_path)
+
+    assert (run.work / "write-entered").exists()
+    assert run.exit_status == 0, run.output[-1500:]
+    message_at = run.output.find(_MESSAGE)
+    assert message_at >= 0, run.output[-1500:]
+    _assert_terminal_restored(run, message_at)
+    assert _LEAVE_ALTERNATE_SCREEN not in run.output[message_at:]
+    [kept] = find_orphans(root=run.copy_root)
+    [copy] = [path for path in kept.rglob("inner.zip") if path.is_file()]
+    with zipfile.ZipFile(copy) as archive:
+        assert archive.read("a.txt") == b"EDITED\n"
+    message = run.output[message_at:].decode()
+    assert f"Local copies were kept in {kept}\r\n" in message
+    assert "Not written back: inner.zip\r\n" in message
 
 
 @pytest.mark.integration

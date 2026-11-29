@@ -15,10 +15,11 @@ import pytest
 from nova_navigator.local_copies.manager import CopyEntry, CopyStatus, JobStarter, LocalCopyManager
 from nova_navigator.scheduler import Job
 from nova_navigator.vfs.filesystem import FilesystemCapabilities, StreamWriterLike
+from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem
 from nova_navigator.vfs.local_copy import LocalCopy, ProgressCallback
 from nova_navigator.vfs.vpath import VPath
 from nova_widgets import Response
-from tests._utils.local_copy_helpers import SchemeFs, overwrite
+from tests._utils.local_copy_helpers import FlakyUploadFs, SchemeFs, overwrite
 
 
 class _Runner:
@@ -402,6 +403,37 @@ async def test_shutdown_closes_cached_archive_mounts(tmp_path: Path) -> None:
         archive_fs.refresh_from_source()
 
 
+@pytest.mark.asyncio
+async def test_failed_member_sync_into_a_remote_archive_retries_without_conflict(tmp_path: Path) -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "A1")
+        zf.writestr("b.txt", "B1")
+    fs = FlakyUploadFs({"/d/x.zip": buffer.getvalue()})
+    runner = _Runner()
+    manager = await _manager(tmp_path, runner)
+    archive_fs = await manager.mount_archive(fs.path("/d/x.zip"))
+    assert archive_fs is not None
+    entry = await manager.open(archive_fs.path("/a.txt"))
+    assert entry is not None
+    entry.copy.path.write_bytes(b"A2")
+
+    await manager.wait_idle(max_wait=3)
+    assert entry.status is CopyStatus.FAILED
+    assert archive_fs.read(archive_fs.path("/a.txt")).read(10) == b"A1"
+
+    fs.error = None
+    await manager.sync_now(entry)
+
+    assert entry.status is CopyStatus.SYNCED
+    assert runner.prompts == []
+    data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert zf.read("a.txt") == b"A2"
+        assert zf.read("b.txt") == b"B1"
+    await manager.shutdown()
+
+
 # ---------------------------------------------------------------------------
 # release(): the end of a built-in editor session (the external-application paths use close()/sync_now())
 # ---------------------------------------------------------------------------
@@ -757,3 +789,112 @@ async def test_abandon_starts_no_further_write(tmp_path: Path, monkeypatch: pyte
     assert entry.copy.path.read_bytes() == b"newer"
     assert entry.detector is not None
     await entry.detector.stop()
+
+
+# ---------------------------------------------------------------------------
+# shutdown() and an archive that is being written
+# ---------------------------------------------------------------------------
+
+
+async def _mounted_zip(tmp_path: Path) -> tuple[LocalCopyManager, SchemeFs, ArchiveFilesystem]:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "A1")
+    fs = SchemeFs({"/d/x.zip": buffer.getvalue()})
+    manager = await _manager(tmp_path, _Runner())
+    archive_fs = await manager.mount_archive(fs.path("/d/x.zip"))
+    assert archive_fs is not None
+    return manager, fs, archive_fs
+
+
+@pytest.mark.asyncio
+async def test_shutdown_keeps_files_while_an_archive_is_written(tmp_path: Path) -> None:
+    manager, fs, archive_fs = await _mounted_zip(tmp_path)
+    writer = archive_fs.write(archive_fs.path("/a.txt"))
+    writer.write(b"A2")
+
+    await manager.shutdown(remove_files=True)
+
+    assert (tmp_path / "root").exists()
+    assert list((tmp_path / "root").rglob("x.zip"))
+    writer.close()
+    data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert zf.read("a.txt") == b"A2"
+
+
+@pytest.mark.asyncio
+async def test_write_after_a_removing_shutdown_is_refused(tmp_path: Path) -> None:
+    manager, _fs, archive_fs = await _mounted_zip(tmp_path)
+
+    await manager.shutdown(remove_files=True)
+
+    assert not (tmp_path / "root").exists()
+    with pytest.raises(OSError, match="closed"):
+        archive_fs.write(archive_fs.path("/a.txt"))
+    assert not (tmp_path / "root").exists()
+
+
+@pytest.mark.asyncio
+async def test_write_after_a_keeping_shutdown_still_works(tmp_path: Path) -> None:
+    manager, fs, archive_fs = await _mounted_zip(tmp_path)
+
+    await manager.shutdown(remove_files=False)
+
+    writer = archive_fs.write(archive_fs.path("/a.txt"))
+    writer.write(b"A3")
+    writer.close()
+    data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert zf.read("a.txt") == b"A3"
+
+
+class _HoldAfterDownload:
+    """Run every job, then hold it until its gate in :attr:`gates` is set, before the mount is registered."""
+
+    def __init__(self) -> None:
+        self.gates: list[asyncio.Event] = []
+        self._runner = _Runner()
+
+    async def __call__(self, job: Job) -> None:
+        await self._runner(job)
+        gate = asyncio.Event()
+        self.gates.append(gate)
+        await gate.wait()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_keeps_files_while_a_replaced_archive_mount_is_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The earlier of two first mounts of one archive is replaced in the cache by the later one, and is still written into.
+
+    The writer starts after shutdown has checked for running writes, as in the race that the close loop guards against,
+    so only closing every mount (not only the cached ones) keeps the files.
+    """
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "A1")
+    fs = SchemeFs({"/d/x.zip": buffer.getvalue()})
+    holder = _HoldAfterDownload()
+    manager = await _manager(tmp_path, holder)
+    first_task = asyncio.create_task(manager.mount_archive(fs.path("/d/x.zip")))
+    await _wait_until(lambda: len(holder.gates) == 1)
+    second_task = asyncio.create_task(manager.mount_archive(fs.path("/d/x.zip")))
+    await _wait_until(lambda: len(holder.gates) == 2)
+    holder.gates[0].set()
+    first = await first_task
+    holder.gates[1].set()
+    second = await second_task
+    assert first is not None
+    assert second is not None
+    assert first is not second
+    writer = first.write(first.path("/a.txt"))
+    writer.write(b"A2")
+    monkeypatch.setattr(manager, "writing_archives", list)
+
+    await manager.shutdown(remove_files=True)
+
+    assert list((tmp_path / "root").rglob("x.zip"))
+    writer.close()
+    data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert zf.read("a.txt") == b"A2"

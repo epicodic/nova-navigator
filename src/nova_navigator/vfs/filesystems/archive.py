@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import errno
 import hashlib
 import io
@@ -57,6 +58,11 @@ class ArchiveFilesystem(Filesystem):
         self._closed = False
         self._member_paths: WeakSet[VPath] = WeakSet()
         self._write_lock = threading.Lock()
+        # Open member writers and whether later ones are refused. Guarded by its own lock, never held across a commit,
+        # so a hung commit cannot block a check of `writing` or `close_if_idle`.
+        self._writers_lock = threading.Lock()
+        self._writers = 0
+        self._refuse_writes = False
         self._members_lock = threading.Lock()
         self._stamp: _Stamp | None = None
         if isinstance(archive, Archive):
@@ -93,6 +99,30 @@ class ArchiveFilesystem(Filesystem):
             return
         self._archive.close()
         self._closed = True
+
+    @property
+    def writing(self) -> bool:
+        """Whether a member writer is open: from :meth:`write` until its ``close()`` or ``abort()`` has returned."""
+        with self._writers_lock:
+            return self._writers > 0
+
+    def close_if_idle(self, *, refuse_writes: bool) -> bool:
+        """Close the mount unless a member writer is open; True if it was closed.
+
+        With *refuse_writes*, later :meth:`write` calls raise :class:`OSError`. The check and the close happen under the
+        writer lock, so no writer can start in between.
+        """
+        with self._writers_lock:
+            if self._writers > 0:
+                return False
+            if refuse_writes:
+                self._refuse_writes = True
+            self.close()
+            return True
+
+    def _end_write(self) -> None:
+        with self._writers_lock:
+            self._writers -= 1
 
     def reload(self) -> None:
         """Reopen replaced archive bytes and invalidate cached member metadata."""
@@ -226,8 +256,16 @@ class ArchiveFilesystem(Filesystem):
         self._assert_vpath(path)
         if self.capabilities.read_only or self._backing is None:
             raise PermissionError(f"Archive is read-only: {self.source.uri}")
-        self._work_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        return _MemberWriter(self, path.path.as_posix().lstrip("/"))
+        with self._writers_lock:
+            if self._refuse_writes:
+                raise OSError(errno.EBADF, "Archive mount is closed", str(path.path))
+            self._writers += 1
+        try:
+            self._work_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            return _MemberWriter(self, path.path.as_posix().lstrip("/"))
+        except BaseException:
+            self._end_write()
+            raise
 
     @override
     def write_atomic(self, path: VPath) -> AtomicWriterLike:
@@ -336,7 +374,8 @@ class _MemberWriter:
     """Spools written bytes to a private temp file; ``close()`` rebuilds the archive around it.
 
     ``close()`` and ``abort()`` are both idempotent: a second call to either is a no-op, and
-    the spool file is always removed exactly once, whether or not the commit succeeded.
+    the spool file is always removed exactly once, whether or not the commit succeeded. The mount
+    counts the writer from its creation until the first of them has returned (see :attr:`ArchiveFilesystem.writing`).
     """
 
     def __init__(self, fs: ArchiveFilesystem, member: str) -> None:
@@ -360,13 +399,24 @@ class _MemberWriter:
             self._fs._commit_member(self._member, self._path)
         finally:
             self._path.unlink(missing_ok=True)
+            self._fs._end_write()
 
     def abort(self) -> None:
+        """Discard the written data; the archive is not touched.
+
+        A failure to flush the spool (for example a full disk, the likely reason for
+        aborting) is suppressed so it cannot replace the error that caused the abort.
+        The spool file is removed in every case.
+        """
         if self._done:
             return
         self._done = True
-        self._exit_stack.close()
-        self._path.unlink(missing_ok=True)
+        try:
+            with contextlib.suppress(OSError):
+                self._exit_stack.close()
+        finally:
+            self._path.unlink(missing_ok=True)
+            self._fs._end_write()
 
 
 def _stamp_of(path: Path) -> _Stamp | None:

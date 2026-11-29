@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import errno
 from pathlib import Path
 
 import pytest
 
 from nova_navigator.terminal.vfs_shell.interpreter import VfsShellInterpreter
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
+from tests._utils.archive_mounts import INITIAL_MEMBERS, Location, mount_archive
 from tests._utils.mock_filesystem import MockFilesystem
 
 
@@ -169,3 +171,72 @@ async def test_cp_through_a_chain_of_twenty_links_is_refused(tmp_path: Path) -> 
     assert exit_code == 1
     assert "are the same file" in "".join(output)
     assert (tmp_path / "f").read_bytes() == b"data-f"
+
+
+class _ReadFailsAfterFirstChunk:
+    """A reader that yields one chunk and then fails, like a read that breaks partway through."""
+
+    def __init__(self, error: BaseException) -> None:
+        self._calls = 0
+        self._error = error
+
+    def read(self, size: int) -> bytes:
+        self._calls += 1
+        if self._calls > 1:
+            raise self._error
+        return b"NEW"
+
+    def close(self) -> None:
+        pass
+
+
+class _Interrupt(BaseException):
+    """Stands in for an interrupt that is not an OSError."""
+
+
+@pytest.mark.parametrize("location", ["local", "remote"])
+@pytest.mark.parametrize("error", [OSError(errno.EIO, "read failed"), _Interrupt()], ids=["oserror", "interrupt"])
+@pytest.mark.asyncio
+async def test_cp_failed_read_keeps_archive_member(location: Location, error: BaseException, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mounted = mount_archive(tmp_path, location, "zip")
+    monkeypatch.setattr(mounted.fs, "read", lambda _path: _ReadFailsAfterFirstChunk(error))
+    interp = VfsShellInterpreter(mounted.fs, mounted.fs.root(), cols=80, rows=24)
+    output: list[str] = []
+
+    try:
+        exit_code = await interp.execute("cp /keep.txt /dir/edit.txt", output.append, output.append)
+    except _Interrupt:
+        exit_code = None
+
+    assert exit_code != 0
+    assert mounted.members() == INITIAL_MEMBERS
+
+
+class _ReadCloseFails:
+    """A reader that yields the whole content and then fails to close, like a source that breaks on close."""
+
+    def __init__(self) -> None:
+        self._sent = False
+
+    def read(self, size: int) -> bytes:
+        if self._sent:
+            return b""
+        self._sent = True
+        return b"NEW"
+
+    def close(self) -> None:
+        raise OSError(errno.EIO, "close failed")
+
+
+@pytest.mark.parametrize("location", ["local", "remote"])
+@pytest.mark.asyncio
+async def test_cp_failing_reader_close_keeps_archive_member(location: Location, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mounted = mount_archive(tmp_path, location, "zip")
+    monkeypatch.setattr(mounted.fs, "read", lambda _path: _ReadCloseFails())
+    interp = VfsShellInterpreter(mounted.fs, mounted.fs.root(), cols=80, rows=24)
+    output: list[str] = []
+
+    exit_code = await interp.execute("cp /keep.txt /dir/edit.txt", output.append, output.append)
+
+    assert exit_code != 0
+    assert mounted.members() == INITIAL_MEMBERS
