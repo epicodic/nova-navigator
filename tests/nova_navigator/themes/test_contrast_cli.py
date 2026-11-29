@@ -10,7 +10,7 @@ import pytest
 from nova_navigator import main as main_module
 from nova_navigator.themes.contrast import format_report, run_check_themes
 from nova_widgets.theme import load_themes, shipped_themes_dir
-from nova_widgets.theme.contrast import Kind, Layer, Pair, check_theme
+from nova_widgets.theme.contrast import Finding, Kind, Layer, Pair, ThemeReport, check_theme
 from tests.nova_navigator.themes.support import INVALID, MY_BLUE
 
 PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.GRAPHIC, "t"),)
@@ -136,3 +136,55 @@ def test_main_rejects_unknown_options(capsys: pytest.CaptureFixture[str]) -> Non
         main_module.main(["--nope"])
     assert exit_info.value.code == 2
     assert "--nope" in capsys.readouterr().err
+
+
+def _finding(pair_id: str, element: str, keys: tuple[str, ...], source: str = "t") -> Finding:
+    return Finding(
+        theme="nord",
+        pair_id=pair_id,
+        element=element,
+        kind=Kind.TEXT,
+        threshold=4.5,
+        ratio=1.0,
+        fg_hex="#000000",
+        bg_hex="#FFFFFF",
+        fg_expr="$foreground",
+        bg_exprs=("$background",),
+        keys=keys,
+        source=source,
+    )
+
+
+def test_pairs_with_different_keys_are_not_merged_into_one_row() -> None:
+    findings = (
+        _finding("dialog.warning.body", "dialog body", ("ui.foreground", "ui.warning")),
+        _finding("pane.row.default.cursor-focused", "pane row", ("filetype.default", "ui.accent")),
+    )
+    text = format_report(ThemeReport(theme="nord", checked=2, findings=findings, errors=()))
+    assert text.count("1.00") == 2
+    assert "keys: ui.foreground, ui.warning" in text
+    assert "keys: filetype.default, ui.accent" in text
+    assert "dialog.warning.body" in text
+    assert "also:" not in text
+
+
+def test_merged_pairs_keep_their_element_names() -> None:
+    findings = (
+        _finding("t.a", "first element", ("ui.background",)),
+        _finding("t.b", "second element", ("ui.background",)),
+    )
+    text = format_report(ThemeReport(theme="nord", checked=2, findings=findings, errors=()))
+    assert text.count("1.00") == 1
+    assert "t.a (first element)" in text
+    assert "also: t.b (second element)" in text
+
+
+def test_named_invalid_user_theme_reports_its_load_error_not_unknown(tmp_path: Path) -> None:
+    user_dir = tmp_path / "themes"
+    user_dir.mkdir()
+    (user_dir / "bad.toml").write_text(INVALID)
+    code, _, err = _run(["bad"], user_dir)
+    assert code == 2
+    assert "unknown theme" not in err
+    assert "bad" in err
+    assert "primary" in err

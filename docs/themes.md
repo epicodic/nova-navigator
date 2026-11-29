@@ -163,7 +163,6 @@ The output has one block per theme, followed by a summary line:
 nord  FAIL  158 of 323 pairs below threshold
   DIM  >= 3.00   2.96  #B7AFC0 on #785572  pane.row.default.hidden.cursor-focused (pane row, hidden default, cursor-focused)
                        keys: filetype.default, ui.accent
-                       also: pane.row.text.hidden.cursor-focused
                        source: nova_navigator/nn.tcss:42-44
 ```
 
@@ -171,7 +170,8 @@ The first line of a finding gives the kind, its threshold, the ratio, the two co
 The ratio is truncated, never rounded up, so a value shown as `4.50` is at least 4.5.
 `keys` names the theme keys the two colors come from, and `source` names the code that sets them.
 Colors that Textual computes are traced back to the key you can change: `primary-darken-1` is reported as `ui.primary`.
-`also` lists the other pair ids that have the same colors and kind, so identical findings appear as one row.
+`also` lists the other pairs that share this row's colors, kind, keys and source, each with its element name, so identical findings appear as one row.
+Pairs whose colors match but whose keys differ keep their own row.
 
 When a theme in your themes directory is new or replaces a shipped theme and has findings, the app still loads it.
 At start-up the navigator then shows one warning per such theme, titled "Theme contrast", which names the theme, gives the number of low-contrast pairs and the command to run.

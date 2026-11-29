@@ -27,7 +27,8 @@ def _is_path(arg: str) -> bool:
 def format_report(report: ThemeReport) -> str:
     """Format one theme's result as a block of plain text (no trailing newline).
 
-    Findings with identical colours and kind share one row; the other element names follow as ``also:``.
+    Findings with identical colours, kind, theme keys and source share one row; the other members follow as
+    ``also:`` with their pair id and element name.
     Evaluation errors are not part of the block; the caller writes them to stderr.
     """
     if not report.findings:
@@ -44,11 +45,12 @@ def format_report(report: ThemeReport) -> str:
 
 
 def _collapse(findings: Sequence[Finding]) -> list[tuple[Finding, list[str]]]:
-    rows: dict[tuple[str, str, str], tuple[Finding, list[str]]] = {}
+    """Group findings that share colours, kind, theme keys and source; each member keeps its pair id and element."""
+    rows: dict[tuple[str, str, str, tuple[str, ...], str], tuple[Finding, list[str]]] = {}
     for finding in findings:
-        key = (finding.fg_hex, finding.bg_hex, finding.kind.value)
+        key = (finding.fg_hex, finding.bg_hex, finding.kind.value, finding.keys, finding.source)
         if key in rows:
-            rows[key][1].append(finding.pair_id)
+            rows[key][1].append(f"{finding.pair_id} ({finding.element})")
         else:
             rows[key] = (finding, [])
     return list(rows.values())
@@ -89,15 +91,20 @@ def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: Text
         result = load_themes(sources)
         load_lines = [_error_line(error, Path(tmp), paths) for error in result.errors]
     wanted = {*names, *(path.stem for path in paths)}
-    for name in names:
-        if name not in result.themes:
-            err.write(f"unknown theme '{name}'\n")
-            return EXIT_ERROR
     load_failed = False
     for error, line in zip(result.errors, load_lines, strict=True):
         if not args or error.name in wanted:
             err.write(f"{line}\n")
             load_failed = True
+    failed = {error.name for error in result.errors}
+    for name in names:
+        if name in result.themes:
+            continue
+        if name in failed:
+            err.write(f"theme '{name}' failed to load (see the error above)\n")
+        else:
+            err.write(f"unknown theme '{name}'\n")
+        return EXIT_ERROR
     selected = ordered_theme_names(result.themes) if not args else [name for name in ordered_theme_names(result.themes) if name in wanted]
     status = EXIT_OK
     with_findings = 0
