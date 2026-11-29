@@ -134,7 +134,7 @@ Terminal palette colors follow the same rule: `[terminal]` key `red` becomes `$t
 ## Colors in widgets
 
 No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`, except the exceptions on the allow-list in `tests/test_no_hardcoded_colors.py`.
-Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent), the vendored editor theme in `nova_editor/widget/_text_area_theme.py` (ACT7), the terminal palette hex values in `terminal/terminal.py` (ACT6) and the rgb format template in `icon.py` (permanent).
+Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent), the vendored editor theme in `nova_editor/widget/_text_area_theme.py` (ACT7) and the rgb format template in `icon.py` (permanent).
 Use theme variables (`$accent`, `$error-darken-2`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
 A color that a widget needs in Python comes from a component class, read at render time with `get_component_rich_style(name, partial=True)`.
 Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
@@ -159,7 +159,7 @@ Every allow-list entry names an owner: `permanent` entries are reasons a literal
 A stale entry fails the test whatever its owner: an entry that matches no literal, or a `*` entry when no literal lies under its path.
 The exemption `nova_navigator/debug_analytics.py` is permanent: it prints crash reports to stderr outside the Textual app, where no theme exists.
 The switch test `tests/nova_navigator/test_theme_switch_colors.py` switches a dark theme to a light one with each probed UI open and fails when a nova-dark-only color remains in the screenshot or a component style does not follow the theme.
-Its exclusion constants (`_ACT5_FILETYPE_EXCLUDED`, `_ACT6_TERMINAL_EXCLUDED`, `_ACT7_EDITOR_EXCLUDED`) list the only colors allowed to survive, each with its owner.
+Its exclusion constants (`_ACT5_FILETYPE_EXCLUDED`, `_ACT7_EDITOR_EXCLUDED`) list the only colors allowed to survive, each with its owner.
 Each excluded color must be nova-dark-only; `test_exclusions_are_dark_only_colors` fails on a stale exclusion.
 
 ## API

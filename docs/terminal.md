@@ -179,7 +179,6 @@ The stored lines in `_display` are never mutated.
 | Constant | Value | Purpose |
 |----------|-------|---------|
 | `_CTRL_KEYS` | `dict[str, str]` | Maps Textual key names (arrows, F-keys, etc.) to VT escape sequences |
-| `_TERMINAL_COLORS` | `dict[str, str]` | Maps 10 named pyte colors plus `"default"` to hex values |
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
 | `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
 | `_DISPLAY_FPS` | `60.0` | Maximum display rebuild rate in frames per second |
@@ -494,20 +493,46 @@ Copying happens two ways:
 - **Explicitly** — pressing `ctrl+shift+c` re-copies the current selection.
   `ctrl+c` is not used for this because it is always forwarded to the shell as SIGINT.
 
-There is no scrollback buffer (pyte only tracks the visible grid), so selection and copy only ever cover what is currently on screen.
+Selection and copy cover the scrollback rows as well as the live screen.
 
 ---
 
 ## Color Mapping
 
 pyte represents character colors as either:
-- A named color: `"black"`, `"red"`, `"green"`, `"yellow"`, `"blue"`, `"magenta"`, `"cyan"`, `"brown"`, `"white"`, `"brightblack"`, `"default"`.
+- A named color: `"black"`, `"red"`, `"green"`, `"brown"`, `"blue"`, `"magenta"`, `"cyan"`, `"white"`, the bright forms `"brightblack"` to `"brightwhite"` (`"brightbrown"` for bright yellow), or `"default"`.
 - A 6-digit hex string, uppercase or lowercase (e.g. `"ff6600"` for 256-color/truecolor).
 
-`_translate_terminal_color` maps these to Rich-compatible color strings:
-- Hex strings → `"#rrggbb"`.
-- Named colors → the hex values in `_TERMINAL_COLORS`.
-- Unknown strings → passed through as-is (may raise `ColorParseError` in `char_rich_style`, which logs a warning and falls back to `Style()`).
+`terminal/palette.py` (`PYTE_COLOR_KEYS`, `TerminalPalette.resolve`) maps these to Rich-compatible color strings:
+
+| pyte value | Rendered as |
+|------------|-------------|
+| `black`, `red`, `green`, `blue`, `magenta`, `cyan`, `white` | `term-<name>` of the active theme |
+| `brown` | `term-yellow` (pyte calls SGR 33 and 43 "brown") |
+| `brightblack` to `brightwhite` | `term-bright-<name>` (`brightbrown` gives `term-bright-yellow`) |
+| `default` | `term-foreground` for text, `term-background` for backgrounds |
+| 6-digit hex | `#rrggbb`, unchanged in every theme |
+| anything else | passed through as-is (may raise `ColorParseError` in `char_rich_style`, which logs a warning and falls back to `Style()`) |
+
+Bold does not turn a dark color into its bright variant, because pyte does not do that and Rich does not either.
+256-color indices 0-15 arrive as hex and render as sent (pyte's fixed xterm values), not through the theme.
+This is a known limit.
+
+---
+
+## Theme palette
+
+The terminal takes its colors from the active theme, not from fixed values.
+`TerminalPalette` in `terminal/palette.py` is a frozen, Textual-free snapshot of one theme: the default foreground and background, and the 16 named colors.
+`Terminal` builds it with `TerminalPalette.from_variables(self.app.get_css_variables())` on mount and on every theme change.
+A key missing from the variables falls back to the nova-dark value, so a palette can be built without an app.
+
+The widget watches the app theme with `self.watch(self.app, "theme", ...)` in `on_mount` and removes that watcher in `on_unmount` through `stop_watching_app_theme` (`nova_widgets/theme_watch.py`).
+Without the removal, a closed terminal would stay referenced by the App until the next theme change.
+
+Scrollback stores each row as runs of pyte style keys (color names, not resolved colors), not as styled `Text`.
+Rows are converted to `Text` when they are painted, so a theme switch recolors the scrollback on the next paint without feeding any output again.
+`Terminal` CSS sets `background: $term-background` and `color: $term-foreground`, which paints the area outside the text rows.
 
 ---
 
