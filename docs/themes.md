@@ -20,6 +20,7 @@ Package layout of `src/nova_widgets/theme/`:
 | `model.py` | `ResolvedTheme`, `ThemeError`, `ThemeLoadResult` |
 | `loader.py` | TOML parsing, `base` resolution, `load_themes`, `shipped_themes_dir` |
 | `build.py` | Textual builders and CSS variable helpers |
+| `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME` |
 | `themes/*.toml` | The seven shipped themes |
 
 ## File format
@@ -213,10 +214,29 @@ The navigator wires the theme package in `src/nova_navigator/themes/`.
 - **Start-up choice.** The saved theme is active from the first frame (it is assigned in `NovaNavigator.__init__`, before the app runs). If the saved name is empty it counts as not saved. If it is not available (for example a deleted user theme), `nova-dark` is used, a warning notification says so, and `settings.toml` is left unchanged, so restoring the file selects the theme again at the next start.
 - **Notifications.** One warning per invalid theme file, naming the file and each error, plus the fallback notice; shown once per start after the main screen is mounted.
 - **Only Nova themes.** `install_themes` unregisters Textual's built-in themes and registers the Nova themes, so `App.available_themes` holds exactly the Nova set. It uses only public `App` API (`available_themes`, `unregister_theme`, `register_theme`, `theme`). If a Textual upgrade registers built-ins differently, the test `test_available_themes_are_exactly_the_nova_set` fails. `NovaNavigator.get_theme_variable_defaults()` returns `variable_defaults()` so every theme resolves all Nova CSS variables.
+  The work is done by `nova_widgets.theme.install_themes`; `nova_navigator.themes.install.install_themes` delegates to it with the same signature.
 - **API for the picker.** `NovaNavigator.apply_theme(name)` previews without saving, `save_theme(name)` applies and writes `settings.toml`, `theme_names` lists the selectable names, `selected_theme_name` is the saved value while `app.theme` is the active one (they differ after a fallback). Unknown names raise `KeyError`. `nova_widgets.theme_picker.ThemePicker(names, current, on_preview)` is the reusable picker dialog (menu entry Theme… in the gear menu): `on_preview` is called as the cursor moves; the caller applies the confirmed name with `save_theme` or restores the original with `apply_theme`. Names are whitespace-stripped everywhere, and `save_theme` shows an error notification instead of raising when `settings.toml` cannot be written (`save_settings`).
 - **Not supported.** `toggle_dark` is not available (it targets Textual's built-in themes); reloading user themes while the app runs is not supported.
 
 The editor's syntax, gutter, cursor and selection colors follow the active theme and update on a switch; see [Theming in the editor](editor.md#theming).
+
+## nova_edit integration
+
+The standalone `nova_edit` (`ned`) uses the same theme package with its own settings.
+
+- **Shipped themes only.** `NovaEditApp` loads only `shipped_themes_dir()`.
+  It never reads `~/.config/nova-navigator/themes/`, so navigator user themes are not offered in `ned`.
+- **Setting.** `[general] theme = "<name>"` in `~/.config/nova-edit/settings.toml`; default `nova-dark`.
+  The file is separate from the navigator's `settings.toml`.
+  Other keys in an existing file are kept when the theme is saved.
+- **Start-up choice.** `NovaEditApp.__init__` installs the themes with `install_themes`, so the saved theme is active from the first frame and the built-in Textual themes are hidden.
+  An empty, unparsable or non-string value counts as no saved theme.
+  A name that is not available uses `nova-dark`, shows one warning notification on mount, and leaves the file unchanged.
+- **Picker.** View > Theme… (`editor.theme_picker`, no default key) runs `NovaEditApp.pick_theme` with the same `ThemePicker` as the navigator.
+  The highlighted theme is previewed; OK (Enter) saves it, and Cancel (Escape) restores the previous theme and writes nothing.
+  A write error shows an error notification, and the chosen theme stays active for the session.
+- **Directory.** `--config-dir` moves the settings file together with `keybindings.toml`.
+- **Without settings.** `NovaEditApp(settings=None)`, used by tests and embedding, keeps the choice for the session only and writes nothing.
 
 ## Extending
 
