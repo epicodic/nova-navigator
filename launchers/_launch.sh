@@ -26,7 +26,8 @@ launch() {
         printf '%s: %s not found; run '"'"'uv sync'"'"' in %s\n' "$name" "$venv_bin" "$container" >&2
         exit 127
     fi
-    trap : INT          # wrapper survives Ctrl-C until the child has ended; a handler (not "ignore") is reset to default in the child
+    # Wrapper survives Ctrl-C until the child ends. A handler, not "ignore", so the child resets it to default.
+    trap : INT
     "$venv_bin" "$@"
     status=$?
     stale_hint "$name" "$container"

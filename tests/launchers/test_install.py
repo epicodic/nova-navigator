@@ -8,7 +8,6 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 LAUNCHERS_SRC = REPO / "launchers"
-BASE_ENV = {"PATH": "/usr/bin:/bin"}
 NAMES = ("nn", "ned")
 ALL_PROJECT_SCRIPTS = ("qa", "dialog_tester", "widget_tester", "ssh_terminal_demo", "local_copy_probe", "gen_reference_files")
 
@@ -170,6 +169,34 @@ def test_bad_arguments_fail_without_changes(checkout: Path, home: Path, args: li
     assert result.stderr != ""
     assert "Traceback" not in result.stderr
     assert listing(home) == []
+
+
+def test_empty_bin_dir_is_rejected(checkout: Path, home: Path) -> None:
+    result = run_install(checkout, home, "--bin-dir", "")
+
+    assert result.returncode != 0
+    assert "--bin-dir" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert result.stdout == ""
+    assert listing(home) == []
+
+
+def test_symlink_to_directory_is_replaced_not_entered(checkout: Path, home: Path, tmp_path: Path) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    target = tmp_path / "elsewhere" / "dir"
+    target.mkdir(parents=True)
+    (target / "keep.txt").write_text("untouched\n")
+    (bin_dir / "nn").symlink_to(target, target_is_directory=True)
+
+    result = run_install(checkout, home, "--bin-dir", str(bin_dir))
+
+    assert result.returncode == 0, result.stderr
+    assert (bin_dir / "nn").is_symlink()
+    assert (bin_dir / "nn").resolve() == (checkout / "launchers" / "nn").resolve()
+    assert listing(target) == ["keep.txt"]
+    assert (target / "keep.txt").read_text() == "untouched\n"
+    assert not (target / "nn").exists()
 
 
 def test_default_dir_is_home_local_bin(checkout: Path, home: Path) -> None:

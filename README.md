@@ -44,8 +44,9 @@ uv run nn
 
 Run `launchers/install.sh` once from the main checkout to link `nn` and `ned` into `~/.local/bin`.
 The links point into that checkout, and the commands run its `.venv`.
+Running the script from another worktree repoints the links there, so the last checkout to run it wins.
 If a venv is already active, the commands leave it untouched.
-They never run `uv sync` themselves.
+They never sync themselves.
 After exit, a hint tells you when `uv sync` is needed.
 Use `launchers/install.sh --bin-dir DIR` to link into another directory instead.
 The script warns if that directory is not in `PATH`.

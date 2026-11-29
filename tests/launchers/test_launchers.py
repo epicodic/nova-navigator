@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ REPO = Path(__file__).resolve().parents[2]
 LAUNCHERS_SRC = REPO / "launchers"
 BASE_ENV = {"PATH": "/usr/bin:/bin"}
 ARGS = ("two words", "", "--flag=x", "-x")
-# Variables the shell may set or update on its own; not part of the REQ-13 comparison.
+# Variables the shell may set or update on its own; excluded from the env comparison.
 SHELL_BOOKKEEPING = {"_", "PWD", "OLDPWD", "SHLVL"}
 
 # Fake venv entry point. Records its argv, env and cwd next to itself as <name>.args/.env/.cwd.
@@ -224,6 +225,9 @@ def test_no_hint_for_other_uv_statuses(container: Path, uv_dir: Path, uv_status:
 
 
 def test_no_hint_when_uv_absent_from_path(container: Path) -> None:
+    # BASE_ENV puts /usr/bin and /bin on PATH; if a real uv lives there the wrapper would run it, so skip.
+    if shutil.which("uv", path=BASE_ENV["PATH"]) is not None:
+        pytest.skip("uv is installed in /usr/bin or /bin; this test needs uv absent from BASE_ENV PATH")
     result = run(container, "nn", env={"FAKE_EXIT": "4"})
 
     assert result.returncode == 4
@@ -312,11 +316,17 @@ def test_real_uv_detects_changed_lock(tmp_path: Path) -> None:
     for path in LAUNCHERS_SRC.iterdir():
         shutil.copy(path, project / "launchers" / path.name)
     (project / "pyproject.toml").write_text('[project]\nname = "q"\nversion = "0.1.0"\ndependencies = []\n\n[tool.uv]\npackage = false\n')
+    home = tmp_path / "home"
     uv_env = {
         "PATH": f"{Path(uv_path).parent}:/usr/bin:/bin",
-        "HOME": str(tmp_path),
+        "HOME": str(home),
+        "XDG_CACHE_HOME": str(tmp_path / "xdg-cache"),
+        "XDG_DATA_HOME": str(tmp_path / "xdg-data"),
+        "XDG_CONFIG_HOME": str(tmp_path / "xdg-config"),
         "UV_CACHE_DIR": str(tmp_path / "cache"),
         "UV_LINK_MODE": "copy",
+        "UV_PYTHON": str(Path(sys.base_prefix) / "bin" / f"python{sys.version_info.major}.{sys.version_info.minor}"),
+        "UV_PYTHON_DOWNLOADS": "never",
     }
 
     def sync() -> None:

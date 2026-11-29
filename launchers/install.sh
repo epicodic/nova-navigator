@@ -11,6 +11,10 @@ while [ $# -gt 0 ]; do
                 printf 'install.sh: --bin-dir needs a directory\n' >&2
                 exit 2
             fi
+            if [ -z "$2" ]; then
+                printf 'install.sh: --bin-dir needs a non-empty directory\n' >&2
+                exit 2
+            fi
             bin_dir=$2
             shift 2
             ;;
