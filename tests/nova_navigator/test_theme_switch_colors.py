@@ -33,6 +33,7 @@ from nova_navigator.scheduler.context import Progress
 from nova_navigator.terminal import Terminal
 from nova_navigator.vfs import VPath
 from nova_navigator.vfs.filesystems import LocalFilesystem
+from nova_navigator.widgets import job_status_icon
 from nova_widgets import Response
 from nova_widgets.action import Action
 from nova_widgets.keybindings_config import KeybindingsConfig
@@ -49,9 +50,7 @@ _SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "gruvbox", "nor
 # published Solarized palette bounds it, so 4.5 is not reachable.
 _MIN_BADGE_CONTRAST = 3.0
 _PROBE_SIZE = (120, 40)
-
-# Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
-_ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
+_FROZEN_PULSE_INTERVAL = 3600.0  # seconds; longer than any test, so a pulsing icon never advances its frame
 
 # One screen cell as (foreground, background), each #rrggbb or None when the cell has no truecolor.
 type _Cell = tuple[str | None, str | None]
@@ -103,6 +102,7 @@ def _dark_only_colors() -> set[str]:
 
 
 def _hex_or_none(color: RichColor | None) -> str | None:
+    """``#rrggbb`` (lower case) of a Rich color, or None when it has no truecolor."""
     if color is None or color.triplet is None:
         return None
     return color.triplet.hex.lower()
@@ -150,6 +150,7 @@ def _screen_cells(app: App[None]) -> _Grid:
 
 
 def _strip_colors(strips: list[Strip]) -> set[str]:
+    """Every foreground and background hex color drawn in ``strips``."""
     found: set[str] = set()
     for strip in strips:
         for segment in strip:
@@ -157,8 +158,9 @@ def _strip_colors(strips: list[Strip]) -> set[str]:
             if style is None:
                 continue
             for color in (style.color, style.bgcolor):
-                if color is not None and color.triplet is not None:
-                    found.add(f"#{color.triplet.hex.lower().lstrip('#')}")
+                hex_value = _hex_or_none(color)
+                if hex_value is not None:
+                    found.add(hex_value)
     return found
 
 
@@ -168,12 +170,12 @@ def _leaks(before: _Grid, after: _Grid, reference: _Grid, *, probe_name: str) ->
     Two rules, both per cell, neither using a global color exclusion:
 
     * stale: the cell differs from the same probe rendered fresh in nova-light. Any color that a previous nova-dark
-      state left behind is caught here, including colors nova-light also produces (such as #d9d9d9).
+      state left behind is caught here, even when that color happens to be one nova-light also uses elsewhere.
     * unchanged: the cell is identical before and after the switch and draws a nova-dark-only color. Nothing redrew
       it, so the color did not follow the theme. A fresh render cannot catch this case because a hard-coded color
       is also drawn by nova-light's fresh render.
     """
-    dark_only = _dark_only_colors() - _ACT5_FILETYPE_EXCLUDED
+    dark_only = _dark_only_colors()
     findings: list[str] = []
     for pos in sorted(after, key=lambda p: (p[1], p[0])):
         cell = after[pos]
@@ -209,10 +211,12 @@ async def _assert_switch_clean(app: App[None], pilot: Pilot[None], *, probe_name
 async def _fresh_reference[AppT: App[None]](
     factory: Callable[[], AppT],
     setup: Callable[[AppT, Pilot[None]], Awaitable[None]],
+    *,
+    notifications: bool = False,
 ) -> _Grid:
     """The probe rendered from scratch in nova-light: the reference every post-switch cell is compared with."""
     app = factory()
-    async with app.run_test(size=_PROBE_SIZE) as pilot:
+    async with app.run_test(size=_PROBE_SIZE, notifications=notifications) as pilot:
         assert app.theme == "nova-light", "the reference must start directly in nova-light"
         await setup(app, pilot)
         await pilot.pause()
@@ -245,12 +249,6 @@ def _job(state: Job.State, title: str) -> MagicMock:
     job.skipped = ()
     job.progress = Progress(total=10, completed=5, step_total=100, step_completed=50, current_item="file.txt")
     return job
-
-
-def test_exclusions_are_dark_only_colors() -> None:
-    """An exclusion that is not nova-dark-only can never match a leak, so it would hide nothing; it must fail here."""
-    dead = sorted(_ACT5_FILETYPE_EXCLUDED - _dark_only_colors())
-    assert not dead, f"_ACT5_FILETYPE_EXCLUDED lists colors that are not nova-dark-only (stale exclusions): {dead}"
 
 
 @pytest.mark.asyncio
@@ -319,9 +317,9 @@ async def test_editor_syntax_colors_follow_theme_switch(make_app: _AppFactory, t
             assert _present(actual.cursor_style).bgcolor == _present(expected.cursor_style).bgcolor, name
             assert _present(actual.selection_style).bgcolor == _present(expected.selection_style).bgcolor, name
             assert _present(actual.base_style).bgcolor == _present(expected.base_style).bgcolor, name
-            rendered = _strip_colors([area.render_line(y) for y in range(area.size.height)])
-            assert _resolved(name).syntax["keyword-flow"].lower() in rendered, f"{name}: rendered lines keep old colors"
             keyword = _resolved(name).syntax["keyword-flow"].lower()
+            rendered = _strip_colors([area.render_line(y) for y in range(area.size.height)])
+            assert keyword in rendered, f"{name}: rendered lines keep old colors"
             assert _def_keyword_hex(area) == keyword, f"{name}: 'def' keeps old color"
 
 
@@ -337,8 +335,6 @@ async def test_response_dialog_switch(make_app: _AppFactory) -> None:
     async with app.run_test(size=_PROBE_SIZE) as pilot:
         await pilot.pause()
         await show_dialog(app, pilot)
-        app.theme = "nova-dark"
-        await pilot.pause()
         dialog_box = app.screen.query_one("#dialog_box")
         dark_background = dialog_box.styles.background
         dark_border = dialog_box.styles.border_top[1]
@@ -348,13 +344,21 @@ async def test_response_dialog_switch(make_app: _AppFactory) -> None:
 
 
 @pytest.mark.asyncio
-async def test_jobs_dialog_switch(make_app: _AppFactory) -> None:
+async def test_jobs_dialog_switch(make_app: _AppFactory, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The failed-job icon in the menu bar pulses every 0.1 s, so its cells differ between two renders taken at
+    # different moments. Stretching the pulse interval freezes it on its first frame for both renders; the icon's
+    # colors are still checked through ``pulse_colors`` below. The jobs dialog's 1 s tick redraws identical rows.
+    monkeypatch.setattr(job_status_icon, "_FAILED_INTERVAL", _FROZEN_PULSE_INTERVAL)
+
     async def show_jobs(app: NovaNavigator, pilot: Pilot[None]) -> None:
         registry = app.job_registry
         registry.add_job(_job(Job.State.RUNNING, "Copy"))
         registry.add_job(_job(Job.State.FAILED, "Delete"))
         registry.update()
         app._main_screen._jobs_dialog.show()
+        # The icon polls the registry every 0.5 s; refresh it now so both renders show the failed state, not whichever
+        # state the poll had reached when the render was taken.
+        app._main_screen._job_status_icon._update()
         await pilot.pause()
 
     reference = await _fresh_reference(lambda: make_app("nova-light"), show_jobs)
@@ -413,24 +417,26 @@ async def _assert_component_follows_theme(
 @pytest.mark.asyncio
 async def test_notification_switch(make_app: _AppFactory) -> None:
     async def notify(app: NovaNavigator, pilot: Pilot[None]) -> None:
-        app.notify("x", severity="warning")
-        await pilot.pause(0.5)
+        # A long timeout keeps the toast up for the whole test; the bounded loop waits for it to be mounted.
+        app.notify("x", severity="warning", timeout=60)
+        for _ in range(100):  # bounded: the toast mounts within a few event-loop ticks
+            if app.screen.query(Toast):
+                break
+            await pilot.pause(0.05)
+        await pilot.pause(0.5)  # let the entrance animation finish so both renders show the same toast
 
-    reference = await _fresh_reference(lambda: make_app("nova-light"), notify)
+    # run_test disables notifications unless asked: without this no ToastRack mounts and no toast can exist.
+    reference = await _fresh_reference(lambda: make_app("nova-light"), notify, notifications=True)
     app = make_app("nova-dark")
-    async with app.run_test(size=_PROBE_SIZE) as pilot:
+    async with app.run_test(size=_PROBE_SIZE, notifications=True) as pilot:
         await pilot.pause()
         await notify(app, pilot)
         toasts = list(app.screen.query(Toast))
-        if toasts:
-            toast = toasts[0]
-            before = toast.styles.background
-            await _assert_switch_clean(app, pilot, probe_name="notification", reference=reference)
-            assert toast.styles.background != before
-        else:
-            # Toast colors come from Textual's $warning, not Nova code; only the notice itself is checkable here.
-            assert len(app._notifications) == 1
-            await _assert_switch_clean(app, pilot, probe_name="notification", reference=reference)
+        assert len(toasts) == 1, "the notification did not mount a toast"
+        toast = toasts[0]
+        before = toast.styles.background
+        await _assert_switch_clean(app, pilot, probe_name="notification", reference=reference)
+        assert toast.styles.background != before
 
 
 @pytest.mark.asyncio
@@ -540,6 +546,23 @@ def _drawn_badge_ratios(widget: Widget, badge: Style) -> list[float]:
     return ratios
 
 
+async def _settled_badge_ratios(pilot: Pilot[None], dialog: KeyCaptureDialog) -> tuple[Style, list[float]]:
+    """The badge style of the active theme and the contrast of its drawn cells, once the display has redrawn.
+
+    A theme change refreshes the captured sequence on the next refresh (``call_after_refresh``), so the badge cells
+    still carry the previous theme's background for a moment. Wait, bounded, until a drawn badge cell uses the active
+    style; a single pause is not guaranteed to outlast that refresh under load.
+    """
+    badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+    for _ in range(100):  # bounded
+        badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+        ratios = _drawn_badge_ratios(dialog._sequence_display, badge)
+        if ratios:
+            return badge, ratios
+        await pilot.pause(0.02)
+    return badge, []
+
+
 @pytest.mark.asyncio
 async def test_key_capture_dialog_badge_contrast(make_app: _AppFactory) -> None:
     app = make_app("nova-dark")
@@ -550,22 +573,31 @@ async def test_key_capture_dialog_badge_contrast(make_app: _AppFactory) -> None:
         await pilot.pause()
         dialog = app.screen
         assert isinstance(dialog, KeyCaptureDialog)
-        await pilot.press("f5")  # the badge is only built once a key is captured; before that the display reads "(none)"
-        await pilot.pause()
+        # The badge is only built once a key is captured (before that the display reads "(none)"). The dialog may not
+        # hold focus yet, so a key can reach the screen instead; press again until the dialog has captured one.
+        for _ in range(100):  # bounded
+            if dialog.value is not None:
+                break
+            await pilot.press("f5")
+            await pilot.pause()
+        assert dialog.value is not None, "the key capture dialog never received the key press"
         for name in sorted(_SHIPPED_THEME_NAMES):
             app.theme = name
-            await pilot.pause()
-            badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+            badge, ratios = await _settled_badge_ratios(pilot, dialog)
             assert badge.color is not None
             assert badge.bgcolor is not None
-            ratios = _drawn_badge_ratios(dialog._sequence_display, badge)
             assert ratios, f"{name}: no key badge cell is drawn after a key press"
             worst = min(ratios)
             assert worst >= _MIN_BADGE_CONTRAST, f"{name}: drawn key capture badge contrast {worst:.2f} below {_MIN_BADGE_CONTRAST}"
 
 
 @pytest.mark.asyncio
-async def test_border_blurred_and_variables_exist_for_every_shipped_theme(make_app: _AppFactory) -> None:
+async def test_every_shipped_theme_exposes_nova_variables_and_border_blurred_override(make_app: _AppFactory) -> None:
+    """Every shipped theme resolves the Nova variables, and an explicit ``[ui] border-blurred`` wins over Textual's.
+
+    Textual always derives ``$border-blurred``, so presence alone proves nothing. The nova-dark override (#808080) is
+    what the directory browser and editor borders draw, so its resolved value is compared, not just its existence.
+    """
     app = make_app("nova-dark")
     async with app.run_test(size=_PROBE_SIZE) as pilot:
         await pilot.pause()
@@ -574,7 +606,14 @@ async def test_border_blurred_and_variables_exist_for_every_shipped_theme(make_a
         for name in shipped:
             app.theme = name
             await pilot.pause()
-            assert set(app.get_css_variables()) >= _NOVA_VARIABLES, f"{name}: missing Nova variables"
+            variables = app.get_css_variables()
+            assert set(variables) >= _NOVA_VARIABLES, f"{name}: missing Nova variables"
+            declared = _resolved(name).ui.get("border-blurred")
+            if declared is not None:
+                assert variables["border-blurred"].lower() == declared.lower(), f"{name}: border-blurred override not applied"
+        app.theme = "nova-dark"
+        await pilot.pause()
+        assert app.get_css_variables()["border-blurred"].lower() == "#808080"
 
 
 # A nova-dark-only color (asserted below), hard-coded on purpose: a widget that ignores the theme keeps it on switch.
@@ -606,3 +645,33 @@ async def test_switch_check_reports_a_leaked_nova_dark_color() -> None:
     async with app.run_test(size=_PROBE_SIZE) as pilot:
         findings = await _switch_findings(app, pilot, probe_name="leaky widget", reference=reference)
     assert any(_LEAKED_HEX in finding for finding in findings), f"the switch check missed a hard-coded nova-dark color: {findings[:5]}"
+
+
+class _StaleLeaky(Static):
+    """Paints the theme's terminal foreground as it was at mount and never updates it on a theme change."""
+
+    DEFAULT_CSS = "_StaleLeaky { width: 20; height: 3; color: #1a1a1a; }"
+
+    def on_mount(self) -> None:
+        self.styles.background = Color.parse(self.app.get_css_variables()["term-foreground"])
+
+
+class _StaleLeakyApp(_LeakyApp):
+    def compose(self) -> ComposeResult:
+        yield _StaleLeaky("leak")
+
+
+@pytest.mark.asyncio
+async def test_switch_check_reports_a_stale_mount_time_color() -> None:
+    """The stale rule: a color captured under nova-dark is reported because it differs from the fresh nova-light cell.
+
+    The captured value is nova-dark's ``term-foreground`` (#d9d9d9). Nothing here is hard-coded and nova-dark-only
+    membership is not needed to catch it, so this control exercises the per-cell comparison alone.
+    """
+    stale = "#d9d9d9"
+    assert stale == _resolved("nova-dark").terminal["foreground"].lower()
+    reference = await _fresh_reference(lambda: _StaleLeakyApp("nova-light"), _settle)
+    app = _StaleLeakyApp("nova-dark")
+    async with app.run_test(size=_PROBE_SIZE) as pilot:
+        findings = await _switch_findings(app, pilot, probe_name="stale widget", reference=reference)
+    assert any(stale in finding for finding in findings), f"the stale rule missed a mount-time nova-dark color: {findings[:5]}"
