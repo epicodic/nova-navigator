@@ -1101,10 +1101,18 @@ class MainScreen(ActionsSupport, Screen[None]):
 
     @work
     async def _action_settings(self) -> None:
-        dialog = SettingsDialog(copy.deepcopy(conf_.settings))
+        app = self.app
+        previous = app.selected_theme_name
+        dialog = SettingsDialog(
+            copy.deepcopy(conf_.settings),
+            choices={"general": {"theme": app.theme_names}},
+        )
         if await dialog.run() == Response.OK:
             conf_.settings = dialog.config
-            conf_.settings.save()
+            chosen = dialog.config.general.theme.strip()
+            if chosen != previous and app.theme_service.is_available(chosen):
+                app.apply_theme(chosen)
+            app.save_settings()
 
     @work
     async def _action_theme_picker(self) -> None:
