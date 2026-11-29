@@ -3,10 +3,11 @@
 import pytest
 from pyte.screens import Char
 from rich.style import Style
+from textual.app import App, ComposeResult
 
 from nova_navigator.terminal.palette import PYTE_COLOR_KEYS, TerminalPalette
 from nova_navigator.terminal.terminal import Terminal
-from nova_widgets.theme import load_themes, shipped_themes_dir, theme_variables, variable_defaults
+from nova_widgets.theme import build_textual_theme, load_themes, shipped_themes_dir, theme_variables, variable_defaults
 from tests.terminal.test_terminal import FakePtyBackend
 
 THEME_NAMES = ("nova-dark", "nova-light")
@@ -97,3 +98,96 @@ def test_char_rich_style_default_and_explicit_colors(theme_name: str) -> None:
     assert default.bgcolor is not None
     assert default.bgcolor.get_truecolor().hex.lower() == variables["term-background"].lower()
     assert _hex(terminal.char_rich_style(Char("X", fg="ff0000"))) == "#ff0000"
+
+
+class PaletteApp(App[None]):
+    """Minimal app with both shipped Nova themes registered."""
+
+    def __init__(self, terminal: Terminal) -> None:
+        super().__init__()
+        self._terminal = terminal
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        return variable_defaults()
+
+    def compose(self) -> ComposeResult:
+        yield self._terminal
+
+    def on_mount(self) -> None:
+        for theme in load_themes([shipped_themes_dir()]).themes.values():
+            self.register_theme(build_textual_theme(theme))
+        self.theme = "nova-dark"
+
+
+def _x_style(terminal: Terminal, y: int) -> Style:
+    """Return the style of the first rendered segment on row ``y`` that contains an ``X``."""
+    return next(seg.style for seg in terminal.render_line(y) if "X" in seg.text and seg.style is not None)
+
+
+@pytest.mark.asyncio
+async def test_theme_switch_recolors_live_display_and_scrollback() -> None:
+    # Shipped themes share term-red, so this test uses green, which differs between them.
+    terminal = Terminal("/bin/sh", backend=FakePtyBackend(), scrollback_lines=500)
+    app = PaletteApp(terminal)
+    async with app.run_test(size=(40, 10)) as pilot:
+        await pilot.pause()
+        dark = _variables("nova-dark")
+        light = _variables("nova-light")
+        # enough lines to push rows into scrollback; the last line stays on the live display
+        terminal._feed_stdout("".join(f"\x1b[32mX{i}\r\n" for i in range(60)))
+        terminal._feed_stdout("\x1b[92mX\x1b[0m")
+        terminal._rebuild_display()
+        await pilot.pause()
+        assert len(terminal._history) > 0
+        # The 10-row viewport shows either history or the live screen, so each is checked at its own scroll position.
+        terminal.scroll_to(y=0, animate=False, force=True, immediate=True)
+        await pilot.pause()
+        assert _hex(_x_style(terminal, 0)) == dark["term-green"].lower()  # row 0 is a history row
+
+        app.theme = "nova-light"
+        await pilot.pause()
+
+        assert _hex(_x_style(terminal, 0)) == light["term-green"].lower()  # scrollback recolored
+        terminal.scroll_end(animate=False, force=True, immediate=True)
+        await pilot.pause()
+        last = terminal.size.height - 1
+        assert _hex(_x_style(terminal, last)) == light["term-bright-green"].lower()  # live display recolored
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("theme_name", THEME_NAMES)
+async def test_explicit_256_and_truecolor_render_as_sent(theme_name: str) -> None:
+    terminal = Terminal("/bin/sh", backend=FakePtyBackend())
+    app = PaletteApp(terminal)
+    async with app.run_test(size=(40, 10)) as pilot:
+        app.theme = theme_name
+        await pilot.pause()
+        terminal._feed_stdout("\x1b[38;5;196mX\r\n\x1b[38;2;255;0;0mX\r\n")
+        terminal._rebuild_display()
+        # Without scrollback the view sits at the bottom of the 24-row screen; show its top rows.
+        terminal.scroll_to(y=0, animate=False, force=True, immediate=True)
+        await pilot.pause()
+        assert _hex(_x_style(terminal, 0)) == "#ff0000"
+        assert _hex(_x_style(terminal, 1)) == "#ff0000"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("theme_name", THEME_NAMES)
+async def test_default_text_and_ansi_follow_active_theme(theme_name: str) -> None:
+    terminal = Terminal("/bin/sh", backend=FakePtyBackend())
+    app = PaletteApp(terminal)
+    async with app.run_test(size=(40, 10)) as pilot:
+        app.theme = theme_name
+        await pilot.pause()
+        variables = _variables(theme_name)
+        terminal._feed_stdout("X\r\n\x1b[31mX\x1b[0m\r\n")
+        terminal._rebuild_display()
+        # Without scrollback the view sits at the bottom of the 24-row screen; show its top rows.
+        terminal.scroll_to(y=0, animate=False, force=True, immediate=True)
+        await pilot.pause()
+        plain = _x_style(terminal, 0)
+        red = _x_style(terminal, 1)
+        assert _hex(plain) == variables["term-foreground"].lower()
+        assert plain.bgcolor is not None
+        assert plain.bgcolor.get_truecolor().hex.lower() == variables["term-background"].lower()
+        assert _hex(red) == variables["term-red"].lower()

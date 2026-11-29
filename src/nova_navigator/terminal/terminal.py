@@ -30,7 +30,7 @@ import logging
 import re
 from asyncio import Future, Task, TimerHandle
 from collections import deque
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import PurePath
 from typing import Any, Literal, cast
 
@@ -55,6 +55,7 @@ from nova_navigator.commands.errors import TerminalBusyError
 from nova_navigator.terminal.palette import TerminalPalette
 from nova_navigator.terminal.pty_backend import LocalPtyBackend, PtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, STASH_SEQUENCE, ShellDriver, detect_driver
+from nova_widgets.theme_watch import stop_watching_app_theme
 
 _logger = logging.getLogger(__name__)
 
@@ -239,6 +240,13 @@ def _encode_mouse(msg: list[Any]) -> bytes:
     return b""
 
 
+#: Visual attributes of one pyte cell: fg, bg (pyte color names), then bold, italics, underscore,
+#: strikethrough, reverse, blink. Colors resolve through the active theme only at render time.
+_StyleKey = tuple[str, str, bool, bool, bool, bool, bool, bool]
+#: A run of consecutive cells that share one style key.
+_Run = tuple[str, _StyleKey]
+
+
 class Terminal(ScrollView, can_focus=True):
     """PTY-backed terminal emulator widget for Textual.
 
@@ -255,7 +263,8 @@ class Terminal(ScrollView, can_focus=True):
 
     DEFAULT_CSS = """
     Terminal {
-        background: $background;
+        background: $term-background;
+        color: $term-foreground;
     }
     """
 
@@ -318,7 +327,7 @@ class Terminal(ScrollView, can_focus=True):
         self.bracketed_paste = False
         self._scrollback_lines = scrollback_lines
         # Lines scrolled off the top of the live screen, oldest first; bounded by scrollback_lines.
-        self._history: deque[Text] = deque(maxlen=max(0, scrollback_lines))
+        self._history: deque[tuple[_Run, ...]] = deque(maxlen=max(0, scrollback_lines))
         self._follow_offset: int | None = None
         # Theme colors for ANSI names and default fg/bg; nova-dark defaults until a theme is loaded.
         self._palette: TerminalPalette = TerminalPalette.from_variables({})
@@ -442,8 +451,22 @@ class Terminal(ScrollView, can_focus=True):
         self._backend.detach_readers()
         self._backend.teardown()
 
+    def on_mount(self) -> None:
+        self._load_palette()
+        self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
     def on_unmount(self) -> None:
+        stop_watching_app_theme(self)
         self.stop()
+
+    def _load_palette(self) -> None:
+        """Snapshot the active theme's terminal colors."""
+        self._palette = TerminalPalette.from_variables(self.app.get_css_variables())
+
+    def _on_theme_changed(self, _theme: str) -> None:
+        """Recolor the live display and, through run-based rendering, the scrollback."""
+        self._load_palette()
+        self._rebuild_display()
 
     def render(self) -> RenderableType:
         return self._display
@@ -489,14 +512,17 @@ class Terminal(ScrollView, can_focus=True):
 
     def _render_history_row(self, row: int, selection: Selection | None, selection_style: Style | None) -> Text:
         """Return the scrollback line at document ``row`` with selection highlighting applied."""
-        line = self._history[row]
+        line = self._history_text(row)
         span = selection.get_span(row) if selection is not None else None
         if span is None or selection_style is None:
             return line
-        rendered_line = line.copy()
         start, end = span
-        rendered_line.stylize(selection_style, start, end if end != -1 else len(rendered_line))
-        return rendered_line
+        line.stylize(selection_style, start, end if end != -1 else len(line))
+        return line
+
+    def _history_text(self, index: int) -> Text:
+        """Return scrollback row ``index`` as styled ``Text`` using the active palette."""
+        return self._runs_to_text(self._history[index])
 
     @property
     def allow_select(self) -> bool:
@@ -522,7 +548,7 @@ class Terminal(ScrollView, can_focus=True):
         The document spans the scrollback history followed by the live screen, matching the
         document-row coordinates used by ``render_line`` and ``_select_word_at``.
         """
-        lines = list(self._history) + self._display.lines
+        lines = [self._history_text(index) for index in range(len(self._history))] + self._display.lines
         text = "\n".join(str(line).rstrip() for line in lines)
         return selection.extract(text), "\n"
 
@@ -538,7 +564,7 @@ class Terminal(ScrollView, can_focus=True):
         row = int(self.scroll_offset.y) + y
         history_len = len(self._history)
         if row < history_len:
-            line = self._history[row].plain
+            line = self._history_text(row).plain
         else:
             live_y = row - history_len
             if live_y >= len(self._display.lines):
@@ -1081,7 +1107,7 @@ class Terminal(ScrollView, can_focus=True):
         """Rebuild Rich Text lines from the current pyte screen state and schedule a repaint."""
         was_at_end = self.is_vertical_scroll_end
         follow_recent = follow_output and self._follow_offset is not None and self._follow_offset == self.scroll_offset.y
-        lines = [self._row_to_text(self._screen.buffer[y], self._screen.columns) for y in range(self._screen.lines)]
+        lines = [self._runs_to_text(self._row_runs(self._screen.buffer[y], self._screen.columns)) for y in range(self._screen.lines)]
         self._display = TerminalDisplay(lines, self._screen.cursor.x, self._screen.cursor.y)
         self._update_virtual_size()
         if follow_recent and self.is_mounted:
@@ -1097,31 +1123,28 @@ class Terminal(ScrollView, can_focus=True):
             self._follow_offset = None
         self.refresh()
 
-    def _row_to_text(self, line: Mapping[int, Char], columns: int) -> Text:
-        """Convert one pyte screen row into a styled ``Text``, run-length-encoding style spans."""
-        line_text = Text()
-        style_change_pos = 0
+    def _row_runs(self, line: Mapping[int, Char], columns: int) -> tuple[_Run, ...]:
+        """Split one pyte screen row into runs of cells that share a style key."""
+        runs: list[_Run] = []
         for x in range(columns):
             char: Char = line[x]
-            line_text.append(char.data)
+            key = self._char_style_key(char)
+            if runs and runs[-1][1] == key:
+                runs[-1] = (runs[-1][0] + char.data, key)
+            else:
+                runs.append((char.data, key))
+        return tuple(runs)
 
-            is_last_col = x == columns - 1
-
-            if x > 0:
-                last_char: Char = line[x - 1]
-                if not self.char_style_cmp(char, last_char):
-                    last_style = self.char_rich_style(last_char)
-                    line_text.stylize(last_style, style_change_pos, x)
-                    style_change_pos = x
-            if is_last_col:
-                cur_style = self.char_rich_style(char)
-                line_text.stylize(cur_style, style_change_pos, x + 1)
-
-        return line_text
+    def _runs_to_text(self, runs: Sequence[_Run]) -> Text:
+        """Build a styled ``Text`` from runs, resolving colors through the current palette."""
+        text = Text()
+        for chars, key in runs:
+            text.append(chars, self._style_from_key(key))
+        return text
 
     def _on_history_line(self, row: Mapping[int, Char]) -> None:
         """Append a row scrolled off the top of the live screen to the scrollback buffer."""
-        self._history.append(self._row_to_text(row, self._screen.columns))
+        self._history.append(self._row_runs(row, self._screen.columns))
 
     def _clear_scrollback(self) -> None:
         """Discard all scrollback content and reset the virtual size accordingly."""
@@ -1143,24 +1166,29 @@ class Terminal(ScrollView, can_focus=True):
 
     def char_rich_style(self, char: Char) -> Style:
         """Return a Rich Style built from the visual attributes of a pyte Char."""
-        fg = self._palette.resolve(char.fg, background=False)
-        bg = self._palette.resolve(char.bg, background=True)
+        return self._style_from_key(self._char_style_key(char))
+
+    def _style_from_key(self, key: _StyleKey) -> Style:
+        """Build a Rich Style from a style key, resolving pyte color names through the palette."""
+        fg, bg, bold, italics, underscore, strikethrough, reverse, blink = key
+        color = self._palette.resolve(fg, background=False)
+        bgcolor = self._palette.resolve(bg, background=True)
         try:
             return Style(
-                color=fg,
-                bgcolor=bg,
-                bold=char.bold,
-                italic=char.italics,
-                underline=char.underscore,
-                strike=char.strikethrough,
-                reverse=char.reverse,
-                blink=char.blink,
+                color=color,
+                bgcolor=bgcolor,
+                bold=bold,
+                italic=italics,
+                underline=underscore,
+                strike=strikethrough,
+                reverse=reverse,
+                blink=blink,
             )
         except ColorParseError as error:
             log.warning("color parse error:", error)
             return Style()
 
-    def _char_style_key(self, char: Char) -> tuple[str, str, bool, bool, bool, bool, bool, bool]:
+    def _char_style_key(self, char: Char) -> _StyleKey:
         """Return a tuple of visual style attributes for a pyte Char."""
         return (
             char.fg,

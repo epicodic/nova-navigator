@@ -27,8 +27,10 @@ from nova_navigator.terminal.terminal import (
     TerminalDisplay,
     TerminalPyteScreen,
     _encode_mouse,
+    _Run,
 )
 from nova_navigator.terminal.vfs_shell.virtual_pty_backend import VfsShellDriver
+from nova_widgets.theme import variable_defaults
 
 
 class FakePtyBackend(PtyBackend):
@@ -80,6 +82,9 @@ class TerminalTestApp(App[None]):
         super().__init__()
         self._terminal = terminal
 
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        return variable_defaults()
+
     def compose(self) -> ComposeResult:
         yield self._terminal
 
@@ -116,6 +121,11 @@ def test_encode_mouse_unknown_type_returns_empty_bytes() -> None:
 # ---------------------------------------------------------------------------
 # TerminalDisplay
 # ---------------------------------------------------------------------------
+
+
+def _plain_row(text: str) -> tuple[_Run, ...]:
+    """Return a scrollback row holding ``text`` in the default style."""
+    return ((text, ("default", "default", False, False, False, False, False, False)),)
 
 
 def _render_display(display: TerminalDisplay) -> list[Any]:
@@ -1754,7 +1764,7 @@ def test_history_line_capture_appends_row_scrolled_off_top() -> None:
         terminal._feed_stdout(f"line{i}\r\n")
 
     assert len(terminal._history) > 0
-    assert "line0" in str(terminal._history[0])
+    assert "line0" in terminal._history_text(0).plain
 
 
 def test_history_capped_at_scrollback_lines() -> None:
@@ -1794,7 +1804,7 @@ def test_update_virtual_size_reflects_history_and_live_rows() -> None:
     terminal = Terminal("/bin/sh", scrollback_lines=100)
     terminal.ncol = 40
     terminal.nrow = 24
-    terminal._history.extend([Text("a"), Text("b")])
+    terminal._history.extend([_plain_row("a"), _plain_row("b")])
     terminal._update_virtual_size()
     assert terminal.virtual_size == Size(40, 26)
 
@@ -1805,7 +1815,7 @@ async def test_render_line_returns_history_row_when_scrolled_above_live_screen()
     app = TerminalTestApp(terminal)
     async with app.run_test() as pilot:
         await pilot.pause()
-        terminal._history.append(Text("scrollback line"))
+        terminal._history.append(_plain_row("scrollback line"))
         terminal.scroll_to(y=0, animate=False)
         await pilot.pause()
 
@@ -1824,7 +1834,7 @@ async def test_render_line_offset_meta_uses_document_row_when_scrolled() -> None
     app = TerminalTestApp(terminal)
     async with app.run_test(size=(40, 6)) as pilot:
         await pilot.pause()
-        terminal._history.extend(Text(f"history{i:02d}") for i in range(20))
+        terminal._history.extend(_plain_row(f"history{i:02d}") for i in range(20))
         terminal._update_virtual_size()
         terminal.scroll_to(y=5, animate=False)
         await pilot.pause()
@@ -1849,7 +1859,7 @@ async def test_mouse_drag_selects_scrollback_history_row() -> None:
         await pilot.pause()
         terminal._feed_stdout("livecontent")
         terminal._rebuild_display()
-        terminal._history.extend(Text(f"history{i:02d}") for i in range(20))
+        terminal._history.extend(_plain_row(f"history{i:02d}") for i in range(20))
         terminal._update_virtual_size()
         terminal.scroll_to(y=0, animate=False)
         await pilot.pause()
@@ -1878,7 +1888,7 @@ async def test_shift_pageup_scrolls_view_up() -> None:
         await pilot.pause()
         terminal.send_queue = asyncio.Queue()
         terminal._started = True
-        terminal._history.extend(Text(f"line{i}") for i in range(200))
+        terminal._history.extend(_plain_row(f"line{i}") for i in range(200))
         terminal._update_virtual_size()
         terminal.scroll_end(animate=False, force=True, immediate=True)
         await pilot.pause()
@@ -1900,7 +1910,7 @@ async def test_shift_pagedown_scrolls_view_down() -> None:
         await pilot.pause()
         terminal.send_queue = asyncio.Queue()
         terminal._started = True
-        terminal._history.extend(Text(f"line{i}") for i in range(200))
+        terminal._history.extend(_plain_row(f"line{i}") for i in range(200))
         terminal._update_virtual_size()
         terminal.scroll_to(y=0, animate=False)
         await pilot.pause()
