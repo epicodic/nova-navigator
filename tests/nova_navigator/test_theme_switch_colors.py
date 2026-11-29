@@ -33,7 +33,7 @@ from nova_navigator.vfs.filesystems import LocalFilesystem
 from nova_widgets import Response
 from nova_widgets.action import Action
 from nova_widgets.keybindings_config import KeybindingsConfig
-from nova_widgets.keybindings_dialog import KeybindingsDialog
+from nova_widgets.keybindings_dialog import KeybindingsDialog, KeyCaptureDialog
 from nova_widgets.keymap import KeySequence
 from nova_widgets.theme import build_text_area_theme, build_textual_theme
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
@@ -388,6 +388,26 @@ async def test_keybindings_dialog_badge_switch(make_app: Callable[[], NovaNaviga
             assert badge.bgcolor is not None
             ratio = _contrast_ratio(badge.color.get_truecolor(), badge.bgcolor.get_truecolor())
             assert ratio >= _MIN_BADGE_CONTRAST, f"{name}: key badge contrast {ratio:.2f} is below {_MIN_BADGE_CONTRAST}"
+
+
+@pytest.mark.asyncio
+async def test_key_capture_dialog_badge_contrast(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        copy = Action("Copy", id="browser.copy", action="copy_or_move_files(False)", shortcut="f5", show=True)
+        app.push_screen(KeyCaptureDialog(copy))
+        await pilot.pause()
+        dialog = app.screen
+        assert isinstance(dialog, KeyCaptureDialog)
+        for name in sorted(_SHIPPED_THEME_NAMES):
+            app.theme = name
+            await pilot.pause()
+            badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+            assert badge.color is not None
+            assert badge.bgcolor is not None
+            ratio = _contrast_ratio(badge.color.get_truecolor(), badge.bgcolor.get_truecolor())
+            assert ratio >= _MIN_BADGE_CONTRAST, f"{name}: key capture badge {ratio:.2f} below {_MIN_BADGE_CONTRAST}"
 
 
 @pytest.mark.asyncio

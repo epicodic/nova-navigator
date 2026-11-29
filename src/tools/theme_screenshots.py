@@ -70,10 +70,12 @@ class FakePtyBackend(PtyBackend):
 
 def _png_1x1() -> bytes:
     def chunk(tag: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
     ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00")) + chunk(b"IEND", b"")
+    idat = zlib.compress(b"\x00\xff\x00\x00")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
 
 
 def build_sample(root: Path) -> Path:
@@ -81,7 +83,8 @@ def build_sample(root: Path) -> Path:
     sample = root / "sample"
     shutil.rmtree(sample, ignore_errors=True)
     sample.mkdir(parents=True)
-    (sample / "hello.py").write_text('def greet(name):\n    return f"hello {name}"\n\nprint(greet("nova"))\n', encoding="utf-8")
+    hello = 'def greet(name):\n    return f"hello {name}"\n\nprint(greet("nova"))\n'
+    (sample / "hello.py").write_text(hello, encoding="utf-8")
     (sample / "notes.txt").write_text("plain text file\nsecond line\n", encoding="utf-8")
     script = sample / "run.sh"
     script.write_text("#!/bin/sh\necho run\n", encoding="utf-8")
@@ -137,7 +140,13 @@ async def _view_main(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
 
 
 async def _view_dialog(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
-    app.push_screen(MessageBox("Delete 2 items?", title="Confirm", buttons=[ButtonSpec(Response.YES), ButtonSpec(Response.NO)]))
+    app.push_screen(
+        MessageBox(
+            "Delete 2 items?",
+            title="Confirm",
+            buttons=[ButtonSpec(Response.YES), ButtonSpec(Response.NO)],
+        )
+    )
     await pilot.pause()
 
 
@@ -240,10 +249,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Write one SVG per (view, theme) pair, or only the un-themed main screen with ``--today``."""
     parser = argparse.ArgumentParser(prog="theme_screenshots", description="Render SVG screenshots of the Nova themes.")
     parser.add_argument("--out", type=Path, required=True, help="directory the SVG files are written to")
-    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help=f"sample and config root (default: {DEFAULT_ROOT})")
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=DEFAULT_ROOT,
+        help=f"sample and config root (default: {DEFAULT_ROOT})",
+    )
     parser.add_argument("--themes", default=",".join(THEMES), help="comma-separated theme names (default: all shipped)")
     parser.add_argument("--views", default=",".join(VIEWS), help="comma-separated view names (default: all)")
-    parser.add_argument("--today", action="store_true", help=f"render only {TODAY_VIEW}-today.svg with no theme applied")
+    parser.add_argument(
+        "--today",
+        action="store_true",
+        help=f"render only {TODAY_VIEW}-today.svg with no theme applied",
+    )
     args = parser.parse_args(argv)
 
     out: Path = args.out
