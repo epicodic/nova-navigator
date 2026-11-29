@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
+from rich.style import Style
 from rich.text import Text
 from textual import events, on
 from textual.app import ComposeResult
@@ -15,17 +18,17 @@ from .keybindings_config import KeybindingsConfig
 from .keymap.key_sequence import KeyChord, KeyFormatStyle, KeySequence
 
 _HINT_NORMAL = "Assign key: double-click / space | Clear binding: delete"
-_KEY_CHORD_BADGE_STYLE = "bold white on grey30"
+_KEY_BADGE_CLASS = "keybindings-dialog--key-badge"
 
 
-def _format_key_sequence_badges(sequence: KeySequence | None, style: KeyFormatStyle) -> Text | str:
+def _format_key_sequence_badges(sequence: KeySequence | None, style: KeyFormatStyle, badge_style: Style) -> Text | str:
     if sequence is None:
         return "(none)"
     text = Text()
     for index, chord in enumerate(sequence.chords):
         if index > 0:
             text.append(" ")
-        text.append(f" {chord.format(style)} ", style=_KEY_CHORD_BADGE_STYLE)
+        text.append(f" {chord.format(style)} ", style=badge_style)
     return text
 
 
@@ -38,8 +41,11 @@ class KeyCaptureDialog(Dialog):
         #action_label { margin: 0 0 1 0; color: $text-muted; }
         #sequence_display { height: 1; margin: 0 0 1 0; color: $primary; text-style: bold; }
         #capture_hint { height: 1; margin: 0 0 1 0; color: $text-muted; }
+        .keybindings-dialog--key-badge { color: $text; background: $surface-lighten-2; text-style: bold; }
     }
     """
+
+    COMPONENT_CLASSES: ClassVar[set[str]] = {_KEY_BADGE_CLASS}
 
     _action: Action
     _chords: list[KeyChord]
@@ -78,7 +84,8 @@ class KeyCaptureDialog(Dialog):
     def _refresh_display(self) -> None:
         if self._chords:
             sequence = KeySequence(tuple(self._chords))
-            self._sequence_display.update(_format_key_sequence_badges(sequence, self._key_display_style))
+            badge_style = self.get_component_rich_style(_KEY_BADGE_CLASS, partial=True)
+            self._sequence_display.update(_format_key_sequence_badges(sequence, self._key_display_style, badge_style))
         else:
             self._sequence_display.update("(none)")
 
@@ -119,8 +126,16 @@ class KeybindingsDialog(Dialog):
             margin: 0 0 1 0;
             color: $text-muted;
         }
+
+        .keybindings-dialog--key-badge {
+            color: $text;
+            background: $surface-lighten-2;
+            text-style: bold;
+        }
     }
     """
+
+    COMPONENT_CLASSES: ClassVar[set[str]] = {_KEY_BADGE_CLASS}
 
     _actions: list[Action]
     _config: KeybindingsConfig
@@ -161,9 +176,10 @@ class KeybindingsDialog(Dialog):
         for action in self._actions:
             if action.id and action.id not in self._key_map and action.initial_shortcut is not None:
                 self._deleted_names.add(action.id)
+        badge_style = self.get_component_rich_style(_KEY_BADGE_CLASS, partial=True)
         for action in self._actions:
             key = self._key_map.get(action.id or "") if action.id else None
-            self._table.add_row(action.text, _format_key_sequence_badges(key, self._key_display_style))
+            self._table.add_row(action.text, _format_key_sequence_badges(key, self._key_display_style, badge_style))
         if self._actions:
             self._description_label.update(self._actions[0].description or "")
 
@@ -217,7 +233,8 @@ class KeybindingsDialog(Dialog):
         if response == DefaultButton.OK and dialog.value is not None:
             self._key_map[action.id] = dialog.value
             self._deleted_names.discard(action.id)
-            badges = _format_key_sequence_badges(dialog.value, self._key_display_style)
+            badge_style = self.get_component_rich_style(_KEY_BADGE_CLASS, partial=True)
+            badges = _format_key_sequence_badges(dialog.value, self._key_display_style, badge_style)
             self._table.update_cell_at(Coordinate(idx, 1), badges)
 
     def action_accept_dialog(self) -> None:

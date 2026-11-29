@@ -292,11 +292,6 @@ ALLOWED: list[Allowed] = [
     Allowed("nova_navigator/remotes/remote.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
     Allowed("nova_navigator/vfs/filesystems/azure.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
     # ACT4-temp entries: one per MOVE item; each later task deletes its entries. Literals are the exact reported text.
-    Allowed("nova_widgets/keymap/hint_bar.py", "bold yellow", "ACT4-temp", "Task 3: -> hint-bar--chord"),
-    Allowed("nova_widgets/keybindings_dialog.py", "bold white on grey30", "ACT4-temp", "Task 3: -> key-badge class"),
-    Allowed("nova_navigator/filemanager/compare.py", "yellow", "ACT4-temp", "Task 3: -> highlight-left-only"),
-    Allowed("nova_navigator/filemanager/compare.py", "cyan", "ACT4-temp", "Task 3: -> highlight-right-only"),
-    Allowed("nova_navigator/filemanager/compare.py", "red", "ACT4-temp", "Task 3: -> highlight-different"),
     Allowed("nova_navigator/widgets/job_status_icon.py", "(255, 60, 60)", "ACT4-temp", "Task 4: -> $error"),
     Allowed("nova_navigator/widgets/job_status_icon.py", "(140, 10, 10)", "ACT4-temp", "Task 4: -> $error blend"),
     Allowed("nova_navigator/dialogs/jobs_dialog.py", "Color(255, 255, 255)", "ACT4-temp", "Task 4: -> $foreground"),

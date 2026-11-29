@@ -121,3 +121,45 @@ async def test_saving_writes_nothing_for_an_action_without_default_and_override(
     actions = [*_make_actions(), Action("Extra", id="browser.extra", action="extra")]
     await _accept_dialog(KeybindingsDialog(actions=actions, config=config))
     assert "browser.extra" not in (tmp_path / "keybindings.toml").read_text()
+
+
+def test_badges_use_the_given_style() -> None:
+    from rich.style import Style
+    from rich.text import Text
+
+    from nova_widgets.keybindings_dialog import _format_key_sequence_badges
+    from nova_widgets.keymap.key_sequence import KeyFormatStyle, KeySequence
+
+    badge = Style(bold=True, color="red", bgcolor="blue")
+    sequence = KeySequence.parse("ctrl+k")
+    text = _format_key_sequence_badges(sequence, KeyFormatStyle.CLASSIC, badge)
+    assert isinstance(text, Text)
+    assert text.spans
+    assert all(span.style == badge for span in text.spans)
+
+
+@pytest.mark.asyncio
+async def test_badge_component_style_follows_the_theme(tmp_path: Path) -> None:
+    from textual.app import App, ComposeResult
+
+    dialog = KeybindingsDialog(actions=_make_actions(), config=KeybindingsConfig(tmp_path))
+
+    class HostApp(App[None]):
+        def compose(self) -> ComposeResult:
+            return iter([])
+
+        async def on_mount(self) -> None:
+            await self.push_screen(dialog)
+
+    app = HostApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        app.theme = "textual-dark"
+        await pilot.pause()
+        dark = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+        app.theme = "textual-light"
+        await pilot.pause()
+        light = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+        assert dark.bold
+        assert light.bold
+        assert dark.bgcolor != light.bgcolor
