@@ -60,9 +60,15 @@ async def test_the_view_menu_has_the_item_only_with_a_config(tmp_path: Path) -> 
         await pilot.pause()
         screen = app.screen
         assert isinstance(screen, EditorScreen)
-        assert len(screen.ACTIONS) == 20
+        assert len(screen.ACTIONS) == 21
         ids = [a.id for a in screen.menu_bar.actions[3].actions]
-        assert ids == ["editor.line_numbers", "editor.wrap_mode", "editor.hex_mode", "editor.keyboard_shortcuts"]
+        assert ids == [
+            "editor.line_numbers",
+            "editor.wrap_mode",
+            "editor.hex_mode",
+            "editor.keyboard_shortcuts",
+            "editor.theme_picker",
+        ]
 
 
 @pytest.mark.asyncio
@@ -77,7 +83,7 @@ async def test_the_dialog_lists_every_editor_action_with_its_effective_binding(t
         dialog = await open_dialog(pilot, app, screen)
         shown = rows(dialog)
         assert list(shown) == expected
-        assert len(shown) == 20
+        assert len(shown) == 21
         assert shown["Find…"] == "Ctrl+K"
         assert shown["Go to…"] == "(none)"
         assert shown["Save"] == "Ctrl+S"
