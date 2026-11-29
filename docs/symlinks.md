@@ -155,6 +155,7 @@ This applies to a copy, a copy inside a folder, a copied link's target, a move a
   A copy or move then sets the source's permissions, as before; `cp` keeps the old file's and applies no source attributes.
 - For `cp`, a destination link is followed, as a write through a link has always been: the file at the end of the links is replaced, and the links are not changed.
   A failure moves that file back, and the links still lead to it.
+- On SSH a write error, or a failure the server reports when the new file is closed, fails the write: the close is never taken as success.
 - A failed, cancelled or interrupted write removes the new file and renames the old one back, so it keeps its content and inode.
   If that rename back fails, or something else is at the name, the error is `RestoreError` and names the sibling.
   The original error is raised when the restore succeeds.
@@ -162,7 +163,8 @@ This applies to a copy, a copy inside a folder, a copied link's target, a move a
 - On the local filesystem the new file gets the old file's access ACL; when the old file has none, no ACL is inherited from the folder's default ACL.
   Other extended attributes are not carried over.
   Where the filesystem has no ACL support nothing is copied.
-- On SSH the permissions are sent with the create request, so the new file is never created wider than the old one.
+- On SSH the create request carries at most `0o777` (the server's umask applies), so the new file is never created wider than the old one.
+  The setuid, setgid and sticky bits are then set with a `chmod`, and a failure of that `chmod` removes the new file.
   ACLs and extended attributes are not copied; a default ACL on the server's folder can still add entries.
 - A FIFO, device or socket is written as before and is never moved or removed.
 - Other hard links keep the old content, owner and group become the writer's, and programs that have the old file open keep seeing it.
@@ -181,9 +183,12 @@ Copy of a regular file is not covered here: it is moved aside as described in "O
   On Azure the rename is a server-side copy that replaces the blob when it completes, followed by the delete of the source.
 - Everything else sets the old entry aside first: a folder moved onto a file, a move on a filesystem without `rename_replaces`, a link created over an entry, and a folder created over one.
   The old entry is renamed to a hidden sibling named `.<name>.<8 hex>.nn-old`, the new entry is made, and then the sibling is deleted.
+  A real folder that appears at the name while the overwrite question is open is never replaced: it is put back and the operation fails with `IsADirectoryError`, as `remove` did before.
   On a filesystem with links (local, SSH) the new entry is made first; archives and Azure remove the old entry before the new one is made, as before.
 - If making the new entry fails, or the operation is cancelled or interrupted, the sibling is renamed back.
   If something is at the destination by then, or the rename back fails, the error is `RestoreError`; its message names the sibling, which is kept.
+- If the rename that sets the old entry aside raises, the server may still have done it: the entry is renamed back when it is found at the sibling, and the original error is raised.
+  If that cannot be confirmed or undone, the error is `RestoreError` naming the sibling, chained from the original.
 - A killed process during this window leaves the destination missing and the old entry in the sibling.
   Nothing cleans such siblings up or reports them.
 - A failed replacement is raised as the original error when the entry is restored, and as `RestoreError` (chained from the original) when it is not.

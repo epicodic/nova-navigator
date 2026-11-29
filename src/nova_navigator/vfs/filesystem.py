@@ -388,6 +388,6 @@ class Filesystem(ABC):
 
         The file gets *mode* before any data is written, and is never more permissive than *mode* at any moment.
         *like* is the entry the file replaces (already moved aside); filesystems that keep ACLs copy it from there.
-        Raises ``FileExistsError`` when *path* exists.
+        Raises ``FileExistsError`` when *path* exists on a local filesystem; SSH raises a plain ``OSError`` for an existing name.
         """
         raise NotImplementedError(f"{type(self).__name__} cannot create files exclusively")

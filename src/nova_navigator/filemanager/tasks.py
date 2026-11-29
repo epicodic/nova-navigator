@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import errno
 import logging
 import os
 from collections.abc import Callable, Iterator
@@ -297,17 +298,31 @@ def _fresh_stat_or_none(filesystem: Filesystem, path: VPath) -> Stat | None:
         return None
 
 
+def _refuse_folder(entry: VPath) -> None:
+    """Raise the error that ``remove`` raised for a folder before the overwrite question, when *entry* is a real folder.
+
+    The overwrite question is asked before the old entry is replaced, so a folder can appear at the name meanwhile.
+    """
+    entry_stat = entry.stat_or_none
+    if entry_stat is not None and _is_real_dir(entry_stat):
+        raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR), str(entry.path))
+
+
 def _replace_entry(dst: VPath, make: Callable[[], None], *, exists: bool) -> None:
     """Create a new entry at *dst* with *make*, replacing the old one when *exists*.
 
     Filesystems with links keep the old entry until *make* succeeds.
     Other filesystems (archives, Azure) remove it first, as before.
+    A real folder found at *dst* is never removed or replaced: the error is raised and the folder kept.
     """
     if exists and not dst.filesystem.supports_symlinks():
+        _refuse_folder(dst)
         dst.filesystem.remove(dst)
         make()
         return
-    with set_aside(dst, exists=exists):
+    with set_aside(dst, exists=exists) as aside:
+        if aside is not None:
+            _refuse_folder(aside)  # put back by set_aside when raised
         make()
 
 
@@ -315,12 +330,14 @@ def _rename_into_place(src: VPath, dst: VPath, *, is_dir: bool, exists: bool) ->
     """Rename *src* to *dst*, replacing the entry there when *exists*; the old entry survives a failed rename.
 
     A non-directory uses the filesystem's own replacing rename when it has one (``rename_replaces``).
-    Anything else sets the old entry aside first.
+    Anything else sets the old entry aside first, and never replaces a folder found there (see ``_replace_entry``).
     """
     if not exists or (not is_dir and src.filesystem.capabilities.rename_replaces):
         src.filesystem.rename(src, dst)
         return
-    with set_aside(dst, exists=True):
+    with set_aside(dst, exists=True) as aside:
+        if aside is not None:
+            _refuse_folder(aside)
         src.filesystem.rename(src, dst)
 
 

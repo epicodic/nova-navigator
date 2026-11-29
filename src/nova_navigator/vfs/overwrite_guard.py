@@ -58,6 +58,51 @@ def _put_back(path: VPath, aside: VPath, cause: BaseException) -> None:
         raise RestoreError(message) from exc
 
 
+def _renamed(path: VPath, aside: VPath) -> bool | None:
+    """Tell whether the entry is now at *aside* and not at *path*: True, False, or None when that cannot be told."""
+    try:
+        path.filesystem.stat_uncached(aside)
+        aside_exists = True
+    except FileNotFoundError:
+        aside_exists = False
+    except OSError:
+        return None
+    try:
+        path.filesystem.stat_uncached(path)
+        path_exists = True
+    except FileNotFoundError:
+        path_exists = False
+    except OSError:
+        return None
+    if aside_exists and not path_exists:
+        return True
+    if path_exists and not aside_exists:
+        return False
+    return None
+
+
+def _move_aside(path: VPath, aside: VPath) -> None:
+    """Rename *path* to *aside*. When the rename raises, the old entry is put back if the rename did happen.
+
+    The original error is raised once the entry is in place again, or when the rename did not happen. Raises
+    RestoreError, naming the aside path and chained from the original error, when that cannot be confirmed or undone.
+    """
+    try:
+        path.filesystem.rename(path, aside)
+    except OSError as exc:
+        renamed = _renamed(path, aside)
+        if renamed is False:
+            raise
+        message = f"Move aside failed, old entry may be in {aside.uri}: {path.uri}"
+        if renamed is None:
+            raise RestoreError(message) from exc
+        try:
+            path.filesystem.rename(aside, path)
+        except OSError:
+            raise RestoreError(message) from exc
+        raise
+
+
 def _discard_aside(aside: VPath) -> None:
     """Delete a set-aside entry after its replacement succeeded; a failure is only logged."""
     try:
@@ -67,20 +112,20 @@ def _discard_aside(aside: VPath) -> None:
 
 
 @contextlib.contextmanager
-def set_aside(path: VPath, *, exists: bool) -> Iterator[None]:
+def set_aside(path: VPath, *, exists: bool) -> Iterator[VPath | None]:
     """Run the body in place of the entry at *path*, keeping that entry until the body succeeds.
 
-    The old entry is renamed to a hidden sibling first.
+    The old entry is renamed to a hidden sibling first, and the body receives that sibling's path.
     On success it is deleted; on any failure, including an interrupt, it is renamed back.
-    When *exists* is False nothing is moved and the body runs unchanged.
+    When *exists* is False nothing is moved, the body runs unchanged and receives None.
     """
     if not exists:
-        yield
+        yield None
         return
     aside = _aside_path(path)
-    path.filesystem.rename(path, aside)
+    _move_aside(path, aside)
     try:
-        yield
+        yield aside
     except BaseException as exc:
         _put_back(path, aside, exc)
         raise
@@ -170,7 +215,7 @@ def open_destination(dst: VPath) -> Destination:
         return Destination(filesystem.write(dst), remove_partial=False)
     mode = write_mode(filesystem.stat_uncached(target).mode)
     aside = _aside_path(target)
-    filesystem.rename(target, aside)
+    _move_aside(target, aside)
     try:
         writer = filesystem.create_file(target, mode, aside)
     except BaseException as exc:

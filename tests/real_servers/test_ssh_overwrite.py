@@ -19,6 +19,7 @@ from nova_navigator.filemanager.tasks import FileCopyOptions, copy_files
 from nova_navigator.vfs.filesystem import StreamWriterLike
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
+from nova_navigator.vfs.overwrite_guard import open_destination
 from nova_navigator.vfs.vpath import VPath
 from tests.filemanager.common import run_task
 from tests.real_servers.fakes import ConnectFactory
@@ -86,6 +87,28 @@ async def test_overwrite_keeps_the_old_permissions(
 
     assert _remote(ssh_server, base, "content") == _NEW.decode()
     assert _remote(ssh_server, base, "%a") == "640"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["2644", "1644"], ids=["setgid", "sticky"])
+async def test_overwrite_keeps_the_setgid_and_sticky_bits(
+    ssh_server: SshServer,
+    connect: ConnectFactory,
+    workdir: Callable[[SshServer], str],
+    mode: str,
+) -> None:
+    """An overwrite that applies no source attributes (as the built-in ``cp``) keeps these bits of the old remote file."""
+    fs: SSHFilesystem = await connect(ssh_server)
+    base = workdir(ssh_server)
+    _arrange(ssh_server, base, mode)
+
+    destination = open_destination(VPath(f"{base}/{_NAME}", fs))
+    destination.writer.write(_NEW)
+    destination.writer.close()
+    destination.commit()
+
+    assert _remote(ssh_server, base, "content") == _NEW.decode()
+    assert _remote(ssh_server, base, "%a") == mode
 
 
 @pytest.mark.asyncio

@@ -45,7 +45,8 @@
 
 - New File refuses a name that exists, whether it is a file, a link to a file or a folder, and leaves it as it was.
 
-- A move onto an existing file on the same device, and a copy or move that creates a link or a folder over an existing file or link, keeps the old entry when it fails or is cancelled.
+- A move onto an existing file on the same device keeps the old entry when it fails or is cancelled.
+  On local and SSH filesystems, a copy or move that creates a link or a folder over an existing file or link does so too; on archives and Azure the old entry is removed first, as before.
 - A copy, or a move across devices, over an existing local or SSH file keeps the old file when it fails or is cancelled.
   The built-in shell's `cp` keeps the old file when it fails.
   The old file is moved aside while the new one is written, and moved back on failure.
@@ -57,7 +58,7 @@
 - An overwrite drops the setuid bit, and the setgid bit when group execute is set.
 - Copy, move and `cp` over an existing file leave the old entry in place while the new file is written, so the free space must cover the new file as well as the old one.
 - Other hard links keep the old content, owner and group become the writer's, and ACLs and extended attributes are lost on SSH.
-  On a local file the access ACL is kept, and a default ACL of the folder adds nothing when the old file has none.
+  On a local file only the access ACL is kept; other extended attributes are lost too, and a default ACL of the folder adds nothing when the old file has none.
   Programs that have the old file open keep seeing it.
 - A writable file in a folder where it cannot be renamed, such as a read-only or a sticky folder of another owner, is refused.
 

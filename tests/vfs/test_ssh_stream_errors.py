@@ -20,7 +20,7 @@ from nova_navigator.vfs.filesystem import StreamReaderLike, StreamWriterLike
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_navigator.vfs.types import Stat
 from nova_navigator.vfs.vpath import VPath
-from tests._utils.stub_ssh_server import StubSFTPHandle, StubSFTPServerInterface, StubSSHServer
+from tests._utils.stub_ssh_server import StubSFTPHandle, StubSFTPServerInterface, StubSSHServer, fail_write_closes
 
 _CHUNK = 64 * 1024
 _LARGE = 4 * 1024 * 1024
@@ -552,3 +552,75 @@ def test_a_directory_listing_closes_abandoned_handles(fs: SSHFilesystem, tmp_pat
             time.sleep(0.01)
 
     _finishes(job, timeout=5.0)
+
+
+# ── failures the server reports for a write or for the close of a writer ─────
+
+
+@pytest.fixture
+def server_failures(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[bytes]]:
+    return fail_write_closes(monkeypatch)
+
+
+def test_close_raises_the_failure_the_server_reports_for_the_close(fs: SSHFilesystem, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server_failures: dict[str, list[bytes]]) -> None:
+    opened: list[paramiko.SFTPFile] = []
+    open_file = fs._sftp_client.open
+
+    def recording_open(name: bytes, mode: str) -> paramiko.SFTPFile:
+        opened.append(open_file(name, mode))
+        return opened[-1]
+
+    monkeypatch.setattr(fs._sftp_client, "open", recording_open)
+
+    def job() -> None:
+        writer = fs.write(VPath(tmp_path / "up", fs))
+        writer.write(b"x" * _CHUNK)
+        with pytest.raises(OSError, match="disk quota exceeded"):
+            writer.close()
+        writer.close()  # closed once: a second close is a no-op, without a second CLOSE request
+        del writer
+        gc.collect()
+
+    _finishes(job)
+    assert len(server_failures["fail_closes"]) == 1
+    assert server_failures["closes"] == server_failures["fail_closes"]
+    assert vars(opened[0])["_closed"]
+    assert opened[0] not in vars(fs._sftp_client)["_expecting"].values()
+    # The session lock is free again for the other operations.
+    assert fs._sftp_lock.acquire(timeout=5)
+    fs._sftp_lock.release()
+
+
+@pytest.mark.usefixtures("server_failures")
+def test_close_of_an_atomic_writer_raises_the_failure_and_leaves_the_target_alone(fs: SSHFilesystem, tmp_path: Path) -> None:
+    target = tmp_path / "up"
+    target.write_bytes(b"OLD")
+
+    def job() -> None:
+        writer = fs.write_atomic(VPath(target, fs))
+        writer.write(b"x" * _CHUNK)
+        with pytest.raises(OSError, match="disk quota exceeded"):
+            writer.close()
+
+    _finishes(job)
+    assert target.read_bytes() == b"OLD"
+
+
+def test_write_failing_on_the_last_pieces_raises_when_pipelined(fs: SSHFilesystem, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    write = StubSFTPHandle.write
+    last_offset = 3 * 32 * 1024
+
+    def failing_last_pieces(self: StubSFTPHandle, offset: int, data: bytes) -> int:
+        if offset >= last_offset:
+            return SFTP_FAILURE
+        return write(self, offset, data)
+
+    monkeypatch.setattr(StubSFTPHandle, "write", failing_last_pieces)
+
+    def job() -> None:
+        writer = fs.write(VPath(tmp_path / "up", fs))
+        writer.write(b"x" * (4 * 32 * 1024))
+        with pytest.raises(OSError, match="Failure"):
+            writer.close()
+
+    _finishes(job)

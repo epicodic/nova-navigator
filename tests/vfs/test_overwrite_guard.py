@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
-from nova_navigator.vfs.overwrite_guard import open_destination
+from nova_navigator.vfs.overwrite_guard import RestoreError, open_destination
+from nova_navigator.vfs.vpath import VPath
 
 _NEW = b"new-content"
 _OLD = b"old-content"
@@ -217,3 +218,67 @@ def test_filesystem_without_acl_support_is_written(tmp_path: Path, monkeypatch: 
 
     assert target.read_bytes() == _NEW
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
+
+
+# ── a rename that raises: the server may have done it ─────────────────────────
+
+
+def _lose_reply_of_set_aside(monkeypatch: pytest.MonkeyPatch, *, restore_fails: bool = False) -> None:
+    """Make the move aside happen and then raise, as when the server's reply is lost."""
+    real_rename = LocalFilesystem.rename
+
+    def rename(self: LocalFilesystem, src: VPath, dst: VPath) -> None:
+        if restore_fails and str(src.path).endswith(".nn-old"):  # the put-back takes the aside name as its source
+            raise OSError(errno.EIO, "restore refused")
+        real_rename(self, src, dst)
+        if str(dst.path).endswith(".nn-old"):
+            raise OSError(errno.EIO, "reply lost")
+
+    monkeypatch.setattr(LocalFilesystem, "rename", rename)
+
+
+def test_lost_reply_of_the_move_aside_puts_the_old_file_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "f"
+    target.write_bytes(_OLD)
+    inode = target.stat().st_ino
+    _lose_reply_of_set_aside(monkeypatch)
+
+    with pytest.raises(OSError, match="reply lost"):
+        open_destination(LocalFilesystem().path(target))
+
+    assert target.read_bytes() == _OLD
+    assert target.stat().st_ino == inode
+    assert _names(tmp_path) == ["f"]
+
+
+def test_lost_reply_of_the_move_aside_that_cannot_be_put_back_names_the_aside_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "f"
+    target.write_bytes(_OLD)
+    _lose_reply_of_set_aside(monkeypatch, restore_fails=True)
+
+    with pytest.raises(RestoreError, match=r"\.f\.[0-9a-f]+\.nn-old") as raised:
+        open_destination(LocalFilesystem().path(target))
+
+    assert isinstance(raised.value.__cause__, OSError)
+    assert "reply lost" in str(raised.value.__cause__)
+    aside = next(name for name in _names(tmp_path) if name.endswith(".nn-old"))
+    assert (tmp_path / aside).read_bytes() == _OLD
+    assert str(tmp_path / aside) in str(raised.value)
+
+
+def test_failed_move_aside_that_did_not_happen_keeps_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "f"
+    target.write_bytes(_OLD)
+    inode = target.stat().st_ino
+
+    def refused(_self: LocalFilesystem, _src: VPath, _dst: VPath) -> None:
+        raise PermissionError(errno.EACCES, "refused")
+
+    monkeypatch.setattr(LocalFilesystem, "rename", refused)
+
+    with pytest.raises(PermissionError):
+        open_destination(LocalFilesystem().path(target))
+
+    assert target.read_bytes() == _OLD
+    assert target.stat().st_ino == inode
+    assert _names(tmp_path) == ["f"]

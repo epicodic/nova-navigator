@@ -256,6 +256,8 @@ class _RawSftpReplies(Protocol):
 
     def _convert_status(self, msg: paramiko.Message) -> None: ...
 
+    def _request(self, t: int, *args: object) -> tuple[int, paramiko.Message]: ...
+
 
 class _RawSftpFile(Protocol):
     """The request and reply handling of an ``SFTPFile`` (not part of the paramiko stubs)."""
@@ -263,6 +265,7 @@ class _RawSftpFile(Protocol):
     sftp: _RawSftpReplies
     handle: bytes
     _reqs: deque[int]
+    _closed: bool
 
     def _check_exception(self) -> None: ...
 
@@ -399,15 +402,36 @@ class _LockedSftpFile:
         return len(data)
 
     def close(self) -> None:
-        """Collect the outstanding replies and release the handle; raises the first error seen."""
+        """Collect the outstanding replies, close the handle and raise the first error seen.
+
+        paramiko's ``close`` drops the server's answer to the CLOSE request, so the request is sent here.  The handle is
+        marked closed before that, so it is never closed twice, whatever the outcome.
+        """
         with _stream_errors(), self._lock:
-            error = self._collect_replies()
+            if isinstance(self._file, paramiko.SFTPFile) and self._file.closed:
+                return
+            try:
+                error = self._send_close(self._collect_replies())
+            finally:
+                if isinstance(self._file, paramiko.SFTPFile):
+                    cast("_RawSftpFile", self._file)._closed = True
+            if error is not None:
+                raise error
+
+    def _send_close(self, error: BaseException | None) -> BaseException | None:
+        """Send the CLOSE request of a pipelined file and return the first error, the server's failure included."""
+        if not isinstance(self._file, paramiko.SFTPFile):  # test doubles
             try:
                 self._file.close()
             except _STREAM_ERRORS as exc:
                 error = error or exc
-            if error is not None:
-                raise error
+            return error
+        raw = cast("_RawSftpFile", self._file)
+        try:
+            raw.sftp._request(CMD_CLOSE, raw.handle)
+        except _STREAM_ERRORS as exc:
+            error = error or exc
+        return error
 
     def _write_piece(self, piece: bytes) -> None:
         if not isinstance(self._file, paramiko.SFTPFile):  # test doubles have no outstanding requests
@@ -1722,12 +1746,12 @@ class SSHFilesystem(Filesystem):
         """
         self._assert_vpath(path)
         target = _sftp_path(path)
-        permissions = mode & 0o777
+        intended = mode & 0o7777  # setuid, setgid and sticky bits are kept, as cp keeps them
         with _stream_errors(), self._sftp_lock:
-            file = self._open_new_file(target, permissions)
+            file = self._open_new_file(target, intended & 0o777)  # an open request carries at most 0o777
             try:
-                if stat.S_IMODE(self._sftp_client.lstat(target).st_mode or 0) != permissions:  # the server's umask
-                    self._sftp_client.chmod(target, permissions)
+                if stat.S_IMODE(self._sftp_client.lstat(target).st_mode or 0) != intended:  # the server's umask
+                    self._sftp_client.chmod(target, intended)
             except BaseException:
                 with contextlib.suppress(*_STREAM_ERRORS):
                     file.close()
