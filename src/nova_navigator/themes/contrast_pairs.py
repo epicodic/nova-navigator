@@ -275,6 +275,31 @@ def _terminal() -> Iterator[Pair]:
         yield Pair(f"terminal.ansi.{name}", f"terminal: ANSI {name}", f"$term-{name}", ground, _G, source, tag="ansi", skip_when=tones.get(name, ""))
 
 
+def _extra() -> Iterator[Pair]:
+    hexv = "nova_editor/widget/hex_view.py:81-121"
+    yield Pair("editor.hex.text", "hex view: bytes", "$foreground", _layers("$surface"), _T, hexv)
+    yield Pair("editor.hex.mark", "hex view: marked bytes", "$foreground", _layers("$surface", "$foreground 30%"), _T, hexv)
+    yield Pair("editor.hex.selection", "hex view: selected bytes", "$input-selection-foreground", _layers("$surface", "$input-selection-background"), _T, hexv)
+    yield Pair("editor.hex.cursor.dark", "hex view: cursor, dark themes", "$input-cursor-foreground", _layers("$surface", "$input-cursor-background"), _T, hexv, skip_when="light")
+    yield Pair("editor.hex.cursor.light", "hex view: cursor, light themes", "$text 90%", _layers("$surface", "$foreground 70%"), _T, hexv, skip_when="dark")
+    flat = "nova_widgets/flat_widgets.py:Select|Checkbox|Input"
+    yield Pair("select.focus", "select: current value, focused", "$foreground", _layers("$surface", "$primary 25%"), _T, flat)
+    yield Pair("select.edge", "select: edge, blurred", "$surface", _DLG, _G, flat, tag="boundary")
+    yield Pair("select.focus.edge", "select: edge, focused", "$primary 25%", _DLG, _G, flat, tag="boundary")
+    yield Pair("checkbox.focus", "checkbox: label, focused", "$foreground", _layers("$primary 25%"), _T, flat)
+    yield Pair("checkbox.focus.edge", "checkbox: edge, focused", "$primary 25%", _DLG, _G, flat, tag="boundary")
+    yield Pair("listing.text", "file listing: row text", "$foreground", _layers("$surface"), _T, "nova_navigator/dialogs/files_dialog.py:29-50")
+    yield Pair("dialog.muted", "dialog: muted status text", "$text-muted", _DLG, _D, "nova_navigator/dialogs/icon_picker_dialog.py:76-78")
+    goto = "nova_editor/goto_popup.py:131-137"
+    yield Pair("popup.message", "goto popup: message text", "$text-muted", _PANEL, _D, goto)
+    yield Pair("popup.message.error", "goto popup: error message", "$error", _PANEL, _T, goto)
+    jobs = "nova_navigator/dialogs/jobs_dialog.py:99-100,200-201,277-280"
+    yield Pair("jobs.row.action", "jobs: row action button", "$foreground", _layers("$panel-lighten-2"), _T, jobs)
+    yield Pair("jobs.row.action.hover", "jobs: row action button, hovered", "$foreground", _layers("$primary"), _T, jobs)
+    yield Pair("icon.cell.selected", "icon picker: selected cell", "$foreground", _layers("$primary"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:72-74")
+    yield Pair("icon.cell.hover", "icon picker: hovered cell", "$foreground", _layers("$accent 30%"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:68-70")
+
+
 _COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.default.blurred": ("nn.tcss|DirectoryBrowser|background|$surface", "nn.tcss|DirectoryBrowser|color|$foreground"),
     "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$foreground 5%",),
@@ -294,13 +319,124 @@ _COVERS: dict[str, tuple[str, ...]] = {
     "pane.filter.label": ("nn.tcss|FilterWidget Static|background|$error-darken-2",),
     "pane.filter.input": ("nn.tcss|FilterWidget Input|background|$error",),
     "pane.filter.button": ("nn.tcss|FilterWidget Button|background|$error-darken-2",),
-    "sidebar.item": ("*SideBar:SideBar|*|background|$background-lighten-2",),
+    "sidebar.item": ("*|SideBar|background|$background-lighten-2",),
     "sidebar.item.hover": ("*SideBarButton*|*hover|background|$accent",),
+    "menu.label": ("*|Menu|background|$primary",),
+    "menu.highlight": ("*|Menu .highlight|background|$accent", "*|Menu .highlight|color|$text"),
+    "menu.disabled": ("*|Menu .disabled|color|$text-disabled",),
+    "menu.shortcut": ("*|Menu .shortcut|color|$text-muted",),
+    "menubar.item": ("*|MenuBar|background|$panel", "*|MenuBar|color|$foreground"),
+    "menubar.item.hover": ("*|MenuBarItem:hover|background|$panel-lighten-2", "*|MenuBarItem:hover|color|$text"),
+    "menubar.item.active": ("*|MenuBarItem.-active|background|$primary", "*|MenuBarItem.-active|color|$text"),
+    "icon.hover": ("*|AnimatedIcon:hover|background|$panel-lighten-2", "*|AnimatedIcon:hover|color|$text"),
+    "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary",),
+    "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$accent 30%",),
+    "input.text": ("*|CopyMoveFilesDialog #destination|background|$surface", "*|CopyMoveFilesDialog #filter_pattern|background|$surface"),
+    "input.focus.text": ("*|Input:focus|background|$primary 25%",),
+    "input.edge": ("*|Input|border|inner $surface", "*|CopyMoveFilesDialog #destination|border|inner $surface", "*|CopyMoveFilesDialog #filter_pattern|border|inner $surface"),
+    "input.focus.edge": ("*|Input:focus|border|inner $primary 25%",),
+    "select.focus": ("*|Select:focus > SelectCurrent|background|$primary 25%",),
+    "select.edge": ("*|Select > SelectCurrent|border|inner $surface",),
+    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $primary 25%",),
+    "checkbox.focus": ("*|Checkbox:focus|background|$primary 25%",),
+    "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%",),
+    "listing.edge": (
+        "*|ConnectToDialog #remote_list|border|inner $surface",
+        "*|EditRemotesDialog #remote_list|border|inner $surface",
+        "*|CopyMoveFilesDialog NoSelectListView|border|inner $surface",
+        "*|ThemePicker ListView|border|inner $surface",
+        "*|FileDialog _FileListing|border|inner $surface",
+    ),
+    "listing.text": ("*|CopyMoveFilesDialog NoSelectListView|background|$surface",),
+    "dialog.border": ("*|Dialog #dialog_box|border|round $accent",),
+    "dialog.error.body": ("*|MessageBox #dialog_box.-error|background|$error-darken-3",),
+    "dialog.success.body": ("*|MessageBox #dialog_box.-success|background|$success-darken-3",),
+    "dialog.warning.body": ("*|MessageBox #dialog_box.-warning|background|$warning-darken-3",),
+    "dialog.response.body": (
+        "*|ResponseDialog #dialog_box|background|$error-darken-2",
+        "*|ResponseDialog #dialog_box|color|$text",
+        "*|OverwriteResponseDialog #file_info|color|$text",
+    ),
+    "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $accent",),
+    "dialog.muted": ("*|IconPickerDialog #icon_status|color|$text-muted",),
+    "popup.body": ("*|PopupWidget|background|$panel", "*|PopupWidget|color|$foreground"),
+    "popup.border": ("*|PopupWidget|border|solid $foreground",),
+    "popup.message": ("*|GotoPopup #goto_message|color|$text-muted",),
+    "popup.message.error": ("*|GotoPopup #goto_message.-error|color|$error",),
+    "bookmarks.edit": ("*|BookmarksDialog #btn_edit|background|$panel-lighten-1", "*|BookmarksDialog #btn_edit|color|$text-muted"),
+    "bookmarks.edit.hover": ("*|BookmarksDialog #btn_edit:hover|background|$accent", "*|BookmarksDialog #btn_edit:hover|color|$text"),
+    "jobs.clear-all": ("*|JobsDialog #btn_clear_all|background|$panel-lighten-1", "*|JobsDialog #btn_clear_all|color|$text-muted"),
+    "jobs.row.running.text": ("*|JobListView .job-list--running|background|$panel",),
+    "jobs.row.completed.text": ("*|JobListView .job-list--completed|background|$success 20%",),
+    "jobs.row.canceled.text": ("*|JobListView .job-list--canceled|background|$error 15%",),
+    "jobs.row.failed.text": ("*|JobListView .job-list--failed|background|$error 20%",),
+    "jobs.row.running.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.completed.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.canceled.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.failed.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.failed.error": ("*|JobListView .job-list--error|color|$error",),
+    "jobs.row.completed.skipped": ("*|JobListView .job-list--skipped|color|$warning",),
+    "jobs.row.running.bar-fill": ("*|JobListView .job-list--bar-fill|color|$primary",),
+    "jobs.row.completed.bar-complete": ("*|JobListView .job-list--bar-complete|color|$success",),
+    "jobs.row.action": ("*|JobListView .job-list--btn|background|$panel-lighten-2",),
+    "jobs.row.action.hover": ("*|JobListView .job-list--btn-hover|background|$primary",),
+    "keybindings.badge": (
+        "*|KeybindingsDialog .keybindings-dialog--key-badge|background|$surface-lighten-1",
+        "*|KeybindingsDialog .keybindings-dialog--key-badge|color|$foreground",
+        "*|KeyCaptureDialog .keybindings-dialog--key-badge|background|$surface-lighten-1",
+        "*|KeyCaptureDialog .keybindings-dialog--key-badge|color|$foreground",
+    ),
+    "keybindings.label": (
+        "*|KeybindingsDialog #description_label|color|$text-muted",
+        "*|KeybindingsDialog #status_label|color|$text-muted",
+        "*|KeyCaptureDialog #action_label|color|$text-muted",
+        "*|KeyCaptureDialog #capture_hint|color|$text-muted",
+    ),
+    "keybindings.sequence": ("*|KeyCaptureDialog #sequence_display|color|$primary",),
+    "localcopies.empty": ("*|LocalCopiesDialog #local_copies_empty|color|$text-muted",),
+    "modeleditor.comment": ("*|ModelEditor .me-comment|color|$text-muted",),
+    "hintbar.text": ("*|HintBar|background|$panel", "*|HintBar|color|$foreground"),
+    "hintbar.chord": ("*|HintBar .hint-bar--chord|color|$warning",),
+    "terminal.default": ("*|Terminal|background|$term-background", "*|Terminal|color|$term-foreground"),
+    "editor.status": ("*|#status_line|background|$panel", "*|#status_line|color|$text"),
+    "editor.border": ("*|NovaTextArea|border|tall $border-blurred",),
+    "editor.border.focus": ("*|NovaTextArea:focus|border|tall $border",),
+    "editor.hex.text": ("*|HexView|background|$surface", "*|HexView|color|$foreground"),
+    "editor.hex.offset": ("*|HexView .hex-view--offset|color|$foreground 50%",),
+    "editor.hex.separator": ("*|HexView .hex-view--separator|color|$foreground 40%",),
+    "editor.hex.mark": ("*|HexView .hex-view--mark|background|$foreground 30%",),
+    "editor.hex.selection": ("*|HexView .hex-view--selection|background|$input-selection-background", "*|HexView .hex-view--selection|color|$input-selection-foreground"),
+    "editor.hex.cursor.dark": (
+        "*|HexView:ansi .hex-view--cursor|background|$input-cursor-background",
+        "*|HexView:ansi .hex-view--cursor|color|$input-cursor-foreground",
+        "*|HexView:dark .hex-view--cursor|background|$input-cursor-background",
+        "*|HexView:dark .hex-view--cursor|color|$input-cursor-foreground",
+    ),
+    "editor.hex.cursor.light": ("*|HexView:light .hex-view--cursor|background|$foreground 70%", "*|HexView:light .hex-view--cursor|color|$text 90%"),
 }
 
 
+def _button_covers() -> dict[str, tuple[str, ...]]:
+    covers: dict[str, tuple[str, ...]] = {}
+    for variant, accent, selector_focus, selector_hover in (
+        ("default", "primary", "Button.-style-flat:focus", "Button.-style-flat:hover"),
+        ("primary", "primary", "Button.-style-flat.-primary:focus", "Button.-style-flat.-primary:hover"),
+        ("success", "success", "Button.-style-flat.-success:focus", "Button.-style-flat.-success:hover"),
+        ("warning", "warning", "Button.-style-flat.-warning:focus", "Button.-style-flat.-warning:hover"),
+        ("error", "error", "Button.-style-flat.-error:focus", "Button.-style-flat.-error:hover"),
+    ):
+        covers[f"button.{variant}.focus"] = (f"*|{selector_focus}|background|${accent}", f"*|{selector_focus}|color|$text")
+        covers[f"button.{variant}.focus.edge"] = (f"*|{selector_focus}|border|block ${accent}",)
+        covers[f"button.{variant}.hover"] = (f"*|{selector_hover}|background|${accent}-lighten-2", f"*|{selector_hover}|color|$text")
+        covers[f"button.{variant}.hover.edge"] = (f"*|{selector_hover}|border|block ${accent}-lighten-2",)
+    return covers
+
+
+_COVERS.update(_button_covers())
+
+
 def _all() -> Iterator[Pair]:
-    for group in (_pane, _menus, _buttons, _inputs, _dialogs, _bars, _editor, _terminal):
+    for group in (_pane, _menus, _buttons, _inputs, _dialogs, _bars, _editor, _terminal, _extra):
         yield from group()
 
 
