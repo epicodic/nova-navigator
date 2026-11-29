@@ -43,9 +43,9 @@ _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 _SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
 _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
 _SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "gruvbox", "nord", "solarized-dark", "solarized-light"}
-# WCAG contrast floor for key badges. Measured: solarized-dark is 2.45, so 4.5 and 3.0 would fail it; 2.0 is the highest
-# floor every shipped theme meets. Raise it once solarized-dark's badge colors are fixed.
-_MIN_BADGE_CONTRAST = 2.0
+# WCAG non-text/large-text contrast floor for key badges. solarized-dark measures 3.23 with `$surface-lighten-1`; the
+# published Solarized palette bounds it, so 4.5 is not reachable.
+_MIN_BADGE_CONTRAST = 3.0
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any

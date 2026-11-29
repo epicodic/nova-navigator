@@ -149,6 +149,7 @@ Key badges (`keybindings-dialog--key-badge`, the key chips of the keybindings di
 `$text` is Textual's automatic-contrast color, which resolved to white on the light badge surface of a light theme, so the badge text was white on white.
 `$foreground` is the theme's own text color, dark in `nova-light` and light in `nova-dark`, so a badge stays readable in every shipped theme.
 `test_keybindings_dialog_badge_switch` guards this by checking that the badge text and background differ in every shipped theme.
+The badge background is `$surface-lighten-1` (not `-2`), and the test floor for badge contrast is 3.0 (WCAG non-text threshold): solarized-dark measures 3.23 with `-1` (2.45 with `-2`), and the published Solarized palette bounds it, so 4.5 is not reachable.
 New key badges use `$foreground` for their text.
 
 Two Python caches hold colors across renders and need an explicit refresh on theme change:

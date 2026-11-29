@@ -139,7 +139,7 @@ class KeybindingsDialog(Dialog):
 
         .keybindings-dialog--key-badge {
             color: $foreground;
-            background: $surface-lighten-2;
+            background: $surface-lighten-1;
             text-style: bold;
         }
     }
