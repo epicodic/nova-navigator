@@ -21,7 +21,7 @@ Package layout of `src/nova_widgets/theme/`:
 | `loader.py` | TOML parsing, `base` resolution, `load_themes`, `shipped_themes_dir` |
 | `build.py` | Textual builders and CSS variable helpers |
 | `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME` |
-| `themes/*.toml` | The seven shipped themes |
+| `themes/*.toml` | The six shipped themes |
 
 ## File format
 
@@ -262,7 +262,9 @@ def parse_color(value: object) -> str  # raises ColorError
 
 ## Shipped themes
 
-The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`, `nord`, `solarized-dark` and `solarized-light`.
+The six shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `nord`, `solarized-dark` and `solarized-light`.
+`gruvbox` was removed in ACT11.
+A user theme with `base = "gruvbox"` is reported as `unknown base 'gruvbox'` and the built-in fallback applies; copy the old values into the user theme file to keep them.
 `nova-dark` mirrors the look of the application before themes existed.
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
 Its `accent` is a purple (`#6A3FA0`), distinct from the brown `warning` (`#9A5B00`).
@@ -310,7 +312,7 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 7 themes x 5 views).
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 6 themes x 5 views).
 The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
 Every view renders at a fixed 120x40 terminal size.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.

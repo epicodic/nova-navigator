@@ -14,7 +14,7 @@ from nova_widgets.theme import (
     variable_defaults,
 )
 
-EXPECTED = {"nova-dark", "nova-light", "mc-classic", "nord", "gruvbox", "solarized-dark", "solarized-light"}
+EXPECTED = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +24,7 @@ def themes() -> dict[str, ResolvedTheme]:
     return result.themes
 
 
-def test_shipped_files_are_the_seven_themes() -> None:
+def test_shipped_files_are_the_six_themes() -> None:
     names = sorted(entry.name for entry in shipped_themes_dir().iterdir() if entry.name.endswith(".toml"))
     assert names == sorted(f"{name}.toml" for name in EXPECTED)
 

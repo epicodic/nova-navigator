@@ -2731,7 +2731,7 @@ Further properties check that the tiers return the same result on ASCII data and
 
 **Themes (`nova_edit`):**
 - `test_settings.py` — `EditSettings`: a missing, unparsable or non-string file reads as no saved theme, saving keeps the other keys, and a write error raises `OSError`.
-- `test_app_themes.py` — `NovaEditApp` with the shipped themes only: the seven themes, navigator user themes not loaded, preview then Escape restores and writes nothing, Enter saves and persists across two app instances, an unknown saved name falls back and keeps the file, and `build_app` reads the saved theme from `--config-dir`.
+- `test_app_themes.py` — `NovaEditApp` with the shipped themes only: the six themes, navigator user themes not loaded, preview then Escape restores and writes nothing, Enter saves and persists across two app instances, an unknown saved name falls back and keeps the file, and `build_app` reads the saved theme from `--config-dir`.
 - `test_editor_screen_theme_item.py` — View > Theme… exists only when a picker callable is passed, and the action runs that callable.
 - `tests/nova_widgets/theme/test_install.py` — `ordered_theme_names`, `SHIPPED_ORDER` and `install_themes` (built-ins replaced, initial theme active).
 - `tests/nova_navigator/themes/test_nova_edit_independence.py` — the navigator and `nova_edit` settings do not affect each other.

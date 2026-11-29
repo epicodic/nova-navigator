@@ -45,7 +45,7 @@ from nova_widgets.theme.model import ResolvedTheme
 
 _SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
 _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
-_SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "gruvbox", "nord", "solarized-dark", "solarized-light"}
+_SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
 # WCAG non-text/large-text contrast floor for key badges. solarized-dark measures 3.23 with `$surface-lighten-1`; the
 # published Solarized palette bounds it, so 4.5 is not reachable.
 _MIN_BADGE_CONTRAST = 3.0
