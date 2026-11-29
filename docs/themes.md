@@ -101,7 +101,8 @@ The loader reports these errors. Each error has the shape `<file>: [section] key
 | `dark` not a boolean | `dark must be true or false` |
 | Color not a string | `expected a color string, got <type> <value>` |
 | Color not parsable | `cannot parse color '<value>'` |
-| ANSI or `auto` color | `ANSI or automatic color '<value>' is not allowed` |
+| ANSI color (e.g. `ansi_red`) | `ANSI or automatic color '<value>' is not allowed` |
+| `auto` | `cannot parse color 'auto'` (rejected by the color parser before the ANSI/automatic check) |
 | Color with alpha below 1 | `color '<value>' must not have an alpha channel` |
 | Unknown base | `unknown base '<name>'` |
 | Base not available | `base '<name>' is not available` |
