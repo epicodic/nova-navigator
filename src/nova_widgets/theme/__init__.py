@@ -12,6 +12,12 @@ from nova_widgets.theme.build import (
     variable_defaults,
 )
 from nova_widgets.theme.colors import ColorError, parse_color
+from nova_widgets.theme.install import (
+    FALLBACK_THEME,
+    SHIPPED_ORDER,
+    install_themes,
+    ordered_theme_names,
+)
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme, ThemeError, ThemeLoadResult
 from nova_widgets.theme.schema import (
@@ -24,7 +30,9 @@ from nova_widgets.theme.schema import (
 )
 
 __all__ = [
+    "FALLBACK_THEME",
     "FILETYPE_KEYS",
+    "SHIPPED_ORDER",
     "SYNTAX_KEYS",
     "SYNTAX_TOKENS",
     "TERMINAL_KEYS",
@@ -37,7 +45,9 @@ __all__ = [
     "build_text_area_theme",
     "build_textual_theme",
     "filetype_variable",
+    "install_themes",
     "load_themes",
+    "ordered_theme_names",
     "parse_color",
     "shipped_themes_dir",
     "syntax_variable",

@@ -7,9 +7,15 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Literal
 
-from nova_widgets.theme import ResolvedTheme, ThemeError, load_themes, shipped_themes_dir
+from nova_widgets.theme import (
+    FALLBACK_THEME,
+    ResolvedTheme,
+    ThemeError,
+    load_themes,
+    ordered_theme_names,
+    shipped_themes_dir,
+)
 
-_SHIPPED_ORDER = ("nova-dark", "nova-light", "mc-classic", "nord", "gruvbox", "solarized-dark", "solarized-light")
 _DIRECTORY_ERROR_PREFIX = "cannot read theme directory"
 
 
@@ -28,7 +34,7 @@ class ThemeService:
     The service never writes settings: an unavailable saved theme only changes ``initial_name``.
     """
 
-    FALLBACK = "nova-dark"
+    FALLBACK = FALLBACK_THEME
 
     def __init__(self, user_dir: Path, saved_name: str) -> None:
         """Load all themes.
@@ -88,9 +94,7 @@ class ThemeService:
     @property
     def names(self) -> list[str]:
         """Theme names in picker order: shipped ones first, then the remaining names sorted."""
-        shipped = [name for name in _SHIPPED_ORDER if name in self._themes]
-        others = sorted(name for name in self._themes if name not in _SHIPPED_ORDER)
-        return [*shipped, *others]
+        return ordered_theme_names(self._themes)
 
     @property
     def initial_name(self) -> str:
