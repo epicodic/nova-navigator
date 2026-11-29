@@ -52,7 +52,7 @@ def test_non_toml_files_are_ignored(tmp_path: Path) -> None:
 def test_valid_user_theme_is_listed_after_shipped(tmp_path: Path) -> None:
     user_dir = tmp_path / "themes"
     _write(user_dir, "my-blue.toml", MY_BLUE)
-    service = ThemeService(user_dir, "my-blue")
+    service = ThemeService(user_dir, "my-blue", pairs=())  # contrast warnings are tested in test_contrast_service
     assert service.names == [*SHIPPED, "my-blue"]
     assert service.initial_name == "my-blue"
     assert service.is_available("my-blue")
@@ -85,7 +85,7 @@ def test_two_invalid_files_give_two_notices(tmp_path: Path) -> None:
 def test_valid_override_of_shipped_name_replaces_it_and_is_listed_once(tmp_path: Path) -> None:
     user_dir = tmp_path / "themes"
     _write(user_dir, "nord.toml", OVERRIDE)
-    service = ThemeService(user_dir, "nord")
+    service = ThemeService(user_dir, "nord", pairs=())
     assert service.themes["nord"].ui["primary"] == "#0A0B0C"
     assert service.names == SHIPPED
     assert service.notices == []
@@ -111,7 +111,7 @@ def test_deleted_saved_user_theme_falls_back_with_notice_then_restored(tmp_path:
     assert notice.message == "Theme 'my-blue' was not found; using nova-dark. The saved setting is unchanged."
 
     _write(user_dir, "my-blue.toml", MY_BLUE)
-    restored = ThemeService(user_dir, "my-blue")
+    restored = ThemeService(user_dir, "my-blue", pairs=())
     assert restored.initial_name == "my-blue"
     assert restored.notices == []
 

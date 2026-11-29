@@ -1,0 +1,38 @@
+"""The shipped themes hold exactly the expected contrast findings (ACT11 empties the temporary list)."""
+
+from __future__ import annotations
+
+import pytest
+
+from nova_navigator.themes.contrast_pairs import PAIRS
+from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
+from nova_widgets.theme.contrast import check_theme
+from tests.nova_navigator.themes.contrast_expected import EXPECTED
+
+_THEMES = load_themes([shipped_themes_dir()]).themes
+
+
+def _found(name: str) -> set[str]:
+    report = check_theme(_THEMES[name], PAIRS)
+    assert report.errors == ()
+    return {finding.pair_id for finding in report.findings}
+
+
+@pytest.mark.parametrize("name", SHIPPED_ORDER)
+def test_no_unexpected_contrast_findings(name: str) -> None:
+    new = sorted(_found(name) - set(EXPECTED.get(name, {})))
+    assert new == [], f"{name}: new contrast findings (fix the theme or the CSS):\n" + "\n".join(new)
+
+
+@pytest.mark.parametrize("name", SHIPPED_ORDER)
+def test_expected_findings_are_not_stale(name: str) -> None:
+    stale = sorted(set(EXPECTED.get(name, {})) - _found(name))
+    assert stale == [], f"{name}: expected findings that no longer occur (delete them):\n" + "\n".join(stale)
+
+
+def test_every_expected_entry_names_a_known_status_and_reason() -> None:
+    for name, entries in EXPECTED.items():
+        assert name in SHIPPED_ORDER
+        for pair_id, expected in entries.items():
+            assert expected.status in {"temporary", "accepted"}, (name, pair_id)
+            assert expected.reason.strip(), (name, pair_id)
