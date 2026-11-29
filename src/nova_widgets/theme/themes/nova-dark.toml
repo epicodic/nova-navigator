@@ -27,8 +27,8 @@ executable = "#88FF88"
 broken-symlink = "#FF8888"
 
 [terminal]
-foreground = "#E0E0E0"
-background = "#121212"
+foreground = "#D9D9D9"
+background = "#0C0C0C"
 black = "#000000"
 red = "#AB4642"
 green = "#A1B56C"

@@ -61,8 +61,9 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
     assert [terminal[k] for k in ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "bright-black")] == [
         "#000000", "#AB4642", "#A1B56C", "#FEA62B", "#2871C5", "#BA8BAF", "#86C1B9", "#FFFFFF", "#444444",
     ]  # fmt: skip
-    assert terminal["foreground"] == "#E0E0E0"
-    assert terminal["background"] == "#121212"
+    # ACT9 T4: the default terminal colors match the pre-theme screenshot (Rich's export defaults, #D9D9D9 / #0C0C0C)
+    assert terminal["foreground"] == "#D9D9D9"
+    assert terminal["background"] == "#0C0C0C"
     # editor chrome of the "css" TextArea theme under textual-dark
     syntax = theme.syntax
     chrome_keys = (
