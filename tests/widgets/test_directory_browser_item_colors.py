@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 
 import pytest
-from rich.style import Style
 
 from nova_navigator.vfs.vpath import VPath
 from nova_navigator.widgets.directory_browser import DirectoryBrowser, UpPath
@@ -15,27 +14,29 @@ from tests.widgets._directory_browser_fixtures import flat_dir_fs, run_browser
 @pytest.mark.asyncio
 async def test_highlight_style_includes_item_color_for_matching_filename() -> None:
     async with run_browser(flat_dir_fs()) as (_pilot, browser, _msgs):
-        browser.set_item_colors({"file_a.txt": "yellow"})
+        browser.set_item_colors({"file_a.txt": "highlight-left-only"})
 
         fs = flat_dir_fs()
         vp = VPath(PurePosixPath("/home/user/file_a.txt"), fs)
         vp._stat = fs.stat(vp)  # type: ignore[attr-defined]
 
         styles = browser._highlight_style(vp)
-        assert Style(color="yellow") in styles
+        expected = browser.get_component_rich_style("highlight-left-only", partial=True)
+        assert expected in styles
 
 
 @pytest.mark.asyncio
 async def test_highlight_style_excludes_item_color_for_non_matching_filename() -> None:
     async with run_browser(flat_dir_fs()) as (_pilot, browser, _msgs):
-        browser.set_item_colors({"file_a.txt": "yellow"})
+        browser.set_item_colors({"file_a.txt": "highlight-left-only"})
 
         fs = flat_dir_fs()
         vp = VPath(PurePosixPath("/home/user/file_b.py"), fs)
         vp._stat = fs.stat(vp)  # type: ignore[attr-defined]
 
         styles = browser._highlight_style(vp)
-        assert Style(color="yellow") not in styles
+        expected = browser.get_component_rich_style("highlight-left-only", partial=True)
+        assert expected not in styles
 
 
 @pytest.mark.asyncio

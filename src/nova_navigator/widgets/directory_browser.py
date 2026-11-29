@@ -394,7 +394,17 @@ class GoToPathWidget(PopupWidget, can_focus=True):
 class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
     DEFAULT_CSS = """
     DirectoryBrowser {
-        border: round grey;
+        border: round $border-blurred;
+
+        .highlight-left-only {
+            color: $warning;
+        }
+        .highlight-right-only {
+            color: $accent;
+        }
+        .highlight-different {
+            color: $error;
+        }
     }
     """
 
@@ -425,6 +435,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
         "highlight-broken-symlink",
         "highlight-up",
         "highlight-selected",
+        "highlight-left-only",
+        "highlight-right-only",
+        "highlight-different",
     }
 
     # messages
@@ -704,10 +717,11 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
         self.update(self.WhatChanged.ALL)
 
     def set_item_colors(self, item_colors: dict[str, str] | None) -> None:
-        """Set per-filename foreground color overrides.
+        """Set per-filename highlight overrides.
 
         Args:
-            item_colors: Maps filename to a Rich color string, or None to clear.
+            item_colors: Maps filename to a component class name (for example
+                ``highlight-left-only``) whose theme style is applied, or None to clear.
         """
         self._item_colors = item_colors or {}
         self.refresh()
@@ -950,9 +964,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             if value:
                 styles.append(self.get_component_rich_style(style, partial=True))
 
-        item_color = self._item_colors.get(path.name)
-        if item_color:  # item color overrides all other colors, including highlights
-            styles.append(Style(color=item_color))
+        item_class = self._item_colors.get(path.name)
+        if item_class:  # item highlight overrides all other colors, including highlights
+            styles.append(self.get_component_rich_style(item_class, partial=True))
 
         return styles
 

@@ -125,6 +125,37 @@ Terminal palette colors follow the same rule: `[terminal]` key `red` becomes `$t
 This page defines the contract only.
 The `filetypes.toml` support that makes `$archive` work is a separate change.
 
+## Colors in widgets
+
+No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`, except the exceptions on the allow-list in `tests/test_no_hardcoded_colors.py`.
+Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent), the vendored editor theme in `nova_editor/widget/_text_area_theme.py` (ACT7), the terminal palette hex values in `terminal/terminal.py` (ACT6) and the rgb format template in `icon.py` (permanent).
+Use theme variables (`$accent`, `$error-darken-2`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
+A color that a widget needs in Python comes from a component class, read at render time with `get_component_rich_style(name, partial=True)`.
+Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
+Because the style is read at render time, a theme switch needs no refresh call for these.
+
+Key badges (`keybindings-dialog--key-badge`, the key chips of the keybindings dialog) set their text color to `$foreground`, not `$text`.
+`$text` is Textual's automatic-contrast color, which resolved to white on the light badge surface of a light theme, so the badge text was white on white.
+`$foreground` is the theme's own text color, dark in `nova-light` and light in `nova-dark`, so a badge stays readable in every shipped theme.
+`test_keybindings_dialog_badge_switch` guards this by checking that the badge text and background differ in every shipped theme.
+New key badges use `$foreground` for their text.
+
+Two Python caches hold colors across renders and need an explicit refresh on theme change:
+
+- `JobStatusIcon` keeps its pulse frames. It watches the app theme and rebuilds the frames when the failed state is shown: `self.watch(self.app, "theme", self._on_theme_changed, init=False)`.
+- `JobListView` (in `JobsDialog`) caches its resolved styles and compares `app.theme` with the name it cached, so it rebuilds on the next render after a switch.
+
+`CustomBorderMixin` needs no refresh: its border cache is not stale after a switch.
+Any new Python-side cache of a color must follow one of these two patterns.
+
+The guard `tests/test_no_hardcoded_colors.py` scans `.py` and `.tcss` files of the three packages for color literals.
+Every allow-list entry names an owner: `permanent` entries are reasons a literal stays; `ACT5`, `ACT6` and `ACT7` entries are deleted by their owner when the colors move to variables.
+A stale entry fails the test whatever its owner: an entry that matches no literal, or a `*` entry when no literal lies under its path.
+The exemption `nova_navigator/debug_analytics.py` is permanent: it prints crash reports to stderr outside the Textual app, where no theme exists.
+The switch test `tests/nova_navigator/test_theme_switch_colors.py` switches a dark theme to a light one with each probed UI open and fails when a nova-dark-only color remains in the screenshot or a component style does not follow the theme.
+Its exclusion constants (`_ACT5_FILETYPE_EXCLUDED`, `_ACT6_TERMINAL_EXCLUDED`, `_ACT7_EDITOR_EXCLUDED`) list the only colors allowed to survive, each with its owner.
+Each excluded color must be nova-dark-only; `test_exclusions_are_dark_only_colors` fails on a stale exclusion.
+
 ## API
 
 All functions live in `nova_widgets.theme`.
@@ -155,6 +186,7 @@ def parse_color(value: object) -> str  # raises ColorError
 
 The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`, `nord`, `solarized-dark` and `solarized-light`.
 `nova-dark` mirrors the look of the application before themes existed.
+`nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
 
 The theme files live in `src/nova_widgets/theme/themes/` as package data and are read through `importlib.resources` (`shipped_themes_dir()`).
 The built wheel currently includes only `nova_navigator`; the packaging fix (story 006) is needed before `nova_widgets/theme/themes/` ships in the wheel.

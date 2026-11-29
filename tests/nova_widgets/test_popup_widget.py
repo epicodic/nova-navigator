@@ -197,3 +197,19 @@ async def test_close_restores_focus_to_saved_widget() -> None:
         overlay.close()
         await pilot.pause()
         assert app.focused is bg
+
+
+@pytest.mark.asyncio
+async def test_popup_foreground_and_border_follow_the_theme() -> None:
+    popup = _TestPopup()
+    app = _PopupTestApp(popup)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.theme = "textual-dark"
+        await pilot.pause()
+        dark_color = popup.styles.color
+        dark_border = popup.styles.border_top[1]
+        app.theme = "textual-light"
+        await pilot.pause()
+        assert popup.styles.color != dark_color
+        assert popup.styles.border_top[1] != dark_border

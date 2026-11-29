@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.text import Text
 from textual.app import RenderResult
 from textual.message import Message
@@ -10,6 +12,8 @@ from textual.widget import Widget
 
 from nova_widgets.action import Action
 from nova_widgets.keymap.key_sequence import KeyFormatStyle, KeySequence
+
+_CHORD_CLASS = "hint-bar--chord"
 
 
 class HintsChanged(Message):
@@ -41,8 +45,15 @@ class HintBar(Widget):
         background: $panel;
         color: $foreground;
         height: 1;
+
+        .hint-bar--chord {
+            color: $warning;
+            text-style: bold;
+        }
     }
     """
+
+    COMPONENT_CLASSES: ClassVar[set[str]] = {_CHORD_CLASS}
 
     is_chord_pending: reactive[bool] = reactive(False)
 
@@ -106,7 +117,8 @@ class HintBar(Widget):
     def _render_key_sequence_mode(self) -> Text:
         text = Text(no_wrap=True, overflow="ellipsis")
         prefix_display = self._chord_prefix.format(self._style)
-        text.append(f" {prefix_display} → ", style="bold yellow")
+        chord_style = self.get_component_rich_style(_CHORD_CLASS, partial=True)
+        text.append(f" {prefix_display} → ", style=chord_style)
         for action in self._chord_continuations:
             if action.shortcut is None:
                 continue

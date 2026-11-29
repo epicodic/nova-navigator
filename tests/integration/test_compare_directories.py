@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 
 from nova_navigator.filemanager.compare import (
-    DIFFERENT_COLOR,
-    LEFT_ONLY_COLOR,
-    RIGHT_ONLY_COLOR,
+    DIFFERENT_CLASS,
+    LEFT_ONLY_CLASS,
+    RIGHT_ONLY_CLASS,
 )
 from tests.integration.conftest import AppCtx, poll_until, set_panels
 
@@ -45,35 +45,35 @@ async def _wait_for_compare(ctx: AppCtx) -> None:
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_compare_colors_left_only_file(app_ctx: AppCtx) -> None:
-    """A file that exists only in the left panel is colored LEFT_ONLY_COLOR."""
+    """A file that exists only in the left panel is colored LEFT_ONLY_CLASS."""
     (app_ctx.src_dir / "left_only.txt").write_bytes(b"left")
 
     await set_panels(app_ctx)
     _enable_compare(app_ctx)
     await _wait_for_compare(app_ctx)
 
-    assert app_ctx.screen._left_panel._item_colors.get("left_only.txt") == LEFT_ONLY_COLOR
+    assert app_ctx.screen._left_panel._item_colors.get("left_only.txt") == LEFT_ONLY_CLASS
     assert "left_only.txt" not in app_ctx.screen._right_panel._item_colors
 
 
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_compare_colors_right_only_file(app_ctx: AppCtx) -> None:
-    """A file that exists only in the right panel is colored RIGHT_ONLY_COLOR."""
+    """A file that exists only in the right panel is colored RIGHT_ONLY_CLASS."""
     (app_ctx.dst_dir / "right_only.txt").write_bytes(b"right")
 
     await set_panels(app_ctx)
     _enable_compare(app_ctx)
     await _wait_for_compare(app_ctx)
 
-    assert app_ctx.screen._right_panel._item_colors.get("right_only.txt") == RIGHT_ONLY_COLOR
+    assert app_ctx.screen._right_panel._item_colors.get("right_only.txt") == RIGHT_ONLY_CLASS
     assert "right_only.txt" not in app_ctx.screen._left_panel._item_colors
 
 
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_compare_colors_differing_file_by_size(app_ctx: AppCtx) -> None:
-    """Files with same name but different size are colored DIFFERENT_COLOR when mode=BY_SIZE."""
+    """Files with same name but different size are colored DIFFERENT_CLASS when mode=BY_SIZE."""
     (app_ctx.src_dir / "shared.txt").write_bytes(b"small")
     (app_ctx.dst_dir / "shared.txt").write_bytes(b"much larger content here")
 
@@ -82,8 +82,8 @@ async def test_compare_colors_differing_file_by_size(app_ctx: AppCtx) -> None:
     _enable_compare_by_size(app_ctx)
     await _wait_for_compare(app_ctx)
 
-    assert app_ctx.screen._left_panel._item_colors.get("shared.txt") == DIFFERENT_COLOR
-    assert app_ctx.screen._right_panel._item_colors.get("shared.txt") == DIFFERENT_COLOR
+    assert app_ctx.screen._left_panel._item_colors.get("shared.txt") == DIFFERENT_CLASS
+    assert app_ctx.screen._right_panel._item_colors.get("shared.txt") == DIFFERENT_CLASS
 
 
 @pytest.mark.asyncio
@@ -113,7 +113,7 @@ async def test_disable_compare_clears_item_colors(app_ctx: AppCtx) -> None:
     _enable_compare(app_ctx)
     await _wait_for_compare(app_ctx)
 
-    assert app_ctx.screen._left_panel._item_colors.get("only_left.txt") == LEFT_ONLY_COLOR
+    assert app_ctx.screen._left_panel._item_colors.get("only_left.txt") == LEFT_ONLY_CLASS
 
     _disable_compare(app_ctx)
     await app_ctx.pilot.pause()

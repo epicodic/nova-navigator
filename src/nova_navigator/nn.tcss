@@ -43,14 +43,14 @@ DirectoryBrowser {
         text-style: dim;
     }
     .highlight-executable {
-        color: #88FF88;
+        color: $ft-executable;
     }
     .highlight-selected {
         color: $primary-lighten-3;
         background: $primary-darken-1;
     }
     .highlight-broken-symlink {
-        color: #FF8888;
+        color: $ft-broken-symlink;
     }
 }
 
@@ -159,7 +159,7 @@ Button.-style-flat.-error:hover {
 
 
 #pane-left {
-    border: round grey;
+    border: round $border-blurred;
     height: 100%;
 
     &:focus {
@@ -168,7 +168,7 @@ Button.-style-flat.-error:hover {
 }
 
 #pane-right {
-    border: round grey;
+    border: round $border-blurred;
     height: 100%;
 
     &:focus {
