@@ -1,0 +1,117 @@
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from rich.style import Style
+from textual.app import App, ComposeResult
+from textual.color import Color
+from textual.widgets import Static
+
+from nova_widgets.theme import (
+    FILETYPE_KEYS,
+    SYNTAX_TOKENS,
+    TERMINAL_KEYS,
+    ResolvedTheme,
+    build_text_area_theme,
+    build_textual_theme,
+    filetype_variable,
+    load_themes,
+    terminal_variable,
+    theme_variables,
+)
+
+
+@pytest.fixture
+def theme(tmp_path: Path, complete: Callable[..., dict[str, dict[str, str]]], render: Callable[..., str]) -> ResolvedTheme:
+    sections = complete("#102030")
+    sections["ui"]["background"] = "#000001"
+    sections["filetype"]["archive"] = "#AA0000"
+    sections["syntax"]["string"] = "#00AA00"
+    (tmp_path / "t.toml").write_text(render(sections, dark=False), encoding="utf-8")
+    result = load_themes([tmp_path])
+    assert result.errors == []
+    return result.themes["t"]
+
+
+def _hex(style: Style) -> str:
+    assert style.color is not None
+    return style.color.get_truecolor().hex.upper()
+
+
+def test_variable_names() -> None:
+    assert filetype_variable("archive") == "ft-archive"
+    assert filetype_variable("broken-symlink") == "ft-broken-symlink"
+    assert terminal_variable("bright-black") == "term-bright-black"
+
+
+def test_theme_variables(theme: ResolvedTheme) -> None:
+    variables = theme_variables(theme)
+    assert len(variables) == len(FILETYPE_KEYS) + len(TERMINAL_KEYS)
+    assert variables["ft-archive"] == "#AA0000"
+    assert variables["term-red"] == "#102030"
+    assert all(key.startswith(("ft-", "term-")) for key in variables)
+
+
+def test_build_textual_theme(theme: ResolvedTheme) -> None:
+    built = build_textual_theme(theme)
+    assert built.name == "t"
+    assert built.dark is False
+    assert built.primary == "#102030"
+    assert built.background == "#000001"
+    assert built.panel is None
+    assert built.variables == theme_variables(theme)
+
+
+def test_build_textual_theme_uses_panel_when_given(theme: ResolvedTheme) -> None:
+    with_panel = ResolvedTheme(theme.name, theme.dark, {**theme.ui, "panel": "#222222"}, theme.filetype, theme.terminal, theme.syntax)
+    assert build_textual_theme(with_panel).panel == "#222222"
+
+
+def test_build_text_area_theme_chrome(theme: ResolvedTheme) -> None:
+    built = build_text_area_theme(theme)
+    assert built.name == "t"
+    assert built.base_style is not None
+    assert built.base_style.bgcolor is not None
+    assert built.cursor_line_gutter_style is not None
+    assert built.cursor_line_gutter_style.bold is True
+    assert built.selection_style is not None
+    assert built.bracket_matching_style is not None
+
+
+def test_build_text_area_theme_syntax(theme: ResolvedTheme) -> None:
+    styles = build_text_area_theme(theme).syntax_styles
+    for entries in SYNTAX_TOKENS.values():
+        for token, _ in entries:
+            assert token in styles
+    assert _hex(styles["string"]) == "#00AA00"
+    assert _hex(styles["string.documentation"]) == "#00AA00"
+    assert styles["yaml.field"].bold is True
+    assert styles["info_string"].bold is True
+    assert styles["info_string"].italic is True
+    assert styles["link.uri"].underline is True
+    assert styles["toml.datetime"].italic is True
+    assert styles["bold"].bold is True
+    assert styles["italic"].italic is True
+    assert styles["strikethrough"].strike is True
+
+
+class _CssApp(App[None]):
+    CSS = "Static { color: $ft-archive; background: $term-red; }"
+
+    def __init__(self, theme: ResolvedTheme) -> None:
+        super().__init__()
+        self.register_theme(build_textual_theme(theme))
+        self.theme = theme.name
+
+    def compose(self) -> ComposeResult:
+        yield Static("x")
+
+
+@pytest.mark.asyncio
+async def test_custom_variables_resolve_in_css(theme: ResolvedTheme) -> None:
+    app = _CssApp(theme)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        static = app.query_one(Static)
+        assert static.styles.color == Color.parse("#AA0000")
+        assert static.styles.background == Color.parse("#102030")

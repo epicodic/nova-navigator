@@ -1,0 +1,61 @@
+"""Key sets and the syntax token map of the theme format (public contract)."""
+
+UI_REQUIRED_KEYS: tuple[str, ...] = ("primary", "secondary", "accent", "warning", "error", "success", "foreground", "background", "surface")
+UI_OPTIONAL_KEYS: tuple[str, ...] = ("panel",)
+
+FILETYPE_KEYS: tuple[str, ...] = (
+    "default", "video", "image", "python", "archive", "pdf", "deb", "audio", "cpp", "text", "model", "executable", "broken-symlink",
+)  # fmt: skip
+
+_ANSI_NAMES = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
+TERMINAL_KEYS: tuple[str, ...] = (
+    "foreground",
+    "background",
+    *_ANSI_NAMES,
+    *(f"bright-{name}" for name in _ANSI_NAMES),
+)
+
+SYNTAX_CHROME_KEYS: tuple[str, ...] = (
+    "foreground", "background", "gutter-foreground", "cursor-foreground", "cursor-background",
+    "cursor-line-background", "selection-background", "bracket-match-background",
+)  # fmt: skip
+
+# group key -> ((tree-sitter token, extra style flags), ...); flags: "" or any of "bold", "italic", "underline" joined by space.
+SYNTAX_TOKENS: dict[str, tuple[tuple[str, str], ...]] = {
+    "comment": (("comment", ""),),
+    "string": (("string", ""), ("string.documentation", ""), ("inline_code", ""), ("info_string", "bold italic")),
+    "keyword": (("keyword", ""), ("toml.datetime", "italic")),
+    "keyword-flow": (
+        ("keyword.function", ""), ("keyword.return", ""), ("keyword.operator", ""), ("conditional", ""), ("repeat", ""), ("exception", ""), ("include", ""),
+    ),
+    "number": (("number", ""), ("float", "")),
+    "constant": (("boolean", ""), ("constant.builtin", ""), ("json.null", "")),
+    "function": (("function", ""), ("function.call", "")),
+    "class": (("class", ""), ("type.class", ""), ("method", ""), ("method.call", ""), ("constructor", "")),
+    "type": (("type", ""),),
+    "builtin-type": (("type.builtin", ""),),
+    "tag": (("tag", ""),),
+    "property": (("yaml.field", "bold"), ("json.label", "bold"), ("toml.type", ""), ("css.property", ""), ("link.label", "")),
+    "operator": (("operator", ""), ("punctuation.bracket", ""), ("punctuation.delimiter", ""), ("punctuation.special", "")),
+    "link": (("link.uri", "underline"),),
+    "heading": (("heading", "bold"),),
+    "marker": (("heading.marker", ""), ("list.marker", "")),
+}  # fmt: skip
+
+# tokens that carry a text style only (no color), by token name -> flag
+FIXED_TOKEN_STYLES: dict[str, str] = {"bold": "bold", "italic": "italic", "strikethrough": "strike"}
+
+SYNTAX_KEYS: tuple[str, ...] = (*SYNTAX_CHROME_KEYS, *SYNTAX_TOKENS)
+
+SECTION_KEYS: dict[str, tuple[str, ...]] = {
+    "ui": (*UI_REQUIRED_KEYS, *UI_OPTIONAL_KEYS),
+    "filetype": FILETYPE_KEYS,
+    "terminal": TERMINAL_KEYS,
+    "syntax": SYNTAX_KEYS,
+}
+REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
+    "ui": UI_REQUIRED_KEYS,
+    "filetype": FILETYPE_KEYS,
+    "terminal": TERMINAL_KEYS,
+    "syntax": SYNTAX_KEYS,
+}

@@ -1,0 +1,43 @@
+"""Theme model, TOML loader and Textual builders (see ``docs/themes.md``)."""
+
+from nova_widgets.theme.build import (
+    build_text_area_theme,
+    build_textual_theme,
+    filetype_variable,
+    terminal_variable,
+    theme_variables,
+    variable_defaults,
+)
+from nova_widgets.theme.colors import ColorError, parse_color
+from nova_widgets.theme.loader import load_themes, shipped_themes_dir
+from nova_widgets.theme.model import ResolvedTheme, ThemeError, ThemeLoadResult
+from nova_widgets.theme.schema import (
+    FILETYPE_KEYS,
+    SYNTAX_KEYS,
+    SYNTAX_TOKENS,
+    TERMINAL_KEYS,
+    UI_OPTIONAL_KEYS,
+    UI_REQUIRED_KEYS,
+)
+
+__all__ = [
+    "FILETYPE_KEYS",
+    "SYNTAX_KEYS",
+    "SYNTAX_TOKENS",
+    "TERMINAL_KEYS",
+    "UI_OPTIONAL_KEYS",
+    "UI_REQUIRED_KEYS",
+    "ColorError",
+    "ResolvedTheme",
+    "ThemeError",
+    "ThemeLoadResult",
+    "build_text_area_theme",
+    "build_textual_theme",
+    "filetype_variable",
+    "load_themes",
+    "parse_color",
+    "shipped_themes_dir",
+    "terminal_variable",
+    "theme_variables",
+    "variable_defaults",
+]
