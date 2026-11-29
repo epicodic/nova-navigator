@@ -1,5 +1,6 @@
 """Build Textual objects from a resolved theme."""
 
+from collections.abc import Mapping
 from functools import cache
 
 from rich.style import Style
@@ -8,7 +9,7 @@ from textual.widgets.text_area import TextAreaTheme
 
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme
-from nova_widgets.theme.schema import FIXED_TOKEN_STYLES, SYNTAX_TOKENS
+from nova_widgets.theme.schema import FIXED_TOKEN_STYLES, SYNTAX_KEYS, SYNTAX_TOKENS
 
 
 def filetype_variable(key: str) -> str:
@@ -28,6 +29,16 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
     return variables
 
 
+def syntax_variable(key: str) -> str:
+    """Return the Textual theme variable name that carries the ``[syntax]`` key ``key``, e.g. ``syntax-string``."""
+    return f"syntax-{key}"
+
+
+def syntax_variables(theme: ResolvedTheme) -> dict[str, str]:
+    """Return one ``syntax-<key>`` variable per ``[syntax]`` key; derived data, not a user-facing key."""
+    return {syntax_variable(key): theme.syntax[key] for key in SYNTAX_KEYS}
+
+
 def build_textual_theme(theme: ResolvedTheme) -> Theme:
     """Build the Textual ``Theme`` for a resolved theme."""
     ui = theme.ui
@@ -44,7 +55,7 @@ def build_textual_theme(theme: ResolvedTheme) -> Theme:
         surface=ui["surface"],
         panel=ui.get("panel"),
         dark=theme.dark,
-        variables=theme_variables(theme),
+        variables={**theme_variables(theme), **syntax_variables(theme)},
     )
 
 
@@ -53,9 +64,7 @@ def _token_style(color: str, flags: str) -> Style:
     return Style(color=color, bold="bold" in names or None, italic="italic" in names or None, underline="underline" in names or None)
 
 
-def build_text_area_theme(theme: ResolvedTheme) -> TextAreaTheme:
-    """Build Textual's stock ``TextAreaTheme`` (syntax colors and editor chrome) for a resolved theme."""
-    syntax = theme.syntax
+def _build_text_area_theme(name: str, syntax: Mapping[str, str]) -> TextAreaTheme:
     foreground, background = syntax["foreground"], syntax["background"]
     cursor_line = syntax["cursor-line-background"]
     syntax_styles: dict[str, Style] = {}
@@ -65,7 +74,7 @@ def build_text_area_theme(theme: ResolvedTheme) -> TextAreaTheme:
     for token, flag in FIXED_TOKEN_STYLES.items():
         syntax_styles[token] = Style(bold=flag == "bold" or None, italic=flag == "italic" or None, strike=flag == "strike" or None)
     return TextAreaTheme(
-        name=theme.name,
+        name=name,
         base_style=Style(color=foreground, bgcolor=background),
         gutter_style=Style(color=syntax["gutter-foreground"], bgcolor=background),
         cursor_style=Style(color=syntax["cursor-foreground"], bgcolor=syntax["cursor-background"]),
@@ -75,6 +84,22 @@ def build_text_area_theme(theme: ResolvedTheme) -> TextAreaTheme:
         selection_style=Style(color=foreground, bgcolor=syntax["selection-background"]),
         syntax_styles=syntax_styles,
     )
+
+
+def build_text_area_theme(theme: ResolvedTheme) -> TextAreaTheme:
+    """Build Textual's stock ``TextAreaTheme`` (syntax colors and editor chrome) for a resolved theme."""
+    return _build_text_area_theme(theme.name, theme.syntax)
+
+
+def text_area_theme_from_variables(name: str, variables: Mapping[str, str]) -> TextAreaTheme | None:
+    """Rebuild the ``TextAreaTheme`` from ``syntax-*`` theme variables; ``None`` if any syntax key is missing."""
+    syntax: dict[str, str] = {}
+    for key in SYNTAX_KEYS:
+        value = variables.get(syntax_variable(key))
+        if value is None:
+            return None
+        syntax[key] = value
+    return _build_text_area_theme(name, syntax)
 
 
 @cache

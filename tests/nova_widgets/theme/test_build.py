@@ -9,6 +9,7 @@ from textual.widgets import Static
 
 from nova_widgets.theme import (
     FILETYPE_KEYS,
+    SYNTAX_KEYS,
     SYNTAX_TOKENS,
     TERMINAL_KEYS,
     ResolvedTheme,
@@ -16,7 +17,11 @@ from nova_widgets.theme import (
     build_textual_theme,
     filetype_variable,
     load_themes,
+    shipped_themes_dir,
+    syntax_variable,
+    syntax_variables,
     terminal_variable,
+    text_area_theme_from_variables,
     theme_variables,
 )
 
@@ -59,7 +64,7 @@ def test_build_textual_theme(theme: ResolvedTheme) -> None:
     assert built.primary == "#102030"
     assert built.background == "#000001"
     assert built.panel is None
-    assert built.variables == theme_variables(theme)
+    assert theme_variables(theme).items() <= built.variables.items()
 
 
 def test_build_textual_theme_uses_panel_when_given(theme: ResolvedTheme) -> None:
@@ -115,3 +120,34 @@ async def test_custom_variables_resolve_in_css(theme: ResolvedTheme) -> None:
         static = app.query_one(Static)
         assert static.styles.color == Color.parse("#AA0000")
         assert static.styles.background == Color.parse("#102030")
+
+
+def test_syntax_variables_cover_every_syntax_key(theme: ResolvedTheme) -> None:
+    variables = syntax_variables(theme)
+    assert set(variables) == {syntax_variable(key) for key in SYNTAX_KEYS}
+    assert variables["syntax-string"] == "#00AA00"
+    assert all(name.startswith("syntax-") for name in variables)
+
+
+def test_build_textual_theme_carries_syntax_variables(theme: ResolvedTheme) -> None:
+    built = build_textual_theme(theme)
+    assert syntax_variables(theme).items() <= built.variables.items()
+    assert theme_variables(theme).items() <= built.variables.items()
+
+
+def test_theme_variables_does_not_contain_syntax(theme: ResolvedTheme) -> None:
+    assert not any(name.startswith("syntax-") for name in theme_variables(theme))
+
+
+@pytest.mark.parametrize("name", sorted(load_themes([shipped_themes_dir()]).themes))
+def test_text_area_theme_from_variables_matches_direct_build(name: str) -> None:
+    resolved = load_themes([shipped_themes_dir()]).themes[name]
+    rebuilt = text_area_theme_from_variables(name, build_textual_theme(resolved).variables)
+    assert rebuilt == build_text_area_theme(resolved)
+
+
+def test_text_area_theme_from_variables_returns_none_when_a_key_is_missing(theme: ResolvedTheme) -> None:
+    variables = syntax_variables(theme)
+    del variables[syntax_variable("keyword")]
+    assert text_area_theme_from_variables("t", variables) is None
+    assert text_area_theme_from_variables("t", {}) is None

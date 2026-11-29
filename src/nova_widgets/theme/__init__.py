@@ -4,7 +4,10 @@ from nova_widgets.theme.build import (
     build_text_area_theme,
     build_textual_theme,
     filetype_variable,
+    syntax_variable,
+    syntax_variables,
     terminal_variable,
+    text_area_theme_from_variables,
     theme_variables,
     variable_defaults,
 )
@@ -37,7 +40,10 @@ __all__ = [
     "load_themes",
     "parse_color",
     "shipped_themes_dir",
+    "syntax_variable",
+    "syntax_variables",
     "terminal_variable",
+    "text_area_theme_from_variables",
     "theme_variables",
     "variable_defaults",
 ]

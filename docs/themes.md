@@ -131,6 +131,10 @@ The shipped defaults live in `FileTypeConfig.default_items` (`config/filetypes.p
 Existing user files written earlier have no colors and must add `color = "$…"` entries.
 Terminal palette colors follow the same rule: `[terminal]` key `red` becomes `$term-red`.
 
+`build_textual_theme` also publishes one `syntax-<key>` variable per `[syntax]` key (for example `syntax-string`).
+These variables are derived data, not user-facing keys, and no stylesheet references them.
+They let any `App` consumer, such as the editor, rebuild the text-area theme from `app.current_theme.variables`; `theme_variables` and `variable_defaults` do not include them.
+
 ## Colors in widgets
 
 No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`, except the exceptions on the allow-list in `tests/test_no_hardcoded_colors.py`.
@@ -175,6 +179,9 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]
 def variable_defaults() -> dict[str, str]
 def filetype_variable(key: str) -> str
 def terminal_variable(key: str) -> str
+def syntax_variable(key: str) -> str
+def syntax_variables(theme: ResolvedTheme) -> dict[str, str]
+def text_area_theme_from_variables(name: str, variables: Mapping[str, str]) -> TextAreaTheme | None
 def parse_color(value: object) -> str  # raises ColorError
 ```
 
