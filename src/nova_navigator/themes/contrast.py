@@ -88,7 +88,9 @@ def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: Text
         stems: dict[str, Path] = {}
         for path in paths:
             if path.stem in stems:
-                err.write(f"theme files {stems[path.stem]} and {path} have the same name '{path.stem}'; check them separately\n")
+                previous = stems[path.stem]
+                message = f"theme files {previous} and {path} have the same name '{path.stem}'"
+                err.write(f"{message}; check them separately\n")
                 return EXIT_ERROR
             stems[path.stem] = path
         for path in paths:

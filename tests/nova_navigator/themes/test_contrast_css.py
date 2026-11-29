@@ -8,7 +8,7 @@ from nova_navigator.themes.contrast_pairs import PAIRS
 from tests.nova_navigator.themes.contrast_ignore import IGNORED
 from tests.nova_navigator.themes.css_rules import collect_rule_ids, colour_declarations, scan_declarations
 
-_COVERS = [pattern for pair in PAIRS for pattern in pair.covers]
+_PAIR_COVER_PATTERNS = [pattern for pair in PAIRS for pattern in pair.covers]
 
 
 def _matches(rule_id: str, patterns: list[str]) -> bool:
@@ -42,13 +42,13 @@ def test_sources_are_found() -> None:
 
 
 def test_every_colour_rule_is_covered_or_ignored() -> None:
-    uncovered = [rule_id for rule_id in collect_rule_ids() if not _matches(rule_id, _COVERS) and not _matches(rule_id, list(IGNORED))]
+    uncovered = [rule_id for rule_id in collect_rule_ids() if not _matches(rule_id, _PAIR_COVER_PATTERNS) and not _matches(rule_id, list(IGNORED))]
     assert uncovered == [], "colour rules with no contrast pair and no ignore reason:\n" + "\n".join(uncovered)
 
 
 def test_no_stale_cover_patterns() -> None:
     ids = collect_rule_ids()
-    stale = [pattern for pattern in _COVERS if not any(fnmatchcase(rule_id, pattern) for rule_id in ids)]
+    stale = [pattern for pattern in _PAIR_COVER_PATTERNS if not any(fnmatchcase(rule_id, pattern) for rule_id in ids)]
     assert stale == [], "pair `covers` patterns that match no CSS rule:\n" + "\n".join(stale)
 
 

@@ -71,6 +71,19 @@ def test_a_colour_parse_error_in_the_check_never_blocks_the_service(tmp_path: Pa
     assert service.is_available("my-blue")
 
 
+def test_an_unexpected_error_in_the_contrast_step_never_blocks_the_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _broken(*_: object, **__: object) -> None:
+        raise RuntimeError("boom")
+
+    user_dir = tmp_path / "themes"
+    _write(user_dir, "my-blue.toml", MY_BLUE)
+    monkeypatch.setattr(service_module, "check_theme", _broken)
+    service = ThemeService(user_dir, "nord", pairs=BAD)
+    assert _contrast(service) == []
+    assert service.is_available("my-blue")
+    assert service.initial_name == "nord"
+
+
 @pytest.mark.asyncio
 async def test_low_contrast_user_theme_warns_once_in_the_running_app(theme_env: ThemeEnv) -> None:
     theme_env.write_user_theme("flat.toml", FLAT)

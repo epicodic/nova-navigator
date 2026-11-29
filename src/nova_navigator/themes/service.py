@@ -64,7 +64,10 @@ class ThemeService:
         saved = saved_name.strip()
         self._initial_name = saved if saved in self._themes else self.FALLBACK
         self._notices = self._file_notices(result.errors)
-        self._notices += self._contrast_notices(result.themes, pairs)
+        try:
+            self._notices += self._contrast_notices(result.themes, pairs)
+        except Exception:
+            logging.getLogger(__name__).exception("contrast step failed; starting without contrast notices")
         if saved and saved not in self._themes:
             self._notices.append(
                 ThemeNotice(
