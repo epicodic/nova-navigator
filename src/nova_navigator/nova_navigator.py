@@ -1234,6 +1234,36 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         """Default values for the Nova CSS variables so every theme resolves (avoids UnresolvedVariableError)."""
         return variable_defaults()
 
+    @property
+    def theme_names(self) -> list[str]:
+        """Selectable theme names in picker order."""
+        return self.theme_service.names
+
+    @property
+    def selected_theme_name(self) -> str:
+        """The theme saved in settings (may differ from the active ``self.theme`` after a fallback)."""
+        return conf_.settings.general.theme
+
+    def apply_theme(self, name: str) -> None:
+        """Activate a theme without saving it (live preview).
+
+        Raises:
+            KeyError: ``name`` is not a selectable theme.
+        """
+        if not self.theme_service.is_available(name):
+            raise KeyError(name)
+        self.theme = name
+
+    def save_theme(self, name: str) -> None:
+        """Activate a theme and save it as the selected theme in ``settings.toml``.
+
+        Raises:
+            KeyError: ``name`` is not a selectable theme.
+        """
+        self.apply_theme(name)
+        conf_.settings.general.theme = name
+        conf_.settings.save()
+
     def action_help_quit(self) -> None:
         pass
 
