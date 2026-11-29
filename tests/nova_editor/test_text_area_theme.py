@@ -32,3 +32,16 @@ def test_from_textual_does_not_share_the_syntax_dict() -> None:
     converted = TextAreaTheme.from_textual(stock)
     converted.syntax_styles["keyword"] = Style(color="#445566")
     assert stock.syntax_styles["keyword"] == Style(color="#112233")
+
+
+def test_only_the_css_theme_is_built_in() -> None:
+    assert [t.name for t in TextAreaTheme.builtin_themes()] == ["css"]
+    assert TextAreaTheme.get_builtin_theme("css") is not None
+    for removed in ("monokai", "dracula", "vscode_dark", "github_light"):
+        assert TextAreaTheme.get_builtin_theme(removed) is None
+
+
+def test_css_fallback_theme_has_no_syntax_styles() -> None:
+    css = TextAreaTheme.get_builtin_theme("css")
+    assert css is not None
+    assert css.syntax_styles == {}

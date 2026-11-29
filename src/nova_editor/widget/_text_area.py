@@ -2190,7 +2190,7 @@ NovaTextArea {
         text: str = "",
         *,
         language: str | None = None,
-        theme: str = "monokai",
+        theme: str = "css",
         soft_wrap: bool = False,
         tab_behavior: Literal["focus", "indent"] = "indent",
         read_only: bool = False,
@@ -2210,7 +2210,7 @@ NovaTextArea {
         """Construct a new `NovaTextArea` with sensible defaults for editing code.
 
         This instantiates a `NovaTextArea` with line numbers enabled, soft wrapping
-        disabled, "indent" tab behavior, and the "monokai" theme.
+        disabled, "indent" tab behavior, and the "css" theme (follows the app theme).
 
         Args:
             text: The initial text to load into the NovaTextArea.

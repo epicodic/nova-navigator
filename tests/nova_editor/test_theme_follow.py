@@ -130,3 +130,19 @@ async def test_unmounted_editor_is_not_notified_of_theme_changes() -> None:
         assert not any(node is app.area for node, _ in getattr(app, "__watchers")["theme"])
         app.theme = "nova-light"
         await pilot.pause()
+
+
+@pytest.mark.asyncio
+async def test_css_fallback_base_color_comes_from_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With no color on the widget's own style, the fallback takes the app's foreground, not a literal."""
+    monkeypatch.setattr(NovaTextArea, "rich_style", property(lambda _self: Style(bgcolor="#101010")))
+    app = HostApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.register_theme(_stock_theme())
+        app.theme = "plain-test"
+        await pilot.pause()
+        app.area.refresh()
+        await pilot.pause()
+        expected = Style(color=app.get_css_variables()["foreground"]).color
+        assert _present(app.area._theme.base_style).color == expected
