@@ -147,13 +147,15 @@ An answer of `skip` or "No" is a decision of the user.
 Such a policy skip is not reported, unlike `"folder exists"`.
 ## Overwriting a regular file
 
-This applies to a copy, a copy inside a folder, a copied link's target and a move across devices, when the destination is a regular file on the local or the SSH filesystem.
-The built-in shell's `cp` is not covered yet.
+This applies to a copy, a copy inside a folder, a copied link's target, a move across devices and the built-in shell's `cp`, when the destination is a regular file on the local or the SSH filesystem.
 
 - The existing file is renamed to a hidden sibling `.<name>.<8 hex>.nn-old` in the same folder.
   A new file is created at its name, with the old file's permissions (setuid is dropped, and setgid too when group execute is set), and is written.
   The sibling is deleted only after the new file was written and closed.
-- A failed or cancelled write removes the new file and renames the old one back, so it keeps its content and inode.
+  A copy or move then sets the source's permissions, as before; `cp` keeps the old file's and applies no source attributes.
+- For `cp`, a destination link is followed, as a write through a link has always been: the file at the end of the links is replaced, and the links are not changed.
+  A failure moves that file back, and the links still lead to it.
+- A failed, cancelled or interrupted write removes the new file and renames the old one back, so it keeps its content and inode.
   If that rename back fails, or something else is at the name, the error is `RestoreError` and names the sibling.
   The original error is raised when the restore succeeds.
 - The overwrite is refused, and the file is untouched, when the file cannot be written (for example read-only), or cannot be renamed (a read-only folder, a sticky folder of another owner, a mount point, a name too long for the sibling).
