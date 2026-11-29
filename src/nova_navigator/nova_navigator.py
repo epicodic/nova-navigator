@@ -1506,7 +1506,7 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         try:
             answer = await dialog.run()
         finally:
-            self._write_back_dialog = None
+            self._forget_write_back_dialog(dialog)
         # With every write over meanwhile, the quit goes on as chosen before. Between two writes of "Sync and quit"
         # nothing is being written for a moment, but the choice still counts.
         if answer == Response.IGNORE and self._quit_awaits_write_back and (self._quit_has_more_to_sync or self.local_copies.writing()):
@@ -1769,15 +1769,22 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         archives = self.local_copies.writing_archives()
         if not archives:
             return True
+        if self._write_back_dialog is not None:
+            self._write_back_dialog.withdraw()  # one dialog at a time: the open one is answered "Keep waiting"
         dialog = WriteBackRunningDialog(archives, self.local_copies.root)
         self._write_back_dialog = dialog
         try:
             answer = await dialog.run()
         finally:
-            self._write_back_dialog = None
+            self._forget_write_back_dialog(dialog)
         if answer == Response.IGNORE:
             self._force_quit()
         return False
+
+    def _forget_write_back_dialog(self, dialog: WriteBackRunningDialog) -> None:
+        """Drop the reference to *dialog* once it closes, unless a newer dialog has replaced it."""
+        if self._write_back_dialog is dialog:
+            self._write_back_dialog = None
 
     async def on_unmount(self) -> None:
         """Stop local-copy detectors/syncs and remove this process's local-copy directory on exit.

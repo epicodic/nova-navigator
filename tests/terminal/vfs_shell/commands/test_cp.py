@@ -210,3 +210,33 @@ async def test_cp_failed_read_keeps_archive_member(location: Location, error: Ba
 
     assert exit_code != 0
     assert mounted.members() == INITIAL_MEMBERS
+
+
+class _ReadCloseFails:
+    """A reader that yields the whole content and then fails to close, like a source that breaks on close."""
+
+    def __init__(self) -> None:
+        self._sent = False
+
+    def read(self, size: int) -> bytes:
+        if self._sent:
+            return b""
+        self._sent = True
+        return b"NEW"
+
+    def close(self) -> None:
+        raise OSError(errno.EIO, "close failed")
+
+
+@pytest.mark.parametrize("location", ["local", "remote"])
+@pytest.mark.asyncio
+async def test_cp_failing_reader_close_keeps_archive_member(location: Location, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mounted = mount_archive(tmp_path, location, "zip")
+    monkeypatch.setattr(mounted.fs, "read", lambda _path: _ReadCloseFails())
+    interp = VfsShellInterpreter(mounted.fs, mounted.fs.root(), cols=80, rows=24)
+    output: list[str] = []
+
+    exit_code = await interp.execute("cp /keep.txt /dir/edit.txt", output.append, output.append)
+
+    assert exit_code != 0
+    assert mounted.members() == INITIAL_MEMBERS

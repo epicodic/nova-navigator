@@ -570,3 +570,24 @@ def test_close_if_idle_leaves_a_busy_mount_open(tmp_path: Path) -> None:
     assert archive_fs.close_if_idle(refuse_writes=True) is True
     with pytest.raises(OSError, match="closed"):
         archive_fs.write(archive_fs.path("/keep.txt"))
+
+
+def test_failed_restore_keeps_the_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """When the upload fails and the restore fails too, the backup is the only copy of the old archive and stays."""
+    _, _, archive_fs = _flaky_mount(tmp_path, "zip")
+    real_replace = os.replace
+
+    def failing_restore(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+        if str(src).endswith(".previous"):
+            raise OSError(errno.EIO, "restore failed")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", failing_restore)
+
+    with pytest.raises(OSError, match="restore failed"):
+        _write(archive_fs, "/dir/edit.txt", b"new")
+
+    backups = list(tmp_path.rglob("*.previous"))
+    assert len(backups) == 1
+    with zipfile.ZipFile(backups[0]) as z:
+        assert {name: z.read(name) for name in z.namelist()} == INITIAL_MEMBERS

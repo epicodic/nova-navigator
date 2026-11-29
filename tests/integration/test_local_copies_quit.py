@@ -1165,3 +1165,104 @@ async def test_a_key_the_text_field_takes_ends_a_half_typed_quit_chord(rebound_a
     await pilot.pause()
     await _press(pilot, "q")
     assert _quit_prompts(app) == []
+
+
+# ---------------------------------------------------------------------------
+# A second write-back dialog replaces the first one, which does not stay open
+# ---------------------------------------------------------------------------
+
+
+class _SlowSyncWithArchive(_FakeLocalCopyManager):
+    """A fake whose sync waits for ``sync_gate``, and whose non-local archive stays busy until ``archive_busy`` is cleared."""
+
+    def __init__(self) -> None:
+        super().__init__(pending=[_entry()])
+        self.sync_gate = asyncio.Event()
+        self.idle = asyncio.Event()
+        self.idle.set()
+        self.syncing = False
+        self.archive_busy = True
+
+    async def sync_now(self, entry: CopyEntry) -> None:
+        self.syncing = True
+        self.idle.clear()
+        try:
+            await self.sync_gate.wait()
+        finally:
+            self.syncing = False
+            self.idle.set()
+        await super().sync_now(entry)
+
+    def writing(self) -> list[CopyEntry]:
+        return [_entry()] if self.syncing else []
+
+    def writing_archives(self) -> list[str]:
+        return ["x.zip"] if self.archive_busy else []
+
+    async def wait_for_writes(self) -> None:
+        await self.idle.wait()
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_keep_waiting_on_the_second_dialog_closes_the_first_one(app_ctx: AppCtx) -> None:
+    fake = _SlowSyncWithArchive()
+    app_ctx.app.local_copies = fake
+    await _quit_and_wait_for_write(app_ctx.pilot, "SAVE")
+    await poll_until(app_ctx.pilot, lambda: fake.syncing)
+    first = await _open_write_back_dialog(app_ctx.pilot)  # dialog A: the sync is running
+
+    fake.sync_gate.set()  # the sync ends while the archive is still written: dialog B replaces A
+    await poll_until(app_ctx.pilot, lambda: len(_write_back_dialogs(app_ctx.app)) == 1 and _write_back_dialogs(app_ctx.app) != [first])
+    second = _write_back_dialogs(app_ctx.app)
+    assert len(second) == 1
+    assert second[0] is not first
+    await app_ctx.pilot.click("#CANCEL")  # keep waiting on B
+    await poll_until(app_ctx.pilot, lambda: _write_back_dialogs(app_ctx.app) == [])
+
+    assert _write_back_dialogs(app_ctx.app) == []
+    assert app_ctx.app.is_running
+    assert fake.shutdown_calls == []
+    assert fake.archive_busy
+
+    await _open_write_back_dialog(app_ctx.pilot)  # the quit key asks once, and its choice is honoured
+    await app_ctx.pilot.click("#IGNORE")
+    await poll_until(app_ctx.pilot, lambda: not app_ctx.app.is_running)
+    assert not app_ctx.app.is_running
+
+
+class _SyncWithoutPending(_FakeLocalCopyManager):
+    """A fake with nothing unsynced, whose running member sync ends when ``sync_gate`` is set; no archive is written."""
+
+    def __init__(self) -> None:
+        super().__init__(pending=[])
+        self.sync_gate = asyncio.Event()
+        self.waited = False
+
+    def writing(self) -> list[CopyEntry]:
+        return [] if self.sync_gate.is_set() else [_entry()]
+
+    async def wait_for_writes(self) -> None:
+        await self.sync_gate.wait()
+        self.waited = True
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_quit_waits_for_a_running_sync_without_asking_about_archives(app_ctx: AppCtx) -> None:
+    fake = _SyncWithoutPending()
+    app_ctx.app.local_copies = fake
+
+    await _press_all(app_ctx, ["ctrl+q"])
+    await app_ctx.pilot.pause(delay=0.2)
+
+    assert app_ctx.app.is_running
+    assert fake.shutdown_calls == []
+    assert _write_back_dialogs(app_ctx.app) == []
+    assert _quit_prompts(app_ctx.app) == []
+
+    fake.sync_gate.set()
+    await poll_until(app_ctx.pilot, lambda: not app_ctx.app.is_running)
+
+    assert fake.waited
+    assert fake.shutdown_calls == [True]

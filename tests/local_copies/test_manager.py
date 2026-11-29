@@ -847,3 +847,54 @@ async def test_write_after_a_keeping_shutdown_still_works(tmp_path: Path) -> Non
     data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         assert zf.read("a.txt") == b"A3"
+
+
+class _HoldAfterDownload:
+    """Run every job, then hold it until its gate in :attr:`gates` is set, before the mount is registered."""
+
+    def __init__(self) -> None:
+        self.gates: list[asyncio.Event] = []
+        self._runner = _Runner()
+
+    async def __call__(self, job: Job) -> None:
+        await self._runner(job)
+        gate = asyncio.Event()
+        self.gates.append(gate)
+        await gate.wait()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_keeps_files_while_a_replaced_archive_mount_is_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The earlier of two first mounts of one archive is replaced in the cache by the later one, and is still written into.
+
+    The writer starts after shutdown has checked for running writes, as in the race that the close loop guards against,
+    so only closing every mount (not only the cached ones) keeps the files.
+    """
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "A1")
+    fs = SchemeFs({"/d/x.zip": buffer.getvalue()})
+    holder = _HoldAfterDownload()
+    manager = await _manager(tmp_path, holder)
+    first_task = asyncio.create_task(manager.mount_archive(fs.path("/d/x.zip")))
+    await _wait_until(lambda: len(holder.gates) == 1)
+    second_task = asyncio.create_task(manager.mount_archive(fs.path("/d/x.zip")))
+    await _wait_until(lambda: len(holder.gates) == 2)
+    holder.gates[0].set()
+    first = await first_task
+    holder.gates[1].set()
+    second = await second_task
+    assert first is not None
+    assert second is not None
+    assert first is not second
+    writer = first.write(first.path("/a.txt"))
+    writer.write(b"A2")
+    monkeypatch.setattr(manager, "writing_archives", list)
+
+    await manager.shutdown(remove_files=True)
+
+    assert list((tmp_path / "root").rglob("x.zip"))
+    writer.close()
+    data = fs.read(fs.path("/d/x.zip")).read(1_000_000)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert zf.read("a.txt") == b"A2"

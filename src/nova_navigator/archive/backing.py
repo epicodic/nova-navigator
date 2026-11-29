@@ -101,16 +101,21 @@ class CopiedArchiveBacking(ArchiveBacking):
         """
         copy_path = self._copy.path
         backup = rebuilt.with_name(rebuilt.name + ".previous")
+        keep_backup = False
         try:
             _keep_previous(copy_path, backup)
             try:
                 rebuilt.replace(copy_path)
                 self._copy.write_back()
             except BaseException:
+                # If the restore fails, the backup is the only copy of the old archive and must stay.
+                keep_backup = True
                 os.replace(backup, copy_path)
+                keep_backup = False
                 raise
         finally:
-            backup.unlink(missing_ok=True)
+            if not keep_backup:
+                backup.unlink(missing_ok=True)
 
 
 def _keep_previous(path: Path, backup: Path) -> None:
