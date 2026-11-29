@@ -55,6 +55,13 @@ def test_hex_colors_pass_through_unchanged(theme_name: str) -> None:
     assert palette.resolve("FF0000", background=True) == "#FF0000"
 
 
+@pytest.mark.parametrize("theme_name", THEME_NAMES)
+def test_seven_hex_digits_are_not_a_color(theme_name: str) -> None:
+    palette = TerminalPalette.from_variables(_variables(theme_name))
+    assert palette.resolve("0000001", background=False) == "0000001"
+    assert palette.resolve("0000001", background=True) == "0000001"
+
+
 def test_unknown_name_passes_through() -> None:
     palette = TerminalPalette.from_variables({})
     assert palette.resolve("not-a-color", background=False) == "not-a-color"
@@ -82,10 +89,10 @@ def _terminal_with_palette(theme_name: str) -> Terminal:
 def test_char_rich_style_uses_theme_for_ansi_and_bright(theme_name: str) -> None:
     variables = _variables(theme_name)
     terminal = _terminal_with_palette(theme_name)
-    red = terminal.char_rich_style(Char("X", fg="red"))
-    bright = terminal.char_rich_style(Char("X", fg="brightred", bold=True))
-    assert _hex(red) == variables["term-red"].lower()
-    assert _hex(bright) == variables["term-bright-red"].lower()
+    green = terminal.char_rich_style(Char("X", fg="green"))
+    bright = terminal.char_rich_style(Char("X", fg="brightgreen", bold=True))
+    assert _hex(green) == variables["term-green"].lower()
+    assert _hex(bright) == variables["term-bright-green"].lower()
     assert bright.bold is True  # a bright name must no longer drop attributes
 
 
@@ -180,14 +187,14 @@ async def test_default_text_and_ansi_follow_active_theme(theme_name: str) -> Non
         app.theme = theme_name
         await pilot.pause()
         variables = _variables(theme_name)
-        terminal._feed_stdout("X\r\n\x1b[31mX\x1b[0m\r\n")
+        terminal._feed_stdout("X\r\n\x1b[32mX\x1b[0m\r\n")
         terminal._rebuild_display()
         # Without scrollback the view sits at the bottom of the 24-row screen; show its top rows.
         terminal.scroll_to(y=0, animate=False, force=True, immediate=True)
         await pilot.pause()
         plain = _x_style(terminal, 0)
-        red = _x_style(terminal, 1)
+        green = _x_style(terminal, 1)
         assert _hex(plain) == variables["term-foreground"].lower()
         assert plain.bgcolor is not None
         assert plain.bgcolor.get_truecolor().hex.lower() == variables["term-background"].lower()
-        assert _hex(red) == variables["term-red"].lower()
+        assert _hex(green) == variables["term-green"].lower()

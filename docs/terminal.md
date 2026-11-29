@@ -514,7 +514,7 @@ pyte represents character colors as either:
 | 6-digit hex | `#rrggbb`, unchanged in every theme |
 | anything else | passed through as-is (may raise `ColorParseError` in `char_rich_style`, which logs a warning and falls back to `Style()`) |
 
-Bold does not turn a dark color into its bright variant, because pyte does not do that and Rich does not either.
+Bold does not turn a dark color into its bright variant: pyte only sets the bold flag, and Rich keeps the color unchanged when bold is set.
 256-color indices 0-15 arrive as hex and render as sent (pyte's fixed xterm values), not through the theme.
 This is a known limit.
 
@@ -523,7 +523,8 @@ This is a known limit.
 ## Theme palette
 
 The terminal takes its colors from the active theme, not from fixed values.
-`TerminalPalette` in `terminal/palette.py` is a frozen, Textual-free snapshot of one theme: the default foreground and background, and the 16 named colors.
+`TerminalPalette` in `terminal/palette.py` is a frozen snapshot of one theme, with no widget state: the default foreground and background, and the 16 named colors.
+The module imports `nova_widgets.theme`, which imports Textual, so it needs Textual installed but no running app.
 `Terminal` builds it with `TerminalPalette.from_variables(self.app.get_css_variables())` on mount and on every theme change.
 A key missing from the variables falls back to the nova-dark value, so a palette can be built without an app.
 
