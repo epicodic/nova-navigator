@@ -128,9 +128,8 @@ async def _assert_component_follows_theme(
 
 def test_exclusions_are_dark_only_colors() -> None:
     """An exclusion that is not nova-dark-only can never match a leak, so it would hide nothing; it must fail here."""
-    for name, excluded in (("_ACT5_FILETYPE_EXCLUDED", _ACT5_FILETYPE_EXCLUDED),):
-        dead = sorted(excluded - _dark_only_colors())
-        assert not dead, f"{name} lists colors that are not nova-dark-only (stale exclusions): {dead}"
+    dead = sorted(_ACT5_FILETYPE_EXCLUDED - _dark_only_colors())
+    assert not dead, f"_ACT5_FILETYPE_EXCLUDED lists colors that are not nova-dark-only (stale exclusions): {dead}"
 
 
 async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name: str) -> set[str]:
@@ -210,14 +209,17 @@ async def test_editor_syntax_colors_follow_theme_switch(make_app: Callable[[], N
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause()
         app.push_screen(EditorScreen(source))
-        await pilot.pause(delay=0.2)
+        for _ in range(100):  # bounded: the editor mounts within a few event-loop ticks
+            if app.screen.query(NovaTextArea):
+                break
+            await pilot.pause()
         area = app.screen.query_one(NovaTextArea)
         await _assert_switch_clean(app, pilot, probe_name="editor")
         for name in ("nova-light", "nova-dark"):
             app.theme = name
             await pilot.pause()
             expected = build_text_area_theme(_resolved(name))
-            actual = area._theme
+            actual = area._theme  # no public accessor for the resolved theme; the test reads the private field
             assert actual.syntax_styles["keyword"].color == expected.syntax_styles["keyword"].color, name
             assert _present(actual.gutter_style).color == _present(expected.gutter_style).color, name
             assert _present(actual.cursor_style).bgcolor == _present(expected.cursor_style).bgcolor, name
@@ -225,7 +227,8 @@ async def test_editor_syntax_colors_follow_theme_switch(make_app: Callable[[], N
             assert _present(actual.base_style).bgcolor == _present(expected.base_style).bgcolor, name
             rendered = _strip_colors([area.render_line(y) for y in range(area.size.height)])
             assert _resolved(name).syntax["keyword-flow"].lower() in rendered, f"{name}: rendered lines keep old colors"
-            assert _def_keyword_hex(area) == _resolved(name).syntax["keyword-flow"].lower(), f"{name}: 'def' keeps old color"
+            keyword = _resolved(name).syntax["keyword-flow"].lower()
+            assert _def_keyword_hex(area) == keyword, f"{name}: 'def' keeps old color"
 
 
 @pytest.mark.asyncio

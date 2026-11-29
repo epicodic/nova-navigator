@@ -2390,7 +2390,7 @@ NovaTextArea {
 
     def _watch_read_only(self, read_only: bool) -> None:
         self.set_class(read_only, "-read-only")
-        self._set_theme(self._theme.name)
+        self._set_theme(self.theme)
 
     def _recompute_cursor_offset(self) -> None:
         """Recompute the (x, y) coordinate of the cursor in the wrapped document (a provisional cursor row: from its window layout)."""
@@ -2500,7 +2500,11 @@ NovaTextArea {
         self.refresh()
 
     def _app_text_area_theme(self) -> TextAreaTheme | None:
-        """Return the editor theme of the app's active Nova theme, or ``None`` for a theme without ``syntax-*`` variables."""
+        """Return the editor theme of the app's active Nova theme.
+
+        Returns:
+            The editor theme, or ``None`` for a theme without ``syntax-*`` variables.
+        """
         if not self.is_attached:
             # The `theme` reactive is set in `__init__`, before any app is active; `_on_mount` applies the app theme.
             return None
@@ -4406,6 +4410,7 @@ NovaTextArea {
 
         # When `app.theme` reactive is changed, reset the theme to clear cached styles.
         self.watch(self.app, "theme", self._app_theme_changed, init=False)
+        # Re-resolve with the app attached: the pre-mount `_watch_theme` ran without an app and used the plain fallback.
         self._set_theme(self.theme)
         self.blink_timer = self.set_interval(
             0.5,

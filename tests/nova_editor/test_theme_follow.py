@@ -1,6 +1,7 @@
 """The embedded NovaTextArea follows the Nova theme of the app."""
 
 import pytest
+from rich.color import Color
 from rich.style import Style
 from textual.app import App, ComposeResult
 from textual.theme import Theme
@@ -42,7 +43,7 @@ def _present(style: Style | None) -> Style:
 
 def _assert_follows(area: NovaTextArea, name: str) -> None:
     expected = build_text_area_theme(_themes()[name])
-    actual = area._theme
+    actual = area._theme  # no public accessor for the resolved theme; the test reads the private field
     assert actual.syntax_styles["keyword"].color == expected.syntax_styles["keyword"].color
     assert _present(actual.base_style).bgcolor == _present(expected.base_style).bgcolor
     assert _present(actual.gutter_style).color == _present(expected.gutter_style).color
@@ -50,7 +51,7 @@ def _assert_follows(area: NovaTextArea, name: str) -> None:
     assert _present(actual.selection_style).bgcolor == _present(expected.selection_style).bgcolor
 
 
-def _keyword_foreground(area: NovaTextArea) -> object:
+def _keyword_foreground(area: NovaTextArea) -> Color | None:
     """Foreground of the rendered character inside the keyword 'def' (the highlighter splits it into segments)."""
     strip = area.render_line(0)
     column = strip.text.index("def") + 1
@@ -69,7 +70,7 @@ async def test_editor_uses_active_theme_and_follows_switches() -> None:
     async with app.run_test() as pilot:
         await pilot.pause()
         _assert_follows(app.area, "nova-dark")
-        dark_keyword = app.area._theme.syntax_styles["keyword"].color
+        dark_keyword = app.area._theme.syntax_styles["keyword"].color  # private field: no public accessor for the theme
         dark_base = _present(app.area._theme.base_style).bgcolor
         dark_render = _keyword_foreground(app.area)
 
@@ -173,3 +174,19 @@ async def test_css_fallback_base_color_comes_from_the_app(monkeypatch: pytest.Mo
         await pilot.pause()
         expected = Style(color=app.get_css_variables()["foreground"]).color
         assert _present(app.area._theme.base_style).color == expected
+
+
+@pytest.mark.asyncio
+async def test_read_only_toggle_keeps_following_the_app_theme() -> None:
+    """Setting `read_only` re-applies the theme; it must use the configured name, not the resolved `nova-*` name."""
+    app = HostApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.area.read_only = True
+        await pilot.pause()
+        app.area.read_only = False
+        await pilot.pause()
+        _assert_follows(app.area, "nova-dark")
+        app.theme = "nova-light"
+        await pilot.pause()
+        _assert_follows(app.area, "nova-light")

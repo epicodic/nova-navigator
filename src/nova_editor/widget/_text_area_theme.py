@@ -88,7 +88,8 @@ class TextAreaTheme:
         get_style = text_area.get_component_rich_style
 
         if self.base_style.color is None:
-            self.base_style = Style(color=text_area.app.get_css_variables()["foreground"], bgcolor=self.base_style.bgcolor)
+            foreground = text_area.app.get_css_variables()["foreground"]
+            self.base_style = Style(color=foreground, bgcolor=self.base_style.bgcolor)
 
         app_theme = text_area.app.current_theme
 

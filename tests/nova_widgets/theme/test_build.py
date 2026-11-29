@@ -64,7 +64,7 @@ def test_build_textual_theme(theme: ResolvedTheme) -> None:
     assert built.primary == "#102030"
     assert built.background == "#000001"
     assert built.panel is None
-    assert theme_variables(theme).items() <= built.variables.items()
+    assert built.variables == {**theme_variables(theme), **syntax_variables(theme)}
 
 
 def test_build_textual_theme_uses_panel_when_given(theme: ResolvedTheme) -> None:
