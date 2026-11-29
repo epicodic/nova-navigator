@@ -148,12 +148,13 @@ A name is looked up in the shipped themes and in your themes directory.
 An argument that contains `/` or ends in `.toml` is a file.
 The file is loaded on top of the other themes, and its name without `.toml` is the theme name, so a file named like a shipped theme is checked in place of that theme.
 Without arguments, every available theme is checked.
+Two file arguments with the same name (for example `a/mine.toml` and `b/mine.toml`) are an error, because both would name the same theme; check them in separate runs.
 
 The exit status is:
 
 - `0`: no pair is below its threshold.
 - `1`: at least one theme has findings.
-- `2`: a theme cannot be checked, which covers an unknown name, a missing file, a load error in a theme file and a pair that cannot be evaluated.
+- `2`: a theme cannot be checked, which covers an unknown name, a missing file, two files with the same name, a load error in a theme file and a pair that cannot be evaluated.
   With no arguments, any load error in a theme file gives `2`; with names or files, only errors for those themes do.
   `2` takes precedence over `1`.
 

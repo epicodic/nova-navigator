@@ -85,6 +85,13 @@ def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: Text
             if not path.is_file():
                 err.write(f"{path}: file not found\n")
                 return EXIT_ERROR
+        stems: dict[str, Path] = {}
+        for path in paths:
+            if path.stem in stems:
+                err.write(f"theme files {stems[path.stem]} and {path} have the same name '{path.stem}'; check them separately\n")
+                return EXIT_ERROR
+            stems[path.stem] = path
+        for path in paths:
             shutil.copyfile(path, Path(tmp) / f"{path.stem}.toml")
         if paths:
             sources.append(Path(tmp))

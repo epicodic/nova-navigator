@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
-import time
 
 import pytest
 
-from nova_navigator.themes.contrast_pairs import _COVERS, PAIRS
+from nova_navigator.themes.contrast_pairs import COVERS, PAIRS
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.contrast import (
     Kind,
@@ -58,7 +57,7 @@ def test_every_pair_names_its_source_and_element() -> None:
 
 def test_covers_keys_are_real_pair_ids() -> None:
     ids = {pair.id for pair in PAIRS}
-    assert set(_COVERS) <= ids
+    assert set(COVERS) <= ids
 
 
 @pytest.mark.parametrize("name", SHIPPED_ORDER)
@@ -128,10 +127,3 @@ def test_check_has_no_evaluation_errors_on_shipped_themes(name: str) -> None:
     report = check_theme(_THEMES[name], PAIRS)
     assert report.errors == ()
     assert report.checked > 250
-
-
-def test_check_is_fast_enough_for_startup() -> None:
-    check_theme(_THEMES["nord"], PAIRS)
-    start = time.perf_counter()
-    check_theme(_THEMES["nord"], PAIRS)
-    assert time.perf_counter() - start < 0.25

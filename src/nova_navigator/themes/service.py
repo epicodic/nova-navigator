@@ -9,6 +9,8 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Literal
 
+from textual.color import ColorParseError
+
 from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_widgets.theme import (
     FALLBACK_THEME,
@@ -102,7 +104,7 @@ class ThemeService:
                 continue
             try:
                 count = len(check_theme(theme, pairs).findings)
-            except (KeyError, ValueError, RuntimeError, TypeError):
+            except (KeyError, ValueError, ColorParseError):
                 logging.getLogger(__name__).exception("contrast check failed for theme %r", name)
                 continue
             if count:

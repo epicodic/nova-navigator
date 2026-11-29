@@ -3,14 +3,24 @@
 from __future__ import annotations
 
 import io
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from nova_navigator import main as main_module
 from nova_navigator.themes.contrast import format_report, run_check_themes
-from nova_widgets.theme import load_themes, shipped_themes_dir
-from nova_widgets.theme.contrast import Finding, Kind, Layer, Pair, ThemeReport, check_theme
+from nova_widgets.theme import load_themes, ordered_theme_names, shipped_themes_dir
+from nova_widgets.theme.contrast import (
+    Finding,
+    Kind,
+    Layer,
+    Pair,
+    ThemeReport,
+    check_theme,
+    contrast_ratio,
+    format_ratio,
+)
 from tests.nova_navigator.themes.support import INVALID, MY_BLUE
 
 PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.GRAPHIC, "t"),)
@@ -47,7 +57,8 @@ def test_no_argument_checks_every_available_theme(tmp_path: Path) -> None:
     (user_dir / "my-blue.toml").write_text(MY_BLUE)
     code, out, _ = _run([], user_dir)
     assert code == 0
-    assert out.splitlines()[-1] == "8 themes checked, 0 with findings"
+    shipped_count = len(ordered_theme_names(load_themes([shipped_themes_dir()]).themes))
+    assert out.splitlines()[-1] == f"{shipped_count + 1} themes checked, 0 with findings"
     assert "my-blue  OK" in out
 
 
@@ -55,7 +66,7 @@ def test_unknown_name_exits_two_with_message_on_stderr(tmp_path: Path) -> None:
     code, out, err = _run(["no-such-theme"], tmp_path / "themes")
     assert code == 2
     assert "unknown theme 'no-such-theme'" in err
-    assert out == "" or "0 themes checked" in out
+    assert out == ""
 
 
 def test_path_argument_checks_that_file(tmp_path: Path) -> None:
@@ -112,12 +123,26 @@ def test_identical_pairs_collapse_into_one_row() -> None:
 
 
 def test_ratio_is_truncated_never_rounded() -> None:
-    theme = load_themes([shipped_themes_dir()]).themes["nord"]
-    pair = Pair("t.x", "x", "$foreground", (Layer("$primary"),), Kind.TEXT, "t")
-    text = format_report(check_theme(theme, (pair,)))
-    for token in text.split():
-        if token.count(".") == 1 and token.replace(".", "").isdigit():
-            assert len(token.split(".")[1]) == 2
+    grey = (119, 119, 119)
+    ratio = contrast_ratio(grey, (255, 255, 255))
+    assert f"{ratio:.2f}" == "4.48"  # rounding would show 4.48; truncation must show 4.47
+    finding = replace(_finding("t.x", "x", ("ui.background",)), fg_hex="#777777", bg_hex="#FFFFFF", ratio=ratio)
+    tokens = format_report(ThemeReport(theme="nord", checked=1, findings=(finding,), errors=())).split()
+    assert format_ratio(ratio) == "4.47"
+    assert "4.47" in tokens
+    assert "4.48" not in tokens
+
+
+def test_two_files_with_the_same_name_are_rejected(tmp_path: Path) -> None:
+    first = tmp_path / "a" / "mine.toml"
+    second = tmp_path / "b" / "mine.toml"
+    for path in (first, second):
+        path.parent.mkdir()
+        path.write_text(MY_BLUE)
+    code, out, err = _run([str(first), str(second)], tmp_path / "themes")
+    assert code == 2
+    assert out == ""
+    assert "same name 'mine'" in err
 
 
 def test_main_runs_the_check_before_any_app_is_created(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -128,7 +153,7 @@ def test_main_runs_the_check_before_any_app_is_created(monkeypatch: pytest.Monke
     monkeypatch.setattr(main_module, "NovaNavigator", _no_app)
     monkeypatch.setattr(main_module, "app_config_dir", lambda: tmp_path)
     code = main_module.main(["--check-themes", "nord"])
-    assert code in (0, 1)
+    assert code == 1  # nord has the temporary ACT10 findings in contrast_expected.py
 
 
 def test_main_rejects_unknown_options(capsys: pytest.CaptureFixture[str]) -> None:

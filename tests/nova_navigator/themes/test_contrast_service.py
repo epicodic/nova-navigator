@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from textual.color import ColorParseError
 
 import nova_navigator.themes.service as service_module
 from nova_navigator.themes.service import ThemeService
@@ -58,14 +59,13 @@ def test_user_override_of_a_shipped_name_warns_once(tmp_path: Path) -> None:
     assert len(_contrast(ThemeService(user_dir, "nord", pairs=BAD))) == 1
 
 
-def test_a_failing_check_never_blocks_the_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def _boom(*_: object, **__: object) -> None:
-        msg = "boom"
-        raise RuntimeError(msg)
+def test_a_colour_parse_error_in_the_check_never_blocks_the_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _unparsable(*_: object, **__: object) -> None:
+        raise ColorParseError("not a colour")
 
     user_dir = tmp_path / "themes"
     _write(user_dir, "my-blue.toml", MY_BLUE)
-    monkeypatch.setattr(service_module, "check_theme", _boom)
+    monkeypatch.setattr(service_module, "check_theme", _unparsable)
     service = ThemeService(user_dir, "nord", pairs=BAD)
     assert _contrast(service) == []
     assert service.is_available("my-blue")

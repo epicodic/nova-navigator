@@ -1,3 +1,7 @@
+# Generated data: the contrast findings of the shipped themes, keyed theme name -> pair id.
+# Source: the Finding list of check_theme(theme, PAIRS) for each shipped theme (nn --check-themes <name> prints the same pairs).
+# No generator script is in the repo; regenerate by running check_theme over each shipped theme and copying the pair ids.
+# ACT10 baseline at e28a60f. In ACT11 this data may only shrink (fix a pair or accept it with an owner reason), never grow.
 """Temporary expected contrast findings of the shipped themes (ACT10 baseline; ACT11 fixes or accepts each)."""
 
 from __future__ import annotations

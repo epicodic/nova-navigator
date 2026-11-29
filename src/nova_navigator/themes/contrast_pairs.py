@@ -2,7 +2,7 @@
 
 The table names navigator, widget and editor elements, so it lives in the navigator.
 Backgrounds: the engine always starts from ``$background``; rows list only the layers above it.
-Every colour-bearing CSS declaration is accounted for by ``_COVERS`` or the ignore list of the cross-check test.
+Every colour-bearing CSS declaration is accounted for by ``COVERS`` or the ignore list of the cross-check test.
 """
 
 from __future__ import annotations
@@ -300,7 +300,7 @@ def _extra() -> Iterator[Pair]:
     yield Pair("icon.cell.hover", "icon picker: hovered cell", "$foreground", _layers("$accent 30%"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:68-70")
 
 
-_COVERS: dict[str, tuple[str, ...]] = {
+COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.default.blurred": ("nn.tcss|DirectoryBrowser|background|$surface", "nn.tcss|DirectoryBrowser|color|$foreground"),
     "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$foreground 5%",),
     "pane.row.default.cursor-focused": ("nn.tcss|DirectoryBrowser:focus .cursor|background|$accent-darken-3",),
@@ -434,7 +434,7 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
     return covers
 
 
-_COVERS.update(_button_covers())
+COVERS.update(_button_covers())
 
 
 def _all() -> Iterator[Pair]:
@@ -442,5 +442,5 @@ def _all() -> Iterator[Pair]:
         yield from group()
 
 
-PAIRS: tuple[Pair, ...] = tuple(replace(pair, covers=_COVERS.get(pair.id, pair.covers)) for pair in _all())
+PAIRS: tuple[Pair, ...] = tuple(replace(pair, covers=COVERS.get(pair.id, pair.covers)) for pair in _all())
 """Every declared pair; ``covers`` lists the CSS rule-id patterns each pair accounts for (Task 3)."""
