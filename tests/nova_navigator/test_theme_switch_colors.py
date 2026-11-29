@@ -126,18 +126,14 @@ def _live_terminal_cells(app: App[None]) -> set[tuple[int, int]]:
                     widget, _ = screen.get_widget_at(x, y)
                     if not any(isinstance(node, Terminal) for node in widget.ancestors_with_self):
                         continue
-                    covering, _ = top.get_widget_at(x, y)
-                    if screen is top or covering is top:
-                        cells.add((x, y))
+                    if screen is not top and top.get_widget_at(x, y)[0] is not top:
+                        continue
+                    cells.add((x, y))
     return cells
 
 
-def _screen_cells(app: App[None]) -> _Grid:
-    """Foreground and background of every drawn cell of the current screen, keyed by (x, y).
-
-    Live terminal cells are left out (see ``_live_terminal_cells``) because their text is shell output that differs
-    between renders. The consequence is that this file does not check the terminal's own palette.
-    """
+def _drawn_cells(app: App[None]) -> _Grid:
+    """Foreground and background of every drawn cell of the current screen, keyed by (x, y), live terminal cells included."""
     grid: _Grid = {}
     for y, strip in enumerate(app.screen._compositor.render_strips()):
         x = 0
@@ -149,6 +145,16 @@ def _screen_cells(app: App[None]) -> _Grid:
                 if width:
                     grid[(x, y)] = cell
                     x += width
+    return grid
+
+
+def _screen_cells(app: App[None]) -> _Grid:
+    """Foreground and background of every drawn cell of the current screen, keyed by (x, y).
+
+    Live terminal cells are left out (see ``_live_terminal_cells``) because their text is shell output that differs
+    between renders. The consequence is that this file does not check the terminal's own palette.
+    """
+    grid = _drawn_cells(app)
     for pos in _live_terminal_cells(app):
         grid.pop(pos, None)
     return grid
@@ -550,19 +556,23 @@ def _drawn_badge_backgrounds(widget: Widget, stale: RichColor, current: RichColo
 
 
 async def _settled_badge_backgrounds(pilot: Pilot[None], widget: Widget, *, stale: RichColor, current: RichColor) -> set[str]:
-    """Backgrounds of the drawn badge cells once none of them uses the stale one, waiting (bounded) for the repaint.
+    """Backgrounds of the drawn badge cells once the current one is drawn and the stale one is not.
 
-    A theme change redraws the badge cells on a later refresh, so the first frames can mix stale and current cells.
-    Returns the set of drawn badge backgrounds; the caller asserts that all of them are the current one. Fails with a
-    clear message when stale cells are still drawn after the timeout.
+    A theme change redraws the badge cells on a later refresh, so the first frames can show no badge cell at all or
+    mix stale and current cells. Waits (bounded, 100 x 0.02 s) until a drawn badge cell uses the current background and
+    none uses the stale one, and returns the drawn badge backgrounds. The caller asserts that they are all the current
+    one. Fails with a clear message when the stale background is still drawn, or the current one never is, at the
+    timeout.
     """
-    backgrounds = _drawn_badge_backgrounds(widget, stale, current)
+    current_hex = _hex_or_none(current)
+    stale_hex = _hex_or_none(stale)
+    backgrounds: set[str] = set()
     for _ in range(100):  # bounded: 100 x 0.02 s
-        if _hex_or_none(stale) not in backgrounds:
-            return backgrounds
         await pilot.pause(0.02)
         backgrounds = _drawn_badge_backgrounds(widget, stale, current)
-    pytest.fail(f"badge cells still draw the stale background {_hex_or_none(stale)} after 2 s: {backgrounds}")
+        if current_hex in backgrounds and stale_hex not in backgrounds:
+            return backgrounds
+    pytest.fail(f"badge cells did not settle to the current background {current_hex} after 2 s: {backgrounds}")
 
 
 def _drawn_badge_ratios(widget: Widget, badge: Style) -> list[float]:
@@ -726,10 +736,13 @@ async def test_live_terminal_cells_under_a_modal_are_not_compared(make_app: _App
         terminal = app._main_screen.query_one(Terminal)
         app.push_screen(ResponseDialog(request))
         await pilot.pause()
-        assert terminal.region.y > 30, "the probe expects the terminal at the bottom, clear of the centered dialog"
+        assert terminal.region.y > _PROBE_SIZE[1] * 3 // 4, "the probe expects the terminal at the bottom, clear of the centered dialog"
         corner = (terminal.region.x, terminal.region.y)
-        assert terminal.region.contains(*corner)
         terminal._stream.feed("\x1b[1;1H\x1b[44mprompt")
         terminal.refresh()
         await pilot.pause()
+        # Precondition: the corner is painted under the modal and classified as live output, so excluding it is what
+        # the final assertion tests. Without this, the corner could be absent from the grid and the check pass vacuously.
+        assert corner in _drawn_cells(app), "the terminal corner is not painted under the modal; the probe is vacuous"
+        assert corner in _live_terminal_cells(app), "the terminal corner under the modal is not classed as live output"
         assert corner not in _screen_cells(app), "a live terminal cell under the modal is compared"
