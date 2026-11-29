@@ -119,11 +119,17 @@ If the replacement is invalid, the error is reported and the earlier definition 
 
 ## File-type colors
 
-The keys in `[filetype]` are the names users write in `filetypes.toml`, for example `color = "$archive"`.
+`color` and `background_color` in `filetypes.toml` accept `$<key>` with one of the 13 file-type keys.
+`color = "$archive"` uses the `ft-archive` color.
+The 13 keys are `default`, `video`, `image`, `python`, `archive`, `pdf`, `deb`, `audio`, `cpp`, `text`, `model`, `executable` and `broken-symlink`.
 The CSS variable generated for each key is `ft-<key>` (for example `$ft-archive`), because an unprefixed `$text` would collide with Textual's own `$text` variable.
+Other theme colors are accepted as well, such as `$accent`, `$error` or any theme variable; file-type keys are looked up first.
+Any other value, such as `#FF0000`, is used unchanged in every theme.
+An unknown name uses the default file color (`ft-default`) and shows one warning notification per section and name per start.
+Colors are resolved at render time, so a theme switch recolors the file list without reloading the directory.
+The shipped defaults live in `FileTypeConfig.default_items` (`config/filetypes.py`) and use names only.
+Existing user files written earlier have no colors and must add `color = "$…"` entries.
 Terminal palette colors follow the same rule: `[terminal]` key `red` becomes `$term-red`.
-This page defines the contract only.
-The `filetypes.toml` support that makes `$archive` work is a separate change.
 
 ## Colors in widgets
 

@@ -191,8 +191,10 @@ It is gated by `old_row != new_row` internally to avoid needless refreshes.
 
 `_highlight_style` applies two independent layers per row:
 
-1. Per-filename foreground/background from `conf_.filetypes.get_colors_for_filename()`.
+1. Per-filename foreground/background from `_resolve_filetype_color()`, which resolves the section's `color` and `background_color` from theme names.
 2. Component class styles for file type and selection state.
+
+The file-type color is resolved from theme names by `FileTypeColorResolver` and is the lowest layer; component classes and `_item_colors` override it.
 
 On cursor rows, `render_line` captures `style.bgcolor` before applying item styles and then restores it as a `force_bgcolor` override so the cursor background is never overridden by file-type colors.
 
