@@ -1,7 +1,8 @@
 """Themes in the standalone nova_edit (REQ-19, REQ-20).
 
-The navigator's user themes are checked from the navigator side, in tests/nova_navigator/themes/test_nova_edit_independence.py,
-because that test needs both apps and nova_editor tests stay free of nova_navigator imports.
+The navigator's user themes are checked from the navigator side, in
+tests/nova_navigator/themes/test_nova_edit_independence.py, because that test needs both
+apps and nova_editor tests stay free of nova_navigator imports.
 """
 
 from __future__ import annotations
@@ -107,7 +108,8 @@ async def test_save_failure_keeps_the_chosen_theme_and_reports_an_error(tmp_path
         await pilot.press("down", "enter")
         await pilot.pause()
         assert app.theme == "nova-light"  # the choice stays active for this session
-        assert any(title == "Settings" and severity == "error" and "Cannot save the theme" in message for title, message, severity in _notices(app))
+        errors = [(title, severity) for title, msg, severity in _notices(app) if "Cannot save the theme" in msg]
+        assert ("Settings", "error") in errors
     assert EditSettings(blocker / "sub").theme == ""  # nothing was saved
 
 

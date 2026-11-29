@@ -37,6 +37,19 @@ def test_non_string_theme_reads_as_no_theme(tmp_path: Path) -> None:
     assert EditSettings(tmp_path).theme == ""
 
 
+def test_failed_save_leaves_theme_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "settings.toml").write_text('[general]\ntheme = "gruvbox"\n')
+    settings = EditSettings(tmp_path)
+
+    def fail(_self: Path, *_args: object, **_kwargs: object) -> int:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", fail)
+    with pytest.raises(OSError, match="disk full"):
+        settings.save_theme("nord")
+    assert settings.theme == "gruvbox"
+
+
 def test_save_error_raises_oserror(tmp_path: Path) -> None:
     blocker = tmp_path / "file"
     blocker.write_text("x")

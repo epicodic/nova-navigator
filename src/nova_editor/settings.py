@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import tomlkit
@@ -35,13 +36,15 @@ class EditSettings:
         Raises:
             OSError: The file or its directory cannot be written.
         """
-        general = self._document.get("general")
+        document = copy.deepcopy(self._document)
+        general = document.get("general")
         if not isinstance(general, dict):
             general = tomlkit.table()
-            self._document["general"] = general
+            document["general"] = general
         general["theme"] = name
         self._config_dir.mkdir(parents=True, exist_ok=True)
-        (self._config_dir / _FILENAME).write_text(tomlkit.dumps(self._document))
+        (self._config_dir / _FILENAME).write_text(tomlkit.dumps(document))
+        self._document = document
 
     def _load(self) -> TOMLDocument:
         try:

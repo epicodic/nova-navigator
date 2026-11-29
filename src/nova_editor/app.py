@@ -112,8 +112,9 @@ class NovaEditApp(App[None]):
     def on_mount(self) -> None:
         """Warn once when the saved theme is not available; the file keeps the name."""
         if self._unknown_saved_theme:
+            name = self._unknown_saved_theme
             self.notify(
-                f"Theme '{self._unknown_saved_theme}' was not found; using {FALLBACK_THEME}. The saved setting is unchanged.",
+                f"Theme '{name}' was not found; using {FALLBACK_THEME}. The saved setting is unchanged.",
                 title="Theme not available",
                 severity="warning",
             )
@@ -284,7 +285,7 @@ def build_app(argv: Sequence[str]) -> NovaEditApp:
         "--config-dir",
         type=Path,
         default=None,
-        help="Directory of keybindings.toml (default: ~/.config/nova-edit)",
+        help="Directory of keybindings.toml and settings.toml (default: ~/.config/nova-edit)",
     )
 
     parser.add_argument(

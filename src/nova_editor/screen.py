@@ -154,7 +154,9 @@ class EditorScreen(Screen[None]):
         self._open_flows = 0
 
         self.ACTIONS: list[Action] = build_editor_actions()
-        """The 19 `editor.*` actions of this screen, plus Keyboard Shortcuts… with a key config and `keyboard_shortcuts_item`; the menus, the registry and the handlers use these very objects."""
+        """The 19 `editor.*` actions of this screen, plus Keyboard Shortcuts… (with a key config and
+        `keyboard_shortcuts_item`) and Theme… (with a `theme_picker`); the menus, the registry and the
+        handlers use these very objects."""
         if keybindings is not None and keyboard_shortcuts_item:
             self.ACTIONS.append(build_keyboard_shortcuts_action())
         if theme_picker is not None:
