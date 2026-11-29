@@ -50,10 +50,10 @@ _STYLE_WORDS = {
 }  # fmt: skip
 _CSS_DECL = re.compile(r"(?<![\w$&#-])([a-z][a-z-]*)\s*:\s*([^;{}\n]+)")
 _MARKUP = re.compile(r"\[([^\[\]]+)\]")
-# Hints are matched against the ``_``-separated tokens of an assigned name, so ``CONFIG_DIMENSIONS`` is not a color.
-_COLOR_NAME_HINTS = frozenset({
-    "color", "colors", "colour", "colours", "bright", "dim", "fg", "bg", "accent", "primary", "secondary", "border", "fill",
-})  # fmt: skip
+# A name is a color hint when it contains one of these substrings (case-insensitive): ``BGCOLOR``, ``Colour``, ``BRIGHT_RED``.
+_COLOR_NAME_SUBSTRINGS = ("color", "colour", "bright")
+# Other hints are matched against the ``_``-separated tokens of an assigned name, so ``CONFIG_DIMENSIONS`` is not a color.
+_COLOR_NAME_TOKENS = frozenset({"dim", "fg", "bg", "accent", "primary", "secondary", "border", "fill"})
 _COLOR_KEYWORDS = frozenset({"style", "color", "bgcolor"})
 
 
@@ -68,6 +68,28 @@ def _is_color_name(token: str) -> bool:
 def _is_bare_word(token: str) -> bool:
     """A color name that is an ordinary word (``gold``, ``tan``); ``ansi_*`` names are not words."""
     return _is_color_name(token) and not token.strip().lower().startswith("ansi_")
+
+
+def _names_a_color(name: str) -> bool:
+    lower = name.lower()
+    return any(hint in lower for hint in _COLOR_NAME_SUBSTRINGS) or bool(set(lower.split("_")) & _COLOR_NAME_TOKENS)
+
+
+def _is_style_literal(text: str) -> bool:
+    """A string in a style position: a bare color name (``red``) or a Rich style string (``bold red``)."""
+    return _is_color_name(text) or _is_rich_style(text, bare_names_count=True)
+
+
+def _style_argument(node: ast.Call) -> ast.expr | None:
+    """Return the positional argument that carries a Rich style, or None when the call takes no positional style."""
+    func = node.func
+    name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
+    positional = node.args
+    if name in {"Style", "Text"} or (isinstance(func, ast.Attribute) and name in {"stylize", "append"}):
+        # Style(color, ...); Text(text, style, ...); Text.append(text, style); obj.stylize(style, start, end)
+        index = 0 if name in {"Style", "stylize"} else 1
+        return positional[index] if len(positional) > index else None
+    return None
 
 
 def _is_color_token(token: str) -> bool:
@@ -215,9 +237,9 @@ class _Visitor(ast.NodeVisitor):
         value = node.value
         if value is None or not _rgb_tuple(value) or not self._is_module_or_class_level():
             return
-        tokens = {token for name in _target_names(node) for token in name.lower().split("_")}
+        named = any(_names_a_color(name) for name in _target_names(node))
         annotated = isinstance(node, ast.AnnAssign) and "tuple[int, int, int]" in ast.unparse(node.annotation)
-        if annotated or tokens & _COLOR_NAME_HINTS:
+        if annotated or named:
             self.add(node.lineno, ast.unparse(value))
 
     def visit_Assign(self, node: ast.Assign) -> None:
@@ -243,13 +265,12 @@ class _Visitor(ast.NodeVisitor):
                 self.add(node.lineno, ast.unparse(keyword.value))
             # A bare color name is only a color in a color-taking keyword: Text(style="white"), Rule(style="red").
             value = keyword.value
-            if (
-                keyword.arg in _COLOR_KEYWORDS
-                and isinstance(value, ast.Constant)
-                and isinstance(value.value, str)
-                and (_is_color_name(value.value) or _is_rich_style(value.value, bare_names_count=True))
-            ):
+            if keyword.arg in _COLOR_KEYWORDS and isinstance(value, ast.Constant) and isinstance(value.value, str) and _is_style_literal(value.value):
                 self.add(node.lineno, value.value)
+        # A positional style: Style("red"), obj.stylize("gold", 0, 4), Text.append(text, "red"), Text("hi", "red").
+        style_arg = _style_argument(node)
+        if isinstance(style_arg, ast.Constant) and isinstance(style_arg.value, str) and _is_style_literal(style_arg.value):
+            self.add(node.lineno, style_arg.value)
         self.generic_visit(node)
 
     @staticmethod
@@ -357,6 +378,46 @@ def test_detector_flags_injected_literals(path: str, text: str, literal: str) ->
 )
 def test_detector_ignores_false_positives(path: str, text: str) -> None:
     assert find_color_literals(path, text) == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["BGCOLOR", "bgColor", "Colour_Main", "HIGHLIGHT_COLOUR", "BRIGHT_RED", "MyColorRGB", "bright"],
+)
+def test_detector_flags_color_hint_substrings_in_any_case(name: str) -> None:
+    findings = find_color_literals("a.py", f"{name} = (200, 100, 50)\n")
+    assert [f.literal for f in findings] == ["(200, 100, 50)"]
+
+
+@pytest.mark.parametrize(
+    ("path", "text", "literal"),
+    [
+        ("a.py", 'from rich.style import Style\nX = Style("red")\n', "red"),
+        ("a.py", 'from rich.style import Style\nX = Style("bold red")\n', "bold red"),
+        ("a.py", 'X = text.stylize("gold", 0, 4)\n', "gold"),
+        ("a.py", 'X = text.stylize("#ffd700 bold")\n', "#ffd700 bold"),
+        ("a.py", 'text.append("hi", "red")\n', "red"),
+        ("a.py", 'text.append("hi", style="red")\n', "red"),
+        ("a.py", 'from rich.text import Text\nX = Text("hi", "red")\n', "red"),
+        ("a.py", 'from rich.text import Text\nX = Text("hi", style="red")\n', "red"),
+    ],
+)
+def test_detector_flags_positional_style_strings(path: str, text: str, literal: str) -> None:
+    assert literal in [f.literal for f in find_color_literals(path, text)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        'from rich.style import Style\nX = Style("bold")\n',
+        'X = text.stylize("bold", 0, 2)\n',
+        'text.append("red")\n',
+        'from rich.text import Text\nX = Text("red")\nY = Text("hi", "bold")\n',
+        'items.append("name", "x")\nlabels.append(name="Tan")\n',
+    ],
+)
+def test_detector_ignores_non_color_positional_strings(text: str) -> None:
+    assert find_color_literals("a.py", text) == []
 
 
 def test_stale_reports_a_wildcard_entry_with_no_finding_under_its_path() -> None:
