@@ -65,6 +65,7 @@ from nova_navigator.remotes.ssh import SSH_PLUGIN
 from nova_navigator.runtime_patches import apply_runtime_patches
 from nova_navigator.scheduler import Job, ResponseRequest, skipped_summary
 from nova_navigator.terminal import Terminal, TerminalPool
+from nova_navigator.themes import ThemeNotice, ThemeService, install_themes
 from nova_navigator.usermenu import (
     USER_MENU_FILENAME,
     MenuEntry,
@@ -89,6 +90,7 @@ from nova_widgets.actions_support import ActionsSupport
 from nova_widgets.keymap import HintBar, HintsChanged, KeymapRegistry
 from nova_widgets.menu import Action, Menu, MenuBar
 from nova_widgets.menu import constructor as mc
+from nova_widgets.theme import variable_defaults
 
 logging.basicConfig(
     level="INFO",
@@ -1224,6 +1226,43 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         self._editor_busy = False
         self._editor_session: _EditorSession | None = None
         register_remote_scheme(conf_.remotes)
+        self.theme_service = ThemeService(app_config_dir() / "themes", conf_.settings.general.theme)
+        self._pending_theme_notices: list[ThemeNotice] = self.theme_service.notices
+        install_themes(self, self.theme_service)
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Default values for the Nova CSS variables so every theme resolves (avoids UnresolvedVariableError)."""
+        return variable_defaults()
+
+    @property
+    def theme_names(self) -> list[str]:
+        """Selectable theme names in picker order."""
+        return self.theme_service.names
+
+    @property
+    def selected_theme_name(self) -> str:
+        """The theme saved in settings (may differ from the active ``self.theme`` after a fallback)."""
+        return conf_.settings.general.theme
+
+    def apply_theme(self, name: str) -> None:
+        """Activate a theme without saving it (live preview).
+
+        Raises:
+            KeyError: ``name`` is not a selectable theme.
+        """
+        if not self.theme_service.is_available(name):
+            raise KeyError(name)
+        self.theme = name
+
+    def save_theme(self, name: str) -> None:
+        """Activate a theme and save it as the selected theme in ``settings.toml``.
+
+        Raises:
+            KeyError: ``name`` is not a selectable theme.
+        """
+        self.apply_theme(name)
+        conf_.settings.general.theme = name
+        conf_.settings.save()
 
     def action_help_quit(self) -> None:
         pass
@@ -1301,7 +1340,14 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         plugin_registry.register(AZURE_PLUGIN)
         plugin_registry.register(ARCHIVE_PLUGIN)
         self.push_screen("main_screen")
+        self._show_theme_notices()
         self.run_worker(self._notify_orphans())
+
+    def _show_theme_notices(self) -> None:
+        """Show the theme load/fallback notices once; later calls do nothing."""
+        notices, self._pending_theme_notices = self._pending_theme_notices, []
+        for notice in notices:
+            self.call_after_refresh(self.notify, notice.message, title=notice.title, severity=notice.severity, timeout=15)
 
     async def _notify_orphans(self) -> None:
         """Report local-copy directories left behind by processes that no longer run.
