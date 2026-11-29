@@ -180,7 +180,9 @@ class StubSFTPServerInterface(paramiko.SFTPServerInterface):
     def open(self, path: str, flags: int, attr: paramiko.SFTPAttributes) -> StubSFTPHandle | int:
         """Open or create a file, returning an SFTPHandle."""
         try:
-            fd = os.open(path, flags, 0o666)
+            # Like OpenSSH: a file created by this request gets the permissions the client sent, if any.
+            permissions = 0o666 if attr.st_mode is None else attr.st_mode & 0o777
+            fd = os.open(path, flags, permissions)
             if flags & os.O_WRONLY and not (flags & os.O_RDWR):
                 binary_mode = "wb"
             elif flags & os.O_RDWR:

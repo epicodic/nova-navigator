@@ -2,7 +2,6 @@ import asyncio
 import contextlib
 import logging
 import os
-import secrets
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import PurePath, PurePosixPath
@@ -16,7 +15,7 @@ from ..vfs import VPath
 from ..vfs.filesystem import AtomicWriterLike, Filesystem, StreamReaderLike, StreamWriterLike, finish_writer
 from ..vfs.filesystems.local import LocalFilesystem
 from ..vfs.local_copy import MAX_LINK_HOPS
-from ..vfs.overwrite_guard import RestoreError
+from ..vfs.overwrite_guard import Destination, open_destination, set_aside
 from ..vfs.types import Stat
 from .link_target import stable_link_target
 
@@ -298,64 +297,6 @@ def _fresh_stat_or_none(filesystem: Filesystem, path: VPath) -> Stat | None:
         return None
 
 
-_ASIDE_NAME_BYTES = 200
-
-
-def _aside_path(path: VPath) -> VPath:
-    """Return a hidden sibling name that the old entry at *path* is kept under while it is set aside."""
-    stem = path.name.encode("utf-8", "surrogateescape")[:_ASIDE_NAME_BYTES].decode("utf-8", "surrogateescape")
-    return path.parent / f".{stem}.{secrets.token_hex(4)}.nn-old"
-
-
-def _put_back(path: VPath, aside: VPath, cause: BaseException) -> None:
-    """Rename the set-aside entry back to *path*; never overwrite what is there now.
-
-    Raises RestoreError, naming where the old entry is, when *path* is occupied or the rename fails.
-    """
-    message = f"Restore failed, old entry is in {aside.uri}: {path.uri}"
-    try:
-        path.filesystem.stat_uncached(path)
-    except FileNotFoundError:
-        pass
-    except OSError as exc:
-        raise RestoreError(message) from exc
-    else:
-        raise RestoreError(message) from cause
-    try:
-        path.filesystem.rename(aside, path)
-    except OSError as exc:
-        raise RestoreError(message) from exc
-
-
-def _discard_aside(aside: VPath) -> None:
-    """Delete a set-aside entry after its replacement succeeded; a failure is only logged."""
-    try:
-        aside.filesystem.remove(aside)
-    except OSError:
-        _logger.warning("Could not remove the set-aside entry %s", aside.uri, exc_info=True)
-
-
-@contextlib.contextmanager
-def _set_aside(path: VPath, *, exists: bool) -> Iterator[None]:
-    """Run the body in place of the entry at *path*, keeping that entry until the body succeeds.
-
-    The old entry is renamed to a hidden sibling first.
-    On success it is deleted; on any failure, including an interrupt, it is renamed back.
-    When *exists* is False nothing is moved and the body runs unchanged.
-    """
-    if not exists:
-        yield
-        return
-    aside = _aside_path(path)
-    path.filesystem.rename(path, aside)
-    try:
-        yield
-    except BaseException as exc:
-        _put_back(path, aside, exc)
-        raise
-    _discard_aside(aside)
-
-
 def _replace_entry(dst: VPath, make: Callable[[], None], *, exists: bool) -> None:
     """Create a new entry at *dst* with *make*, replacing the old one when *exists*.
 
@@ -366,7 +307,7 @@ def _replace_entry(dst: VPath, make: Callable[[], None], *, exists: bool) -> Non
         dst.filesystem.remove(dst)
         make()
         return
-    with _set_aside(dst, exists=exists):
+    with set_aside(dst, exists=exists):
         make()
 
 
@@ -379,7 +320,7 @@ def _rename_into_place(src: VPath, dst: VPath, *, is_dir: bool, exists: bool) ->
     if not exists or (not is_dir and src.filesystem.capabilities.rename_replaces):
         src.filesystem.rename(src, dst)
         return
-    with _set_aside(dst, exists=True):
+    with set_aside(dst, exists=True):
         src.filesystem.rename(src, dst)
 
 
@@ -405,6 +346,26 @@ async def _ensure_directory(ctx: TaskContext, src: VPath, dst: VPath, options: F
         filesystem.refresh(dst)
         return "merged"
     return "created"
+
+
+def _undo_failed_copy(
+    dst_path: VPath,
+    writer: StreamWriterLike | None,
+    destination: Destination | None,
+    failure: BaseException | None,
+    claim: _Claim,
+) -> None:
+    """Restore the destination after a failed copy: the old file comes back, a partial file goes, a link is recreated.
+
+    An atomic writer was aborted, so the destination is untouched and must not be removed.
+    """
+    if destination is not None and failure is not None:
+        destination.rollback(failure)  # puts the old file back, if one was moved aside
+    removes_partial = destination is None or destination.remove_partial
+    if writer and not isinstance(writer, AtomicWriterLike) and removes_partial:
+        with contextlib.suppress(Exception):
+            dst_path.filesystem.remove(dst_path)
+    _restore_link(dst_path, claim)
 
 
 async def copy_file(
@@ -433,8 +394,9 @@ async def copy_file(
         return False
     reader = None
     writer = None
+    destination: Destination | None = None
     claim = _Claim(proceed=False)
-    _failed = False
+    failure: BaseException | None = None
     try:
         src_stat = src_path.stat
         reader = src_path.filesystem.read(src_path)
@@ -443,7 +405,8 @@ async def copy_file(
         if not claim.proceed:
             return False
 
-        writer = dst_path.filesystem.write(dst_path)
+        destination = open_destination(dst_path)
+        writer = destination.writer
         ctx.status.set_step_progress(0, src_stat.size)
 
         while True:
@@ -456,25 +419,23 @@ async def copy_file(
 
         ctx.status.set_step_completed()
         _logger.debug("copy_file done %s -> %s", src_path.path, dst_path.path)
-    except BaseException:
-        _failed = True
+    except BaseException as exc:
+        failure = exc
         _logger.debug("copy_file failed %s -> %s", src_path.path, dst_path.path)
         raise
     finally:
         try:
             try:
-                _close_streams(reader, writer, failed=_failed)
-            except BaseException:
-                if not _failed:  # an earlier error stays the one that is raised
-                    _failed = True
+                _close_streams(reader, writer, failed=failure is not None)
+            except BaseException as exc:
+                if failure is None:  # an earlier error stays the one that is raised
+                    failure = exc
                     raise
         finally:
-            if _failed:
-                # An atomic writer was aborted, so the destination is untouched and must not be removed.
-                if writer and not isinstance(writer, AtomicWriterLike):
-                    with contextlib.suppress(Exception):
-                        dst_path.filesystem.remove(dst_path)
-                _restore_link(dst_path, claim)
+            if failure is not None:
+                _undo_failed_copy(dst_path, writer, destination, failure, claim)
+    if destination is not None:
+        destination.commit()
     dst_path.filesystem.copy_stat(dst_path, src_stat)
     return True
 

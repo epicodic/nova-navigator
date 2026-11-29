@@ -334,7 +334,8 @@ A forced quit during a hung upload ends the process before that removal, so the 
 A copy or move into an archive member goes through `_MemberWriter`, which is an `AtomicWriterLike`.
 When the copy fails, or is cancelled, or its reader fails to close, `finish_writer()` (`vfs/filesystem.py`) calls `abort()` instead of `close()`, so nothing is committed and the archive keeps its old content.
 `abort()` removes the spool file even if flushing it fails, and an error from `abort()` is suppressed so the original error is the one raised.
-Plain (non-archive) destinations are unchanged: `close()` is called and the partial destination is removed, as before.
+Plain (non-archive) destinations are unchanged where they are not moved aside: `close()` is called and the partial destination is removed, as before.
+A local or SSH destination is moved aside instead (`docs/symlinks.md`, "Overwriting a regular file"); Azure's writer is aborted on failure.
 `archive/zip_rebuild.py` rebuilds a ZIP by copying every unchanged entry's bytes verbatim and only patching the changed entry and its central-directory offsets (stored, deflate, and bzip2 are supported for the changed entry); it rejects encrypted entries, multi-volume archives, an unsupported archive prefix, and an ambiguous duplicate member name.
 #### Why ZIP archives are rebuilt by hand
 

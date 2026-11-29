@@ -19,7 +19,21 @@ from pathlib import Path, PurePath
 from typing import Protocol, Self, cast, override
 
 import paramiko
-from paramiko.sftp import CMD_CLOSE, CMD_DATA, CMD_HANDLE, CMD_NAME, CMD_OPENDIR, CMD_READ, CMD_READDIR, CMD_STATUS, int64
+from paramiko.sftp import (
+    CMD_CLOSE,
+    CMD_DATA,
+    CMD_HANDLE,
+    CMD_NAME,
+    CMD_OPEN,
+    CMD_OPENDIR,
+    CMD_READ,
+    CMD_READDIR,
+    CMD_STATUS,
+    SFTP_FLAG_CREATE,
+    SFTP_FLAG_EXCL,
+    SFTP_FLAG_WRITE,
+    int64,
+)
 
 from nova_navigator.remotes.known_hosts import (
     HostKeyConflictError,
@@ -1498,6 +1512,7 @@ class SSHFilesystem(Filesystem):
             symlinks=True,
             permissions=True,
             commands=True,
+            move_aside_writes=True,
         )
 
     @property
@@ -1685,6 +1700,63 @@ class SSHFilesystem(Filesystem):
         self._assert_vpath(path)
         with _stream_errors():
             return _SftpAtomicWriter(self, path)
+
+    @override
+    def is_regular_file(self, path: VPath) -> bool:
+        self._assert_vpath(path)
+        with _stream_errors(), self._sftp_lock:
+            attrs = self._sftp_client.stat(_sftp_path(path))
+        return stat.S_ISREG(attrs.st_mode or 0)
+
+    @override
+    def check_writable(self, path: VPath) -> None:
+        self._assert_vpath(path)
+        with _stream_errors(), self._sftp_lock:
+            self._open_file(_sftp_path(path), "a").close()  # write without truncation
+
+    @override
+    def create_file(self, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        """Create *path* exclusively, sending the permissions in the open request, so it is never created wider.
+
+        SFTP has no ACL to copy here: ACLs and extended attributes of *like* are not carried over.
+        """
+        self._assert_vpath(path)
+        target = _sftp_path(path)
+        permissions = mode & 0o777
+        with _stream_errors(), self._sftp_lock:
+            file = self._open_new_file(target, permissions)
+            try:
+                if stat.S_IMODE(self._sftp_client.lstat(target).st_mode or 0) != permissions:  # the server's umask
+                    self._sftp_client.chmod(target, permissions)
+            except BaseException:
+                with contextlib.suppress(*_STREAM_ERRORS):
+                    file.close()
+                with contextlib.suppress(*_STREAM_ERRORS):
+                    self._sftp_client.remove(target)
+                raise
+            file.set_pipelined(True)
+            locked = _LockedSftpFile(file, self._sftp_lock, self._unacknowledged_writes)
+        return self._PipelinedWriter(locked, lambda: self.refresh(self.parent(path)))
+
+    def _open_new_file(self, path: bytes, permissions: int) -> paramiko.SFTPFile:
+        """Create *path* exclusively with *permissions* in the open request; the caller holds ``_sftp_lock``.
+
+        ``SFTPClient.open`` sends no permissions, so the file would exist with the server's default until a later chmod.
+        """
+        client = self._sftp_client
+        if not isinstance(client, paramiko.SFTPClient):  # test double
+            return client.open(path, "wx")
+        self._close_abandoned_handles()  # first: they may use up the server's handle limit
+        attrs = paramiko.SFTPAttributes()
+        attrs.st_mode = permissions
+        raw = cast("_RawSftp", client)
+        t, msg = raw._request(CMD_OPEN, path, SFTP_FLAG_WRITE | SFTP_FLAG_CREATE | SFTP_FLAG_EXCL, attrs)
+        if t != CMD_HANDLE:
+            raise paramiko.SFTPError("Expected handle")
+        file = paramiko.SFTPFile(client, msg.get_binary(), "wb", -1)
+        file.__class__ = _SessionSftpFile
+        cast("_SessionSftpFile", file).abandoned = self._abandoned_handles
+        return file
 
     @override
     def remove(self, path: VPath) -> None:

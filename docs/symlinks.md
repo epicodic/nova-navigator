@@ -134,7 +134,7 @@ The restored link is a new inode with a new mtime.
 When a destination link cannot be read, it is still replaced, but it cannot be restored after a failed write.
 A hard kill between the removal and the end of the write leaves the destination absent.
 
-A regular destination file is still truncated and written in place.
+A regular destination file is moved aside and replaced by a new file; see "Overwriting a regular file".
 A filesystem without links, such as an archive, never has a link removed.
 
 The destination listing is refreshed once per job.
@@ -145,10 +145,34 @@ Type changes by another process between the stat and the write are not detected.
 
 An answer of `skip` or "No" is a decision of the user.
 Such a policy skip is not reported, unlike `"folder exists"`.
+## Overwriting a regular file
+
+This applies to a copy, a copy inside a folder, a copied link's target and a move across devices, when the destination is a regular file on the local or the SSH filesystem.
+The built-in shell's `cp` is not covered yet.
+
+- The existing file is renamed to a hidden sibling `.<name>.<8 hex>.nn-old` in the same folder.
+  A new file is created at its name, with the old file's permissions (setuid is dropped, and setgid too when group execute is set), and is written.
+  The sibling is deleted only after the new file was written and closed.
+- A failed or cancelled write removes the new file and renames the old one back, so it keeps its content and inode.
+  If that rename back fails, or something else is at the name, the error is `RestoreError` and names the sibling.
+  The original error is raised when the restore succeeds.
+- The overwrite is refused, and the file is untouched, when the file cannot be written (for example read-only), or cannot be renamed (a read-only folder, a sticky folder of another owner, a mount point, a name too long for the sibling).
+- On the local filesystem the new file gets the old file's access ACL; when the old file has none, no ACL is inherited from the folder's default ACL.
+  Other extended attributes are not carried over.
+  Where the filesystem has no ACL support nothing is copied.
+- On SSH the permissions are sent with the create request, so the new file is never created wider than the old one.
+  ACLs and extended attributes are not copied; a default ACL on the server's folder can still add entries.
+- A FIFO, device or socket is written as before and is never moved or removed.
+- Other hard links keep the old content, owner and group become the writer's, and programs that have the old file open keep seeing it.
+  The modification time of the folder changes.
+- A killed process can leave the destination partial or missing, with the old file in the sibling; nothing removes or reports it.
+  Two jobs writing one destination are not coordinated; a failing job can remove the other's new file.
+- Azure is not moved aside: its writer is aborted on failure, so a failed or cancelled copy uploads nothing.
+
 ## Replacing an entry
 
 This section covers the replacements that keep the old entry until the new one exists: a link created over an existing entry, a folder created over one, and a move onto an existing entry on the same device.
-Copy of a regular file is not covered here: it still truncates the destination (see "Copy and move onto existing files, links and folders").
+Copy of a regular file is not covered here: it is moved aside as described in "Overwriting a regular file".
 
 - A move of a file or link onto an existing entry on the same device renames over it in one step.
   This is used only where the filesystem's rename replaces a non-directory atomically, which `FilesystemCapabilities.rename_replaces` says: local and Azure.

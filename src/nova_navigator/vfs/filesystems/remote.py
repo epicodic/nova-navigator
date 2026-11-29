@@ -219,3 +219,15 @@ class RemoteFilesystem(Filesystem):
     def stat_uncached(self, path: VPath) -> Stat:
         # Explicit override for the same reason as write_atomic above; the base default would call this wrapper's stat.
         return self._inner.stat_uncached(self._to_inner(path))
+
+    @override
+    def is_regular_file(self, path: VPath) -> bool:
+        return self._inner.is_regular_file(self._to_inner(path))
+
+    @override
+    def check_writable(self, path: VPath) -> None:
+        self._inner.check_writable(self._to_inner(path))
+
+    @override
+    def create_file(self, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        return self._inner.create_file(self._to_inner(path), mode, None if like is None else self._to_inner(like))

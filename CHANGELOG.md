@@ -46,7 +46,19 @@
 - New File refuses a name that exists, whether it is a file, a link to a file or a folder, and leaves it as it was.
 
 - A move onto an existing file on the same device, and a copy or move that creates a link or a folder over an existing file or link, keeps the old entry when it fails or is cancelled.
-  Copying a file over an existing file, a move of a file across devices, and `cp`, are not covered yet.
+- A copy, or a move across devices, over an existing local or SSH file keeps the old file when it fails or is cancelled.
+  The old file is moved aside while the new one is written, and moved back on failure.
+  A file that cannot be written, or cannot be renamed, is refused and left as it was.
+- Overwriting a local or SSH file replaces it with a new file that has the old file's permissions.
+  The new file is never created wider than the old one.
+  A failed or cancelled copy to Azure uploads nothing.
+- An overwrite drops the setuid bit, and the setgid bit when group execute is set.
+- Copy and move over an existing file leave the old entry in place while the new file is written, so the free space must cover the new file as well as the old one.
+- Other hard links keep the old content, owner and group become the writer's, and ACLs and extended attributes are lost on SSH.
+  On a local file the access ACL is kept, and a default ACL of the folder adds nothing when the old file has none.
+  Programs that have the old file open keep seeing it.
+- A writable file in a folder where it cannot be renamed, such as a read-only or a sticky folder of another owner, is refused.
+- `cp` in the built-in shell is not covered yet.
 
 ### Known issues
 
@@ -60,8 +72,9 @@
 - If a directory is replaced by a symbolic link while it is being deleted, moved, or removed with `rm -r` in the built-in shell, the operation can follow the link.
 - In the built-in shell, inside folder `d`, `cp -r d .` can overwrite a file in `d` with the file of the same name from `d/d`.
   The command still exits with 0.
-- Killing the application while it replaces a link, or creates a folder over a file, can leave the destination missing.
-  The old entry is then in a hidden `.<name>.<8 hex>.nn-old` sibling, which nothing removes.
+- Killing the application while it replaces a link, creates a folder over a file, or overwrites a file, can leave the destination missing or partial.
+  The old entry is then in a hidden `.<name>.<8 hex>.nn-old` sibling, which nothing removes or reports.
+- Two jobs writing one destination are not coordinated, so a failing job can remove the other's new file.
   Changes made by other programs during a copy are not detected.
 - An interrupted save can damage a configuration file: `remotes.toml` and `keybindings.toml` always, `settings.toml` and `bookmarks.toml` when the directory is read-only.
 - A copy with `cp` in the built-in shell that hangs freezes the application; the quit key does not work until it returns.

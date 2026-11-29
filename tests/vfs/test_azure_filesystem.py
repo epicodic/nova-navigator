@@ -10,6 +10,7 @@ import pytest
 from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError, ServiceRequestError
 from azure.storage.blob import BlobPrefix, BlobProperties, ContainerClient
 
+from nova_navigator.vfs.filesystem import finish_writer
 from nova_navigator.vfs.filesystems.azure import AzureFilesystem
 
 
@@ -535,3 +536,29 @@ def test_pending_copy_is_abandoned_when_its_status_cannot_be_read(existed: bool)
     dst_blob_client.abort_copy.assert_called_once_with("copy-3")
     assert dst_blob_client.delete_blob.call_count == (0 if existed else 1)
     src_blob_client.delete_blob.assert_not_called()
+
+
+# ── failed or aborted writes upload nothing ───────────────────────────────────
+
+
+def test_aborted_write_uploads_nothing() -> None:
+    fs, mock_client = _make_fs()
+    writer = fs.write(fs.path("/out/file.txt"))
+    writer.write(b"partial")
+    finish_writer(writer, failed=True)
+    mock_client.get_blob_client.return_value.upload_blob.assert_not_called()
+
+
+def test_failed_spooled_write_uploads_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    fs, mock_client = _make_fs()
+    blob_writer_class = type(fs.write(fs.path("/out/file.txt")))
+
+    def failing_write(_self: object, _data: bytes) -> int:
+        raise OSError(errno.EIO, "stream broke")
+
+    monkeypatch.setattr(blob_writer_class, "write", failing_write)
+    spooled = fs.write_atomic(fs.path("/out/file.txt"))
+    spooled.write(b"hello")
+    with pytest.raises(OSError, match="stream broke"):
+        spooled.close()
+    mock_client.get_blob_client.return_value.upload_blob.assert_not_called()

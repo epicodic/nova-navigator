@@ -146,7 +146,7 @@ class AzureFilesystem(Filesystem):
             pass  # StorageStreamDownloader has no close; nothing to release
 
     class _BlobWriter:
-        """Write-through buffer that uploads to Azure on close."""
+        """Buffer that uploads to Azure on close and is discarded by abort."""
 
         def __init__(self, client: ContainerClient, blob_name: str) -> None:
             self._client = client
@@ -161,6 +161,10 @@ class AzureFilesystem(Filesystem):
             self._buf.close()
             with _as_oserror(self._blob_name):
                 self._client.get_blob_client(self._blob_name).upload_blob(io.BytesIO(content), overwrite=True)
+
+        def abort(self) -> None:
+            """Drop the buffer without uploading: a failed copy leaves the blob as it was."""
+            self._buf.close()
 
     _client: ContainerClient
     _emptied: set[str]
