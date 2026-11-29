@@ -57,6 +57,7 @@ from nova_widgets import (
     KeyCaptureDialog,
     MessageBox,
     Response,
+    ThemePicker,
 )
 from nova_widgets.action import Action as NavAction
 
@@ -427,6 +428,12 @@ _ENTRIES: list[DialogEntry] = [
             [InputField("archive", "Archive name", "project.tar.gz"), InputField("level", "Compression level", "6")],
         ),
         result_fn=lambda d, r: f"Result: {r}  values={d.values if r == Response.OK else None}",
+    ),
+    DialogEntry(
+        "ThemePicker",
+        "Choose a color theme with live preview callback.",
+        lambda: ThemePicker(["nova-dark", "nova-light", "nord"], "nord", lambda _name: None),
+        result_fn=lambda d, r: f"Result: {r}  selected={d.selected_name}",
     ),
 ]
 
