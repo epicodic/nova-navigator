@@ -506,6 +506,7 @@ def _is_reaped_within(pid: int, seconds: float) -> bool:
     return True
 
 
+@pytest.mark.wall_clock
 def test_teardown_kills_a_shell_that_ignores_the_hangup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _isolate_shell_env(tmp_path, monkeypatch)
     backend = LocalPtyBackend()
@@ -588,6 +589,7 @@ def test_teardown_kills_the_shell_when_no_thread_can_start(tmp_path: Path, monke
 _SLOW_EXIT_SHELL = """/bin/sh -c "trap '' TERM; trap 'sleep 2; echo done > saved; exit 0' HUP; echo slow-ready; sleep 60 & wait" """
 
 
+@pytest.mark.wall_clock
 def test_teardown_lets_a_slow_exit_finish(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _isolate_shell_env(tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
