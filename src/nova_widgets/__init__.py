@@ -21,6 +21,7 @@ from .menu import Menu, MenuBar
 from .message_box import MessageBox, MessageBoxVariant, MessageDialog
 from .popup_widget import PopupWidget
 from .response import Response, ResponseRole
+from .theme_picker import ThemePicker
 
 __all__ = [
     "Action",
@@ -55,5 +56,6 @@ __all__ = [
     "Response",
     "ResponseRole",
     "Select",
+    "ThemePicker",
     "default_file_provider",
 ]

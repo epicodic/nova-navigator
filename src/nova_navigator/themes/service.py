@@ -103,5 +103,5 @@ class ThemeService:
         return list(self._notices)
 
     def is_available(self, name: str) -> bool:
-        """Whether ``name`` is a selectable theme."""
-        return name in self._themes
+        """Whether ``name`` (surrounding whitespace ignored) is a selectable theme."""
+        return name.strip() in self._themes
