@@ -175,6 +175,7 @@ class LocalFilesystem(Filesystem):
             symlinks=True,
             permissions=True,
             commands=True,
+            rename_replaces=True,
         )
 
     @property

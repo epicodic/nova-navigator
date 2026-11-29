@@ -62,7 +62,8 @@ With `follow_links` on, `stable_symlinks` has no effect.
 Filters apply to a link by its name, like a file.
 A link that a filter excludes counts as completed and is not reported.
 An existing destination follows the overwrite policy of file copies (`skip`, `ask` or `overwrite`).
-On the link-creating path, overwriting removes the old entry itself and never follows it.
+On the link-creating path, overwriting sets the old entry aside (see "Replacing an entry" below), creates the link and then deletes the old entry.
+The old entry is never followed.
 A real folder at the destination skips the link with the reason `"folder exists"`, without a question.
 A followed file is written like any file: a link at the destination is replaced, never written through.
 `readlink` runs before the overwrite check there, so an unreadable link never removes an existing destination.
@@ -91,7 +92,8 @@ A file or a link of any kind at the destination goes through the overwrite polic
 - `skip`: the entry is left alone and nothing from that folder is copied.
 - `ask`: the user is asked once for that entry.
   The `ALL` and `NONE` answers are shared with file prompts, because the scheduler caches them under the `Overwrite` title.
-- `overwrite`: the entry itself is removed, never followed, and then the folder is created.
+- `overwrite`: the entry itself is set aside, never followed, and then the folder is created; the set-aside entry is deleted afterwards.
+  If the folder cannot be created, the entry is renamed back.
 
 A skipped folder counts as completed work and is not reported as skipped.
 Its contents are not copied and add nothing to the progress totals.
@@ -143,7 +145,23 @@ Type changes by another process between the stat and the write are not detected.
 
 An answer of `skip` or "No" is a decision of the user.
 Such a policy skip is not reported, unlike `"folder exists"`.
-A move of a file onto a link on the same device renames over it, so the link is replaced.
+## Replacing an entry
+
+This section covers the replacements that keep the old entry until the new one exists: a link created over an existing entry, a folder created over one, and a move onto an existing entry on the same device.
+Copy of a regular file is not covered here: it still truncates the destination (see "Copy and move onto existing files, links and folders").
+
+- A move of a file or link onto an existing entry on the same device renames over it in one step.
+  This is used only where the filesystem's rename replaces a non-directory atomically, which `FilesystemCapabilities.rename_replaces` says: local and Azure.
+  On Azure the rename is a server-side copy that replaces the blob when it completes, followed by the delete of the source.
+- Everything else sets the old entry aside first: a folder moved onto a file, a move on a filesystem without `rename_replaces`, a link created over an entry, and a folder created over one.
+  The old entry is renamed to a hidden sibling named `.<name>.<8 hex>.nn-old`, the new entry is made, and then the sibling is deleted.
+  On a filesystem with links (local, SSH) the new entry is made first; archives and Azure remove the old entry before the new one is made, as before.
+- If making the new entry fails, or the operation is cancelled or interrupted, the sibling is renamed back.
+  If something is at the destination by then, or the rename back fails, the error is `RestoreError`; its message names the sibling, which is kept.
+- A killed process during this window leaves the destination missing and the old entry in the sibling.
+  Nothing cleans such siblings up or reports them.
+- A failed replacement is raised as the original error when the entry is restored, and as `RestoreError` (chained from the original) when it is not.
+- A hard link to the old entry is not affected: the old inode stays under its other names.
 
 ## Copy and move onto itself
 

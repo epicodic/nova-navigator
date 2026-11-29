@@ -124,6 +124,9 @@ class FilesystemCapabilities:
     read_only: bool = False
     """True if the filesystem does not allow changes to its contents."""
 
+    rename_replaces: bool = False
+    """True if :meth:`Filesystem.rename` of a non-directory atomically replaces an existing destination entry."""
+
 
 class Filesystem(ABC):
     """Abstract base class for virtual filesystem implementations.

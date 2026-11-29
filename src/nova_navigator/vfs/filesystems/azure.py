@@ -255,6 +255,7 @@ class AzureFilesystem(Filesystem):
         return FilesystemCapabilities(
             streaming_iterdir=True,
             watch=False,
+            rename_replaces=True,
         )
 
     @property

@@ -45,6 +45,9 @@
 
 - New File refuses a name that exists, whether it is a file, a link to a file or a folder, and leaves it as it was.
 
+- A move onto an existing file on the same device, and a copy or move that creates a link or a folder over an existing file or link, keeps the old entry when it fails or is cancelled.
+  Copying a file over an existing file, a move of a file across devices, and `cp`, are not covered yet.
+
 ### Known issues
 
 #### Possible data loss
@@ -57,7 +60,8 @@
 - If a directory is replaced by a symbolic link while it is being deleted, moved, or removed with `rm -r` in the built-in shell, the operation can follow the link.
 - In the built-in shell, inside folder `d`, `cp -r d .` can overwrite a file in `d` with the file of the same name from `d/d`.
   The command still exits with 0.
-- Killing the application while it replaces a link can leave the destination missing.
+- Killing the application while it replaces a link, or creates a folder over a file, can leave the destination missing.
+  The old entry is then in a hidden `.<name>.<8 hex>.nn-old` sibling, which nothing removes.
   Changes made by other programs during a copy are not detected.
 - An interrupted save can damage a configuration file: `remotes.toml` and `keybindings.toml` always, `settings.toml` and `bookmarks.toml` when the directory is read-only.
 - A copy with `cp` in the built-in shell that hangs freezes the application; the quit key does not work until it returns.
