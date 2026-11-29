@@ -14,10 +14,12 @@ from pathlib import Path
 import pytest
 
 from nova_navigator.archive.backing import CopiedArchiveBacking, LocalArchiveBacking
+from nova_navigator.vfs.filesystem import StreamReaderLike
 from nova_navigator.vfs.filesystems import archive as archive_module
 from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem, _MemberWriter
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.local_copy import LocalCopy
+from nova_navigator.vfs.vpath import VPath
 from tests._utils.archive_mounts import INITIAL_MEMBERS, ArchiveFormat, MountedArchive, archive_bytes
 from tests._utils.local_copy_helpers import FlakyUploadFs, SchemeFs, overwrite
 from tests._utils.tar_fixtures import build_tar_with_symlink_tree
@@ -200,6 +202,33 @@ def test_write_after_remote_change_keeps_both_edits(tmp_path: Path) -> None:
 
     with zipfile.ZipFile(io.BytesIO(_read_remote(fs, "/archives/a.zip"))) as z:
         assert z.read("dir/edit.txt") == b"newer"
+        assert z.read("keep.txt") == b"changed"
+
+
+def test_write_into_remote_archive_after_failed_refresh_refreshes_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed refresh leaves the baseline old, so the next write refreshes again and keeps the other writer's change."""
+    fs = SchemeFs({"/archives/a.zip": _zip_bytes({"dir/edit.txt": b"old", "keep.txt": b"keep"})})
+    archive_fs, _ = _mount_remote(fs, "/archives/a.zip", tmp_path)
+    overwrite(fs, "/archives/a.zip", _zip_bytes({"dir/edit.txt": b"old", "keep.txt": b"changed"}))
+
+    original_read = fs.read
+    failed = False
+
+    def flaky_read(path: VPath) -> StreamReaderLike:
+        nonlocal failed
+        if not failed:
+            failed = True
+            raise OSError(errno.EIO, "Input/output error")
+        return original_read(path)
+
+    monkeypatch.setattr(fs, "read", flaky_read)
+    with pytest.raises(OSError, match="Input/output error"):
+        archive_fs.refresh_from_source()
+
+    _write(archive_fs, "/dir/edit.txt", b"new")
+
+    with zipfile.ZipFile(io.BytesIO(_read_remote(fs, "/archives/a.zip"))) as z:
+        assert z.read("dir/edit.txt") == b"new"
         assert z.read("keep.txt") == b"changed"
 
 

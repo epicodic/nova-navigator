@@ -39,6 +39,10 @@
 - Azure Blob Storage, installed with the optional `azure` extra.
   Sign in with `az login` is the expected way; this has not been verified.
 
+### Fixed
+
+- A failed re-download of a file opened from a remote server is retried the next time it is opened or saved, instead of being treated as current.
+
 ### Known issues
 
 #### Possible data loss

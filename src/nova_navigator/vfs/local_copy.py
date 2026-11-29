@@ -173,8 +173,9 @@ class LocalCopy:
         # chmod every ancestor below and including root explicitly.
         for parent in path.relative_to(root).parents:
             (root / parent).chmod(0o700)
-        copy = cls(source, path, Baseline(SourceFingerprint.of(source), ""), read_only=read_only, pass_through=False)
-        copy._download(progress)
+        fingerprint = SourceFingerprint.of(source)
+        copy = cls(source, path, Baseline(fingerprint, ""), read_only=read_only, pass_through=False)
+        copy._baseline = Baseline(fingerprint, copy._download(progress))
         return copy
 
     @property
@@ -227,9 +228,14 @@ class LocalCopy:
         return ReuseAction.REFRESH if changed else ReuseAction.REUSE
 
     def refresh(self, progress: ProgressCallback | None = None) -> None:
-        """Replace the local file with the current source content."""
-        self._baseline = Baseline(SourceFingerprint.of(self._source), "")
-        self._download(progress)
+        """Replace the local file with the current source content.
+
+        The baseline moves only when the download succeeds; a failed refresh keeps the old one,
+        so the source still counts as changed and the local file as the old content.
+        """
+        fingerprint = SourceFingerprint.of(self._source)
+        digest = self._download(progress)
+        self._baseline = Baseline(fingerprint, digest)
 
     def _write_target(self) -> VPath:
         """The file a write-back replaces: the target of a link, so that the link stays."""
@@ -289,10 +295,11 @@ class LocalCopy:
         if not self._pass_through:
             self._path.unlink(missing_ok=True)
 
-    def _download(self, progress: ProgressCallback | None) -> None:
+    def _download(self, progress: ProgressCallback | None) -> str:
         """Write the source's current content to ``path`` via a sibling temp file and rename.
 
         An editor holding the old file's inode open never sees a half-written copy.
+        Returns the SHA-256 digest of the new content; the caller records the baseline.
         """
         reader = self._source.filesystem.read(self._source)
         digest = hashlib.sha256()
@@ -312,4 +319,4 @@ class LocalCopy:
             reader.close()
         if self._read_only:
             self._path.chmod(0o400)
-        self._baseline = Baseline(self._baseline.source, digest.hexdigest())
+        return digest.hexdigest()

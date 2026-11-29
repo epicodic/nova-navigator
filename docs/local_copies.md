@@ -241,7 +241,7 @@ A source already on the local filesystem, and not an archive member, is a pass-t
 `is_local_source(source)` is the one predicate for it (a plain local file, never an archive member); `LocalCopy.create`, `NovaNavigatorCore.open_path` and the editor session use it.
 `relative_copy_path(source)` maps a source `VPath` to its path below the process root, sanitising every segment (`sanitize_segment`) against empty/`.`/`..` segments and shortening overlong ones with a hash suffix.
 `is_modified()` compares the local digest with the baseline; `source_changed()` compares a fresh `SourceFingerprint` with the baseline (fresh means taken with `stat_uncached`, container first, see below); `reuse_action()` combines both into a `ReuseAction` (`REUSE`, `REFRESH`, or `CONFLICT`) for the reopen flow.
-`write_back()` uploads through `write_atomic()` and advances the baseline; `refresh()` re-downloads and resets it; `discard()` deletes the local file, never the source.
+`write_back()` uploads through `write_atomic()` and advances the baseline; `refresh()` re-downloads and resets it only when the download succeeds (a failed refresh keeps the old baseline, so the source still counts as changed); `discard()` deletes the local file, never the source.
 `rebase_container()` lets a sibling copy of the same archive absorb the archive's new fingerprint after another member's sync, so editing two members of one archive does not conflict with each other.
 
 ### `ChangeDetector` (`vfs/change_detector.py`)
