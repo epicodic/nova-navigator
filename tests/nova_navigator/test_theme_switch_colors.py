@@ -184,6 +184,19 @@ def _resolved(name: str) -> ResolvedTheme:
     return load_themes([shipped_themes_dir()]).themes[name]
 
 
+def _def_keyword_hex(area: NovaTextArea) -> str:
+    """Foreground of the rendered character inside the keyword 'def' (the highlighter splits it into segments)."""
+    strip = area.render_line(0)
+    column = strip.text.index("def") + 1
+    offset = 0
+    for segment in strip:
+        end = offset + len(segment.text)
+        if offset <= column < end and segment.style is not None and segment.style.color is not None:
+            return segment.style.color.get_truecolor().hex.lower()
+        offset = end
+    raise AssertionError("no segment covers the keyword 'def'")
+
+
 def _present(style: Style | None) -> Style:
     assert style is not None
     return style
@@ -212,6 +225,7 @@ async def test_editor_syntax_colors_follow_theme_switch(make_app: Callable[[], N
             assert _present(actual.base_style).bgcolor == _present(expected.base_style).bgcolor, name
             rendered = _strip_colors([area.render_line(y) for y in range(area.size.height)])
             assert _resolved(name).syntax["keyword-flow"].lower() in rendered, f"{name}: rendered lines keep old colors"
+            assert _def_keyword_hex(area) == _resolved(name).syntax["keyword-flow"].lower(), f"{name}: 'def' keeps old color"
 
 
 @pytest.mark.asyncio

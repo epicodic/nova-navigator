@@ -85,6 +85,20 @@ async def test_editor_uses_active_theme_and_follows_switches() -> None:
         _assert_follows(app.area, "nova-dark")
 
 
+@pytest.mark.asyncio
+async def test_render_right_after_switch_is_not_served_from_line_cache() -> None:
+    """The line-cache key holds no style, so a re-render before the next event-loop tick hits the pre-switch entry."""
+    app = HostApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        area = app.area
+        area.cursor_blink = False  # blink state is part of the cache key; hold it fixed across the two renders
+        await pilot.pause()
+        dark_render = _keyword_foreground(area)  # caches line 0 under the nova-dark styles
+        app.theme = "nova-light"
+        assert _keyword_foreground(area) != dark_render
+
+
 def _stock_theme() -> Theme:
     """A Textual theme without ``syntax-*`` variables."""
     return Theme(name="plain-test", primary="#336699")
@@ -100,6 +114,7 @@ async def test_stock_textual_theme_falls_back_to_builtin_css_and_recovers() -> N
         app.theme = plain.name
         await pilot.pause()
         assert app.area._theme.name == "css"  # no syntax-* variables: the built-in fallback, not a Nova palette
+        assert app.area._theme.syntax_styles == {}
         app.theme = "nova-light"
         await pilot.pause()
         _assert_follows(app.area, "nova-light")
@@ -119,22 +134,34 @@ async def test_registered_theme_is_pinned_across_switches() -> None:
 
 
 @pytest.mark.asyncio
-async def test_unmounted_editor_is_not_notified_of_theme_changes() -> None:
+async def test_unmounted_editor_is_not_notified_of_theme_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    notified: list[NovaTextArea] = []
+    original = NovaTextArea._app_theme_changed
+
+    def counting(self: NovaTextArea) -> None:
+        notified.append(self)
+        original(self)
+
+    # Patched before mounting: the app's theme watcher binds the method when the widget mounts.
+    monkeypatch.setattr(NovaTextArea, "_app_theme_changed", counting)
     app = HostApp()
     async with app.run_test() as pilot:
         await pilot.pause()
-        watchers = getattr(app, "__watchers")["theme"]
-        assert any(node is app.area for node, _ in watchers)
-        await app.area.remove()
-        await pilot.pause()
-        assert not any(node is app.area for node, _ in getattr(app, "__watchers")["theme"])
         app.theme = "nova-light"
         await pilot.pause()
+        assert notified.count(app.area) > 0, "positive control: a mounted editor is notified of a switch"
+        notified.clear()
+        await app.area.remove()
+        await pilot.pause()
+        app.theme = "nova-dark"
+        await pilot.pause()
+        assert notified == [], "a removed editor is still notified of a theme switch"
 
 
 @pytest.mark.asyncio
 async def test_css_fallback_base_color_comes_from_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
     """With no color on the widget's own style, the fallback takes the app's foreground, not a literal."""
+    # Required: NovaTextArea.DEFAULT_CSS always sets `color: $foreground`, so no app path reaches the color-None branch.
     monkeypatch.setattr(NovaTextArea, "rich_style", property(lambda _self: Style(bgcolor="#101010")))
     app = HostApp()
     async with app.run_test() as pilot:
