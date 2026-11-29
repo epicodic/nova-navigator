@@ -122,6 +122,65 @@ The loader reports these errors. Each error has the shape `<file>: [section] key
 Themes are loaded from several directories in order, and a later source replaces an earlier theme with the same name.
 If the replacement is invalid, the error is reported and the earlier definition stays active.
 
+## Checking contrast
+
+`nn --check-themes` checks the color contrast of themes without starting the app.
+It resolves each theme to the colors the app uses, including the variables Textual derives (such as `$text-muted`).
+It then tests a fixed list of element pairs: text on its background, borders and focus frames, button and input edges, scrollbars, editor tokens and the 16 terminal colors.
+
+| Kind | Minimum ratio | Used for |
+|------|---------------|----------|
+| text | 4.5 | normal text, button labels, key badges, editor text |
+| dim | 3.0 | secondary text: shortcuts, disabled items, placeholders, comments, line numbers, dimmed hidden files |
+| graphic | 3.0 | borders, focus frames, button and input edges, scrollbars, the 16 terminal colors |
+
+The ratio is the WCAG 2 contrast ratio between the two colors of a pair.
+The ANSI `black` and `bright-black` colors are not checked in a dark theme, and `white` and `bright-white` are not checked in a light one, because they act as the background tone there.
+Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
+
+```sh
+uv run nn --check-themes                 # every available theme, shipped and yours
+uv run nn --check-themes nord my-blue    # named themes
+uv run nn --check-themes ./my-blue.toml  # a theme file, checked in addition to the themes directory
+```
+
+A name is looked up in the shipped themes and in your themes directory.
+An argument that contains `/` or ends in `.toml` is a file.
+The file is loaded on top of the other themes, and its name without `.toml` is the theme name, so a file named like a shipped theme is checked in place of that theme.
+Without arguments, every available theme is checked.
+Two file arguments with the same name (for example `a/mine.toml` and `b/mine.toml`) are an error, because both would name the same theme; check them in separate runs.
+
+The exit status is:
+
+- `0`: no pair is below its threshold.
+- `1`: at least one theme has findings.
+- `2`: a theme cannot be checked, which covers an unknown name, a missing file, two files with the same name, a load error in a theme file and a pair that cannot be evaluated.
+  With no arguments, any load error in a theme file gives `2`; with names or files, only errors for those themes do.
+  `2` takes precedence over `1`.
+
+The output has one block per theme, followed by a summary line:
+
+```text
+nord  FAIL  158 of 323 pairs below threshold
+  DIM  >= 3.00   2.96  #B7AFC0 on #785572  pane.row.default.hidden.cursor-focused (pane row, hidden default, cursor-focused)
+                       keys: filetype.default, ui.accent
+                       source: nova_navigator/nn.tcss:42-44
+```
+
+The first line of a finding gives the kind, its threshold, the ratio, the two colors (text on background), the pair id and the element.
+The ratio is truncated, never rounded up, so a value shown as `4.50` is at least 4.5.
+`keys` names the theme keys the two colors come from, and `source` names the code that sets them.
+Colors that Textual computes are traced back to the key you can change: `primary-darken-1` is reported as `ui.primary`.
+`also` lists the other pairs that share this row's colors, kind, keys and source, each with its element name, so identical findings appear as one row.
+Pairs whose colors match but whose keys differ keep their own row.
+
+When a theme in your themes directory is new or replaces a shipped theme and has findings, the app still loads it.
+At start-up the navigator then shows one warning per such theme, titled "Theme contrast", which names the theme, gives the number of low-contrast pairs and the command to run.
+Shipped themes do not get this warning; the test suite checks them instead.
+
+The check does not cover colors outside the theme, such as literals in your `filetypes.toml`, colors that programs running in the terminal choose, or the 256-color and truecolor samples.
+It also does not cover hover, focus and other transient states that are not in the table.
+
 ## File-type colors
 
 `color` and `background_color` in `filetypes.toml` accept `$<key>` with one of the 13 file-type keys.
@@ -208,6 +267,8 @@ The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`,
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
 Its `accent` is a purple (`#6A3FA0`), distinct from the brown `warning` (`#9A5B00`).
 
+Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
+
 The theme files live in `src/nova_widgets/theme/themes/` as package data and are read through `importlib.resources` (`shipped_themes_dir()`).
 The built wheel currently includes only `nova_navigator`; the packaging fix (story 006) is needed before `nova_widgets/theme/themes/` ships in the wheel.
 
@@ -219,6 +280,7 @@ The navigator wires the theme package in `src/nova_navigator/themes/`.
 - **User themes.** `~/.config/nova-navigator/themes/*.toml` (the app's config directory plus `themes`) are loaded once at start. A missing directory is not an error; files that are not `.toml` are ignored. A user file named like a shipped theme replaces it; if that file is invalid the shipped theme stays.
 - **Start-up choice.** The saved theme is active from the first frame (it is assigned in `NovaNavigator.__init__`, before the app runs). If the saved name is empty it counts as not saved. If it is not available (for example a deleted user theme), `nova-dark` is used, a warning notification says so, and `settings.toml` is left unchanged, so restoring the file selects the theme again at the next start.
 - **Notifications.** One warning per invalid theme file, naming the file and each error, plus the fallback notice; shown once per start after the main screen is mounted.
+- **Contrast.** At start-up the navigator warns once per user theme that has low-contrast pairs (see [Checking contrast](#checking-contrast)).
 - **Only Nova themes.** `install_themes` unregisters Textual's built-in themes and registers the Nova themes, so `App.available_themes` holds exactly the Nova set. It uses only public `App` API (`available_themes`, `unregister_theme`, `register_theme`, `theme`). If a Textual upgrade registers built-ins differently, the test `test_available_themes_are_exactly_the_nova_set` fails. `NovaNavigator.get_theme_variable_defaults()` returns `variable_defaults()` so every theme resolves all Nova CSS variables.
   `nova_navigator.themes.install.install_themes(app, service)` keeps the `(app, service)` signature and calls the shared `nova_widgets.theme.install_themes(app, themes, initial)` with the service's themes and initial name.
 - **API for the picker.** `NovaNavigator.apply_theme(name)` previews without saving, `save_theme(name)` applies and writes `settings.toml`, `theme_names` lists the selectable names, `selected_theme_name` is the saved value while `app.theme` is the active one (they differ after a fallback). Unknown names raise `KeyError`. `nova_widgets.theme_picker.ThemePicker(names, current, on_preview)` is the reusable picker dialog (menu entry Theme… in the gear menu): `on_preview` is called as the cursor moves; the caller applies the confirmed name with `save_theme` or restores the original with `apply_theme`. Names are whitespace-stripped everywhere, and `save_theme` shows an error notification instead of raising when `settings.toml` cannot be written (`save_settings`).

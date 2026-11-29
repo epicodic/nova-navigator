@@ -59,7 +59,8 @@ async def test_deleted_saved_user_theme_falls_back_keeps_value_and_restores(them
     async with restored.run_test(size=(120, 40)) as pilot:
         await pilot.pause()
         assert restored.theme == "my-blue"
-        assert _notices(restored) == []
+        # my-blue is a user theme with low-contrast pairs: exactly the contrast warning, nothing else.
+        assert [title for title, _m, _s in _notices(restored)] == ["Theme contrast"]
 
 
 @pytest.mark.asyncio

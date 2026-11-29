@@ -1,0 +1,122 @@
+"""Resolve a theme to the colours the running app sees."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+
+from textual.color import Color
+
+from nova_widgets.theme.build import build_textual_theme, variable_defaults
+from nova_widgets.theme.contrast.model import Layer
+from nova_widgets.theme.model import ResolvedTheme
+from nova_widgets.theme.schema import UI_REQUIRED_KEYS
+
+_AUTO = re.compile(r"^auto\s+(?P<pct>\d+(?:\.\d+)?)%$")
+_TOKEN = re.compile(r"^(?P<base>\$[A-Za-z0-9_-]+|#[0-9A-Fa-f]{3,8}|auto)(?:\s+(?P<pct>\d+(?:\.\d+)?)%)?$")
+_VARIABLE = re.compile(r"\$([A-Za-z0-9_-]+)")
+_COLORS = ("primary", "secondary", "accent", "warning", "error", "success")
+_SHADE = re.compile(r"^(?P<base>.+)-(?:lighten|darken)-[1-3]$")
+_MAX_DEPTH = 8
+_FIXED: dict[str, tuple[str, ...]] = {
+    "text": (),
+    "text-muted": (),
+    "text-disabled": (),
+    "foreground-muted": ("ui.foreground",),
+    "foreground-disabled": ("ui.foreground",),
+    "border": ("ui.primary",),
+    "scrollbar": ("ui.background", "ui.primary"),
+    "scrollbar-hover": ("ui.background", "ui.primary"),
+    "scrollbar-active": ("ui.primary",),
+    "scrollbar-background": ("ui.background",),
+    "footer-key-foreground": ("ui.accent",),
+    "footer-description-foreground": ("ui.foreground",),
+    "input-cursor-background": ("ui.foreground",),
+    "input-cursor-foreground": ("ui.background",),
+    "input-selection-background": ("ui.primary",),
+    "input-selection-foreground": ("ui.foreground",),
+    "block-cursor-foreground": (),
+}
+
+
+def resolve_variables(theme: ResolvedTheme) -> dict[str, str]:
+    """Return the CSS variables the app sees for a theme: Nova defaults, Textual-derived, then the theme's own."""
+    textual_theme = build_textual_theme(theme)
+    return {**variable_defaults(), **textual_theme.to_color_system().generate(), **textual_theme.variables}
+
+
+def expression_variables(expr: str) -> tuple[str, ...]:
+    """Return the variable names (without ``$``) referenced by a colour expression."""
+    return tuple(_VARIABLE.findall(expr))
+
+
+def _value_color(raw: str, variables: Mapping[str, str], depth: int) -> Color:
+    if depth > _MAX_DEPTH:
+        message = f"variable chain too deep at {raw!r}"
+        raise ValueError(message)
+    text = raw.strip()
+    auto = _AUTO.match(text)
+    if auto:
+        return Color.automatic(float(auto["pct"]))
+    if text.startswith("$"):
+        return _value_color(variables[text[1:]], variables, depth + 1)
+    return Color.parse(text)
+
+
+def _parse_expression(expr: str, variables: Mapping[str, str]) -> Color:
+    match = _TOKEN.match(expr.strip())
+    if match is None:
+        message = f"unsupported colour expression {expr!r}"
+        raise ValueError(message)
+    base = match["base"]
+    color = Color.automatic(100.0) if base == "auto" else _value_color(base, variables, 0)
+    if match["pct"] is not None:
+        color = color.multiply_alpha(float(match["pct"]) / 100)
+    return color
+
+
+def evaluate(expr: str, backdrop: Color, variables: Mapping[str, str]) -> Color:
+    """Evaluate a colour expression over an opaque backdrop the way Textual does (auto text, alpha)."""
+    color = _parse_expression(expr, variables)
+    if color.auto:
+        color = backdrop.get_contrast_text(color.a)
+    return Color(*(backdrop + color).rgb)
+
+
+def effective_background(layers: Sequence[Layer], variables: Mapping[str, str]) -> Color:
+    """Composite background layers over ``$background`` (``tint`` layers use ``Color.tint``)."""
+    background = Color.parse(variables["background"])
+    result = Color(*background.rgb)
+    for layer in layers:
+        color = _parse_expression(layer.expr, variables)
+        if color.auto:
+            message = f"auto colour cannot be a background layer: {layer.expr!r}"
+            raise ValueError(message)
+        result = result.tint(color) if layer.tint else result + color
+        result = Color(*result.rgb)
+    return result
+
+
+def theme_keys(variable: str, theme: ResolvedTheme) -> tuple[str, ...]:
+    """Return the theme keys (``section.key``) a CSS variable derives from; ``KeyError`` when unmapped."""
+    name = variable.removeprefix("$")
+    prefixes = (("ft-", "filetype"), ("term-", "terminal"), ("syntax-", "syntax"))
+    for prefix, section in prefixes:
+        if name.startswith(prefix):
+            return (f"{section}.{name[len(prefix) :]}",)
+    if name in UI_REQUIRED_KEYS:
+        return (f"ui.{name}",)
+    if name in ("panel", "footer-background"):
+        return ("ui.panel",) if "panel" in theme.ui else ("ui.surface", "ui.primary")
+    if name == "border-blurred":
+        return ("ui.border-blurred",) if "border-blurred" in theme.ui else ("ui.surface",)
+    if name in _FIXED:
+        return _FIXED[name]
+    if name.startswith("text-") and name[5:] in _COLORS:
+        return (f"ui.{name[5:]}", "ui.background")
+    if name.endswith("-muted") and name[:-6] in _COLORS:
+        return (f"ui.{name[:-6]}", "ui.background")
+    shade = _SHADE.match(name)
+    if shade:
+        return theme_keys(shade["base"], theme)
+    raise KeyError(name)

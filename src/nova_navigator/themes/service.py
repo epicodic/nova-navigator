@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Literal
 
+from textual.color import ColorParseError
+
+from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_widgets.theme import (
     FALLBACK_THEME,
     ResolvedTheme,
@@ -15,6 +20,7 @@ from nova_widgets.theme import (
     ordered_theme_names,
     shipped_themes_dir,
 )
+from nova_widgets.theme.contrast import Pair, check_theme
 
 _DIRECTORY_ERROR_PREFIX = "cannot read theme directory"
 
@@ -36,12 +42,13 @@ class ThemeService:
 
     FALLBACK = FALLBACK_THEME
 
-    def __init__(self, user_dir: Path, saved_name: str) -> None:
+    def __init__(self, user_dir: Path, saved_name: str, *, pairs: Sequence[Pair] = PAIRS) -> None:
         """Load all themes.
 
         Args:
             user_dir: Directory with user ``*.toml`` themes; a missing directory is not an error.
             saved_name: The theme name saved in settings (may be empty or unknown).
+            pairs: Contrast pair table checked for user themes (injected by tests).
 
         Raises:
             RuntimeError: ``nova-dark`` could not be loaded (a packaging fault, not a user error).
@@ -57,6 +64,10 @@ class ThemeService:
         saved = saved_name.strip()
         self._initial_name = saved if saved in self._themes else self.FALLBACK
         self._notices = self._file_notices(result.errors)
+        try:
+            self._notices += self._contrast_notices(result.themes, pairs)
+        except Exception:
+            logging.getLogger(__name__).exception("contrast step failed; starting without contrast notices")
         if saved and saved not in self._themes:
             self._notices.append(
                 ThemeNotice(
@@ -84,6 +95,24 @@ class ThemeService:
                     severity="warning",
                 )
             )
+        return notices
+
+    @staticmethod
+    def _contrast_notices(themes: dict[str, ResolvedTheme], pairs: Sequence[Pair]) -> list[ThemeNotice]:
+        """One warning per user theme (new name, or differing from the shipped theme of that name) with low-contrast pairs."""
+        shipped = load_themes([shipped_themes_dir()]).themes
+        notices: list[ThemeNotice] = []
+        for name, theme in themes.items():
+            if shipped.get(name) == theme:
+                continue
+            try:
+                count = len(check_theme(theme, pairs).findings)
+            except (KeyError, ValueError, ColorParseError):
+                logging.getLogger(__name__).exception("contrast check failed for theme %r", name)
+                continue
+            if count:
+                message = f"Theme '{name}' has {count} low-contrast color pairs. Run: nn --check-themes {name}"
+                notices.append(ThemeNotice(title="Theme contrast", message=message, severity="warning"))
         return notices
 
     @property
