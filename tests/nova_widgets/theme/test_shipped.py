@@ -51,6 +51,7 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
     assert theme.ui == {
         "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
         "success": "#4EBF71", "foreground": "#E0E0E0", "background": "#121212", "surface": "#1E1E1E",
+        "border-blurred": "#808080",
     }  # fmt: skip
     # nn.tcss:46 and :53; every other file type equals the foreground (no section colors today)
     assert theme.filetype["executable"] == "#88FF88"

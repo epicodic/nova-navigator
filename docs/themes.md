@@ -39,7 +39,11 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`.
+Optional: `panel` and `border-blurred`.
+
+`panel` sets Textual's `panel` color; when absent, Textual derives it.
+`border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane.
+When absent, Textual derives it from the other colors (nova-dark used to show `#191919` this way); when present, the given value is used in every view.
 
 ### `[filetype]`
 

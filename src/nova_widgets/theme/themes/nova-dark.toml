@@ -10,6 +10,7 @@ success = "#4EBF71"
 foreground = "#E0E0E0"
 background = "#121212"
 surface = "#1E1E1E"
+border-blurred = "#808080"
 
 [filetype]
 default = "#E0E0E0"
