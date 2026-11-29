@@ -174,7 +174,7 @@ def test_bad_arguments_fail_without_changes(checkout: Path, home: Path, args: li
 def test_empty_bin_dir_is_rejected(checkout: Path, home: Path) -> None:
     result = run_install(checkout, home, "--bin-dir", "")
 
-    assert result.returncode != 0
+    assert result.returncode == 2
     assert "--bin-dir" in result.stderr
     assert "Traceback" not in result.stderr
     assert result.stdout == ""
