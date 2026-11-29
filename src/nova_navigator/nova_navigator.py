@@ -1183,6 +1183,13 @@ class MainScreen(ActionsSupport, Screen[None]):
             return
         new_path = self.active_panel().path / name
         try:
+            try:
+                existing = new_path.filesystem.stat_uncached(new_path)
+            except FileNotFoundError:
+                existing = None
+            if existing is not None and not existing.is_broken_symlink:
+                self.notify(f"{name!r} already exists.", title="Cannot Create File", severity="error")
+                return
             writer = new_path.filesystem.write(new_path)
             writer.close()
         except OSError as exc:

@@ -43,6 +43,8 @@
 
 - A failed re-download of a file opened from a remote server is retried the next time it is opened or saved, instead of being treated as current.
 
+- New File refuses a name that exists, whether it is a file, a link to a file or a folder, and leaves it as it was.
+
 ### Known issues
 
 #### Possible data loss
