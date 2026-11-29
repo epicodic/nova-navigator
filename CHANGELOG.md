@@ -9,6 +9,7 @@
   SSH is tested with OpenSSH servers on Debian and on Alpine (BusyBox) in containers: password and key-file login, identity files from `~/.ssh/config`, ProxyJump, host key prompts, listing, copy, move, delete, symbolic links and editing.
 - Open tar and zip archives as folders.
   A copy or move into an archive that fails, or is cancelled while the data is being copied, leaves that file as it was; no partial member is written, and a member whose upload failed does not appear in the archive.
+  The exception is a failure after the new archive was already uploaded to SSH or Azure: the remote archive then already has the new member, even though the copy reports a failure.
   The guarantee is per file: in a job with several files, the members already written stay, and in a move their sources are gone.
   A cancel that arrives during the archive rebuild or upload of a file is not honoured; the member is written anyway.
   Quitting while a member is being written into an archive on SSH or Azure asks first, as it does for a running write-back: keep waiting, or quit and keep the local copy of the archive.
