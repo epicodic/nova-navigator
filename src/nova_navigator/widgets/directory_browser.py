@@ -943,7 +943,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
     def _highlight_style(self, path: VPath) -> list[Style]:
         styles = []
 
-        color, background_color = conf_.filetypes.get_colors_for_filename(path.name)
+        section = conf_.filetypes.get_section_for_filename(path.name)
+        color = self._resolve_filetype_color(section.section_name, section.color)
+        background_color = self._resolve_filetype_color(section.section_name, section.background_color)
         if color:
             styles.append(Style(color=color))
 
@@ -969,6 +971,14 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             styles.append(self.get_component_rich_style(item_class, partial=True))
 
         return styles
+
+    def _resolve_filetype_color(self, section_name: str, spec: str | None) -> str | None:
+        """Resolve a file-type color spec against the active theme and queue notices for unknown names."""
+        resolver = conf_.filetypes.color_resolver
+        color = resolver.resolve(section_name, spec, self.app.theme or "", self.app.get_css_variables)
+        for message in resolver.drain_notices():
+            self.call_after_refresh(self.app.notify, message, title="File type colors", severity="warning")
+        return color
 
     def render_border_bottom_right(self) -> Strip:
         n = len(self._selected_items)

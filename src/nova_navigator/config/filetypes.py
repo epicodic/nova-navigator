@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 from typing import ClassVar
 
+from nova_navigator.config.filetype_colors import FileTypeColorResolver
 from nova_navigator.config.loader import ListConfig
 from nova_navigator.config.model import BaseModel, computed, key_field
 from nova_navigator.icons import ICONS
@@ -38,25 +39,32 @@ class FileTypeConfig(ListConfig):
 
     _sections: list[Section]
     _default_section: Section
+    color_resolver: FileTypeColorResolver
 
     @classmethod
     def default_items(cls) -> list[BaseModel]:
         return [
-            Section(section_name="default", open="xdg-open %f"),
-            Section(section_name="videos", mimetype="video/.*", open="xdg-open %f", icon="video"),
-            Section(section_name="images", mimetype="image/.*", icon="image"),
-            Section(section_name="python", mimetype="text/x-python", icon="python"),
+            Section(section_name="default", open="xdg-open %f", color="$default"),
+            Section(section_name="videos", mimetype="video/.*", open="xdg-open %f", icon="video", color="$video"),
+            Section(section_name="images", mimetype="image/.*", icon="image", color="$image"),
+            Section(section_name="python", mimetype="text/x-python", icon="python", color="$python"),
             Section(
                 section_name="archives",
                 mimetype="application/zip|application/x-tar|application/x-gzip|application/x-bzip2|application/java-archive",
                 icon="archive",
+                color="$archive",
             ),
-            Section(section_name="pdf", mimetype="application/pdf", icon="pdf"),
-            Section(section_name="deb", mimetype="application/vnd.debian.binary-package", icon="deb"),
-            Section(section_name="audio", mimetype="audio/.*", icon="audio"),
-            Section(section_name="cpp", mimetype="text/x-c\\+\\+src", icon="cpp"),
-            Section(section_name="text", mimetype="text/.*", icon="text"),
-            Section(section_name="model", mimetype="model/.*", icon="model"),
+            Section(section_name="pdf", mimetype="application/pdf", icon="pdf", color="$pdf"),
+            Section(
+                section_name="deb",
+                mimetype="application/vnd.debian.binary-package",
+                icon="deb",
+                color="$deb",
+            ),
+            Section(section_name="audio", mimetype="audio/.*", icon="audio", color="$audio"),
+            Section(section_name="cpp", mimetype="text/x-c\\+\\+src", icon="cpp", color="$cpp"),
+            Section(section_name="text", mimetype="text/.*", icon="text", color="$text"),
+            Section(section_name="model", mimetype="model/.*", icon="model", color="$model"),
         ]
 
     @classmethod
@@ -69,6 +77,7 @@ class FileTypeConfig(ListConfig):
             raise ValueError("Filetype config missing required [default] section")
 
         instance._default_section = default_section
+        instance.color_resolver = FileTypeColorResolver()
         return instance
 
     def _replace_variables(self, cmd: list[str], path: PurePath) -> list[str]:
@@ -101,6 +110,10 @@ class FileTypeConfig(ListConfig):
     def get_colors_for_filename(self, filename: str) -> tuple[str | None, str | None]:
         section = self._find_section_for_path(PurePath(filename))
         return section.color, section.background_color
+
+    def get_section_for_filename(self, filename: str) -> Section:
+        """Return the section that applies to *filename*."""
+        return self._find_section_for_path(PurePath(filename))
 
     def get_icon_for_filename(self, filename: str, default: Icon | None = None) -> Icon:
         if default is None:
