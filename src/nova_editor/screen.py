@@ -35,7 +35,7 @@ from .decisions import failure_box, file_question, open_question, quit_question,
 from .document._cursor_anchor import CursorState
 from .document._lazy_config import LazyConfig
 from .document_view import DocumentView
-from .editor_actions import build_editor_actions, build_keyboard_shortcuts_action
+from .editor_actions import build_editor_actions, build_keyboard_shortcuts_action, build_theme_action
 from .editor_menus import build_menu_bar
 from .find_popup import FindPopup
 from .goto_popup import GotoPopup, GotoTarget, hex_goto
@@ -124,6 +124,7 @@ class EditorScreen(Screen[None]):
         poll_seconds: float = 2.0,
         quit_wait_seconds: float = 2.0,
         start_hex: bool = False,
+        theme_picker: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         """Create the editor screen.
 
@@ -139,9 +140,11 @@ class EditorScreen(Screen[None]):
             poll_seconds: Interval of the check for a change of the file on disk.
             quit_wait_seconds: Longest wait for a cancelled save before the quit question.
             start_hex: Show the first document in the hex view whatever its content; later documents (Open) use the binary detection.
+            theme_picker: Async callable that runs the host's theme picker; View > Theme… is offered only when given.
         """
         super().__init__()
         self._keybindings = keybindings
+        self._theme_picker = theme_picker
         self.file_provider = file_provider or default_file_provider()
         self.standalone = standalone
         self._poll_seconds = poll_seconds
@@ -151,9 +154,13 @@ class EditorScreen(Screen[None]):
         self._open_flows = 0
 
         self.ACTIONS: list[Action] = build_editor_actions()
-        """The 19 `editor.*` actions of this screen, plus Keyboard Shortcuts… with a key config and `keyboard_shortcuts_item`; the menus, the registry and the handlers use these very objects."""
+        """The 19 `editor.*` actions of this screen, plus Keyboard Shortcuts… (with a key config and
+        `keyboard_shortcuts_item`) and Theme… (with a `theme_picker`); the menus, the registry and the
+        handlers use these very objects."""
         if keybindings is not None and keyboard_shortcuts_item:
             self.ACTIONS.append(build_keyboard_shortcuts_action())
+        if theme_picker is not None:
+            self.ACTIONS.append(build_theme_action())
         self._by_id: dict[str, Action] = {a.id: a for a in self.ACTIONS if a.id is not None}
         self._swallowed: set[KeySequence] = set()
         self.hint_bar: HintBar = HintBar()
@@ -440,6 +447,11 @@ class EditorScreen(Screen[None]):
         if "editor.keyboard_shortcuts" in self._by_id:
             self._start_flow(self._keyboard_shortcuts_flow)
 
+    def action_theme_picker(self) -> None:
+        """Theme…: run the host's theme picker."""
+        if "editor.theme_picker" in self._by_id:
+            self._start_flow(self._theme_picker_flow)
+
     # Status refresh
 
     def on_nova_text_area_selection_changed(self, message: NovaTextArea.SelectionChanged) -> None:
@@ -590,6 +602,11 @@ class EditorScreen(Screen[None]):
         editor_actions = [a for a in self.ACTIONS if a.id is not None and a.id.startswith("editor.")]
         await KeybindingsDialog(editor_actions, config).run()
         self.reload_keymap()
+
+    async def _theme_picker_flow(self) -> None:
+        """Theme: hand over to the host's theme picker."""
+        if self._theme_picker is not None:
+            await self._theme_picker()
 
     async def _save_as_flow(self, current: Path | None) -> None:
         """Save As: pick the target in the file dialog and save to it; Cancel and Escape change nothing."""

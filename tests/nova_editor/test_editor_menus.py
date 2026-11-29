@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from nova_editor.editor_actions import build_editor_actions
+from nova_editor.editor_actions import build_editor_actions, build_theme_action
 from nova_editor.editor_menus import build_menu_bar
 from nova_widgets.menu import Menu
 
@@ -72,3 +72,14 @@ def test_menu_items_are_the_very_action_objects_passed_in() -> None:
     file_menu: Menu = next(iter(menu_bar.actions))
     save_item = next(a for a in file_menu.actions if a.id == "editor.save")
     assert save_item is actions["editor.save"]
+
+
+def test_view_menu_ends_with_the_theme_item_when_offered() -> None:
+    actions = {a.id: a for a in build_editor_actions() if a.id is not None}
+    theme = build_theme_action()
+    actions["editor.theme_picker"] = theme
+    menu_bar = build_menu_bar(actions, standalone=True)
+    view_menu: Menu = list(menu_bar.actions)[3]
+    items = list(view_menu.actions)
+    assert [a.id for a in items if a.id][-1] == "editor.theme_picker"
+    assert theme.text == "Theme…"

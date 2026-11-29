@@ -383,7 +383,7 @@ class MyEditorApp(App):
 
 ### The app class
 
-`NovaEditApp(path=None, *, file_path=None, keybindings=None, file_provider=None, soft_wrap=False, config=None, editor_class=TimedNovaTextArea)`:
+`NovaEditApp(path=None, *, file_path=None, keybindings=None, file_provider=None, soft_wrap=False, config=None, editor_class=TimedNovaTextArea, start_hex=False, settings=None)`:
 - `path` is the only positional parameter; `None` opens an empty buffer.
 - `file_path` is an alias for `path` (for backward compatibility).
 - `keybindings` user keybinding overrides; `None` for defaults.
@@ -391,9 +391,10 @@ class MyEditorApp(App):
 - `soft_wrap` starts with soft wrapping.
 - `config` is a `LazyConfig` (`None` means the defaults).
 - `editor_class` is the editor widget class; a probe subclass can be passed in.
+- `settings` is the `EditSettings` that holds the saved theme; `None` keeps the choice for this session only.
 - `NovaEditApp.search(needle, *, backward=False, case_sensitive=None)` starts a search and remembers the needle for F3.
 
-`build_app(argv: Sequence[str]) -> NovaEditApp` parses the command line and builds the app with the key file of the config directory loaded (a missing file means the defaults).
+`build_app(argv: Sequence[str]) -> NovaEditApp` parses the command line and builds the app with the key file of the config directory loaded (a missing file means the defaults) and `EditSettings` of the same directory.
 
 `default_config_dir(home: Path | None = None) -> Path` returns the directory of the nova_edit key file: `~/.config/nova-edit`.
 
@@ -405,10 +406,10 @@ class MyEditorApp(App):
 uv run ned                    # Open editor with no file
 uv run ned /path/to/file.txt  # Open a specific file
 uv run ned --hex FILE         # Open a file in the hex view, whatever its content
-uv run ned --config-dir DIR   # Use a custom directory for keybindings.toml
+uv run ned --config-dir DIR   # Use a custom directory for keybindings.toml and settings.toml
 ```
 
-The key file is `~/.config/nova-edit/keybindings.toml` by default.
+The key file is `~/.config/nova-edit/keybindings.toml` by default, and the theme is saved in `~/.config/nova-edit/settings.toml`; `--config-dir` moves both.
 A path that exists but is not a regular file (a FIFO, a device, a directory) is refused: `main()` prints `ned: <path>: not a regular file` to stderr and exits with status 1.
 A path that does not exist opens an empty buffer that the first save creates (see "EditorScreen").
 Binary files open in the hex view; see "Hex View" for the rule.
@@ -451,6 +452,7 @@ EditorScreen(
     poll_seconds: float = 2.0,
     quit_wait_seconds: float = 2.0,
     start_hex: bool = False,
+    theme_picker: Callable[[], Awaitable[None]] | None = None,
 ) -> None:
 ```
 
@@ -470,6 +472,9 @@ EditorScreen(
 - `poll_seconds` — Interval of the check for a change of the file on disk (default 2.0).
 - `quit_wait_seconds` — Longest wait for a cancelled save before the quit question (default 2.0).
 - `start_hex` — Show the first document in the hex view whatever its content; Open uses the binary detection (default `False`).
+- `theme_picker` — Async callable that runs the host's theme picker (default `None`).
+  With it, View > Theme… (`editor.theme_picker`) is offered; without it the item does not exist.
+  `nova_edit` passes `NovaEditApp.pick_theme`; the navigator's embedded editor passes none.
 
 ### Architecture
 
@@ -526,6 +531,10 @@ The line number gutter is shown when the editor screen starts.
 A row whose number is not known yet is drawn blank, and so is every wrapped continuation row; a known row shows its own number.
 Line Numbers (F11) and View > Line Numbers flip `NovaTextArea.show_line_numbers` for the current session only.
 Nothing is written to a configuration file, and a new session starts with the gutter shown.
+
+With a key config the screen has 20 actions, the 20th being Keyboard Shortcuts….
+`nova_edit` also passes a theme picker, so it has 21 actions, the 21st being Theme… (`editor.theme_picker`).
+`build_theme_action()` builds Theme… outside `build_editor_actions()`, so the 19 actions of that function and the tests that count them are unchanged.
 
 Actions with `show=True` appear in the hint bar; checkable actions maintain state with the widget.
 
@@ -598,6 +607,7 @@ The menu bar has four menus:
 - Wrap Mode (F10, checkable)
 - Hex Mode (F4, checkable)
 - Keyboard Shortcuts… (no default key; shown only when the screen has a key config)
+- Theme… (no default key; shown only when the screen gets a `theme_picker`, which `nova_edit` passes)
 
 Checkable menu items start with the state of the widget, which is checked for Line Numbers and unchecked for Wrap Mode and Hex Mode, and are kept in sync with the widget's reactive properties (`soft_wrap`, `show_line_numbers`); Hex Mode is checked exactly while `DocumentView.hex_mode` is true.
 While the hex view is shown, Line Numbers and Wrap Mode are disabled and F10 and F11 do nothing; they show and keep the state they had.
@@ -1351,6 +1361,26 @@ An offset equal to the length is accepted there, because it is the end-of-docume
 While the popup is open the texts appear in its status row, and while it is closed as a note of the status line.
 The texts are `Searching 42% (2.1 of 5.0 GiB), Esc cancels` while it runs, then `Found`, `Wrapped to the top`, `Wrapped to the bottom`, `Not found: <needle>`, `Search cancelled` (with `: <reason>` unless the user cancelled) or `Search failed: <error>`.
 A needle is shown at most 40 characters in `Not found`.
+
+### Theme and settings
+
+`nova_edit` starts in a Nova theme and lets the user change it from View > Theme….
+
+- Only the shipped themes are loaded from `shipped_themes_dir()`.
+  `~/.config/nova-navigator/themes/` is never read.
+- The saved theme is `[general] theme` in `~/.config/nova-edit/settings.toml`, read and written by `EditSettings` (`nova_editor/settings.py`).
+  The default is `nova-dark`.
+  The file is separate from the navigator's `settings.toml`, so the two never change each other.
+- `NovaEditApp.__init__` installs the themes through `nova_widgets.theme.install_themes` before the first frame.
+  An empty, unparsable or non-string value counts as no saved theme.
+  A name that is not available uses `nova-dark`, shows one warning notification on mount, and leaves the file unchanged.
+- View > Theme… (`editor.theme_picker`) runs `NovaEditApp.pick_theme`, which uses `ThemePicker`.
+  The highlighted theme is previewed.
+  OK (Enter) saves the theme; Cancel (Escape) restores the previous theme and writes nothing.
+  A write error shows an error notification, and the chosen theme stays active for the session.
+- `NovaEditApp(settings=None)`, used by tests and embedding, keeps the choice for the session and writes nothing.
+- `build_app` passes the `EditSettings` of the config directory, so `--config-dir` moves the settings file together with `keybindings.toml`.
+- Theme… also appears as an unbound entry in the Editor rows of the Keyboard Shortcuts dialog; this is accepted.
 
 ### Other app behaviour
 
@@ -2699,6 +2729,13 @@ Further properties check that the tiers return the same result on ASCII data and
 - `test_hex_view_menu.py` — the View menu while the hex view is shown.
 - `tests/integration/test_editor_hex_integration.py`, `tests/integration/ssh/test_ssh_editor_hex.py` — the hex view in the navigator-hosted editor and on non-local files (the SSH test runs against a local stub SFTP server).
 
+**Themes (`nova_edit`):**
+- `test_settings.py` — `EditSettings`: a missing, unparsable or non-string file reads as no saved theme, saving keeps the other keys, and a write error raises `OSError`.
+- `test_app_themes.py` — `NovaEditApp` with the shipped themes only: the seven themes, navigator user themes not loaded, preview then Escape restores and writes nothing, Enter saves and persists across two app instances, an unknown saved name falls back and keeps the file, and `build_app` reads the saved theme from `--config-dir`.
+- `test_editor_screen_theme_item.py` — View > Theme… exists only when a picker callable is passed, and the action runs that callable.
+- `tests/nova_widgets/theme/test_install.py` — `ordered_theme_names`, `SHIPPED_ORDER` and `install_themes` (built-ins replaced, initial theme active).
+- `tests/nova_navigator/themes/test_nova_edit_independence.py` — the navigator and `nova_edit` settings do not affect each other.
+
 **Helpers and benchmarks:**
 - `helpers_view.py`, `test_helpers_view.py` — synthetic file builder and oracle.
 - `view_menu.py` — helper for opening and inspecting any menu in tests.
@@ -2737,7 +2774,7 @@ On unmount, `_on_unmount` calls `stop_watching_app_theme(self)` from `nova_widge
 **No syntax-theme setting.**
 The navigator has no setting, menu entry or keymap entry that chooses an editor syntax theme (REQ-9).
 The editor shows the active app theme, and `EditorScreen` takes no `theme` argument.
-`nova_edit` (ACT8) only needs to register its themes with `build_textual_theme` to get the same colors.
+`nova_edit` installs its shipped themes through the same `install_themes` path, so `ned` highlights with the Nova syntax colors of the active theme (see "Theme and settings").
 
 ---
 
