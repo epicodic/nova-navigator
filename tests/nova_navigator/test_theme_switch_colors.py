@@ -49,9 +49,10 @@ _MIN_BADGE_CONTRAST = 3.0
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
-# Colors that nova-light derives itself (Textual's $surface-lighten-1/2 of nova-light's #F5F5F5 surface), not nova-dark
-# palette values. They look nova-dark-only only because nova-light no longer spells them out in its TOML.
-_LIGHT_DERIVED_COLORS = {"#ffffff"}
+# Colors that nova-light derives itself (Textual's $surface-lighten-1/2 of nova-light's #F5F5F5 surface, and
+# $background-darken-1 of its #EFEFEF background), not nova-dark palette values. They look nova-dark-only only because
+# nova-dark spells them out in its TOML (#D9D9D9 is nova-dark's [terminal] foreground) and nova-light does not.
+_LIGHT_DERIVED_COLORS = {"#ffffff", "#d9d9d9"}
 
 
 @pytest.fixture
