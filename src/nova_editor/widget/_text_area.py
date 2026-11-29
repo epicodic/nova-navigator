@@ -77,6 +77,9 @@ from textual.scroll_view import ScrollView
 from textual.strip import Strip
 from textual.timer import Timer
 
+from nova_widgets.theme import text_area_theme_from_variables
+from nova_widgets.theme_watch import stop_watching_app_theme
+
 _WORD_WINDOW = 8192
 """Characters scanned on each side of the cursor by the word locators."""
 
@@ -1471,6 +1474,7 @@ NovaTextArea {
         lazy.close()
 
     def _on_unmount(self) -> None:
+        stop_watching_app_theme(self)
         self.close()
 
     def _fail_source(self, reason: str, kind: ChangeKind = ChangeKind.MODIFIED) -> None:
@@ -2491,7 +2495,18 @@ NovaTextArea {
         self._set_theme(theme)
 
     def _app_theme_changed(self) -> None:
-        self._set_theme(self._theme.name)
+        self._set_theme(self.theme)
+        self._line_cache.clear()
+        self.refresh()
+
+    def _app_text_area_theme(self) -> TextAreaTheme | None:
+        """Return the editor theme of the app's active Nova theme, or ``None`` for a theme without ``syntax-*`` variables."""
+        if not self.is_attached:
+            # The `theme` reactive is set in `__init__`, before any app is active; `_on_mount` applies the app theme.
+            return None
+        current = self.app.current_theme
+        stock = text_area_theme_from_variables(current.name, current.variables)
+        return None if stock is None else TextAreaTheme.from_textual(stock)
 
     def _set_theme(self, theme: str) -> None:
         theme_object: TextAreaTheme | None
@@ -2500,7 +2515,9 @@ NovaTextArea {
         try:
             theme_object = self._themes[theme]
         except KeyError:
-            theme_object = TextAreaTheme.get_builtin_theme(theme)
+            theme_object = self._app_text_area_theme() if theme == "css" else None
+            if theme_object is None:
+                theme_object = TextAreaTheme.get_builtin_theme(theme)
             if theme_object is None:
                 raise ThemeDoesNotExist(
                     f"{theme!r} is not a builtin theme, or it has not been registered. "
@@ -4389,6 +4406,7 @@ NovaTextArea {
 
         # When `app.theme` reactive is changed, reset the theme to clear cached styles.
         self.watch(self.app, "theme", self._app_theme_changed, init=False)
+        self._set_theme(self.theme)
         self.blink_timer = self.set_interval(
             0.5,
             self._toggle_cursor_blink_visible,
