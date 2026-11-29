@@ -95,19 +95,20 @@ async def _assert_component_follows_theme(
     pilot: Pilot[None],
     read: Callable[[], Color | None],
 ) -> None:
-    """Check a component style reads differently under two themes that differ in its variables.
+    """Check a component style reads differently under nova-dark and nova-light.
 
-    nova-dark and nova-light share $warning, $accent and $error, so the dark-to-light pair cannot show these changes.
+    nova-light gives $accent, $warning, $error and $success their own light values, so the dark-to-light pair shows
+    these changes; a style that ignores the theme would read the same color in both.
     """
-    app.theme = "nord"
+    app.theme = "nova-dark"
     await pilot.pause()
-    nord = read()
-    app.theme = "solarized-light"
+    dark = read()
+    app.theme = "nova-light"
     await pilot.pause()
     light = read()
-    assert nord is not None
+    assert dark is not None
     assert light is not None
-    assert nord != light, "component style did not follow the theme"
+    assert dark != light, "component style did not follow the theme"
 
 
 def test_exclusions_are_dark_only_colors() -> None:
@@ -176,7 +177,14 @@ async def test_response_dialog_switch(make_app: Callable[[], NovaNavigator]) -> 
         request = ResponseRequest(title="Confirm", expected_responses=[Response.YES, Response.NO], message="Are you sure?")
         app.push_screen(ResponseDialog(request))
         await pilot.pause()
+        app.theme = "nova-dark"
+        await pilot.pause()
+        dialog_box = app.screen.query_one("#dialog_box")
+        dark_background = dialog_box.styles.background
+        dark_border = dialog_box.styles.border_top[1]
         await _assert_switch_clean(app, pilot, probe_name="response dialog")
+        assert dialog_box.styles.background != dark_background, "response dialog keeps its nova-dark background"
+        assert dialog_box.styles.border_top[1] != dark_border, "response dialog keeps its nova-dark accent border"
 
 
 @pytest.mark.asyncio
@@ -191,14 +199,14 @@ async def test_jobs_dialog_switch(make_app: Callable[[], NovaNavigator]) -> None
         screen = app._main_screen
         screen._jobs_dialog.show()
         await pilot.pause()
-        await _assert_switch_clean(app, pilot, probe_name="jobs dialog")
         icon = screen._job_status_icon
-        for name in ("nord", "solarized-light"):
-            app.theme = name
-            await pilot.pause()
-            assert icon.pulse_colors()[0] == Color.parse(app.get_css_variables()["error"]).rgb
-        app.apply_theme("nova-light")
-        await pilot.pause()
+        dark_error = Color.parse(app.get_css_variables()["error"]).rgb
+        assert icon.pulse_colors()[0] == dark_error
+        await _assert_switch_clean(app, pilot, probe_name="jobs dialog")
+        # The failed-job icon pulses in the $error of the theme now active (nova-light), not the old one.
+        light_error = Color.parse(app.get_css_variables()["error"]).rgb
+        assert light_error != dark_error
+        assert icon.pulse_colors()[0] == light_error
 
 
 @pytest.mark.asyncio

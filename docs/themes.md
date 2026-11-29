@@ -134,6 +134,12 @@ A color that a widget needs in Python comes from a component class, read at rend
 Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
 Because the style is read at render time, a theme switch needs no refresh call for these.
 
+Key badges (`keybindings-dialog--key-badge`, the key chips of the keybindings dialog) set their text color to `$foreground`, not `$text`.
+`$text` is Textual's automatic-contrast color, which resolved to white on the light badge surface of a light theme, so the badge text was white on white.
+`$foreground` is the theme's own text color, dark in `nova-light` and light in `nova-dark`, so a badge stays readable in every shipped theme.
+`test_keybindings_dialog_badge_switch` guards this by checking that the badge text and background differ in every shipped theme.
+New key badges use `$foreground` for their text.
+
 Two Python caches hold colors across renders and need an explicit refresh on theme change:
 
 - `JobStatusIcon` keeps its pulse frames. It watches the app theme and rebuilds the frames when the failed state is shown: `self.watch(self.app, "theme", self._on_theme_changed, init=False)`.
@@ -180,6 +186,7 @@ def parse_color(value: object) -> str  # raises ColorError
 
 The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`, `nord`, `solarized-dark` and `solarized-light`.
 `nova-dark` mirrors the look of the application before themes existed.
+`nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
 
 The theme files live in `src/nova_widgets/theme/themes/` as package data and are read through `importlib.resources` (`shipped_themes_dir()`).
 The built wheel currently includes only `nova_navigator`; the packaging fix (story 006) is needed before `nova_widgets/theme/themes/` ships in the wheel.
