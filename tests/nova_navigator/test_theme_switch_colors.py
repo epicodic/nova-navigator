@@ -16,6 +16,7 @@ from textual.color import Color
 from textual.geometry import Region
 from textual.pilot import Pilot
 from textual.strip import Strip
+from textual.widget import Widget
 from textual.widgets import Static
 from textual.widgets._toast import Toast
 
@@ -391,6 +392,21 @@ async def test_keybindings_dialog_badge_switch(make_app: Callable[[], NovaNaviga
             assert ratio >= _MIN_BADGE_CONTRAST, f"{name}: key badge contrast {ratio:.2f} is below {_MIN_BADGE_CONTRAST}"
 
 
+def _drawn_badge_ratios(widget: Widget, badge: Style) -> list[float]:
+    """Contrast of every drawn badge cell (segments painted with the badge background) as the widget is drawn now."""
+    region = Region(0, 0, widget.outer_size.width, widget.outer_size.height)
+    ratios: list[float] = []
+    for strip in widget.render_lines(region):
+        for segment in strip:
+            style = segment.style
+            if not segment.text.strip() or style is None or style.bgcolor != badge.bgcolor:
+                continue
+            assert style.color is not None, "drawn badge cell has no foreground"
+            assert style.bgcolor is not None, "drawn badge cell has no background"
+            ratios.append(_contrast_ratio(style.color.get_truecolor(), style.bgcolor.get_truecolor()))
+    return ratios
+
+
 @pytest.mark.asyncio
 async def test_key_capture_dialog_badge_contrast(make_app: Callable[[], NovaNavigator]) -> None:
     app = make_app()
@@ -401,14 +417,18 @@ async def test_key_capture_dialog_badge_contrast(make_app: Callable[[], NovaNavi
         await pilot.pause()
         dialog = app.screen
         assert isinstance(dialog, KeyCaptureDialog)
+        await pilot.press("f5")  # the badge is only built once a key is captured; before that the display reads "(none)"
+        await pilot.pause()
         for name in sorted(_SHIPPED_THEME_NAMES):
             app.theme = name
             await pilot.pause()
             badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
             assert badge.color is not None
             assert badge.bgcolor is not None
-            ratio = _contrast_ratio(badge.color.get_truecolor(), badge.bgcolor.get_truecolor())
-            assert ratio >= _MIN_BADGE_CONTRAST, f"{name}: key capture badge {ratio:.2f} below {_MIN_BADGE_CONTRAST}"
+            ratios = _drawn_badge_ratios(dialog._sequence_display, badge)
+            assert ratios, f"{name}: no key badge cell is drawn after a key press"
+            worst = min(ratios)
+            assert worst >= _MIN_BADGE_CONTRAST, f"{name}: drawn key capture badge contrast {worst:.2f} below {_MIN_BADGE_CONTRAST}"
 
 
 @pytest.mark.asyncio
