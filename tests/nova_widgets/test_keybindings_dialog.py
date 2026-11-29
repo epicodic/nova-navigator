@@ -5,16 +5,18 @@ from __future__ import annotations
 import gc
 import weakref
 from pathlib import Path
+from typing import cast
 
 import pytest
 from rich.style import Style
 from rich.text import Text
+from textual.dom import DOMNode
 from textual.geometry import Region
 
 from nova_widgets import KeybindingsConfig, KeybindingsDialog
 from nova_widgets.action import Action
 from nova_widgets.data_table import DataTable
-from nova_widgets.keybindings_dialog import KeyCaptureDialog
+from nova_widgets.keybindings_dialog import KeyCaptureDialog, _stop_watching_app_theme
 from nova_widgets.keymap.key_sequence import KeyFormatStyle
 
 
@@ -295,3 +297,34 @@ async def test_closed_dialog_is_released_and_ignores_theme_changes(kind: str, tm
         app.theme = "textual-dark"
         await pilot.pause()
         assert refreshed == []
+
+
+_WATCHERS_ATTR = "__watchers"
+
+
+class _FakeApp:
+    """Stands in for a Textual App whose private watcher registry has the given shape."""
+
+    def __init__(self, watchers: object) -> None:
+        setattr(self, _WATCHERS_ATTR, watchers)
+
+
+class _FakeOwner:
+    def __init__(self, app: _FakeApp) -> None:
+        self.app = app
+
+
+_UNEXPECTED_WATCHER_SHAPES: list[object] = [
+    None,
+    [],
+    {},
+    {"theme": None},
+    {"theme": ("not", "a list")},
+]
+
+
+@pytest.mark.parametrize("watchers", _UNEXPECTED_WATCHER_SHAPES, ids=repr)
+def test_stop_watching_app_theme_ignores_unexpected_watcher_shape(watchers: object) -> None:
+    owner = _FakeOwner(_FakeApp(watchers))
+    _stop_watching_app_theme(cast("DOMNode", owner))
+    assert getattr(owner.app, _WATCHERS_ATTR) is watchers

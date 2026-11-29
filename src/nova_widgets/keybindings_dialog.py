@@ -39,10 +39,13 @@ def _stop_watching_app_theme(owner: DOMNode) -> None:
     Textual keeps such a watcher on the App and prunes it only on the next theme change,
     so a closed dialog would stay referenced until then.
     """
-    watchers: dict[str, list[tuple[DOMNode, object]]] | None = getattr(owner.app, "__watchers", None)
-    if watchers is None:
+    # Textual's watcher registry is private: if its shape changes, skip the cleanup instead of raising on close.
+    watchers: object = getattr(owner.app, "__watchers", None)
+    if not isinstance(watchers, dict):
         return
-    theme_watchers = watchers.get("theme", [])
+    theme_watchers: object = watchers.get("theme")
+    if not isinstance(theme_watchers, list):
+        return
     theme_watchers[:] = [(node, callback) for node, callback in theme_watchers if node is not owner]
 
 
