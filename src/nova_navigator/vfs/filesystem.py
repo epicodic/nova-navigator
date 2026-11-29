@@ -84,11 +84,13 @@ class _SpooledAtomicWriter:
         try:
             self._spool.seek(0)
             writer = self._filesystem.write(self._path)
+            failed = True
             try:
                 while chunk := self._spool.read(1024 * 1024):
                     writer.write(chunk)
+                failed = False
             finally:
-                writer.close()
+                finish_writer(writer, failed=failed)
         finally:
             self._exit_stack.close()
 
@@ -123,6 +125,16 @@ class FilesystemCapabilities:
 
     read_only: bool = False
     """True if the filesystem does not allow changes to its contents."""
+
+    rename_replaces: bool = False
+    """True if :meth:`Filesystem.rename` of a non-directory atomically replaces an existing destination entry."""
+
+    move_aside_writes: bool = False
+    """True if an existing regular file can be moved aside and a new file created at its name.
+
+    Such a filesystem supports :meth:`Filesystem.is_regular_file`, :meth:`Filesystem.check_writable` and
+    :meth:`Filesystem.create_file`.
+    """
 
 
 class Filesystem(ABC):
@@ -359,3 +371,23 @@ class Filesystem(ABC):
         """Opaque token that changes whenever *path* is rewritten or replaced; None if unavailable."""
         self._assert_vpath(path)
         return None
+
+    def is_regular_file(self, path: VPath) -> bool:
+        """Return True if *path* is a regular file, following links; only with ``move_aside_writes``."""
+        raise NotImplementedError(f"{type(self).__name__} cannot tell regular files")
+
+    def check_writable(self, path: VPath) -> None:
+        """Raise the error a write to the existing regular file *path* would raise, without changing it.
+
+        Only with ``move_aside_writes``. The file is opened for writing without truncation.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot probe writability")
+
+    def create_file(self, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        """Create a new file exclusively at *path* and return a writer for it; only with ``move_aside_writes``.
+
+        The file gets *mode* before any data is written, and is never more permissive than *mode* at any moment.
+        *like* is the entry the file replaces (already moved aside); filesystems that keep ACLs copy it from there.
+        Raises ``FileExistsError`` when *path* exists on a local filesystem; SSH raises a plain ``OSError`` for an existing name.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot create files exclusively")

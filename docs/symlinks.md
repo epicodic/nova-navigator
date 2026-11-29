@@ -62,7 +62,8 @@ With `follow_links` on, `stable_symlinks` has no effect.
 Filters apply to a link by its name, like a file.
 A link that a filter excludes counts as completed and is not reported.
 An existing destination follows the overwrite policy of file copies (`skip`, `ask` or `overwrite`).
-On the link-creating path, overwriting removes the old entry itself and never follows it.
+On the link-creating path, overwriting sets the old entry aside (see "Replacing an entry" below), creates the link and then deletes the old entry.
+The old entry is never followed.
 A real folder at the destination skips the link with the reason `"folder exists"`, without a question.
 A followed file is written like any file: a link at the destination is replaced, never written through.
 `readlink` runs before the overwrite check there, so an unreadable link never removes an existing destination.
@@ -91,7 +92,8 @@ A file or a link of any kind at the destination goes through the overwrite polic
 - `skip`: the entry is left alone and nothing from that folder is copied.
 - `ask`: the user is asked once for that entry.
   The `ALL` and `NONE` answers are shared with file prompts, because the scheduler caches them under the `Overwrite` title.
-- `overwrite`: the entry itself is removed, never followed, and then the folder is created.
+- `overwrite`: the entry itself is set aside, never followed, and then the folder is created; the set-aside entry is deleted afterwards.
+  If the folder cannot be created, the entry is renamed back.
 
 A skipped folder counts as completed work and is not reported as skipped.
 Its contents are not copied and add nothing to the progress totals.
@@ -132,7 +134,7 @@ The restored link is a new inode with a new mtime.
 When a destination link cannot be read, it is still replaced, but it cannot be restored after a failed write.
 A hard kill between the removal and the end of the write leaves the destination absent.
 
-A regular destination file is still truncated and written in place.
+A regular destination file is moved aside and replaced by a new file; see "Overwriting a regular file".
 A filesystem without links, such as an archive, never has a link removed.
 
 The destination listing is refreshed once per job.
@@ -143,7 +145,54 @@ Type changes by another process between the stat and the write are not detected.
 
 An answer of `skip` or "No" is a decision of the user.
 Such a policy skip is not reported, unlike `"folder exists"`.
-A move of a file onto a link on the same device renames over it, so the link is replaced.
+## Overwriting a regular file
+
+This applies to a copy, a copy inside a folder, a copied link's target, a move across devices and the built-in shell's `cp`, when the destination is a regular file on the local or the SSH filesystem.
+
+- The existing file is renamed to a hidden sibling `.<name>.<8 hex>.nn-old` in the same folder.
+  A new file is created at its name, with the old file's permissions (setuid is dropped, and setgid too when group execute is set), and is written.
+  The sibling is deleted only after the new file was written and closed.
+  A copy or move then sets the source's permissions, as before; `cp` keeps the old file's and applies no source attributes.
+- For `cp`, a destination link is followed, as a write through a link has always been: the file at the end of the links is replaced, and the links are not changed.
+  A failure moves that file back, and the links still lead to it.
+- On SSH a write error, or a failure the server reports when the new file is closed, fails the write: the close is never taken as success.
+- A failed, cancelled or interrupted write removes the new file and renames the old one back, so it keeps its content and inode.
+  If that rename back fails, or something else is at the name, the error is `RestoreError` and names the sibling.
+  The original error is raised when the restore succeeds.
+- The overwrite is refused, and the file is untouched, when the file cannot be written (for example read-only), or cannot be renamed (a read-only folder, a sticky folder of another owner, a mount point, a name too long for the sibling).
+- On the local filesystem the new file gets the old file's access ACL; when the old file has none, no ACL is inherited from the folder's default ACL.
+  Other extended attributes are not carried over.
+  Where the filesystem has no ACL support nothing is copied.
+- On SSH the create request carries at most `0o777` (the server's umask applies), so the new file is never created wider than the old one.
+  The setuid, setgid and sticky bits are then set with a `chmod`, and a failure of that `chmod` removes the new file.
+  ACLs and extended attributes are not copied; a default ACL on the server's folder can still add entries.
+- A FIFO, device or socket is written as before and is never moved or removed.
+- Other hard links keep the old content, owner and group become the writer's, and programs that have the old file open keep seeing it.
+  The modification time of the folder changes.
+- A killed process can leave the destination partial or missing, with the old file in the sibling; nothing removes or reports it.
+  Two jobs writing one destination are not coordinated; a failing job can remove the other's new file.
+- Azure is not moved aside: its writer is aborted on failure, so a failed or cancelled copy uploads nothing.
+
+## Replacing an entry
+
+This section covers the replacements that keep the old entry until the new one exists: a link created over an existing entry, a folder created over one, and a move onto an existing entry on the same device.
+Copy of a regular file is not covered here: it is moved aside as described in "Overwriting a regular file".
+
+- A move of a file or link onto an existing entry on the same device renames over it in one step.
+  This is used only where the filesystem's rename replaces a non-directory atomically, which `FilesystemCapabilities.rename_replaces` says: local and Azure.
+  On Azure the rename is a server-side copy that replaces the blob when it completes, followed by the delete of the source.
+- Everything else sets the old entry aside first: a folder moved onto a file, a move on a filesystem without `rename_replaces`, a link created over an entry, and a folder created over one.
+  The old entry is renamed to a hidden sibling named `.<name>.<8 hex>.nn-old`, the new entry is made, and then the sibling is deleted.
+  A real folder that appears at the name while the overwrite question is open is never replaced: it is put back and the operation fails with `IsADirectoryError`, as `remove` did before.
+  On a filesystem with links (local, SSH) the new entry is made first; archives and Azure remove the old entry before the new one is made, as before.
+- If making the new entry fails, or the operation is cancelled or interrupted, the sibling is renamed back.
+  If something is at the destination by then, or the rename back fails, the error is `RestoreError`; its message names the sibling, which is kept.
+- If the rename that sets the old entry aside raises, the server may still have done it: the entry is renamed back when it is found at the sibling, and the original error is raised.
+  If that cannot be confirmed or undone, the error is `RestoreError` naming the sibling, chained from the original.
+- A killed process during this window leaves the destination missing and the old entry in the sibling.
+  Nothing cleans such siblings up or reports them.
+- A failed replacement is raised as the original error when the entry is restored, and as `RestoreError` (chained from the original) when it is not.
+- A hard link to the old entry is not affected: the old inode stays under its other names.
 
 ## Copy and move onto itself
 

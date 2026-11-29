@@ -14,12 +14,20 @@ Tests cover:
 
 from __future__ import annotations
 
+import asyncio
+import errno
+import os
+import stat
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from paramiko.sftp import CMD_OPEN, SFTP_FLAG_EXCL
 
 from nova_navigator.vfs import VPath
+from nova_navigator.vfs.filesystem import StreamWriterLike
 from nova_navigator.vfs.filesystems import LocalFilesystem
+from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_widgets import Response
 from tests.integration.conftest import auto_confirm_copy_dialog, auto_confirm_response_dialog, poll_until
 from tests.integration.ssh.conftest import SshAppCtx, set_ssh_panels, set_ssh_panels_remote_left
@@ -233,3 +241,86 @@ async def test_copy_local_to_remote_skips_when_overwrite_declined(ssh_app_ctx: S
         await ssh_app_ctx.pilot.pause(delay=_COPY_WAIT)
 
     assert (ssh_app_ctx.remote_dir / "file.txt").read_text() == "old content"
+
+
+# ---------------------------------------------------------------------------
+# Overwrite keeps the existing remote file on failure
+# ---------------------------------------------------------------------------
+
+
+class _FailingRemoteWriter:
+    """Wraps the writer of a new remote file and fails its first write."""
+
+    def __init__(self, inner: StreamWriterLike) -> None:
+        self._inner = inner
+        self._failed = False
+
+    def write(self, data: bytes) -> int:
+        if not self._failed:
+            self._failed = True
+            raise OSError(errno.EIO, "remote write failed")
+        return self._inner.write(data)
+
+    def close(self) -> None:
+        self._inner.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_failed_overwrite_on_ssh_restores(ssh_app_ctx: SshAppCtx, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A write that fails partway on SSH leaves the old remote file with its content, inode and mode."""
+    (ssh_app_ctx.local_dir / "a.txt").write_bytes(b"new-content")
+    remote = ssh_app_ctx.remote_dir / "a.txt"
+    remote.write_bytes(b"old-content")
+    os.chmod(remote, 0o640)
+    inode = remote.stat().st_ino
+    original_create = SSHFilesystem.create_file
+
+    def failing_create(self: SSHFilesystem, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        return _FailingRemoteWriter(original_create(self, path, mode, like))
+
+    monkeypatch.setattr(SSHFilesystem, "create_file", failing_create, raising=False)
+    await set_ssh_panels(ssh_app_ctx)
+    p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
+    p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.YES))
+    with p_copy, p_dec:
+        await ssh_app_ctx.pilot.press("f5")
+        await asyncio.sleep(_COPY_WAIT)
+
+    assert remote.read_bytes() == b"old-content"
+    assert remote.stat().st_ino == inode
+    assert stat.S_IMODE(remote.stat().st_mode) == 0o640
+    assert sorted(os.listdir(ssh_app_ctx.remote_dir)) == ["a.txt"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_new_remote_file_is_opened_with_the_old_permissions(
+    ssh_app_ctx: SshAppCtx,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The exclusive create of the new file sends the old mode in the open request, so it is never more permissive."""
+    (ssh_app_ctx.local_dir / "a.txt").write_bytes(b"new-content")
+    remote = ssh_app_ctx.remote_dir / "a.txt"
+    remote.write_bytes(b"old-content")
+    os.chmod(remote, 0o640)
+    sent_modes: list[int | None] = []
+    client: Any = vars(ssh_app_ctx.ssh_fs)["_sftp_client"]  # the paramiko client, with its private _request
+    original_request = client._request
+
+    def spy(t: int, *args: Any) -> Any:
+        if t == CMD_OPEN and args[1] & SFTP_FLAG_EXCL:
+            sent_modes.append(getattr(args[2], "st_mode", None))
+        return original_request(t, *args)
+
+    monkeypatch.setattr(client, "_request", spy)
+    await set_ssh_panels(ssh_app_ctx)
+    p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
+    p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.YES))
+    with p_copy, p_dec:
+        await ssh_app_ctx.pilot.press("f5")
+        await asyncio.sleep(_COPY_WAIT)
+
+    assert remote.read_bytes() == b"new-content"
+    assert sent_modes
+    assert all(mode is not None and mode & ~0o640 == 0 for mode in sent_modes)

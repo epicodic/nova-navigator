@@ -1,8 +1,9 @@
 import asyncio
 import contextlib
+import errno
 import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import PurePath, PurePosixPath
 from typing import Literal
@@ -15,6 +16,7 @@ from ..vfs import VPath
 from ..vfs.filesystem import AtomicWriterLike, Filesystem, StreamReaderLike, StreamWriterLike, finish_writer
 from ..vfs.filesystems.local import LocalFilesystem
 from ..vfs.local_copy import MAX_LINK_HOPS
+from ..vfs.overwrite_guard import Destination, open_destination, set_aside
 from ..vfs.types import Stat
 from .link_target import stable_link_target
 
@@ -296,6 +298,49 @@ def _fresh_stat_or_none(filesystem: Filesystem, path: VPath) -> Stat | None:
         return None
 
 
+def _refuse_folder(entry: VPath) -> None:
+    """Raise the error that ``remove`` raised for a folder before the overwrite question, when *entry* is a real folder.
+
+    The overwrite question is asked before the old entry is replaced, so a folder can appear at the name meanwhile.
+    """
+    entry_stat = entry.stat_or_none
+    if entry_stat is not None and _is_real_dir(entry_stat):
+        raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR), str(entry.path))
+
+
+def _replace_entry(dst: VPath, make: Callable[[], None], *, exists: bool) -> None:
+    """Create a new entry at *dst* with *make*, replacing the old one when *exists*.
+
+    Filesystems with links keep the old entry until *make* succeeds.
+    Other filesystems (archives, Azure) remove it first, as before.
+    A real folder found at *dst* is never removed or replaced: the error is raised and the folder kept.
+    """
+    if exists and not dst.filesystem.supports_symlinks():
+        _refuse_folder(dst)
+        dst.filesystem.remove(dst)
+        make()
+        return
+    with set_aside(dst, exists=exists) as aside:
+        if aside is not None:
+            _refuse_folder(aside)  # put back by set_aside when raised
+        make()
+
+
+def _rename_into_place(src: VPath, dst: VPath, *, is_dir: bool, exists: bool) -> None:
+    """Rename *src* to *dst*, replacing the entry there when *exists*; the old entry survives a failed rename.
+
+    A non-directory uses the filesystem's own replacing rename when it has one (``rename_replaces``).
+    Anything else sets the old entry aside first, and never replaces a folder found there (see ``_replace_entry``).
+    """
+    if not exists or (not is_dir and src.filesystem.capabilities.rename_replaces):
+        src.filesystem.rename(src, dst)
+        return
+    with set_aside(dst, exists=True) as aside:
+        if aside is not None:
+            _refuse_folder(aside)
+        src.filesystem.rename(src, dst)
+
+
 async def _ensure_directory(ctx: TaskContext, src: VPath, dst: VPath, options: FileCopyOptions) -> DirOutcome:
     """Make *dst* a usable real directory for the folder *src* (REQ-6, REQ-7).
 
@@ -310,16 +355,34 @@ async def _ensure_directory(ctx: TaskContext, src: VPath, dst: VPath, options: F
     if stat is not None and _is_real_dir(stat):
         filesystem.refresh(dst)
         return "merged"
-    if stat is not None:
-        if not await _overwrite_allowed(ctx, src, dst.with_stat(stat), options, "ensure_directory"):
-            return "skipped"
-        filesystem.remove(dst)
+    if stat is not None and not await _overwrite_allowed(ctx, src, dst.with_stat(stat), options, "ensure_directory"):
+        return "skipped"
     try:
-        filesystem.mkdir(dst)
+        _replace_entry(dst, lambda: filesystem.mkdir(dst), exists=stat is not None)
     except FileExistsError:
         filesystem.refresh(dst)
         return "merged"
     return "created"
+
+
+def _undo_failed_copy(
+    dst_path: VPath,
+    writer: StreamWriterLike | None,
+    destination: Destination | None,
+    failure: BaseException | None,
+    claim: _Claim,
+) -> None:
+    """Restore the destination after a failed copy: the old file comes back, a partial file goes, a link is recreated.
+
+    An atomic writer was aborted, so the destination is untouched and must not be removed.
+    """
+    if destination is not None and failure is not None:
+        destination.rollback(failure)  # puts the old file back, if one was moved aside
+    removes_partial = destination is None or destination.remove_partial
+    if writer and not isinstance(writer, AtomicWriterLike) and removes_partial:
+        with contextlib.suppress(Exception):
+            dst_path.filesystem.remove(dst_path)
+    _restore_link(dst_path, claim)
 
 
 async def copy_file(
@@ -348,8 +411,9 @@ async def copy_file(
         return False
     reader = None
     writer = None
+    destination: Destination | None = None
     claim = _Claim(proceed=False)
-    _failed = False
+    failure: BaseException | None = None
     try:
         src_stat = src_path.stat
         reader = src_path.filesystem.read(src_path)
@@ -358,7 +422,8 @@ async def copy_file(
         if not claim.proceed:
             return False
 
-        writer = dst_path.filesystem.write(dst_path)
+        destination = open_destination(dst_path)
+        writer = destination.writer
         ctx.status.set_step_progress(0, src_stat.size)
 
         while True:
@@ -371,25 +436,23 @@ async def copy_file(
 
         ctx.status.set_step_completed()
         _logger.debug("copy_file done %s -> %s", src_path.path, dst_path.path)
-    except BaseException:
-        _failed = True
+    except BaseException as exc:
+        failure = exc
         _logger.debug("copy_file failed %s -> %s", src_path.path, dst_path.path)
         raise
     finally:
         try:
             try:
-                _close_streams(reader, writer, failed=_failed)
-            except BaseException:
-                if not _failed:  # an earlier error stays the one that is raised
-                    _failed = True
+                _close_streams(reader, writer, failed=failure is not None)
+            except BaseException as exc:
+                if failure is None:  # an earlier error stays the one that is raised
+                    failure = exc
                     raise
         finally:
-            if _failed:
-                # An atomic writer was aborted, so the destination is untouched and must not be removed.
-                if writer and not isinstance(writer, AtomicWriterLike):
-                    with contextlib.suppress(Exception):
-                        dst_path.filesystem.remove(dst_path)
-                _restore_link(dst_path, claim)
+            if failure is not None:
+                _undo_failed_copy(dst_path, writer, destination, failure, claim)
+    if destination is not None:
+        destination.commit()
     dst_path.filesystem.copy_stat(dst_path, src_stat)
     return True
 
@@ -410,7 +473,7 @@ async def _copy_file_step(
 async def _confirm_link_replace(ctx: TaskContext, link: VPath, dst: VPath, options: FileCopyOptions) -> bool:
     """Apply the overwrite policy to an existing *dst*.
 
-    Return True when the link may be created; *dst* is then removed.
+    Return True when the link may be created. Nothing is removed here: the caller replaces the entry.
     A real folder at *dst* is skipped ("folder exists") without a question.
     """
     stat = dst.stat_or_none
@@ -419,10 +482,7 @@ async def _confirm_link_replace(ctx: TaskContext, link: VPath, dst: VPath, optio
     if _is_real_dir(stat):
         ctx.report_skipped(link.uri, SKIP_FOLDER_EXISTS)
         return False
-    if not await _overwrite_allowed(ctx, link, dst, options, "copy_link"):
-        return False
-    dst.filesystem.remove(dst)  # removes a file or link itself, never follows
-    return True
+    return await _overwrite_allowed(ctx, link, dst, options, "copy_link")
 
 
 def _stable_text(link: VPath, dst: VPath, text: str, source_root: PurePosixPath | None) -> str:
@@ -457,9 +517,10 @@ async def _recreate_link(
         return False
     if options.stable_symlinks and link.filesystem == dst.filesystem:
         text = _stable_text(link, dst, text, source_root)
+    exists = dst.stat_or_none is not None
     if not await _confirm_link_replace(ctx, link, dst, options):
         return False
-    dst.filesystem.symlink(dst, text)
+    _replace_entry(dst, lambda: dst.filesystem.symlink(dst, text), exists=exists)
     return True
 
 
@@ -821,8 +882,7 @@ async def _move_entry(
                 )
                 if response.is_rejected:
                     return
-            f_dst.filesystem.remove(f_dst)
-        f.filesystem.rename(f, f_dst)
+        _rename_into_place(f, f_dst, is_dir=False, exists=f_dst_stat is not None)
         return
     if f.stat.is_symlink:
         holder = resolver.holder(src_root) if _needs_holder(f, f_dst.filesystem, options) else None
@@ -909,8 +969,8 @@ async def _move_path(
 
     If *dst_path* is an existing directory the source is placed inside it under
     its original name; otherwise it is used as the exact destination.
-    Same-device moves use an atomic rename after clearing any existing
-    destination. Cross-device moves copy the content then remove the source;
+    Same-device moves rename over any existing destination entry, keeping the old entry until the rename
+    succeeds (see ``_rename_into_place``). Cross-device moves copy the content then remove the source;
     links are copied by ``_copy_link`` and removed from the source only if copied.
     Increments the overall completed counter by one when done (including skip).
     """
@@ -963,8 +1023,7 @@ async def _move_path(
                         _logger.debug("move_path skip (user declined) %s", actual_dst.path)
                         ctx.status.update_progress(inc_completed=1)
                         return
-                actual_dst.filesystem.remove(actual_dst)
-            src_path.filesystem.rename(src_path, actual_dst)
+            _rename_into_place(src_path, actual_dst, is_dir=is_dir, exists=actual_dst_stat is not None)
             _logger.debug("move_path renamed %s -> %s", src_path.path, actual_dst.path)
     else:
         # The copy claim stats the destination from the cached listing, so drop a stale one first.
@@ -992,7 +1051,7 @@ async def move_files(
 ) -> None:
     """Move each path in *src_paths* into *dst_path*.
 
-    Same-device moves use rename (atomic). Cross-device moves copy then remove.
+    Same-device moves rename over the destination (see ``_rename_into_place``). Cross-device moves copy then remove.
     Each path is processed as a concurrent subtask so that a user response
     blocking one item does not stall the others.
     """

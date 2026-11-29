@@ -19,7 +19,21 @@ from pathlib import Path, PurePath
 from typing import Protocol, Self, cast, override
 
 import paramiko
-from paramiko.sftp import CMD_CLOSE, CMD_DATA, CMD_HANDLE, CMD_NAME, CMD_OPENDIR, CMD_READ, CMD_READDIR, CMD_STATUS, int64
+from paramiko.sftp import (
+    CMD_CLOSE,
+    CMD_DATA,
+    CMD_HANDLE,
+    CMD_NAME,
+    CMD_OPEN,
+    CMD_OPENDIR,
+    CMD_READ,
+    CMD_READDIR,
+    CMD_STATUS,
+    SFTP_FLAG_CREATE,
+    SFTP_FLAG_EXCL,
+    SFTP_FLAG_WRITE,
+    int64,
+)
 
 from nova_navigator.remotes.known_hosts import (
     HostKeyConflictError,
@@ -242,6 +256,8 @@ class _RawSftpReplies(Protocol):
 
     def _convert_status(self, msg: paramiko.Message) -> None: ...
 
+    def _request(self, t: int, *args: object) -> tuple[int, paramiko.Message]: ...
+
 
 class _RawSftpFile(Protocol):
     """The request and reply handling of an ``SFTPFile`` (not part of the paramiko stubs)."""
@@ -249,6 +265,7 @@ class _RawSftpFile(Protocol):
     sftp: _RawSftpReplies
     handle: bytes
     _reqs: deque[int]
+    _closed: bool
 
     def _check_exception(self) -> None: ...
 
@@ -385,15 +402,36 @@ class _LockedSftpFile:
         return len(data)
 
     def close(self) -> None:
-        """Collect the outstanding replies and release the handle; raises the first error seen."""
+        """Collect the outstanding replies, close the handle and raise the first error seen.
+
+        paramiko's ``close`` drops the server's answer to the CLOSE request, so the request is sent here.  The handle is
+        marked closed before that, so it is never closed twice, whatever the outcome.
+        """
         with _stream_errors(), self._lock:
-            error = self._collect_replies()
+            if isinstance(self._file, paramiko.SFTPFile) and self._file.closed:
+                return
+            try:
+                error = self._send_close(self._collect_replies())
+            finally:
+                if isinstance(self._file, paramiko.SFTPFile):
+                    cast("_RawSftpFile", self._file)._closed = True
+            if error is not None:
+                raise error
+
+    def _send_close(self, error: BaseException | None) -> BaseException | None:
+        """Send the CLOSE request of a pipelined file and return the first error, the server's failure included."""
+        if not isinstance(self._file, paramiko.SFTPFile):  # test doubles
             try:
                 self._file.close()
             except _STREAM_ERRORS as exc:
                 error = error or exc
-            if error is not None:
-                raise error
+            return error
+        raw = cast("_RawSftpFile", self._file)
+        try:
+            raw.sftp._request(CMD_CLOSE, raw.handle)
+        except _STREAM_ERRORS as exc:
+            error = error or exc
+        return error
 
     def _write_piece(self, piece: bytes) -> None:
         if not isinstance(self._file, paramiko.SFTPFile):  # test doubles have no outstanding requests
@@ -1498,6 +1536,7 @@ class SSHFilesystem(Filesystem):
             symlinks=True,
             permissions=True,
             commands=True,
+            move_aside_writes=True,
         )
 
     @property
@@ -1685,6 +1724,63 @@ class SSHFilesystem(Filesystem):
         self._assert_vpath(path)
         with _stream_errors():
             return _SftpAtomicWriter(self, path)
+
+    @override
+    def is_regular_file(self, path: VPath) -> bool:
+        self._assert_vpath(path)
+        with _stream_errors(), self._sftp_lock:
+            attrs = self._sftp_client.stat(_sftp_path(path))
+        return stat.S_ISREG(attrs.st_mode or 0)
+
+    @override
+    def check_writable(self, path: VPath) -> None:
+        self._assert_vpath(path)
+        with _stream_errors(), self._sftp_lock:
+            self._open_file(_sftp_path(path), "a").close()  # write without truncation
+
+    @override
+    def create_file(self, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        """Create *path* exclusively, sending the permissions in the open request, so it is never created wider.
+
+        SFTP has no ACL to copy here: ACLs and extended attributes of *like* are not carried over.
+        """
+        self._assert_vpath(path)
+        target = _sftp_path(path)
+        intended = mode & 0o7777  # setuid, setgid and sticky bits are kept, as cp keeps them
+        with _stream_errors(), self._sftp_lock:
+            file = self._open_new_file(target, intended & 0o777)  # an open request carries at most 0o777
+            try:
+                if stat.S_IMODE(self._sftp_client.lstat(target).st_mode or 0) != intended:  # the server's umask
+                    self._sftp_client.chmod(target, intended)
+            except BaseException:
+                with contextlib.suppress(*_STREAM_ERRORS):
+                    file.close()
+                with contextlib.suppress(*_STREAM_ERRORS):
+                    self._sftp_client.remove(target)
+                raise
+            file.set_pipelined(True)
+            locked = _LockedSftpFile(file, self._sftp_lock, self._unacknowledged_writes)
+        return self._PipelinedWriter(locked, lambda: self.refresh(self.parent(path)))
+
+    def _open_new_file(self, path: bytes, permissions: int) -> paramiko.SFTPFile:
+        """Create *path* exclusively with *permissions* in the open request; the caller holds ``_sftp_lock``.
+
+        ``SFTPClient.open`` sends no permissions, so the file would exist with the server's default until a later chmod.
+        """
+        client = self._sftp_client
+        if not isinstance(client, paramiko.SFTPClient):  # test double
+            return client.open(path, "wx")
+        self._close_abandoned_handles()  # first: they may use up the server's handle limit
+        attrs = paramiko.SFTPAttributes()
+        attrs.st_mode = permissions
+        raw = cast("_RawSftp", client)
+        t, msg = raw._request(CMD_OPEN, path, SFTP_FLAG_WRITE | SFTP_FLAG_CREATE | SFTP_FLAG_EXCL, attrs)
+        if t != CMD_HANDLE:
+            raise paramiko.SFTPError("Expected handle")
+        file = paramiko.SFTPFile(client, msg.get_binary(), "wb", -1)
+        file.__class__ = _SessionSftpFile
+        cast("_SessionSftpFile", file).abandoned = self._abandoned_handles
+        return file
 
     @override
     def remove(self, path: VPath) -> None:

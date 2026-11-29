@@ -241,7 +241,7 @@ A source already on the local filesystem, and not an archive member, is a pass-t
 `is_local_source(source)` is the one predicate for it (a plain local file, never an archive member); `LocalCopy.create`, `NovaNavigatorCore.open_path` and the editor session use it.
 `relative_copy_path(source)` maps a source `VPath` to its path below the process root, sanitising every segment (`sanitize_segment`) against empty/`.`/`..` segments and shortening overlong ones with a hash suffix.
 `is_modified()` compares the local digest with the baseline; `source_changed()` compares a fresh `SourceFingerprint` with the baseline (fresh means taken with `stat_uncached`, container first, see below); `reuse_action()` combines both into a `ReuseAction` (`REUSE`, `REFRESH`, or `CONFLICT`) for the reopen flow.
-`write_back()` uploads through `write_atomic()` and advances the baseline; `refresh()` re-downloads and resets it; `discard()` deletes the local file, never the source.
+`write_back()` uploads through `write_atomic()` and advances the baseline; `refresh()` re-downloads and resets it only when the download succeeds (a failed refresh keeps the old baseline, so the source still counts as changed); `discard()` deletes the local file, never the source.
 `rebase_container()` lets a sibling copy of the same archive absorb the archive's new fingerprint after another member's sync, so editing two members of one archive does not conflict with each other.
 
 ### `ChangeDetector` (`vfs/change_detector.py`)
@@ -334,7 +334,8 @@ A forced quit during a hung upload ends the process before that removal, so the 
 A copy or move into an archive member goes through `_MemberWriter`, which is an `AtomicWriterLike`.
 When the copy fails, or is cancelled, or its reader fails to close, `finish_writer()` (`vfs/filesystem.py`) calls `abort()` instead of `close()`, so nothing is committed and the archive keeps its old content.
 `abort()` removes the spool file even if flushing it fails, and an error from `abort()` is suppressed so the original error is the one raised.
-Plain (non-archive) destinations are unchanged: `close()` is called and the partial destination is removed, as before.
+Plain (non-archive) destinations are unchanged where they are not moved aside: `close()` is called and the partial destination is removed, as before.
+A local or SSH destination is moved aside instead (`docs/symlinks.md`, "Overwriting a regular file"); Azure's writer is aborted on failure.
 `archive/zip_rebuild.py` rebuilds a ZIP by copying every unchanged entry's bytes verbatim and only patching the changed entry and its central-directory offsets (stored, deflate, and bzip2 are supported for the changed entry); it rejects encrypted entries, multi-volume archives, an unsupported archive prefix, and an ambiguous duplicate member name.
 #### Why ZIP archives are rebuilt by hand
 

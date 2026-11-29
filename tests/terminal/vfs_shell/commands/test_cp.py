@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import errno
+import os
+import stat
+import threading
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from nova_navigator.terminal.vfs_shell.interpreter import VfsShellInterpreter
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
+from nova_navigator.vfs.vpath import VPath
 from tests._utils.archive_mounts import INITIAL_MEMBERS, Location, mount_archive
 from tests._utils.mock_filesystem import MockFilesystem
 
@@ -137,6 +142,7 @@ async def test_cp_onto_itself_is_refused(tmp_path: Path, command: str) -> None:
     assert exit_code == 1
     assert "are the same file" in "".join(output)
     assert (tmp_path / "d" / "f").read_bytes() == b"data-f"
+    assert _aside_leftovers(tmp_path) == []
 
 
 @pytest.mark.asyncio
@@ -240,3 +246,321 @@ async def test_cp_failing_reader_close_keeps_archive_member(location: Location, 
 
     assert exit_code != 0
     assert mounted.members() == INITIAL_MEMBERS
+
+
+_READ_ONLY_DIR = stat.S_IRUSR | stat.S_IXUSR | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH
+_CP_NEW = b"new-content"
+_CP_OLD = b"old-content"
+
+
+class _CpInterrupt(BaseException):
+    """Stands in for an interrupt: it is not an OSError, so only a BaseException handler sees it."""
+
+
+class _CpFailingReader:
+    """Wraps the source reader and fails it as *kind* says."""
+
+    def __init__(self, inner: Any, kind: str) -> None:
+        self._inner = inner
+        self._kind = kind
+        self._reads = 0
+
+    def read(self, size: int) -> bytes:
+        self._reads += 1
+        if self._kind == "read" and self._reads == 2:
+            raise OSError(errno.EIO, "source read failed")
+        return self._inner.read(size)
+
+    def close(self) -> None:
+        self._inner.close()
+        if self._kind == "reader_close":
+            raise OSError(errno.EIO, "reader close failed")
+
+
+class _CpFailingWriter:
+    """Wraps the destination writer and fails it as *kind* says."""
+
+    def __init__(self, inner: Any, kind: str) -> None:
+        self._inner = inner
+        self._kind = kind
+
+    def write(self, data: bytes) -> int:
+        if self._kind == "interrupt":
+            raise _CpInterrupt
+        if self._kind == "write":
+            raise OSError(errno.EIO, "disk error")
+        return self._inner.write(data)
+
+    def close(self) -> None:
+        self._inner.close()
+        if self._kind == "writer_close":
+            raise OSError(errno.EIO, "writer close failed")
+
+
+def _inject_cp_failure(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
+    """Make LocalFilesystem's source reader or destination writer fail as *kind* says.
+
+    Both ``write`` and ``create_file`` are wrapped, so the injection works before and after the change.
+    """
+    if kind in ("read", "reader_close"):
+        original_read = LocalFilesystem.read
+
+        def read(self: LocalFilesystem, path: VPath) -> Any:
+            return _CpFailingReader(original_read(self, path), kind)
+
+        monkeypatch.setattr(LocalFilesystem, "read", read)
+        return
+    for name in ("write", "create_file"):
+        original = getattr(LocalFilesystem, name, None)
+        if original is None:
+            continue
+
+        def wrapped(self: LocalFilesystem, *args: Any, _original: Any = original) -> Any:
+            return _CpFailingWriter(_original(self, *args), kind)
+
+        monkeypatch.setattr(LocalFilesystem, name, wrapped, raising=False)
+
+
+def _cp_layout(tmp_path: Path) -> tuple[Path, Path]:
+    """Return (source file, existing destination file with a hard link to it, mode 0640)."""
+    src = tmp_path / "src.txt"
+    src.write_bytes(_CP_NEW)
+    dst = tmp_path / "dst.txt"
+    dst.write_bytes(_CP_OLD)
+    os.chmod(dst, 0o640)
+    os.link(dst, tmp_path / "hard.txt")
+    return src, dst
+
+
+def _assert_cp_kept(dst: Path, inode: int, folder: Path) -> None:
+    assert dst.read_bytes() == _CP_OLD
+    assert dst.stat().st_ino == inode
+    assert stat.S_IMODE(dst.stat().st_mode) == 0o640
+    assert (folder / "hard.txt").read_bytes() == _CP_OLD
+    assert sorted(os.listdir(folder)) == ["dst.txt", "hard.txt", "src.txt"]
+
+
+def _aside_leftovers(folder: Path) -> list[str]:
+    return sorted(p.name for p in folder.rglob("*") if p.name.endswith(".nn-old"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["read", "interrupt", "write", "writer_close", "reader_close"])
+async def test_cp_failure_keeps_the_destination(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
+    _src, dst = _cp_layout(tmp_path)
+    inode = dst.stat().st_ino
+    _inject_cp_failure(monkeypatch, kind)
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+    output: list[str] = []
+
+    if kind == "interrupt":
+        with pytest.raises(_CpInterrupt):
+            await interp.execute("cp src.txt dst.txt", output.append, output.append)
+    else:
+        assert await interp.execute("cp src.txt dst.txt", output.append, output.append) != 0
+        assert "cp: cannot create" in "".join(output)
+
+    _assert_cp_kept(dst, inode, tmp_path)
+    assert _aside_leftovers(tmp_path) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("layout", ["link", "chain", "relative-link-in-other-folder"])
+async def test_cp_failure_through_a_link_restores_the_target(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: str) -> None:
+    (tmp_path / "d").mkdir()
+    target = tmp_path / "d" / "f.txt"
+    target.write_bytes(_CP_OLD)
+    inode = target.stat().st_ino
+    (tmp_path / "src.txt").write_bytes(_CP_NEW)
+    if layout == "link":
+        (tmp_path / "l").symlink_to("d/f.txt")
+        command, link = "cp src.txt l", tmp_path / "l"
+    elif layout == "chain":
+        (tmp_path / "l1").symlink_to("d/f.txt")
+        (tmp_path / "l").symlink_to("l1")
+        command, link = "cp src.txt l", tmp_path / "l"
+    else:
+        (tmp_path / "other").mkdir()
+        (tmp_path / "other" / "l").symlink_to("../d/f.txt")
+        command, link = "cp src.txt other/l", tmp_path / "other" / "l"
+    _inject_cp_failure(monkeypatch, "write")
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+    output: list[str] = []
+
+    assert await interp.execute(command, output.append, output.append) != 0
+
+    assert target.read_bytes() == _CP_OLD
+    assert target.stat().st_ino == inode
+    assert link.is_symlink()
+    assert os.readlink(link) == ("d/f.txt" if layout == "link" else "l1" if layout == "chain" else "../d/f.txt")
+    assert sorted(os.listdir(tmp_path / "d")) == ["f.txt"]
+    assert _aside_leftovers(tmp_path) == []
+
+
+@pytest.mark.asyncio
+async def test_cp_recursive_failure_keeps_the_destination(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.txt").write_bytes(_CP_NEW)
+    (tmp_path / "dst").mkdir()
+    dst = tmp_path / "dst" / "a.txt"
+    dst.write_bytes(_CP_OLD)
+    os.chmod(dst, 0o640)
+    inode = dst.stat().st_ino
+    _inject_cp_failure(monkeypatch, "write")
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+    output: list[str] = []
+
+    assert await interp.execute("cp -r src dst", output.append, output.append) != 0
+
+    assert dst.read_bytes() == _CP_OLD
+    assert dst.stat().st_ino == inode
+    assert stat.S_IMODE(dst.stat().st_mode) == 0o640
+    assert os.listdir(tmp_path / "dst") == ["a.txt"]
+    assert _aside_leftovers(tmp_path) == []
+
+
+@pytest.mark.asyncio
+async def test_cp_failed_restore_reports_the_kept_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _src, dst = _cp_layout(tmp_path)
+    _inject_cp_failure(monkeypatch, "write")
+    original_rename = LocalFilesystem.rename
+
+    def rename(self: LocalFilesystem, src: VPath, dst_path: VPath) -> None:
+        if src.name.endswith(".nn-old") and not dst_path.name.endswith(".nn-old"):  # the put-back
+            raise OSError(errno.EACCES, "rename back refused")
+        original_rename(self, src, dst_path)
+
+    monkeypatch.setattr(LocalFilesystem, "rename", rename)
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+    output: list[str] = []
+
+    assert await interp.execute("cp src.txt dst.txt", output.append, output.append) != 0
+
+    kept = _aside_leftovers(tmp_path)
+    assert len(kept) == 1
+    text = "".join(output)
+    assert "Restore failed" in text
+    assert kept[0] in text
+    assert (tmp_path / kept[0]).read_bytes() == _CP_OLD
+    assert not dst.exists()
+
+
+@pytest.mark.asyncio
+async def test_cp_overwrite_keeps_mode_not_mtime(tmp_path: Path) -> None:
+    for mode in (0o600, 0o755):
+        (tmp_path / "src.txt").write_bytes(_CP_NEW)
+        dst = tmp_path / "dst.txt"
+        dst.write_bytes(_CP_OLD)
+        os.chmod(dst, mode)
+        os.utime(dst, (1000, 1000))
+        local = LocalFilesystem()
+        interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+        old_umask = os.umask(0o077)
+        try:
+            assert await interp.execute("cp src.txt dst.txt", [].append, [].append) == 0
+        finally:
+            os.umask(old_umask)
+
+        assert dst.read_bytes() == _CP_NEW
+        assert stat.S_IMODE(dst.stat().st_mode) == mode
+        assert dst.stat().st_mtime != 1000
+        assert sorted(os.listdir(tmp_path)) == ["dst.txt", "src.txt"]
+        os.remove(dst)
+
+
+@pytest.mark.asyncio
+async def test_cp_through_a_link_writes_the_target_and_keeps_the_link(tmp_path: Path) -> None:
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "f.txt").write_bytes(_CP_OLD)
+    (tmp_path / "l").symlink_to("d/f.txt")
+    (tmp_path / "src.txt").write_bytes(_CP_NEW)
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+
+    assert await interp.execute("cp src.txt l", [].append, [].append) == 0
+
+    assert (tmp_path / "d" / "f.txt").read_bytes() == _CP_NEW
+    assert (tmp_path / "l").is_symlink()
+    assert os.readlink(tmp_path / "l") == "d/f.txt"
+    assert sorted(os.listdir(tmp_path / "d")) == ["f.txt"]
+
+
+@pytest.mark.asyncio
+async def test_cp_onto_a_broken_link_creates_the_target(tmp_path: Path) -> None:
+    (tmp_path / "l").symlink_to("missing.txt")
+    (tmp_path / "src.txt").write_bytes(_CP_NEW)
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+
+    assert await interp.execute("cp src.txt l", [].append, [].append) == 0
+
+    assert (tmp_path / "missing.txt").read_bytes() == _CP_NEW
+    assert (tmp_path / "l").is_symlink()
+    assert _aside_leftovers(tmp_path) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file permission bits")
+async def test_cp_onto_a_read_only_file_fails_and_keeps_it(tmp_path: Path) -> None:
+    _src, dst = _cp_layout(tmp_path)
+    os.chmod(dst, 0o440)
+    inode = dst.stat().st_ino
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+    output: list[str] = []
+
+    assert await interp.execute("cp src.txt dst.txt", output.append, output.append) != 0
+
+    assert "cp: cannot create" in "".join(output)
+    assert dst.read_bytes() == _CP_OLD
+    assert dst.stat().st_ino == inode
+    assert _aside_leftovers(tmp_path) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permission bits")
+async def test_cp_in_a_read_only_folder_is_refused(tmp_path: Path) -> None:
+    folder = tmp_path / "ro"
+    folder.mkdir()
+    dst = folder / "dst.txt"
+    dst.write_bytes(_CP_OLD)
+    (tmp_path / "src.txt").write_bytes(_CP_NEW)
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+    output: list[str] = []
+    os.chmod(folder, _READ_ONLY_DIR)
+    try:
+        assert await interp.execute("cp src.txt ro/dst.txt", output.append, output.append) != 0
+    finally:
+        os.chmod(folder, stat.S_IRWXU)
+
+    assert dst.read_bytes() == _CP_OLD
+    assert sorted(os.listdir(folder)) == ["dst.txt"]
+
+
+@pytest.mark.asyncio
+async def test_cp_writes_to_a_fifo(tmp_path: Path) -> None:
+    (tmp_path / "src.txt").write_bytes(_CP_NEW)
+    fifo = tmp_path / "pipe"
+    os.mkfifo(fifo)
+    received: list[bytes] = []
+
+    def reader() -> None:
+        with open(fifo, "rb") as f:  # blocks until cp opens the fifo for writing
+            received.append(f.read())
+
+    thread = threading.Thread(target=reader, daemon=True)
+    thread.start()
+    local = LocalFilesystem()
+    interp = VfsShellInterpreter(local, local.path(tmp_path), cols=80, rows=24)
+
+    assert await interp.execute("cp src.txt pipe", [].append, [].append) == 0
+    thread.join(timeout=20)
+
+    assert stat.S_ISFIFO(os.stat(fifo).st_mode)
+    assert received == [_CP_NEW]
+    assert _aside_leftovers(tmp_path) == []
