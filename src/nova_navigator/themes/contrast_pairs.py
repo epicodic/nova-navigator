@@ -413,6 +413,8 @@ _COVERS: dict[str, tuple[str, ...]] = {
         "*|HexView:dark .hex-view--cursor|color|$input-cursor-foreground",
     ),
     "editor.hex.cursor.light": ("*|HexView:light .hex-view--cursor|background|$foreground 70%", "*|HexView:light .hex-view--cursor|color|$text 90%"),
+    "editor.placeholder": ("nova_editor/widget/_text_area.py:NovaTextArea|NovaTextArea .text-area--placeholder|color|$text 40%",),
+    "editor.suggestion": ("nova_editor/widget/_text_area.py:NovaTextArea|NovaTextArea .text-area--suggestion|color|$text-muted",),
 }
 
 
