@@ -58,6 +58,8 @@ class FileTypeColorResolver:
 
     def drain_notices(self) -> list[str]:
         """Return and clear the queued notification messages."""
+        if not self._notices:
+            return []
         notices, self._notices = self._notices, []
         return notices
 
@@ -75,4 +77,5 @@ class FileTypeColorResolver:
         if key in self._reported:
             return
         self._reported.add(key)
-        self._notices.append(f'Unknown theme color "{spec}" in filetypes section [{section_name}]; using the default file color.')
+        reason = "using the default file color."
+        self._notices.append(f'Unknown theme color "{spec}" in filetypes section [{section_name}]; {reason}')

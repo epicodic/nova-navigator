@@ -94,7 +94,6 @@ def test_shipped_defaults_use_theme_names_only() -> None:
     for section in sections:
         for spec in (section.color, section.background_color):
             assert spec is None or re.fullmatch(r"\$[a-z][a-z-]*", spec), (section.section_name, spec)
-    assert not any("#" in (s.color or "") + (s.background_color or "") for s in sections)
     assert {s.section_name: s.color for s in sections}["archives"] == "$archive"
     assert {s.section_name: s.color for s in sections}["default"] == "$default"
 
@@ -119,7 +118,16 @@ def test_get_section_for_filename(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 def test_old_user_file_with_hex_colors_loads_as_before(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(loader, "_APP_CONFIG_DIR", tmp_path)
-    (tmp_path / "filetypes.toml").write_text('[default]\nopen = "xdg-open %f"\n\n[archives]\nmimetype = "application/zip"\ncolor = "#FF0000"\nbackground_color = "#000080"\n')
+    toml = """\
+[default]
+open = "xdg-open %f"
+
+[archives]
+mimetype = "application/zip"
+color = "#FF0000"
+background_color = "#000080"
+"""
+    (tmp_path / "filetypes.toml").write_text(toml)
     cfg = FileTypeConfig.load()
     assert cfg.get_colors_for_filename("a.zip") == ("#FF0000", "#000080")
     resolver = cfg.color_resolver

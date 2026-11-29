@@ -28,8 +28,20 @@ def _install_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, toml: str) 
 
 def _themes(browser: DirectoryBrowser) -> None:
     app = browser.app
-    app.register_theme(Theme(name="ft-a", primary="#0178D4", variables={"ft-archive": "#112233", "ft-default": "#aaaaaa"}))
-    app.register_theme(Theme(name="ft-b", primary="#0178D4", variables={"ft-archive": "#445566", "ft-default": "#bbbbbb"}))
+    app.register_theme(
+        Theme(
+            name="ft-a",
+            primary="#0178D4",
+            variables={"ft-archive": "#112233", "ft-default": "#aaaaaa"},
+        )
+    )
+    app.register_theme(
+        Theme(
+            name="ft-b",
+            primary="#0178D4",
+            variables={"ft-archive": "#445566", "ft-default": "#bbbbbb"},
+        )
+    )
 
 
 def _color(browser: DirectoryBrowser, name: str) -> str | None:
@@ -50,7 +62,10 @@ _TOML = '[default]\nopen = "xdg-open %f"\n\n[archives]\nmimetype = "application/
 
 
 @pytest.mark.asyncio
-async def test_theme_name_renders_active_theme_color_and_switch_recolors_without_reload(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_theme_name_renders_active_theme_color_and_switch_recolors_without_reload(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _install_config(tmp_path, monkeypatch, _TOML)
     async with run_browser(_fs()) as (pilot, browser, _msgs):
         _themes(browser)
@@ -67,7 +82,10 @@ async def test_theme_name_renders_active_theme_color_and_switch_recolors_without
 
 
 @pytest.mark.asyncio
-async def test_unknown_name_uses_default_color_and_notifies_exactly_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_unknown_name_uses_default_color_and_notifies_exactly_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _install_config(tmp_path, monkeypatch, _TOML.replace("$archive", "$nope"))
     async with run_browser(_fs()) as (pilot, browser, _msgs):
         _themes(browser)
