@@ -1,9 +1,13 @@
 """Tests for the terminal palette lookup and its use by the Terminal widget."""
 
 import pytest
+from pyte.screens import Char
+from rich.style import Style
 
 from nova_navigator.terminal.palette import PYTE_COLOR_KEYS, TerminalPalette
+from nova_navigator.terminal.terminal import Terminal
 from nova_widgets.theme import load_themes, shipped_themes_dir, theme_variables, variable_defaults
+from tests.terminal.test_terminal import FakePtyBackend
 
 THEME_NAMES = ("nova-dark", "nova-light")
 
@@ -60,3 +64,36 @@ def test_missing_variables_fall_back_to_nova_dark() -> None:
     palette = TerminalPalette.from_variables({})
     assert palette.resolve("red", background=False) == defaults["term-red"]
     assert palette.resolve("default", background=True) == defaults["term-background"]
+
+
+def _hex(style: Style) -> str:
+    assert style.color is not None
+    return style.color.get_truecolor().hex.lower()
+
+
+def _terminal_with_palette(theme_name: str) -> Terminal:
+    terminal = Terminal("/bin/sh", backend=FakePtyBackend())
+    terminal._palette = TerminalPalette.from_variables(_variables(theme_name))
+    return terminal
+
+
+@pytest.mark.parametrize("theme_name", THEME_NAMES)
+def test_char_rich_style_uses_theme_for_ansi_and_bright(theme_name: str) -> None:
+    variables = _variables(theme_name)
+    terminal = _terminal_with_palette(theme_name)
+    red = terminal.char_rich_style(Char("X", fg="red"))
+    bright = terminal.char_rich_style(Char("X", fg="brightred", bold=True))
+    assert _hex(red) == variables["term-red"].lower()
+    assert _hex(bright) == variables["term-bright-red"].lower()
+    assert bright.bold is True  # a bright name must no longer drop attributes
+
+
+@pytest.mark.parametrize("theme_name", THEME_NAMES)
+def test_char_rich_style_default_and_explicit_colors(theme_name: str) -> None:
+    variables = _variables(theme_name)
+    terminal = _terminal_with_palette(theme_name)
+    default = terminal.char_rich_style(Char("X"))
+    assert _hex(default) == variables["term-foreground"].lower()
+    assert default.bgcolor is not None
+    assert default.bgcolor.get_truecolor().hex.lower() == variables["term-background"].lower()
+    assert _hex(terminal.char_rich_style(Char("X", fg="ff0000"))) == "#ff0000"

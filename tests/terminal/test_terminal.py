@@ -27,7 +27,6 @@ from nova_navigator.terminal.terminal import (
     TerminalDisplay,
     TerminalPyteScreen,
     _encode_mouse,
-    _translate_terminal_color,
 )
 from nova_navigator.terminal.vfs_shell.virtual_pty_backend import VfsShellDriver
 
@@ -83,36 +82,6 @@ class TerminalTestApp(App[None]):
 
     def compose(self) -> ComposeResult:
         yield self._terminal
-
-
-# ---------------------------------------------------------------------------
-# _translate_terminal_color
-# ---------------------------------------------------------------------------
-
-
-def test_translate_terminal_color_lowercase_hex_gets_hash_prefix() -> None:
-    assert _translate_terminal_color("ff0000") == "#ff0000"
-
-
-def test_translate_terminal_color_uppercase_hex_gets_hash_prefix() -> None:
-    assert _translate_terminal_color("AABBCC") == "#AABBCC"
-
-
-def test_translate_terminal_color_named_color_red_maps_to_hex() -> None:
-    result = _translate_terminal_color("red")
-    assert result.startswith("#")
-
-
-def test_translate_terminal_color_named_color_black_maps_to_hex() -> None:
-    assert _translate_terminal_color("black") == "#000000"
-
-
-def test_translate_terminal_color_default_passes_through() -> None:
-    assert _translate_terminal_color("default") == "default"
-
-
-def test_translate_terminal_color_unknown_string_passes_through() -> None:
-    assert _translate_terminal_color("xyzunknown") == "xyzunknown"
 
 
 # ---------------------------------------------------------------------------
@@ -959,16 +928,6 @@ async def test_decset_1000l_disables_mouse_tracking() -> None:
             assert terminal.mouse_tracking is False
         finally:
             await _stop_recv_only(terminal)
-
-
-# ---------------------------------------------------------------------------
-# _translate_terminal_color — fullmatch guard
-# ---------------------------------------------------------------------------
-
-
-def test_translate_terminal_color_7_digit_hex_not_prefixed() -> None:
-    result = _translate_terminal_color("0000001")
-    assert result == "0000001"
 
 
 # ---------------------------------------------------------------------------

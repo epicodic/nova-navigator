@@ -52,6 +52,7 @@ from textual.selection import Selection
 from textual.strip import Strip
 
 from nova_navigator.commands.errors import TerminalBusyError
+from nova_navigator.terminal.palette import TerminalPalette
 from nova_navigator.terminal.pty_backend import LocalPtyBackend, PtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, STASH_SEQUENCE, ShellDriver, detect_driver
 
@@ -218,29 +219,6 @@ _CTRL_KEYS: dict[str, str] = {
     "f20": "\x1b[34~",
 }
 
-_TERMINAL_COLORS: dict[str, str] = {
-    "black": "#000000",
-    "red": "#AB4642",
-    "green": "#A1B56C",
-    "yellow": "#FEA62B",
-    "blue": "#2871C5",
-    "magenta": "#BA8BAF",
-    "cyan": "#86C1B9",
-    "brown": "#FEA62B",
-    "white": "#FFFFFF",
-    "brightblack": "#444444",
-    "default": "default",
-}
-
-
-def _translate_terminal_color(color: str) -> str:
-    """Map a pyte color name or 6-digit hex string to a Rich-compatible color string."""
-    if re.fullmatch("[0-9a-f]{6}", color, re.IGNORECASE):
-        return f"#{color}"
-    if color in _TERMINAL_COLORS:
-        return _TERMINAL_COLORS[color]
-    return color
-
 
 def _encode_mouse(msg: list[Any]) -> bytes:
     """Encode a mouse event message as SGR escape bytes for the PTY."""
@@ -342,6 +320,8 @@ class Terminal(ScrollView, can_focus=True):
         # Lines scrolled off the top of the live screen, oldest first; bounded by scrollback_lines.
         self._history: deque[Text] = deque(maxlen=max(0, scrollback_lines))
         self._follow_offset: int | None = None
+        # Theme colors for ANSI names and default fg/bg; nova-dark defaults until a theme is loaded.
+        self._palette: TerminalPalette = TerminalPalette.from_variables({})
 
         self.send_queue: asyncio.Queue[list[object]] | None = None
         self.recv_queue: asyncio.Queue[list[object]] | None = None
@@ -1163,8 +1143,8 @@ class Terminal(ScrollView, can_focus=True):
 
     def char_rich_style(self, char: Char) -> Style:
         """Return a Rich Style built from the visual attributes of a pyte Char."""
-        fg = _translate_terminal_color(char.fg)
-        bg = _translate_terminal_color(char.bg)
+        fg = self._palette.resolve(char.fg, background=False)
+        bg = self._palette.resolve(char.bg, background=True)
         try:
             return Style(
                 color=fg,
