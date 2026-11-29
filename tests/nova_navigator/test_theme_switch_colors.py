@@ -14,7 +14,6 @@ from textual.color import Color
 from textual.geometry import Region
 from textual.pilot import Pilot
 from textual.strip import Strip
-from textual.widget import Widget
 from textual.widgets import Static
 from textual.widgets._toast import Toast
 
@@ -28,10 +27,11 @@ from nova_navigator.scheduler.context import Progress
 from nova_navigator.vfs import VPath
 from nova_navigator.vfs.filesystems import LocalFilesystem
 from nova_widgets import Response
+from nova_widgets.action import Action
 from nova_widgets.keybindings_config import KeybindingsConfig
 from nova_widgets.keybindings_dialog import KeybindingsDialog
 from nova_widgets.keymap import KeySequence
-from nova_widgets.popup_widget import PopupWidget
+from nova_widgets.theme import build_textual_theme
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme
 
@@ -41,6 +41,9 @@ _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
+# ACT6 (terminal emulator): evidence is the nova-dark terminal palette, `_TERMINAL_COLORS` in
+# src/nova_navigator/terminal/terminal.py (black, red, green, yellow, blue, magenta, cyan, white, brightblack; brown
+# reuses yellow). The terminal ignores the app theme for these ANSI colors until ACT6 lands.
 _ACT6_TERMINAL_EXCLUDED = {"#000000", "#ab4642", "#a1b56c", "#fea62b", "#2871c5", "#ba8baf", "#86c1b9", "#ffffff", "#444444"}
 _ACT7_EDITOR_EXCLUDED: set[str] = set()  # ACT7 (editor colors): filled from observed values, if any
 
@@ -71,12 +74,6 @@ def _dark_only_colors() -> set[str]:
 def screenshot_colors(app: App[None]) -> set[str]:
     """All #rrggbb colors in the exported SVG (isolated: adapt here if Textual's SVG format changes)."""
     return {m.lower() for m in _HEX.findall(app.export_screenshot())}
-
-
-def widget_colors(widget: Widget) -> set[str]:
-    """All #rrggbb foreground and background colors of the widget's rendered lines."""
-    strips = widget.render_lines(Region(0, 0, widget.outer_size.width, widget.outer_size.height))
-    return _strip_colors(strips)
 
 
 def _strip_colors(strips: list[Strip]) -> set[str]:
@@ -112,14 +109,23 @@ async def _assert_component_follows_theme(
     assert nord != light, "component style did not follow the theme"
 
 
-async def _assert_switch_clean(app: NovaNavigator, pilot: Pilot[None], *, probe_name: str) -> None:
+async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name: str) -> set[str]:
+    """Switch the app to nova-light and return the nova-dark-only colors still on screen after the switch.
+
+    Assumes the app is on nova-dark when called. Setting ``app.theme`` is what ``NovaNavigator.apply_theme`` does
+    after its availability check, so the same path serves plain apps and the navigator.
+    """
     await pilot.pause()
     before = screenshot_colors(app)
-    app.apply_theme("nova-light")
+    app.theme = "nova-light"
     await pilot.pause()
     after = screenshot_colors(app)
     assert after != before, f"{probe_name}: nothing changed on switch"
-    leaked = (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _ACT6_TERMINAL_EXCLUDED - _ACT7_EDITOR_EXCLUDED
+    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _ACT6_TERMINAL_EXCLUDED - _ACT7_EDITOR_EXCLUDED
+
+
+async def _assert_switch_clean(app: NovaNavigator, pilot: Pilot[None], *, probe_name: str) -> None:
+    leaked = await _leaked_after_switch(app, pilot, probe_name=probe_name)
     assert not leaked, f"{probe_name}: nova-dark colors survive in the light theme: {sorted(leaked)}"
 
 
@@ -262,7 +268,8 @@ async def test_keybindings_dialog_badge_switch(make_app: Callable[[], NovaNaviga
     app = make_app()
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause()
-        dialog = KeybindingsDialog(actions=[], config=KeybindingsConfig(tmp_path))
+        copy = Action("Copy", id="browser.copy", action="copy_or_move_files(False)", shortcut="f5", show=True)
+        dialog = KeybindingsDialog(actions=[copy], config=KeybindingsConfig(tmp_path))
         app.push_screen(dialog)
         await pilot.pause()
         await _assert_switch_clean(app, pilot, probe_name="keybindings dialog")
@@ -291,44 +298,32 @@ async def test_border_blurred_and_variables_exist_for_every_shipped_theme(make_a
 _SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "gruvbox", "nord", "solarized-dark", "solarized-light"}
 
 
+# A nova-dark-only color (asserted below), hard-coded on purpose: a widget that ignores the theme keeps it on switch.
+_LEAKED_HEX = "#e0e0e0"
+
+
 class _LeakyApp(App[None]):
+    """A plain App on the Nova themes (same registration as ``install_themes``) with one leaking widget."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        for theme in load_themes([shipped_themes_dir()]).themes.values():
+            self.register_theme(build_textual_theme(theme))
+        self.theme = "nova-dark"
+
     def compose(self) -> ComposeResult:
         yield _Leaky("leak")
 
 
 class _Leaky(Static):
-    # Deliberately hard-coded nova-dark values: the screenshot helper must see them.
-    DEFAULT_CSS = "_Leaky { color: #E0E0E0; background: #1a1a1a; }"
+    DEFAULT_CSS = f"_Leaky {{ width: 20; height: 3; color: #1a1a1a; background: {_LEAKED_HEX}; }}"
 
 
 @pytest.mark.asyncio
-async def test_switch_check_detects_a_hard_coded_color() -> None:
+async def test_switch_check_reports_a_leaked_nova_dark_color() -> None:
+    assert _LEAKED_HEX in _dark_only_colors(), "the control color must be nova-dark-only"
     app = _LeakyApp()
     async with app.run_test() as pilot:
-        await pilot.pause()
-        colors = screenshot_colors(app)
-        assert colors & {"#e0e0e0", "#1a1a1a"}, "the screenshot helper no longer sees hex colors"
-
-
-class _ScratchPopup(PopupWidget):
-    DEFAULT_CSS = "_ScratchPopup { color: white; }"
-
-    def __init__(self) -> None:
-        super().__init__("scratch", (0, 0))
-
-
-class _ScratchApp(App[None]):
-    def compose(self) -> ComposeResult:
-        yield _ScratchPopup()
-
-
-@pytest.mark.asyncio
-async def test_style_read_check_detects_an_unthemed_color() -> None:
-    app = _ScratchApp()
-    async with app.run_test() as pilot:
-        await pilot.pause()
-        popup = app.query_one(_ScratchPopup)
-        white_before = popup.styles.color
-        app.theme = "textual-light"
-        await pilot.pause()
-        assert popup.styles.color == white_before, "a hard-coded color changed with the theme"
+        assert app.theme == "nova-dark"
+        leaked = await _leaked_after_switch(app, pilot, probe_name="leaky widget")
+    assert _LEAKED_HEX in leaked, f"the switch check missed a hard-coded nova-dark color: {sorted(leaked)}"
