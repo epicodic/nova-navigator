@@ -16,8 +16,9 @@ from textual.geometry import Region
 from nova_widgets import KeybindingsConfig, KeybindingsDialog
 from nova_widgets.action import Action
 from nova_widgets.data_table import DataTable
-from nova_widgets.keybindings_dialog import KeyCaptureDialog, _stop_watching_app_theme
+from nova_widgets.keybindings_dialog import KeyCaptureDialog
 from nova_widgets.keymap.key_sequence import KeyFormatStyle
+from nova_widgets.theme_watch import stop_watching_app_theme
 
 
 def _make_actions() -> list[Action]:
@@ -326,5 +327,5 @@ _UNEXPECTED_WATCHER_SHAPES: list[object] = [
 @pytest.mark.parametrize("watchers", _UNEXPECTED_WATCHER_SHAPES, ids=repr)
 def test_stop_watching_app_theme_ignores_unexpected_watcher_shape(watchers: object) -> None:
     owner = _FakeOwner(_FakeApp(watchers))
-    _stop_watching_app_theme(cast("DOMNode", owner))
+    stop_watching_app_theme(cast("DOMNode", owner))
     assert getattr(owner.app, _WATCHERS_ATTR) is watchers

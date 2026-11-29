@@ -9,7 +9,6 @@ from rich.text import Text
 from textual import events, on
 from textual.app import ComposeResult
 from textual.coordinate import Coordinate
-from textual.dom import DOMNode
 from textual.widgets import Label
 
 from .action import Action
@@ -17,6 +16,7 @@ from .data_table import DataTable
 from .dialog import DefaultButton, Dialog
 from .keybindings_config import KeybindingsConfig
 from .keymap.key_sequence import KeyChord, KeyFormatStyle, KeySequence
+from .theme_watch import stop_watching_app_theme
 
 _HINT_NORMAL = "Assign key: double-click / space | Clear binding: delete"
 _KEY_BADGE_CLASS = "keybindings-dialog--key-badge"
@@ -31,22 +31,6 @@ def _format_key_sequence_badges(sequence: KeySequence | None, style: KeyFormatSt
             text.append(" ")
         text.append(f" {chord.format(style)} ", style=badge_style)
     return text
-
-
-def _stop_watching_app_theme(owner: DOMNode) -> None:
-    """Remove the app theme watcher that ``owner`` registered with ``watch``.
-
-    Textual keeps such a watcher on the App and prunes it only on the next theme change,
-    so a closed dialog would stay referenced until then.
-    """
-    # Textual's watcher registry is private: if its shape changes, skip the cleanup instead of raising on close.
-    watchers: object = getattr(owner.app, "__watchers", None)
-    if not isinstance(watchers, dict):
-        return
-    theme_watchers: object = watchers.get("theme")
-    if not isinstance(theme_watchers, list):
-        return
-    theme_watchers[:] = [(node, callback) for node, callback in theme_watchers if node is not owner]
 
 
 class KeyCaptureDialog(Dialog):
@@ -102,7 +86,7 @@ class KeyCaptureDialog(Dialog):
         self.watch(self.app, "theme", self._on_theme_changed, init=False)
 
     def on_unmount(self) -> None:
-        _stop_watching_app_theme(self)
+        stop_watching_app_theme(self)
 
     def _on_theme_changed(self) -> None:
         self.call_after_refresh(self._refresh_display)
@@ -212,7 +196,7 @@ class KeybindingsDialog(Dialog):
         self.watch(self.app, "theme", self._on_theme_changed, init=False)
 
     def on_unmount(self) -> None:
-        _stop_watching_app_theme(self)
+        stop_watching_app_theme(self)
 
     def _on_theme_changed(self) -> None:
         self.call_after_refresh(self._refresh_badges)

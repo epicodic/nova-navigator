@@ -71,7 +71,7 @@ async def test_short_terminal_command_output_remains_in_scrollback(app_ctx: AppC
 
     assert app_ctx.screen._terminal_mode == app_ctx.screen._TerminalMode.MINIMIZED
     assert terminal.size.height == 1
-    assert any("MENU-MARKER" in str(line) for line in terminal._history)
+    assert any("MENU-MARKER" in terminal._history_text(i).plain for i in range(len(terminal._history)))
 
     app_ctx.screen.action_toggle_maximized_terminal()
     await app_ctx.pilot.pause()

@@ -56,7 +56,7 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
     assert theme.filetype["executable"] == "#88FF88"
     assert theme.filetype["broken-symlink"] == "#FF8888"
     assert {v for k, v in theme.filetype.items() if k not in ("executable", "broken-symlink")} == {"#E0E0E0"}
-    # terminal.py:221-233 _TERMINAL_COLORS
+    # nova-dark [terminal] values: the shipped palette the terminal colors are checked against
     terminal = theme.terminal
     assert [terminal[k] for k in ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "bright-black")] == [
         "#000000", "#AB4642", "#A1B56C", "#FEA62B", "#2871C5", "#BA8BAF", "#86C1B9", "#FFFFFF", "#444444",

@@ -46,11 +46,6 @@ _MIN_BADGE_CONTRAST = 2.0
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
-# ACT6 (terminal emulator): the terminal palette `_TERMINAL_COLORS` in src/nova_navigator/terminal/terminal.py still
-# hard-codes these nova-dark values (green, yellow/brown, magenta, cyan, brightblack) until ACT6 moves them to $term-*.
-# Only values that are nova-dark-only are listed; #000000, #ab4642, #2871c5 and #ffffff are also in nova-light's
-# palette, so they can never leak through this check and are not excluded (test_exclusions_are_dark_only_colors).
-_ACT6_TERMINAL_EXCLUDED = {"#a1b56c", "#fea62b", "#ba8baf", "#86c1b9", "#444444"}
 _ACT7_EDITOR_EXCLUDED: set[str] = set()  # ACT7 (editor colors): filled from observed values, if any
 
 
@@ -133,7 +128,6 @@ def test_exclusions_are_dark_only_colors() -> None:
     """An exclusion that is not nova-dark-only can never match a leak, so it would hide nothing; it must fail here."""
     for name, excluded in (
         ("_ACT5_FILETYPE_EXCLUDED", _ACT5_FILETYPE_EXCLUDED),
-        ("_ACT6_TERMINAL_EXCLUDED", _ACT6_TERMINAL_EXCLUDED),
         ("_ACT7_EDITOR_EXCLUDED", _ACT7_EDITOR_EXCLUDED),
     ):
         dead = sorted(excluded - _dark_only_colors())
@@ -152,7 +146,7 @@ async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name
     await pilot.pause()
     after = screenshot_colors(app)
     assert after != before, f"{probe_name}: nothing changed on switch"
-    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _ACT6_TERMINAL_EXCLUDED - _ACT7_EDITOR_EXCLUDED
+    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _ACT7_EDITOR_EXCLUDED
 
 
 async def _assert_switch_clean(app: NovaNavigator, pilot: Pilot[None], *, probe_name: str) -> None:
