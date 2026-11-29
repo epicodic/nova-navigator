@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from rich.style import Style
 from textual.color import Color
+from textual.widgets.text_area import TextAreaTheme as TextualTextAreaTheme
 
 if TYPE_CHECKING:
     from nova_editor.widget._text_area import NovaTextArea
@@ -178,6 +179,20 @@ class TextAreaTheme:
             A list of all builtin TextAreaThemes.
         """
         return list(_BUILTIN_THEMES.values())
+
+    @classmethod
+    def from_textual(cls, stock: TextualTextAreaTheme) -> TextAreaTheme:
+        """Convert Textual's stock `TextAreaTheme` field-wise (the editor ships its own copy of the class).
+
+        Args:
+            stock: The stock theme, for example from `nova_widgets.theme.text_area_theme_from_variables`.
+
+        Returns:
+            The vendored theme with the same field values; `syntax_styles` is copied.
+        """
+        values = {f.name: getattr(stock, f.name) for f in fields(stock) if f.init}
+        values["syntax_styles"] = dict(values["syntax_styles"])
+        return cls(**values)
 
 
 _MONOKAI = TextAreaTheme(
