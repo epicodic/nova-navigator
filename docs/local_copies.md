@@ -108,7 +108,8 @@ A running write-back cannot be interrupted, so the application stays open until 
 Any other way the application ends, such as a crash, keeps the local files whenever a copy is unsynced.
 
 While a member is written into a non-local archive, a quit asks the same question as for a running write-back, even with no unsynced copy: **Keep waiting** (also Escape) or **Quit and keep files**, and the dialog names the archive.
-After Keep waiting, the quit key asks again once the write has ended, or quits at once when nothing is written.
+After Keep waiting, the quit stops and the application stays open.
+The next quit key asks again while the member is still being written, and otherwise quits.
 
 ### When a write-back does not finish
 
@@ -123,6 +124,11 @@ Press the quit key again to decide; the dialog names the files being written and
 
 If the write-back finishes while the dialog is open, Nova Navigator quits as chosen before.
 If it fails and Nova Navigator stays open, the dialog closes.
+
+The dialog for a member written into a non-local archive behaves differently.
+If the write ends while that dialog is open, the dialog stays open and nothing quits by itself.
+Keep waiting closes it, and the quit stops with the application open.
+Quit and keep files ends the application and keeps the local copy of the archive.
 
 After quitting this way, the terminal shows the directory holding the local copies and the names of the files not written back.
 This quit removes no local copy, except private viewer copies, and the next start names the directory again.
@@ -319,8 +325,11 @@ Directories left behind by a crash are covered by the cleanup of the process roo
 Archive writes keep existing tar symlink members and ZIP link entries unchanged but cannot add links.
 `ArchiveFilesystem.mkdir` is an implicit no-op, so empty directories are not stored.
 `LocalArchiveBacking` commits straight through `Filesystem.write_atomic()` on the archive's own source.
-`CopiedArchiveBacking` wraps a `LocalCopy` of a non-local archive: `prepare_write()` refreshes it if the source changed underneath, and `commit()` replaces the local copy's file and calls its `write_back()`. If the upload or anything before it fails, or the commit is cancelled, `commit()` puts the old file back:
-it first keeps the old bytes under a `.previous` name in the work directory (a hard link, or a real copy where hard links are not supported), and removes that name again in every case.
+`CopiedArchiveBacking` wraps a `LocalCopy` of a non-local archive: `prepare_write()` refreshes it if the source changed underneath, and `commit()` replaces the local copy's file and calls its `write_back()`. If the upload or anything before it fails, or the commit is cancelled, `commit()` puts the old file back.
+A failure of `write_back()` after the upload was already published restores the old local copy too, although the source has the new content; the next refresh downloads it.
+To do so, it first keeps the old bytes under a `.previous` name in the work directory (a hard link, or a real copy where hard links are not supported), and removes that name again once the old file is back in place.
+If restoring the old file fails too, the `.previous` name is kept, because it is then the only copy of the old archive.
+A forced quit during a hung upload ends the process before that removal, so the `.previous` name stays in the work directory with the other files of the local copies.
 The mount then lists and reads the old archive, and a later write starts from it without a false conflict.
 A copy or move into an archive member goes through `_MemberWriter`, which is an `AtomicWriterLike`.
 When the copy fails, or is cancelled, or its reader fails to close, `finish_writer()` (`vfs/filesystem.py`) calls `abort()` instead of `close()`, so nothing is committed and the archive keeps its old content.

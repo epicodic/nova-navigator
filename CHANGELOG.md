@@ -8,7 +8,9 @@
 - Browse SSH servers as if they were local folders.
   SSH is tested with OpenSSH servers on Debian and on Alpine (BusyBox) in containers: password and key-file login, identity files from `~/.ssh/config`, ProxyJump, host key prompts, listing, copy, move, delete, symbolic links and editing.
 - Open tar and zip archives as folders.
-  A copy or move into an archive that fails or is cancelled leaves the archive as it was; no partial member is written, and a member whose upload failed does not appear in the archive.
+  A copy or move into an archive that fails, or is cancelled while the data is being copied, leaves that file as it was; no partial member is written, and a member whose upload failed does not appear in the archive.
+  The guarantee is per file: in a job with several files, the members already written stay, and in a move their sources are gone.
+  A cancel that arrives during the archive rebuild or upload of a file is not honoured; the member is written anyway.
   Quitting while a member is being written into an archive on SSH or Azure asks first, as it does for a running write-back: keep waiting, or quit and keep the local copy of the archive.
 - A live shell in the same window.
   The embedded terminal runs the shell named by `$SHELL`; bash and zsh have full integration.
@@ -127,10 +129,7 @@
 - A zip or TAR member that you edit and save back keeps its old date.
 - A zip directory without its own entry may show no date.
 - Archives do not keep empty directories.
-- Quitting does not wait for a file that F5, F6 or the terminal's `cp` is writing into an archive on SSH or Azure.
-  Tried with F5 and F6: with no unsynced local copy, Ctrl+Q asks nothing and removes the local working copy of the archive while the write is running, and the process waits for the write to end, forever if it hangs.
-  In the cases tried the source file was kept; a move can leave the file in both places.
-  The terminal's `cp` was not tried for this.
+- Quit and keep files during a move into an archive can leave the file in both places: the process may end after the member is written and before the source is removed.
 - `.jar`, `.war`, `.ear`, `.apk`, `.whl` and single compressed files are read-only.
 - Writing into a large archive rebuilds it for every file.
   Opening a large `.gz`, `.bz2` or `.xz` blocks while it is decompressed.
