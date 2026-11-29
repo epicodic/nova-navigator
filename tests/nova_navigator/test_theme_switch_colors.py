@@ -113,17 +113,22 @@ def _live_terminal_cells(app: App[None]) -> set[tuple[int, int]]:
 
     The shell prompt is drawn by the shell after startup, so the same probe can show a prompt in one render and an
     empty row in the next. Only the cells the terminal itself paints are excluded; a dialog drawn on top of a
-    terminal is still compared.
+    terminal is still compared. A modal screen shows the screens below it through its tint, so the terminals of the
+    whole screen stack count, wherever the top screen does not draw anything over them.
     """
     cells: set[tuple[int, int]] = set()
-    screen = app.screen
-    for terminal in screen.query(Terminal):
-        region = terminal.region
-        for y in range(region.y, region.bottom):
-            for x in range(region.x, region.right):
-                widget, _ = screen.get_widget_at(x, y)
-                if any(isinstance(node, Terminal) for node in widget.ancestors_with_self):
-                    cells.add((x, y))
+    top = app.screen
+    for screen in app.screen_stack:
+        for terminal in screen.query(Terminal):
+            region = terminal.region
+            for y in range(region.y, region.bottom):
+                for x in range(region.x, region.right):
+                    widget, _ = screen.get_widget_at(x, y)
+                    if not any(isinstance(node, Terminal) for node in widget.ancestors_with_self):
+                        continue
+                    covering, _ = top.get_widget_at(x, y)
+                    if screen is top or covering is top:
+                        cells.add((x, y))
     return cells
 
 
@@ -515,10 +520,9 @@ async def test_keybindings_dialog_badge_switch(make_app: _AppFactory, tmp_path: 
         assert dark_badge.triplet is not None
         assert light_badge.triplet is not None
         assert light_badge != dark_badge, "nova-dark and nova-light share a badge background; the probe cannot tell them apart"
-        region = Region(0, 0, dialog._table.outer_size.width, dialog._table.outer_size.height)
-        drawn = _strip_colors(dialog._table.render_lines(region))
-        assert light_badge.triplet.hex.lower() in drawn, "badge cells keep a stale background after the switch"
-        assert dark_badge.triplet.hex.lower() not in drawn, "nova-dark badge background is still drawn after the switch"
+        backgrounds = await _settled_badge_backgrounds(pilot, dialog._table, stale=dark_badge, current=light_badge)
+        assert backgrounds, "no badge cell is drawn after the switch"
+        assert backgrounds == {light_badge.triplet.hex.lower()}, f"badge cells keep a stale background: {backgrounds}"
         await _assert_component_follows_theme(app, pilot, lambda: dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).color)
         # Regression: the badge text was $text (auto contrast), which rendered white on the white light surface.
         for name in sorted(_SHIPPED_THEME_NAMES):
@@ -529,6 +533,36 @@ async def test_keybindings_dialog_badge_switch(make_app: _AppFactory, tmp_path: 
             assert badge.bgcolor is not None
             ratio = _contrast_ratio(badge.color.get_truecolor(), badge.bgcolor.get_truecolor())
             assert ratio >= _MIN_BADGE_CONTRAST, f"{name}: key badge contrast {ratio:.2f} is below {_MIN_BADGE_CONTRAST}"
+
+
+def _drawn_badge_backgrounds(widget: Widget, stale: RichColor, current: RichColor) -> set[str]:
+    """Background of every drawn badge cell, i.e. of each text segment painted with the stale or the current badge color."""
+    region = Region(0, 0, widget.outer_size.width, widget.outer_size.height)
+    badge_backgrounds = {_hex_or_none(stale), _hex_or_none(current)}
+    found: set[str] = set()
+    for strip in widget.render_lines(region):
+        for segment in strip:
+            style = segment.style
+            background = _hex_or_none(style.bgcolor) if style is not None else None
+            if segment.text.strip() and background in badge_backgrounds and background is not None:
+                found.add(background)
+    return found
+
+
+async def _settled_badge_backgrounds(pilot: Pilot[None], widget: Widget, *, stale: RichColor, current: RichColor) -> set[str]:
+    """Backgrounds of the drawn badge cells once none of them uses the stale one, waiting (bounded) for the repaint.
+
+    A theme change redraws the badge cells on a later refresh, so the first frames can mix stale and current cells.
+    Returns the set of drawn badge backgrounds; the caller asserts that all of them are the current one. Fails with a
+    clear message when stale cells are still drawn after the timeout.
+    """
+    backgrounds = _drawn_badge_backgrounds(widget, stale, current)
+    for _ in range(100):  # bounded: 100 x 0.02 s
+        if _hex_or_none(stale) not in backgrounds:
+            return backgrounds
+        await pilot.pause(0.02)
+        backgrounds = _drawn_badge_backgrounds(widget, stale, current)
+    pytest.fail(f"badge cells still draw the stale background {_hex_or_none(stale)} after 2 s: {backgrounds}")
 
 
 def _drawn_badge_ratios(widget: Widget, badge: Style) -> list[float]:
@@ -675,3 +709,27 @@ async def test_switch_check_reports_a_stale_mount_time_color() -> None:
     async with app.run_test(size=_PROBE_SIZE) as pilot:
         findings = await _switch_findings(app, pilot, probe_name="stale widget", reference=reference)
     assert any(stale in finding for finding in findings), f"the stale rule missed a mount-time nova-dark color: {findings[:5]}"
+
+
+@pytest.mark.asyncio
+async def test_live_terminal_cells_under_a_modal_are_not_compared(make_app: _AppFactory) -> None:
+    """The shell output a modal screen dims is excluded too, so a prompt arriving between two renders cannot leak in.
+
+    With a dialog on top, ``app.screen`` is the dialog and holds no Terminal. The terminal of the screen below still
+    shows through the dialog's tint, and its prompt arrives whenever the shell is ready (later when the machine is
+    busy), so one render can show a prompt where the other shows an empty row.
+    """
+    request = ResponseRequest(title="Confirm", expected_responses=[Response.YES, Response.NO], message="Are you sure?")
+    app = make_app("nova-dark")
+    async with app.run_test(size=_PROBE_SIZE) as pilot:
+        await pilot.pause()
+        terminal = app._main_screen.query_one(Terminal)
+        app.push_screen(ResponseDialog(request))
+        await pilot.pause()
+        assert terminal.region.y > 30, "the probe expects the terminal at the bottom, clear of the centered dialog"
+        corner = (terminal.region.x, terminal.region.y)
+        assert terminal.region.contains(*corner)
+        terminal._stream.feed("\x1b[1;1H\x1b[44mprompt")
+        terminal.refresh()
+        await pilot.pause()
+        assert corner not in _screen_cells(app), "a live terminal cell under the modal is compared"
