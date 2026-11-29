@@ -30,8 +30,8 @@ class PopupWidget(CustomBorderMixin, Widget):
         width: auto;
         height: auto;
         background: $panel;
-        color: white;
-        border: solid white;
+        color: $foreground;
+        border: solid $foreground;
     }
     """
 

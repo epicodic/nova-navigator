@@ -394,7 +394,7 @@ class GoToPathWidget(PopupWidget, can_focus=True):
 class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
     DEFAULT_CSS = """
     DirectoryBrowser {
-        border: round grey;
+        border: round $border-blurred;
     }
     """
 

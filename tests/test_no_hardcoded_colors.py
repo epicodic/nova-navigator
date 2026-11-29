@@ -240,14 +240,15 @@ def find_color_literals(path: str, text: str) -> list[Finding]:
     return sorted(set(visitor.findings), key=lambda f: (f.line, f.literal))
 
 
+def scanned_files(src_root: Path) -> list[Path]:
+    return [file for package in PACKAGES for file in sorted((src_root / package).rglob("*")) if file.suffix in {".py", ".tcss"} and "__pycache__" not in file.parts]
+
+
 def scan_tree(src_root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    for package in PACKAGES:
-        for file in sorted((src_root / package).rglob("*")):
-            if file.suffix not in {".py", ".tcss"} or "__pycache__" in file.parts:
-                continue
-            relative = file.relative_to(src_root).as_posix()
-            findings.extend(find_color_literals(relative, file.read_text(encoding="utf-8")))
+    for file in scanned_files(src_root):
+        relative = file.relative_to(src_root).as_posix()
+        findings.extend(find_color_literals(relative, file.read_text(encoding="utf-8")))
     return findings
 
 
@@ -291,12 +292,6 @@ ALLOWED: list[Allowed] = [
     Allowed("nova_navigator/remotes/remote.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
     Allowed("nova_navigator/vfs/filesystems/azure.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
     # ACT4-temp entries: one per MOVE item; each later task deletes its entries. Literals are the exact reported text.
-    Allowed("nova_navigator/nn.tcss", "#88FF88", "ACT4-temp", "Task 2: -> $ft-executable"),
-    Allowed("nova_navigator/nn.tcss", "#FF8888", "ACT4-temp", "Task 2: -> $ft-broken-symlink"),
-    Allowed("nova_navigator/nn.tcss", "grey", "ACT4-temp", "Task 2: -> $border-blurred"),
-    Allowed("nova_navigator/widgets/directory_browser.py", "grey", "ACT4-temp", "Task 2: -> $border-blurred"),
-    Allowed("nova_navigator/dialogs/response_dialog.py", "darkred", "ACT4-temp", "Task 2: -> $error-darken-2"),
-    Allowed("nova_widgets/popup_widget.py", "white", "ACT4-temp", "Task 2: -> $foreground"),
     Allowed("nova_widgets/keymap/hint_bar.py", "bold yellow", "ACT4-temp", "Task 3: -> hint-bar--chord"),
     Allowed("nova_widgets/keybindings_dialog.py", "bold white on grey30", "ACT4-temp", "Task 3: -> key-badge class"),
     Allowed("nova_navigator/filemanager/compare.py", "yellow", "ACT4-temp", "Task 3: -> highlight-left-only"),
@@ -362,9 +357,7 @@ def test_scan_fails_on_an_injected_file_in_a_scanned_package(tmp_path: Path) -> 
 
 
 def test_scan_sees_the_repository() -> None:
-    findings = scan_tree(SRC_ROOT)
-    files = {f.path for f in findings}
-    assert (SRC_ROOT / "nova_navigator" / "nn.tcss").exists()
+    files = {f.relative_to(SRC_ROOT).as_posix() for f in scanned_files(SRC_ROOT)}
     assert "nova_navigator/nn.tcss" in files, "nn.tcss was not scanned; wrong scan root?"
     assert len(files) > 5
 
