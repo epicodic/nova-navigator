@@ -187,12 +187,13 @@ class JobListView(ScrollView, can_focus=False):
         }
         self._bar_muted_style = composite_color("job-list--bar-muted")
 
-        white = Color(255, 255, 255)
+        # Hover lightens toward the theme text color; this darkens the hover in light themes.
+        blend_target = Color.parse(self.app.get_css_variables()["foreground"])
         self._hover_styles_by_state = {}
         for state, state_style in self._styles_by_state.items():
             if state_style.bgcolor is not None:
                 bg = Color.from_rich_color(state_style.bgcolor)
-                self._hover_styles_by_state[state] = Style(bgcolor=bg.blend(white, 0.1).rich_color)
+                self._hover_styles_by_state[state] = Style(bgcolor=bg.blend(blend_target, 0.1).rich_color)
             else:
                 self._hover_styles_by_state[state] = state_style
 
