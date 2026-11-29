@@ -1,0 +1,123 @@
+"""`nn --check-themes`: run the contrast check over themes and print a plain-text report (see ``docs/themes.md``)."""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+from collections.abc import Sequence
+from dataclasses import replace
+from importlib.resources.abc import Traversable
+from pathlib import Path
+from typing import TextIO
+
+from nova_navigator.themes.contrast_pairs import PAIRS
+from nova_widgets.theme import ThemeError, load_themes, ordered_theme_names, shipped_themes_dir
+from nova_widgets.theme.contrast import Finding, Pair, ThemeReport, check_theme, format_ratio, threshold_for
+
+EXIT_OK = 0
+EXIT_FINDINGS = 1
+EXIT_ERROR = 2
+_INDENT = " " * 23
+
+
+def _is_path(arg: str) -> bool:
+    return "/" in arg or arg.endswith(".toml")
+
+
+def format_report(report: ThemeReport) -> str:
+    """Format one theme's result as a block of plain text (no trailing newline).
+
+    Findings with identical colours and kind share one row; the other element names follow as ``also:``.
+    Evaluation errors are not part of the block; the caller writes them to stderr.
+    """
+    if not report.findings:
+        status = "ERROR" if report.errors else "OK"
+        return f"{report.theme}  {status}  {report.checked} pairs checked"
+    lines = [f"{report.theme}  FAIL  {len(report.findings)} of {report.checked} pairs below threshold"]
+    for finding, others in _collapse(report.findings):
+        lines.append(_row(finding))
+        lines.append(f"{_INDENT}keys: {', '.join(finding.keys)}")
+        if others:
+            lines.append(f"{_INDENT}also: {', '.join(others)}")
+        lines.append(f"{_INDENT}source: {finding.source}")
+    return "\n".join(lines)
+
+
+def _collapse(findings: Sequence[Finding]) -> list[tuple[Finding, list[str]]]:
+    rows: dict[tuple[str, str, str], tuple[Finding, list[str]]] = {}
+    for finding in findings:
+        key = (finding.fg_hex, finding.bg_hex, finding.kind.value)
+        if key in rows:
+            rows[key][1].append(finding.pair_id)
+        else:
+            rows[key] = (finding, [])
+    return list(rows.values())
+
+
+def _row(finding: Finding) -> str:
+    label = f"  {finding.kind.value:<4} >= {threshold_for(finding.kind):.2f}  {format_ratio(finding.ratio):>5}"
+    return f"{label}  {finding.fg_hex} on {finding.bg_hex}  {finding.pair_id} ({finding.element})"
+
+
+def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: TextIO, *, pairs: tuple[Pair, ...] = PAIRS) -> int:
+    """Check the named themes, the given theme files, or every available theme.
+
+    Args:
+        args: Theme names, ``.toml`` file paths, or nothing for every available theme.
+        user_dir: The user theme directory (a missing directory is ignored).
+        out: Receives the report.
+        err: Receives load errors, unknown names, unreadable paths and evaluation errors.
+        pairs: The pair table to check against.
+
+    Returns:
+        ``0`` when nothing has findings, ``1`` when a theme has findings, ``2`` on any load error,
+        unknown name, unreadable path or pair evaluation error.
+    """
+    names = [arg for arg in args if not _is_path(arg)]
+    paths = [Path(arg) for arg in args if _is_path(arg)]
+    with tempfile.TemporaryDirectory() as tmp:
+        sources: list[Traversable | Path] = [shipped_themes_dir()]
+        if user_dir.exists():
+            sources.append(user_dir)
+        for path in paths:
+            if not path.is_file():
+                err.write(f"{path}: file not found\n")
+                return EXIT_ERROR
+            shutil.copyfile(path, Path(tmp) / f"{path.stem}.toml")
+        if paths:
+            sources.append(Path(tmp))
+        result = load_themes(sources)
+        load_lines = [_error_line(error, Path(tmp), paths) for error in result.errors]
+    wanted = {*names, *(path.stem for path in paths)}
+    for name in names:
+        if name not in result.themes:
+            err.write(f"unknown theme '{name}'\n")
+            return EXIT_ERROR
+    load_failed = False
+    for error, line in zip(result.errors, load_lines, strict=True):
+        if not args or error.name in wanted:
+            err.write(f"{line}\n")
+            load_failed = True
+    selected = ordered_theme_names(result.themes) if not args else [name for name in ordered_theme_names(result.themes) if name in wanted]
+    status = EXIT_OK
+    with_findings = 0
+    for name in selected:
+        report = check_theme(result.themes[name], pairs)
+        out.write(format_report(report) + "\n")
+        for error in report.errors:
+            err.write(f"{name}: {error}\n")
+            status = EXIT_ERROR
+        if report.findings:
+            with_findings += 1
+            status = max(status, EXIT_FINDINGS)
+    out.write(f"{len(selected)} themes checked, {with_findings} with findings\n")
+    return EXIT_ERROR if load_failed else status
+
+
+def _error_line(error: ThemeError, tmp: Path, paths: Sequence[Path]) -> str:
+    """Show a copied path argument under the path the user typed, not the temporary copy."""
+    if Path(error.source).parent == tmp:
+        original = next((path for path in paths if path.stem == Path(error.source).stem), None)
+        if original is not None:
+            return str(replace(error, source=str(original)))
+    return str(error)
