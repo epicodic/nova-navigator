@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gc
+import weakref
 from pathlib import Path
 
 import pytest
@@ -242,3 +244,54 @@ async def test_key_capture_badge_follows_the_theme() -> None:
         styles = [span.style for span in content.spans]
         assert all(isinstance(style, Style) for style in styles)
         assert {style.bgcolor for style in styles if isinstance(style, Style)} == {badge.bgcolor}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["keybindings", "key_capture"])
+async def test_closed_dialog_is_released_and_ignores_theme_changes(kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from textual.app import App, ComposeResult
+
+    dialog_cls = KeybindingsDialog if kind == "keybindings" else KeyCaptureDialog
+    refreshed: list[KeybindingsDialog | KeyCaptureDialog] = []
+
+    def record_theme_change(self: KeybindingsDialog | KeyCaptureDialog) -> None:
+        refreshed.append(self)
+
+    monkeypatch.setattr(dialog_cls, "_on_theme_changed", record_theme_change)
+    if kind == "keybindings":
+        dialog: KeybindingsDialog | KeyCaptureDialog = KeybindingsDialog(actions=_make_actions(), config=KeybindingsConfig(tmp_path))
+    else:
+        dialog = KeyCaptureDialog(_make_actions()[0])
+    # The host holds the dialog only through this list, so the test can drop its reference after close.
+    hosted: list[KeybindingsDialog | KeyCaptureDialog] = [dialog]
+    del dialog
+
+    class HostApp(App[None]):
+        def compose(self) -> ComposeResult:
+            return iter([])
+
+        def on_mount(self) -> None:
+            self.push_screen(hosted[0])
+
+    app = HostApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        dialog_ref = weakref.ref(hosted[0])
+
+        app.theme = "textual-light"
+        await pilot.pause()
+        assert len(refreshed) == 1
+        assert isinstance(refreshed[0], dialog_cls)
+        refreshed.clear()
+
+        await pilot.press("escape")
+        await pilot.pause()
+        assert not isinstance(app.screen, dialog_cls)
+
+        hosted.clear()
+        gc.collect()
+        assert dialog_ref() is None, "closed dialog is still referenced"
+
+        app.theme = "textual-dark"
+        await pilot.pause()
+        assert refreshed == []

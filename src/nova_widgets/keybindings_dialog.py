@@ -9,6 +9,7 @@ from rich.text import Text
 from textual import events, on
 from textual.app import ComposeResult
 from textual.coordinate import Coordinate
+from textual.dom import DOMNode
 from textual.widgets import Label
 
 from .action import Action
@@ -30,6 +31,19 @@ def _format_key_sequence_badges(sequence: KeySequence | None, style: KeyFormatSt
             text.append(" ")
         text.append(f" {chord.format(style)} ", style=badge_style)
     return text
+
+
+def _stop_watching_app_theme(owner: DOMNode) -> None:
+    """Remove the app theme watcher that ``owner`` registered with ``watch``.
+
+    Textual keeps such a watcher on the App and prunes it only on the next theme change,
+    so a closed dialog would stay referenced until then.
+    """
+    watchers: dict[str, list[tuple[DOMNode, object]]] | None = getattr(owner.app, "__watchers", None)
+    if watchers is None:
+        return
+    theme_watchers = watchers.get("theme", [])
+    theme_watchers[:] = [(node, callback) for node, callback in theme_watchers if node is not owner]
 
 
 class KeyCaptureDialog(Dialog):
@@ -83,6 +97,9 @@ class KeyCaptureDialog(Dialog):
 
     def on_mount(self) -> None:
         self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
+    def on_unmount(self) -> None:
+        _stop_watching_app_theme(self)
 
     def _on_theme_changed(self) -> None:
         self.call_after_refresh(self._refresh_display)
@@ -190,6 +207,9 @@ class KeybindingsDialog(Dialog):
             self._description_label.update(self._actions[0].description or "")
         # Badge cells bake their style in when built, so they are rebuilt after a theme switch.
         self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
+    def on_unmount(self) -> None:
+        _stop_watching_app_theme(self)
 
     def _on_theme_changed(self) -> None:
         self.call_after_refresh(self._refresh_badges)
