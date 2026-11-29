@@ -5,6 +5,7 @@ import pytest
 from rich.style import Style
 from textual.app import App, ComposeResult
 from textual.color import Color
+from textual.theme import Theme
 from textual.widgets import Static
 
 from nova_widgets.theme import (
@@ -151,3 +152,44 @@ def test_text_area_theme_from_variables_returns_none_when_a_key_is_missing(theme
     del variables[syntax_variable("keyword")]
     assert text_area_theme_from_variables("t", variables) is None
     assert text_area_theme_from_variables("t", {}) is None
+
+
+def test_build_textual_theme_omits_border_blurred_when_absent(theme: ResolvedTheme) -> None:
+    assert "border-blurred" not in theme.ui
+    assert "border-blurred" not in build_textual_theme(theme).variables
+
+
+def test_build_textual_theme_overrides_border_blurred_when_given(theme: ResolvedTheme) -> None:
+    given = ResolvedTheme(theme.name, theme.dark, {**theme.ui, "border-blurred": "#808080"}, theme.filetype, theme.terminal, theme.syntax)
+    assert build_textual_theme(given).variables["border-blurred"] == "#808080"
+
+
+class _BorderApp(App[None]):
+    CSS = "Static { border: round $border-blurred; }"
+
+    def __init__(self, theme: Theme) -> None:
+        super().__init__()
+        self.register_theme(theme)
+        self.theme = theme.name
+
+    def compose(self) -> ComposeResult:
+        yield Static("x")
+
+
+@pytest.mark.asyncio
+async def test_border_blurred_absent_renders_derived_value(theme: ResolvedTheme) -> None:
+    built = build_textual_theme(theme)
+    derived = built.to_color_system().generate()["border-blurred"]
+    app = _BorderApp(built)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert app.query_one(Static).styles.border_top[1] == Color.parse(derived)
+
+
+@pytest.mark.asyncio
+async def test_border_blurred_present_renders_given_value(theme: ResolvedTheme) -> None:
+    given = ResolvedTheme(theme.name, theme.dark, {**theme.ui, "border-blurred": "#808080"}, theme.filetype, theme.terminal, theme.syntax)
+    app = _BorderApp(build_textual_theme(given))
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert app.query_one(Static).styles.border_top[1] == Color.parse("#808080")

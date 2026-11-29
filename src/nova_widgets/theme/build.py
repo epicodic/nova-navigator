@@ -42,6 +42,10 @@ def syntax_variables(theme: ResolvedTheme) -> dict[str, str]:
 def build_textual_theme(theme: ResolvedTheme) -> Theme:
     """Build the Textual ``Theme`` for a resolved theme."""
     ui = theme.ui
+    variables = {**theme_variables(theme), **syntax_variables(theme)}
+    if "border-blurred" in ui:
+        # Overrides Textual's derived $border-blurred; absent means the derived value.
+        variables["border-blurred"] = ui["border-blurred"]
     return Theme(
         name=theme.name,
         primary=ui["primary"],
@@ -55,7 +59,7 @@ def build_textual_theme(theme: ResolvedTheme) -> Theme:
         surface=ui["surface"],
         panel=ui.get("panel"),
         dark=theme.dark,
-        variables={**theme_variables(theme), **syntax_variables(theme)},
+        variables=variables,
     )
 
 

@@ -39,7 +39,11 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`.
+Optional: `panel` and `border-blurred`.
+
+`panel` sets Textual's `panel` color; when absent, Textual derives it.
+`border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane.
+When absent, Textual derives it from the other colors (nova-dark used to show `#191919` this way); when present, the given value is used in every view.
 
 ### `[filetype]`
 
@@ -149,6 +153,7 @@ Key badges (`keybindings-dialog--key-badge`, the key chips of the keybindings di
 `$text` is Textual's automatic-contrast color, which resolved to white on the light badge surface of a light theme, so the badge text was white on white.
 `$foreground` is the theme's own text color, dark in `nova-light` and light in `nova-dark`, so a badge stays readable in every shipped theme.
 `test_keybindings_dialog_badge_switch` guards this by checking that the badge text and background differ in every shipped theme.
+The badge background is `$surface-lighten-1` (not `-2`), and the test floor for badge contrast is 3.0 (WCAG non-text threshold): solarized-dark measures 3.23 with `-1` (2.45 with `-2`), and the published Solarized palette bounds it, so 4.5 is not reachable.
 New key badges use `$foreground` for their text.
 
 Two Python caches hold colors across renders and need an explicit refresh on theme change:
@@ -201,6 +206,7 @@ def parse_color(value: object) -> str  # raises ColorError
 The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`, `nord`, `solarized-dark` and `solarized-light`.
 `nova-dark` mirrors the look of the application before themes existed.
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
+Its `accent` is a purple (`#6A3FA0`), distinct from the brown `warning` (`#9A5B00`).
 
 The theme files live in `src/nova_widgets/theme/themes/` as package data and are read through `importlib.resources` (`shipped_themes_dir()`).
 The built wheel currently includes only `nova_navigator`; the packaging fix (story 006) is needed before `nova_widgets/theme/themes/` ships in the wheel.
@@ -239,6 +245,22 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
   A write error shows an error notification, and the chosen theme stays active for the session.
 - **Directory.** `--config-dir` moves the settings file together with `keybindings.toml`.
 - **Without settings.** `NovaEditApp(settings=None)`, used by tests and embedding, keeps the choice for the session only and writes nothing.
+
+## Screenshots for review
+
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 7 themes x 5 views).
+The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+Every view renders at a fixed 120x40 terminal size.
+Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.
+
+The output is deterministic on one host: the sample directory has fixed names and mtimes, the listing times are formatted in UTC, the terminal is fake, the config directory is recreated for each render, and the cwd is restored afterwards.
+The test suite checks that two renders of the main view are identical; byte-identical output across hosts is not tested.
+The code is in `src/tools/theme_screenshots.py`.
+
+`--today` writes only `main-today.svg`, the main screen with no theme applied.
+The generator is the one from the new tree, but it runs against the old tree's project and venv, so the app code it imports is the old tree's.
+Run it from the new tree's script against the old tree's environment: `uv run --project <old-tree> python <new-tree>/src/tools/theme_screenshots.py --today --out DIR`.
+If the script cannot be pointed at by path, copy `src/tools/theme_screenshots.py` into the old tree and run it there.
 
 ## Extending
 

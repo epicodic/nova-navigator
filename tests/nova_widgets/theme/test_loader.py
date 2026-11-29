@@ -241,3 +241,28 @@ def test_unreadable_source_directory_is_an_error(tmp_path: Path) -> None:
 
 def test_shipped_themes_dir_is_named_themes() -> None:
     assert shipped_themes_dir().name == "themes"
+
+
+def test_border_blurred_is_an_optional_ui_color(tmp_path: Path, complete: Complete, render: Render) -> None:
+    sections = complete()
+    sections["ui"]["border-blurred"] = "#808080"
+    _write(tmp_path, "t", render(sections))
+    result = load_themes([tmp_path])
+    assert result.errors == []
+    assert result.themes["t"].ui["border-blurred"] == "#808080"
+
+
+def test_border_blurred_absent_is_allowed(tmp_path: Path, complete: Complete, render: Render) -> None:
+    _write(tmp_path, "t", render(complete()))
+    result = load_themes([tmp_path])
+    assert result.errors == []
+    assert "border-blurred" not in result.themes["t"].ui
+
+
+def test_border_blurred_invalid_color_is_reported(tmp_path: Path, complete: Complete, render: Render) -> None:
+    sections = complete()
+    sections["ui"]["border-blurred"] = "grey-ish"
+    _write(tmp_path, "t", render(sections))
+    [error] = load_themes([tmp_path]).errors
+    assert error.section == "ui"
+    assert error.key == "border-blurred"
