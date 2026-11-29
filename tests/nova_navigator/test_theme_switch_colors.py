@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from rich.color import ColorTriplet
+from rich.style import Style
 from textual.app import App, ComposeResult
 from textual.color import Color
 from textual.geometry import Region
@@ -19,6 +20,8 @@ from textual.widgets import Static
 from textual.widgets._toast import Toast
 
 import nova_navigator.nova_navigator as app_module
+from nova_editor.screen import EditorScreen
+from nova_editor.widget._text_area import NovaTextArea
 from nova_navigator.config import conf_, loader
 from nova_navigator.dialogs.response_dialog import ResponseDialog
 from nova_navigator.filemanager.compare import DIFFERENT_CLASS, LEFT_ONLY_CLASS, RIGHT_ONLY_CLASS
@@ -32,7 +35,7 @@ from nova_widgets.action import Action
 from nova_widgets.keybindings_config import KeybindingsConfig
 from nova_widgets.keybindings_dialog import KeybindingsDialog
 from nova_widgets.keymap import KeySequence
-from nova_widgets.theme import build_textual_theme
+from nova_widgets.theme import build_text_area_theme, build_textual_theme
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme
 
@@ -46,7 +49,6 @@ _MIN_BADGE_CONTRAST = 2.0
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
-_ACT7_EDITOR_EXCLUDED: set[str] = set()  # ACT7 (editor colors): filled from observed values, if any
 
 
 @pytest.fixture
@@ -126,10 +128,7 @@ async def _assert_component_follows_theme(
 
 def test_exclusions_are_dark_only_colors() -> None:
     """An exclusion that is not nova-dark-only can never match a leak, so it would hide nothing; it must fail here."""
-    for name, excluded in (
-        ("_ACT5_FILETYPE_EXCLUDED", _ACT5_FILETYPE_EXCLUDED),
-        ("_ACT7_EDITOR_EXCLUDED", _ACT7_EDITOR_EXCLUDED),
-    ):
+    for name, excluded in (("_ACT5_FILETYPE_EXCLUDED", _ACT5_FILETYPE_EXCLUDED),):
         dead = sorted(excluded - _dark_only_colors())
         assert not dead, f"{name} lists colors that are not nova-dark-only (stale exclusions): {dead}"
 
@@ -146,7 +145,7 @@ async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name
     await pilot.pause()
     after = screenshot_colors(app)
     assert after != before, f"{probe_name}: nothing changed on switch"
-    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _ACT7_EDITOR_EXCLUDED
+    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED
 
 
 async def _assert_switch_clean(app: NovaNavigator, pilot: Pilot[None], *, probe_name: str) -> None:
@@ -179,6 +178,40 @@ async def test_open_menu_switch(make_app: Callable[[], NovaNavigator]) -> None:
         await pilot.click(app._main_screen.query("MenuBarItem").first())
         await pilot.pause()
         await _assert_switch_clean(app, pilot, probe_name="open menu")
+
+
+def _resolved(name: str) -> ResolvedTheme:
+    return load_themes([shipped_themes_dir()]).themes[name]
+
+
+def _present(style: Style | None) -> Style:
+    assert style is not None
+    return style
+
+
+@pytest.mark.asyncio
+async def test_editor_syntax_colors_follow_theme_switch(make_app: Callable[[], NovaNavigator], tmp_path: Path) -> None:
+    source = tmp_path / "sample.py"
+    source.write_text("def f() -> int:\n    return 1\n")
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        app.push_screen(EditorScreen(source))
+        await pilot.pause(delay=0.2)
+        area = app.screen.query_one(NovaTextArea)
+        await _assert_switch_clean(app, pilot, probe_name="editor")
+        for name in ("nova-light", "nova-dark"):
+            app.theme = name
+            await pilot.pause()
+            expected = build_text_area_theme(_resolved(name))
+            actual = area._theme
+            assert actual.syntax_styles["keyword"].color == expected.syntax_styles["keyword"].color, name
+            assert _present(actual.gutter_style).color == _present(expected.gutter_style).color, name
+            assert _present(actual.cursor_style).bgcolor == _present(expected.cursor_style).bgcolor, name
+            assert _present(actual.selection_style).bgcolor == _present(expected.selection_style).bgcolor, name
+            assert _present(actual.base_style).bgcolor == _present(expected.base_style).bgcolor, name
+            rendered = _strip_colors([area.render_line(y) for y in range(area.size.height)])
+            assert _resolved(name).syntax["keyword-flow"].lower() in rendered, f"{name}: rendered lines keep old colors"
 
 
 @pytest.mark.asyncio
