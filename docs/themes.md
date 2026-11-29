@@ -159,6 +159,18 @@ The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`,
 The theme files live in `src/nova_widgets/theme/themes/` as package data and are read through `importlib.resources` (`shipped_themes_dir()`).
 The built wheel currently includes only `nova_navigator`; the packaging fix (story 006) is needed before `nova_widgets/theme/themes/` ships in the wheel.
 
+## Navigator integration
+
+The navigator wires the theme package in `src/nova_navigator/themes/`.
+
+- **Setting.** `[general] theme = "<name>"` in `settings.toml`; default `nova-dark`. The Settings dialog shows it as a plain text field until the theme picker replaces it.
+- **User themes.** `~/.config/nova-navigator/themes/*.toml` (the app's config directory plus `themes`) are loaded once at start. A missing directory is not an error; files that are not `.toml` are ignored. A user file named like a shipped theme replaces it; if that file is invalid the shipped theme stays.
+- **Start-up choice.** The saved theme is active from the first frame (it is assigned in `NovaNavigator.__init__`, before the app runs). If the saved name is empty it counts as not saved. If it is not available (for example a deleted user theme), `nova-dark` is used, a warning notification says so, and `settings.toml` is left unchanged, so restoring the file selects the theme again at the next start.
+- **Notifications.** One warning per invalid theme file, naming the file and each error, plus the fallback notice; shown once per start after the main screen is mounted.
+- **Only Nova themes.** `install_themes` unregisters Textual's built-in themes and registers the Nova themes, so `App.available_themes` holds exactly the Nova set. It uses only public `App` API (`available_themes`, `unregister_theme`, `register_theme`, `theme`). If a Textual upgrade registers built-ins differently, the test `test_available_themes_are_exactly_the_nova_set` fails. `NovaNavigator.get_theme_variable_defaults()` returns `variable_defaults()` so every theme resolves all Nova CSS variables.
+- **API for the picker.** `NovaNavigator.apply_theme(name)` previews without saving, `save_theme(name)` applies and writes `settings.toml`, `theme_names` lists the selectable names, `selected_theme_name` is the saved value while `app.theme` is the active one (they differ after a fallback). Unknown names raise `KeyError`.
+- **Not supported.** `toggle_dark` is not available (it targets Textual's built-in themes); reloading user themes while the app runs is not supported.
+
 ## Extending
 
 Adding a color key to `[filetype]`, `[terminal]` or `[syntax]` is a contract extension.
