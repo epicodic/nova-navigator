@@ -1241,28 +1241,45 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
 
     @property
     def selected_theme_name(self) -> str:
-        """The theme saved in settings (may differ from the active ``self.theme`` after a fallback)."""
-        return conf_.settings.general.theme
+        """The theme saved in settings, whitespace-stripped (may differ from the active ``self.theme``)."""
+        return conf_.settings.general.theme.strip()
 
     def apply_theme(self, name: str) -> None:
-        """Activate a theme without saving it (live preview).
+        """Activate a theme without saving it (live preview). Surrounding whitespace is ignored.
 
         Raises:
             KeyError: ``name`` is not a selectable theme.
         """
+        name = name.strip()
         if not self.theme_service.is_available(name):
             raise KeyError(name)
         self.theme = name
 
+    def save_settings(self) -> bool:
+        """Write ``settings.toml``; on ``OSError`` show an error notification instead of raising.
+
+        Returns:
+            ``True`` when the file was written.
+        """
+        try:
+            conf_.settings.save()
+        except OSError as error:
+            self.notify(f"Could not save settings: {error}", severity="error")
+            return False
+        return True
+
     def save_theme(self, name: str) -> None:
         """Activate a theme and save it as the selected theme in ``settings.toml``.
+
+        The theme stays active for the session even if saving fails (an error notification is shown).
 
         Raises:
             KeyError: ``name`` is not a selectable theme.
         """
+        name = name.strip()
         self.apply_theme(name)
         conf_.settings.general.theme = name
-        conf_.settings.save()
+        self.save_settings()
 
     def action_help_quit(self) -> None:
         pass
