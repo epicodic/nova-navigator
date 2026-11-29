@@ -163,3 +163,199 @@ def test_non_executable_venv_entry(container: Path) -> None:
     assert "uv sync" in result.stderr
     assert "Traceback" not in result.stderr
     assert result.stdout == ""
+
+
+# Fake uv. Records its argv and env next to itself as uv.args/uv.env and exits FAKE_UV_STATUS.
+FAKE_UV = """#!/bin/sh
+printf '%s\\0' "$@" > "$0.args"
+/usr/bin/env > "$0.env"
+exit ${FAKE_UV_STATUS:-0}
+"""
+
+
+@pytest.fixture
+def uv_dir(tmp_path: Path) -> Path:
+    """Return a directory holding a fake uv executable, to be put first on PATH."""
+    bin_dir = tmp_path / "uvbin"
+    bin_dir.mkdir()
+    script = bin_dir / "uv"
+    script.write_text(FAKE_UV)
+    script.chmod(0o755)
+    return bin_dir
+
+
+def run_with_uv(
+    container: Path,
+    uv_bin: Path,
+    name: str,
+    uv_status: int,
+    child_exit: int = 0,
+    extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    env = {
+        "PATH": f"{uv_bin}:/usr/bin:/bin",
+        "FAKE_UV_STATUS": str(uv_status),
+        "FAKE_EXIT": str(child_exit),
+        **(extra_env or {}),
+    }
+    return run(container, name, env=env)
+
+
+def hint_for(container: Path, name: str) -> str:
+    return f"{name}: uv.lock is newer than .venv; run 'uv sync' in {container.resolve()}\n"
+
+
+@pytest.mark.parametrize("name", ["nn", "ned"])
+@pytest.mark.parametrize("child_exit", [0, 3])
+def test_stale_hint_printed_once_and_exit_code_kept(container: Path, uv_dir: Path, name: str, child_exit: int) -> None:
+    result = run_with_uv(container, uv_dir, name, uv_status=1, child_exit=child_exit)
+
+    assert result.returncode == child_exit
+    assert result.stderr == hint_for(container, name)
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("uv_status", [0, 2, 127])
+def test_no_hint_for_other_uv_statuses(container: Path, uv_dir: Path, uv_status: int) -> None:
+    result = run_with_uv(container, uv_dir, "nn", uv_status=uv_status, child_exit=5)
+
+    assert result.returncode == 5
+    assert result.stderr == ""
+
+
+def test_no_hint_when_uv_absent_from_path(container: Path) -> None:
+    result = run(container, "nn", env={"FAKE_EXIT": "4"})
+
+    assert result.returncode == 4
+    assert result.stderr == ""
+
+
+def test_probe_argv(container: Path, uv_dir: Path) -> None:
+    run_with_uv(container, uv_dir, "nn", uv_status=0)
+
+    assert read_args_at(uv_dir / "uv.args") == [
+        "sync",
+        "--check",
+        "--frozen",
+        "--project",
+        str(container.resolve()),
+        "-q",
+    ]
+
+
+def test_probe_runs_without_virtual_env(container: Path, uv_dir: Path) -> None:
+    result = run_with_uv(container, uv_dir, "nn", uv_status=0, extra_env={"VIRTUAL_ENV": "/other/venv"})
+
+    assert result.returncode == 0, result.stderr
+    probe_env = read_env_at(uv_dir / "uv.env")
+    assert "VIRTUAL_ENV" not in probe_env
+
+
+@pytest.mark.parametrize("name", ["nn", "ned"])
+def test_no_probe_when_venv_missing(container: Path, uv_dir: Path, name: str) -> None:
+    shutil.rmtree(container / ".venv")
+
+    result = run_with_uv(container, uv_dir, name, uv_status=1)
+
+    assert result.returncode == 127
+    assert result.stderr.splitlines() == [f"{name}: {container.resolve()}/.venv/bin/{name} not found; run 'uv sync' in {container.resolve()}"]
+    assert not (uv_dir / "uv.args").exists()
+
+
+def read_args_at(path: Path) -> list[str]:
+    return path.read_bytes().decode().split("\0")[:-1]
+
+
+def read_env_at(path: Path) -> dict[str, str]:
+    lines = path.read_text().splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def add_six_to_lock(lock_text: str) -> str:
+    """Add a dependency on six to the root package and a six package entry, editing only uv.lock.
+
+    The lock is never checked against pyproject.toml by "uv sync --check --frozen", so no download is needed.
+    """
+    root_source = 'source = { virtual = "." }\n'
+    assert lock_text.count(root_source) == 1
+    edited = lock_text.replace(
+        root_source,
+        root_source + 'dependencies = [\n    { name = "six" },\n]\n\n[package.metadata]\nrequires-dist = [{ name = "six" }]\n',
+    )
+    return edited + SIX_PACKAGE_ENTRY
+
+
+SIX_SDIST = "https://files.pythonhosted.org/packages/94/e7/b2c673351809dca68a0e064b6af791aa332cf192da575fd474ed7d6f16a2/six-1.17.0.tar.gz"
+SIX_WHEEL = "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl"
+SIX_PACKAGE_ENTRY = f"""
+[[package]]
+name = "six"
+version = "1.17.0"
+source = {{ registry = "https://pypi.org/simple" }}
+sdist = {{ url = "{SIX_SDIST}", hash = "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81", size = 34031 }}
+wheels = [
+    {{ url = "{SIX_WHEEL}", hash = "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274", size = 11050 }},
+]
+"""
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
+def test_real_uv_detects_changed_lock(tmp_path: Path) -> None:
+    """Run the real uv inside a pytest temp project; never in a checkout.
+
+    The re-sync step drops the six entry again (pyproject.toml has no dependencies), so no network or cache is needed.
+    """
+    uv_path = shutil.which("uv")
+    assert uv_path is not None
+    project = tmp_path / "q"
+    (project / "launchers").mkdir(parents=True)
+    for path in LAUNCHERS_SRC.iterdir():
+        shutil.copy(path, project / "launchers" / path.name)
+    (project / "pyproject.toml").write_text('[project]\nname = "q"\nversion = "0.1.0"\ndependencies = []\n\n[tool.uv]\npackage = false\n')
+    uv_env = {
+        "PATH": f"{Path(uv_path).parent}:/usr/bin:/bin",
+        "HOME": str(tmp_path),
+        "UV_CACHE_DIR": str(tmp_path / "cache"),
+        "UV_LINK_MODE": "copy",
+    }
+
+    def sync() -> None:
+        subprocess.run(
+            [uv_path, "sync", "--offline", "--project", str(project)],
+            env=uv_env,
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+
+    sync()
+    bin_dir = project / ".venv" / "bin"
+    for name in ("nn", "ned"):
+        script = bin_dir / name
+        script.write_text(FAKE_ENTRY_POINT)
+        script.chmod(0o755)
+
+    def launch(name: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [str(project / "launchers" / name)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+            env=uv_env,
+            cwd=tmp_path,
+        )
+
+    synced = launch("nn")
+    assert synced.returncode == 0, synced.stderr
+    assert synced.stderr == ""
+
+    lock = project / "uv.lock"
+    lock.write_text(add_six_to_lock(lock.read_text()))
+    stale = launch("ned")
+    assert stale.stderr == f"ned: uv.lock is newer than .venv; run 'uv sync' in {project.resolve()}\n"
+
+    sync()
+    lock.touch()
+    fresh = launch("nn")
+    assert fresh.stderr == ""
