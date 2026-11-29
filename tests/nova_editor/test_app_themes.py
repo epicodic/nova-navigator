@@ -1,4 +1,8 @@
-"""Themes in the standalone nova_edit (REQ-19, REQ-20)."""
+"""Themes in the standalone nova_edit (REQ-19, REQ-20).
+
+The navigator's user themes are checked from the navigator side, in tests/nova_navigator/themes/test_nova_edit_independence.py,
+because that test needs both apps and nova_editor tests stay free of nova_navigator imports.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,8 @@ from nova_editor.screen import EditorScreen
 from nova_editor.settings import EditSettings
 from nova_widgets.theme import SHIPPED_ORDER
 from nova_widgets.theme_picker import ThemePicker
+from tests.nova_editor.helpers_view import wait_until
+from tests.nova_editor.view_menu import NARROW, choose_view_item
 
 
 def _app(config_dir: Path) -> NovaEditApp:
@@ -45,15 +51,17 @@ async def test_default_is_nova_dark_with_only_the_seven_shipped_themes(tmp_path:
 
 
 @pytest.mark.asyncio
-async def test_navigator_user_themes_are_not_loaded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    home = tmp_path / "home"
-    themes = home / ".config" / "nova-navigator" / "themes"
-    themes.mkdir(parents=True)
-    (themes / "mine.toml").write_text('base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\n')
-    monkeypatch.setenv("HOME", str(home))
-    app = _app(tmp_path / "cfg")
-    assert "mine" not in app.available_themes
-    assert app.theme_names == list(SHIPPED_ORDER)
+async def test_view_menu_theme_item_opens_the_picker(tmp_path: Path) -> None:
+    app = _app(tmp_path)
+    async with app.run_test(size=NARROW) as pilot:
+        await pilot.pause()
+        screen = app.screen
+        assert isinstance(screen, EditorScreen)
+        await choose_view_item(pilot, screen, "Theme…")
+        await wait_until(pilot, lambda: isinstance(app.screen, ThemePicker))
+        picker = app.screen
+        assert isinstance(picker, ThemePicker)
+        assert picker._names == list(SHIPPED_ORDER)
 
 
 @pytest.mark.asyncio
@@ -86,6 +94,21 @@ async def test_enter_confirms_saves_and_persists_across_restarts(tmp_path: Path)
     async with again.run_test() as pilot:
         await pilot.pause()
         assert again.theme == "nova-light"
+
+
+@pytest.mark.asyncio
+async def test_save_failure_keeps_the_chosen_theme_and_reports_an_error(tmp_path: Path) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("x")  # a file where the config directory should be: every save fails
+    app = NovaEditApp(settings=EditSettings(blocker / "sub"))
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await _open_picker(app, pilot)
+        await pilot.press("down", "enter")
+        await pilot.pause()
+        assert app.theme == "nova-light"  # the choice stays active for this session
+        assert any(title == "Settings" and severity == "error" and "Cannot save the theme" in message for title, message, severity in _notices(app))
+    assert EditSettings(blocker / "sub").theme == ""  # nothing was saved
 
 
 @pytest.mark.asyncio
