@@ -1,0 +1,83 @@
+"""Tests for the theme screenshot generator (tools.theme_screenshots)."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from nova_navigator.config import conf_
+from tools import theme_screenshots as ts
+
+
+@pytest.fixture(autouse=True)
+def _restore_global_config() -> Iterator[None]:
+    """Renders load configs into the global ``conf_``; restore its state so later tests see none of it."""
+    previous = dict(vars(conf_))
+    yield
+    vars(conf_).clear()
+    vars(conf_).update(previous)
+
+
+def test_build_sample_has_every_kind(tmp_path: Path) -> None:
+    sample = ts.build_sample(tmp_path)
+    assert sample == tmp_path / "sample"
+    assert (sample / "hello.py").is_file()
+    assert os.access(sample / "run.sh", os.X_OK)
+    assert (sample / "link_to_hello").is_symlink()
+    assert (sample / "link_to_hello").exists()
+    assert (sample / "broken_link").is_symlink()
+    assert not (sample / "broken_link").exists()
+    assert (sample / "archive.tar.gz").is_file()
+    assert (sample / "pixel.png").read_bytes().startswith(b"\x89PNG")
+    assert (sample / "subdir").is_dir()
+    assert int((sample / "hello.py").stat().st_mtime) == ts.FIXED_MTIME
+
+
+def test_build_sample_is_repeatable(tmp_path: Path) -> None:
+    data = (ts.build_sample(tmp_path) / "archive.tar.gz").read_bytes()
+    assert (ts.build_sample(tmp_path) / "archive.tar.gz").read_bytes() == data
+
+
+def test_terminal_payload_covers_all_color_modes() -> None:
+    payload = ts.terminal_payload()
+    for code in (*range(30, 38), *range(90, 98), *range(40, 48), *range(100, 108)):
+        assert f"\x1b[{code}m" in payload
+    assert "\x1b[39;49m" in payload
+    assert "\x1b[38;5;" in payload
+    assert "\x1b[48;5;" in payload
+    assert "\x1b[38;2;" in payload
+    assert "\x1b[48;2;" in payload
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", list(ts.VIEWS))
+async def test_every_view_renders(tmp_path: Path, view: str) -> None:
+    sample = ts.build_sample(tmp_path / "root")
+    svg = await ts.render_view("nova-dark", view, sample, tmp_path / "config")
+    assert svg.lstrip().startswith("<svg")
+
+
+@pytest.mark.asyncio
+async def test_render_is_deterministic(tmp_path: Path) -> None:
+    sample = ts.build_sample(tmp_path / "root")
+    first = await ts.render_view("nova-dark", "main", sample, tmp_path / "config")
+    second = await ts.render_view("nova-dark", "main", sample, tmp_path / "config")
+    assert first == second
+
+
+@pytest.mark.asyncio
+async def test_terminal_view_dark_palette(tmp_path: Path) -> None:
+    sample = ts.build_sample(tmp_path / "root")
+    dark = (await ts.render_view("nova-dark", "terminal", sample, tmp_path / "config")).lower()
+    assert "#ab4642" in dark  # nova-dark ANSI red
+    assert "#00ff80" in dark  # first truecolor foreground step, theme independent
+
+
+def test_main_writes_selected_files(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    argv = ["--out", str(out), "--root", str(tmp_path / "root"), "--themes", "nova-dark", "--views", "main,terminal"]
+    assert ts.main(argv) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["main-nova-dark.svg", "terminal-nova-dark.svg"]

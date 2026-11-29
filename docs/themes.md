@@ -240,6 +240,19 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 - **Directory.** `--config-dir` moves the settings file together with `keybindings.toml`.
 - **Without settings.** `NovaEditApp(settings=None)`, used by tests and embedding, keeps the choice for the session only and writes nothing.
 
+## Screenshots for review
+
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 7 themes x 5 views).
+The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.
+
+The output is deterministic on one host: the sample directory has fixed names and mtimes, the listing times are formatted in UTC, the terminal is fake, the config directory is recreated for each render, and the cwd is restored afterwards.
+Two runs write byte-identical files.
+The code is in `src/tools/theme_screenshots.py`.
+
+`--today` writes only `main-today.svg`, the main screen with no theme applied.
+It is run by path against an older tree, for example a temporary worktree at that commit: `uv run --project <old-tree> python src/tools/theme_screenshots.py --today --out DIR`.
+
 ## Extending
 
 Adding a color key to `[filetype]`, `[terminal]` or `[syntax]` is a contract extension.
