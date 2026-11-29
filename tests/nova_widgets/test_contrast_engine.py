@@ -215,13 +215,17 @@ def test_theme_keys_direct_and_derived(variable: str, expected: tuple[str, ...])
 
 def test_theme_keys_optional_ui_keys_follow_the_theme() -> None:
     theme = _themes()["nord"]
-    without = dataclasses.replace(theme, ui={k: v for k, v in theme.ui.items() if k not in ("panel", "border-blurred")})
+    without = dataclasses.replace(theme, ui={k: v for k, v in theme.ui.items() if k not in ("panel", "border-blurred", "dialog")})
     assert theme_keys("panel", without) == ("ui.surface", "ui.primary")
     assert theme_keys("panel-lighten-1", without) == ("ui.surface", "ui.primary")
-    assert theme_keys("border-blurred", without) == ("ui.surface",)
-    withkeys = dataclasses.replace(theme, ui={**theme.ui, "panel": "#111111", "border-blurred": "#222222"})
+    assert theme_keys("border-blurred", without) == ("ui.surface", "ui.background", "ui.error", "ui.foreground")
+    assert theme_keys("dialog", without) == ("ui.background",)
+    assert theme_keys("on-dialog", without) == ("ui.foreground",)
+    withkeys = dataclasses.replace(theme, ui={**theme.ui, "panel": "#111111", "border-blurred": "#222222", "dialog": "#AAAAAA"})
     assert theme_keys("panel", withkeys) == ("ui.panel",)
     assert theme_keys("border-blurred", withkeys) == ("ui.border-blurred",)
+    assert theme_keys("dialog", withkeys) == ("ui.dialog",)
+    assert theme_keys("on-dialog", withkeys) == ("ui.dialog", "ui.foreground", "ui.background")
 
 
 def test_theme_keys_unknown_variable_raises() -> None:

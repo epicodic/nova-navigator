@@ -3,12 +3,17 @@ from textual.app import App, ComposeResult
 from textual.widgets import Button, Footer
 
 from nova_widgets.menu import constructor as mc
+from nova_widgets.theme import variable_defaults
 
 from .menu import Menu, MenuBar
 
 
 class ExampleApp(App[None]):
     """A minimal Textual application with a button and a counter."""
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
+        return variable_defaults()
 
     def __init__(self) -> None:
         super().__init__()

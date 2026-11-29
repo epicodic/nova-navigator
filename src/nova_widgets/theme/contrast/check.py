@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 
 from textual.color import Color, ColorParseError
 
-from nova_widgets.theme.contrast.model import DIM_BLEND, Finding, Pair, ThemeReport, threshold_for
+from nova_widgets.theme.contrast.model import BG_TONE_MAX, DIM_BLEND, Finding, Pair, ThemeReport, threshold_for
 from nova_widgets.theme.contrast.resolve import (
     effective_background,
     evaluate,
@@ -49,14 +49,17 @@ def check_theme(theme: ResolvedTheme, pairs: Iterable[Pair]) -> ThemeReport:
     for pair in pairs:
         if pair.skip_when == skip:
             continue
-        checked += 1
         try:
             foreground, background = pair_colors(pair, variables)
             keys = _keys_for(pair, theme)
         except (KeyError, ValueError, ColorParseError) as error:
+            checked += 1
             errors.append(f"{pair.id}: {error!r}")
             continue
         ratio = contrast_ratio(foreground.rgb, background.rgb)
+        if pair.bg_tone and ratio < BG_TONE_MAX:
+            continue
+        checked += 1
         threshold = threshold_for(pair.kind)
         if ratio < threshold:
             findings.append(

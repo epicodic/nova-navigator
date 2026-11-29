@@ -3,7 +3,7 @@ from nova_widgets.theme import schema
 
 def test_key_counts() -> None:
     assert len(schema.UI_REQUIRED_KEYS) == 9
-    assert schema.UI_OPTIONAL_KEYS == ("panel", "border-blurred")
+    assert schema.UI_OPTIONAL_KEYS == ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "selected", "dialog")
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24
@@ -36,4 +36,4 @@ def test_every_vscode_dark_token_is_mapped() -> None:
 def test_required_keys_by_section() -> None:
     assert set(schema.SECTION_KEYS) == {"ui", "filetype", "terminal", "syntax"}
     assert schema.REQUIRED_KEYS["ui"] == schema.UI_REQUIRED_KEYS
-    assert schema.SECTION_KEYS["ui"] == (*schema.UI_REQUIRED_KEYS, "panel", "border-blurred")
+    assert schema.SECTION_KEYS["ui"] == (*schema.UI_REQUIRED_KEYS, *schema.UI_OPTIONAL_KEYS)

@@ -39,11 +39,38 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel` and `border-blurred`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected` and `dialog`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
-`border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane.
-When absent, Textual derives it from the other colors (nova-dark used to show `#191919` this way); when present, the given value is used in every view.
+`border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
+When absent it is derived: the first blend of `foreground` over `surface` that has a contrast of at least 4.6 against `surface`, `background` and the error tint.
+
+The remaining optional keys override variables that `nova_widgets/theme/derive.py` computes from the other colors:
+
+| Key | Overrides | Default when absent |
+|---|---|---|
+| `on-fill` | adds a third candidate for text on role-colored fills (`$on-primary`, `$on-accent`, ...) | only `foreground` and `background` are candidates |
+| `cursor` | `$cursor`, the fill of the focused cursor row | `surface` blended 30 % toward `accent` |
+| `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane | `surface` blended 50 % toward `cursor` |
+| `selected` | `$selected`, the fill of selected rows and marked bytes | `surface` blended 35 % toward `primary` |
+| `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
+
+#### Derived variables
+
+Every theme gets these variables, computed from its own `[ui]` colors; CSS uses them instead of Textual's automatic-contrast `$text*` colors and lighten/darken shades.
+
+| Variable | Meaning |
+|---|---|
+| `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on that fill |
+| `$primary-hover`, ... | the fill moved 20 % toward whichever of `foreground` and `background` is farther from its `$on-*` text, so the label contrast does not drop on hover |
+| `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them |
+| `$selected`, `$on-selected` | selected row fill and text |
+| `$primary-tint`, `$secondary-tint`, `$success-tint`, `$warning-tint`, `$error-tint` | the role color blended 12 % into `background`, a fill that keeps `foreground` readable |
+| `$success-strong` | `success` blended 25 % toward `foreground`, the border of the focused pane in sync mode |
+| `$border-blurred`, `$scrollbar`, `$scrollbar-hover`, `$scrollbar-background` | frame and scrollbar colors |
+| `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
+| `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
+| `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names, replaced so lists, trees, tables, inputs and hex views use `$selected` / `$on-selected` / `$on-primary` |
 
 ### `[filetype]`
 
@@ -135,7 +162,7 @@ It then tests a fixed list of element pairs: text on its background, borders and
 | graphic | 3.0 | borders, focus frames, button and input edges, scrollbars, the 16 terminal colors |
 
 The ratio is the WCAG 2 contrast ratio between the two colors of a pair.
-The ANSI `black` and `bright-black` colors are not checked in a dark theme, and `white` and `bright-white` are not checked in a light one, because they act as the background tone there.
+The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5 (the swapped ANSI block of solarized-light has a light `black` and `bright-black`).
 Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
 
 ```sh

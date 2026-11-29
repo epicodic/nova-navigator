@@ -1,7 +1,7 @@
 """Key sets and the syntax token map of the theme format (public contract)."""
 
 UI_REQUIRED_KEYS: tuple[str, ...] = ("primary", "secondary", "accent", "warning", "error", "success", "foreground", "background", "surface")
-UI_OPTIONAL_KEYS: tuple[str, ...] = ("panel", "border-blurred")
+UI_OPTIONAL_KEYS: tuple[str, ...] = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "selected", "dialog")
 
 FILETYPE_KEYS: tuple[str, ...] = (
     "default", "video", "image", "python", "archive", "pdf", "deb", "audio", "cpp", "text", "model", "executable", "broken-symlink",

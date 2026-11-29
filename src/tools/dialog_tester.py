@@ -60,6 +60,7 @@ from nova_widgets import (
     ThemePicker,
 )
 from nova_widgets.action import Action as NavAction
+from nova_widgets.theme import variable_defaults
 
 _fs = LocalFilesystem.singleton()
 
@@ -455,6 +456,10 @@ def _resolve_entry(name: str) -> DialogEntry:
 class _RunnerApp(App[str | None]):
     """Minimal app that immediately launches one dialog then exits."""
 
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
+        return variable_defaults()
+
     CSS_PATH = _TCSS
 
     def __init__(self, entry: DialogEntry) -> None:
@@ -484,6 +489,10 @@ class _ScreenshotApp(App[str]):
     """Headless app that launches one dialog, captures a screenshot, then exits."""
 
     CSS_PATH = _TCSS
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
+        return variable_defaults()
 
     def __init__(self, entry: DialogEntry) -> None:
         super().__init__()
