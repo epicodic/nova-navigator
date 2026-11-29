@@ -13,6 +13,8 @@ from textual.widget import Widget
 from nova_widgets.action import Action
 from nova_widgets.keymap.key_sequence import KeyFormatStyle, KeySequence
 
+_CHORD_CLASS = "hint-bar--chord"
+
 
 class HintsChanged(Message):
     """Posted by any widget when its hint bar priorities change.
@@ -51,7 +53,7 @@ class HintBar(Widget):
     }
     """
 
-    COMPONENT_CLASSES: ClassVar[set[str]] = {"hint-bar--chord"}
+    COMPONENT_CLASSES: ClassVar[set[str]] = {_CHORD_CLASS}
 
     is_chord_pending: reactive[bool] = reactive(False)
 
@@ -115,7 +117,7 @@ class HintBar(Widget):
     def _render_key_sequence_mode(self) -> Text:
         text = Text(no_wrap=True, overflow="ellipsis")
         prefix_display = self._chord_prefix.format(self._style)
-        chord_style = self.get_component_rich_style("hint-bar--chord", partial=True)
+        chord_style = self.get_component_rich_style(_CHORD_CLASS, partial=True)
         text.append(f" {prefix_display} → ", style=chord_style)
         for action in self._chord_continuations:
             if action.shortcut is None:

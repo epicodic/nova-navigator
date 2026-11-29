@@ -5,9 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from rich.style import Style
+from rich.text import Text
+from textual.geometry import Region
 
 from nova_widgets import KeybindingsConfig, KeybindingsDialog
 from nova_widgets.action import Action
+from nova_widgets.data_table import DataTable
+from nova_widgets.keybindings_dialog import KeyCaptureDialog
 from nova_widgets.keymap.key_sequence import KeyFormatStyle
 
 
@@ -163,3 +168,77 @@ async def test_badge_component_style_follows_the_theme(tmp_path: Path) -> None:
         assert dark.bold
         assert light.bold
         assert dark.bgcolor != light.bgcolor
+
+
+def _rendered_badge_colors(table: DataTable) -> set[str]:
+    """Background colors of the table as it is drawn now, not the style the cells were built with."""
+    region = Region(0, 0, table.outer_size.width, table.outer_size.height)
+    colors: set[str] = set()
+    for strip in table.render_lines(region):
+        for segment in strip:
+            style = segment.style
+            if style is not None and style.bgcolor is not None and style.bgcolor.triplet is not None:
+                colors.add(style.bgcolor.triplet.hex.lower())
+    return colors
+
+
+@pytest.mark.asyncio
+async def test_rendered_badge_cells_follow_the_theme(tmp_path: Path) -> None:
+    from textual.app import App, ComposeResult
+
+    dialog = KeybindingsDialog(actions=_make_actions(), config=KeybindingsConfig(tmp_path))
+
+    class HostApp(App[None]):
+        def compose(self) -> ComposeResult:
+            return iter([])
+
+        async def on_mount(self) -> None:
+            await self.push_screen(dialog)
+
+    app = HostApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        app.theme = "textual-dark"
+        await pilot.pause()
+        dark = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).bgcolor
+        assert dark is not None
+        assert dark.triplet is not None
+        assert dark.triplet.hex.lower() in _rendered_badge_colors(dialog._table)
+        app.theme = "textual-light"
+        await pilot.pause()
+        light = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).bgcolor
+        assert light is not None
+        assert light.triplet is not None
+        assert light != dark
+        rendered = _rendered_badge_colors(dialog._table)
+        assert light.triplet.hex.lower() in rendered, "badge cells keep the color of the previous theme"
+        assert dark.triplet.hex.lower() not in rendered
+
+
+@pytest.mark.asyncio
+async def test_key_capture_badge_follows_the_theme() -> None:
+    from textual.app import App, ComposeResult
+
+    dialog = KeyCaptureDialog(_make_actions()[0])
+
+    class HostApp(App[None]):
+        def compose(self) -> ComposeResult:
+            return iter([])
+
+        async def on_mount(self) -> None:
+            await self.push_screen(dialog)
+
+    app = HostApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        await pilot.press("f5")
+        await pilot.pause()
+        app.theme = "textual-light"
+        await pilot.pause()
+        badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+        content = dialog._sequence_display.content
+        assert isinstance(content, Text)
+        assert content.spans
+        styles = [span.style for span in content.spans]
+        assert all(isinstance(style, Style) for style in styles)
+        assert {style.bgcolor for style in styles if isinstance(style, Style)} == {badge.bgcolor}

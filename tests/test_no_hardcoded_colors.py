@@ -1,8 +1,9 @@
 """Guard: no hard-coded UI color literals outside the explicit allow-list (REQ-8).
 
 Scans ``*.py`` and ``*.tcss`` of nova_navigator, nova_widgets and nova_editor. Theme TOML files are theme
-definitions and are not scanned. Every allow-list entry has an owner; ACT5/ACT6/ACT7 must delete theirs when
-they land (the stale-entry test forces it).
+definitions and are not scanned. Every allow-list entry has an owner. An entry is stale when it matches no finding;
+a ``*`` entry is stale when no finding lies under its path. The stale-entry test fails on any stale entry, whatever
+its owner, so ACT5/ACT6/ACT7 delete theirs when the colors move to theme variables.
 """
 
 from __future__ import annotations
@@ -49,17 +50,30 @@ _STYLE_WORDS = {
 }  # fmt: skip
 _CSS_DECL = re.compile(r"(?<![\w$&#-])([a-z][a-z-]*)\s*:\s*([^;{}\n]+)")
 _MARKUP = re.compile(r"\[([^\[\]]+)\]")
-_COLOR_NAME_HINTS = ("color", "colour", "bright", "dim", "fg", "bg")
+# Hints are matched against the ``_``-separated tokens of an assigned name, so ``CONFIG_DIMENSIONS`` is not a color.
+_COLOR_NAME_HINTS = frozenset({
+    "color", "colors", "colour", "colours", "bright", "dim", "fg", "bg", "accent", "primary", "secondary", "border", "fill",
+})  # fmt: skip
+_COLOR_KEYWORDS = frozenset({"style", "color", "bgcolor"})
 
 
 def _is_color_property(prop: str) -> bool:
     return prop.startswith(("border", "outline", "scrollbar", "link-", "background", "tint")) or prop.endswith(("color", "background"))
 
 
+def _is_color_name(token: str) -> bool:
+    return token.strip().lower() in _COLOR_NAMES
+
+
+def _is_bare_word(token: str) -> bool:
+    """A color name that is an ordinary word (``gold``, ``tan``); ``ansi_*`` names are not words."""
+    return _is_color_name(token) and not token.strip().lower().startswith("ansi_")
+
+
 def _is_color_token(token: str) -> bool:
     token = token.strip().rstrip(",;")
     lower = token.lower()
-    return lower in _COLOR_NAMES or _HEX.fullmatch(token) is not None or _FUNC_COLOR.match(lower) is not None
+    return _is_color_name(lower) or lower.startswith("ansi_") or _HEX.fullmatch(token) is not None or _FUNC_COLOR.match(lower) is not None
 
 
 def _css_findings(text: str) -> list[tuple[int, str]]:
@@ -77,31 +91,39 @@ def _css_findings(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def _is_rich_style(text: str) -> bool:
+def _is_rich_style(text: str, *, bare_names_count: bool) -> bool:
+    """Return True for a Rich style string: style words and colors only, with at least one color.
+
+    A bare color name (``gold``) is a style only when ``bare_names_count`` (inside markup) or when a style word or a
+    non-name color (``bold gold``, ``#ffd700``, ``ansi_red``) makes the string unmistakably a style.
+    """
     tokens = text.split()
     if not tokens:
         return False
     has_color = False
+    has_strong_token = False
     for token in tokens:
         if token.lower() in _STYLE_WORDS:
+            has_strong_token = True
             continue
-        if _is_color_token(token):
-            has_color = True
-            continue
-        return False
-    return has_color
+        if not _is_color_token(token):
+            return False
+        has_color = True
+        if not _is_bare_word(token):
+            has_strong_token = True
+    return has_color and (bare_names_count or has_strong_token)
 
 
 def _string_findings(text: str, *, check_css: bool) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     stripped = text.strip()
-    if _is_rich_style(stripped):
+    if _is_rich_style(stripped, bare_names_count=False):
         found.append((0, stripped))
     if check_css or "{" in text:
         found.extend(_css_findings(text))
     for match in _MARKUP.finditer(text):
         inner = match.group(1)
-        if not inner.startswith("/") and _is_rich_style(inner):
+        if not inner.startswith("/") and _is_rich_style(inner, bare_names_count=True):
             found.append((match.start(1), inner))
     return found
 
@@ -193,9 +215,9 @@ class _Visitor(ast.NodeVisitor):
         value = node.value
         if value is None or not _rgb_tuple(value) or not self._is_module_or_class_level():
             return
-        names = [n.lower() for n in _target_names(node)]
+        tokens = {token for name in _target_names(node) for token in name.lower().split("_")}
         annotated = isinstance(node, ast.AnnAssign) and "tuple[int, int, int]" in ast.unparse(node.annotation)
-        if annotated or any(hint in name for name in names for hint in _COLOR_NAME_HINTS):
+        if annotated or tokens & _COLOR_NAME_HINTS:
             self.add(node.lineno, ast.unparse(value))
 
     def visit_Assign(self, node: ast.Assign) -> None:
@@ -219,6 +241,15 @@ class _Visitor(ast.NodeVisitor):
         for keyword in node.keywords:
             if keyword.arg in {"color", "bgcolor", "bright", "dim"} and _rgb_tuple(keyword.value):
                 self.add(node.lineno, ast.unparse(keyword.value))
+            # A bare color name is only a color in a color-taking keyword: Text(style="white"), Rule(style="red").
+            value = keyword.value
+            if (
+                keyword.arg in _COLOR_KEYWORDS
+                and isinstance(value, ast.Constant)
+                and isinstance(value.value, str)
+                and (_is_color_name(value.value) or _is_rich_style(value.value, bare_names_count=True))
+            ):
+                self.add(node.lineno, value.value)
         self.generic_visit(node)
 
     @staticmethod
@@ -262,7 +293,8 @@ def unlisted(findings: list[Finding], allowed: list[Allowed]) -> list[Finding]:
 
 
 def stale(findings: list[Finding], allowed: list[Allowed]) -> list[Allowed]:
-    return [e for e in allowed if e.literal != "*" and not any(_matches(e, f) for f in findings)]
+    """Return the entries that match no finding; a ``*`` entry matches every literal under its path."""
+    return [e for e in allowed if not any(_matches(e, f) for f in findings)]
 
 
 # --- allow-list ---
@@ -274,23 +306,10 @@ _DEBUG_REASON = (
 
 ALLOWED: list[Allowed] = [
     Allowed("nova_navigator/debug_analytics.py", "*", "permanent", _DEBUG_REASON),
-    Allowed("nova_widgets/theme/", "*", "permanent", "theme definition support; values come from theme TOML"),
     Allowed("nova_widgets/icon.py", "rgb(*", "permanent", "markup format template, the value comes from the caller"),
     Allowed("nova_navigator/terminal/terminal.py", "#*", "ACT6", "_TERMINAL_COLORS; ACT6 moves it to $term-* variables"),
     Allowed("nova_editor/widget/_text_area_theme.py", "*", "ACT7", "vendored TextAreaTheme built-ins; ACT7 owns them"),
-    Allowed("nova_navigator/terminal/terminal.py", "black", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "red", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "green", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "yellow", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "blue", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "magenta", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "cyan", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "brown", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/terminal/terminal.py", "white", "ACT6", "_TERMINAL_COLORS ANSI names; ACT6 moves them to $term-*"),
-    Allowed("nova_navigator/dialogs/edit_remotes_dialog.py", "azure", "permanent", "protocol id 'azure' (not a color; Textual color name collision)"),
-    Allowed("nova_navigator/remotes/azure.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
     Allowed("nova_navigator/remotes/remote.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
-    Allowed("nova_navigator/vfs/filesystems/azure.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
 ]
 
 
@@ -311,6 +330,8 @@ ALLOWED: list[Allowed] = [
         ("a.py", 'X = "rgb(1,2,3)"\n', "rgb(1,2,3)"),
         ("a.py", 'X = "ansi_red"\n', "ansi_red"),
         ("a.py", "BRIGHT_COLOR = (255, 60, 60)\n", "(255, 60, 60)"),
+        ("a.py", "ACCENT = (200, 100, 50)\n", "(200, 100, 50)"),
+        ("a.py", 'from rich.text import Text\nX = Text("hi", style="white")\n', "white"),
         ("a.py", "def f() -> None:\n    g(bright=(200, 10, 10))\n", "(200, 10, 10)"),
     ],
 )
@@ -329,11 +350,30 @@ def test_detector_flags_injected_literals(path: str, text: str, literal: str) ->
         ("a.py", 'X = "Select a color: red or blue to continue"\n'),
         ("a.py", 'X = "#"\nY = "[0]"\nZ = "#dialog_box"\n'),
         ("a.py", "VERSION = (1, 2, 0)\nSIZE = (80, 24, 3)\n"),
+        ("a.py", "CONFIG_DIMENSIONS = (80, 24, 10)\n"),
+        ("a.py", 'GOLD = "Gold"\nTEAL = "Teal"\nSILVER = "Silver"\nTAN = "Tan"\n'),
         ("a.py", 'DEFAULT_CSS = "W { background: transparent; color: $text; }"\n'),
     ],
 )
 def test_detector_ignores_false_positives(path: str, text: str) -> None:
     assert find_color_literals(path, text) == []
+
+
+def test_stale_reports_a_wildcard_entry_with_no_finding_under_its_path() -> None:
+    findings = [Finding("nova_widgets/theme/schema.py", 1, "#123456"), Finding("nova_editor/a.py", 2, "red")]
+    allowed = [
+        Allowed("nova_widgets/theme/", "*", "permanent", "reason"),
+        Allowed("nova_editor/a.py", "*", "ACT7", "reason"),
+        Allowed("nova_navigator/gone.py", "*", "ACT7", "reason"),
+        Allowed("nova_navigator/", "*", "ACT5", "reason"),
+        Allowed("nova_widgets/theme/schema.py", "#123456", "ACT6", "reason"),
+        Allowed("nova_widgets/theme/schema.py", "#654321", "ACT6", "reason"),
+    ]
+    assert [(e.path, e.literal) for e in stale(findings, allowed)] == [
+        ("nova_navigator/gone.py", "*"),
+        ("nova_navigator/", "*"),
+        ("nova_widgets/theme/schema.py", "#654321"),
+    ]
 
 
 def test_scan_fails_on_an_injected_file_in_a_scanned_package(tmp_path: Path) -> None:

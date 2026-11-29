@@ -41,10 +41,11 @@ _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
-# ACT6 (terminal emulator): evidence is the nova-dark terminal palette, `_TERMINAL_COLORS` in
-# src/nova_navigator/terminal/terminal.py (black, red, green, yellow, blue, magenta, cyan, white, brightblack; brown
-# reuses yellow). The terminal ignores the app theme for these ANSI colors until ACT6 lands.
-_ACT6_TERMINAL_EXCLUDED = {"#000000", "#ab4642", "#a1b56c", "#fea62b", "#2871c5", "#ba8baf", "#86c1b9", "#ffffff", "#444444"}
+# ACT6 (terminal emulator): the terminal palette `_TERMINAL_COLORS` in src/nova_navigator/terminal/terminal.py still
+# hard-codes these nova-dark values (green, yellow/brown, magenta, cyan, brightblack) until ACT6 moves them to $term-*.
+# Only values that are nova-dark-only are listed; #000000, #ab4642, #2871c5 and #ffffff are also in nova-light's
+# palette, so they can never leak through this check and are not excluded (test_exclusions_are_dark_only_colors).
+_ACT6_TERMINAL_EXCLUDED = {"#a1b56c", "#fea62b", "#ba8baf", "#86c1b9", "#444444"}
 _ACT7_EDITOR_EXCLUDED: set[str] = set()  # ACT7 (editor colors): filled from observed values, if any
 
 
@@ -107,6 +108,17 @@ async def _assert_component_follows_theme(
     assert nord is not None
     assert light is not None
     assert nord != light, "component style did not follow the theme"
+
+
+def test_exclusions_are_dark_only_colors() -> None:
+    """An exclusion that is not nova-dark-only can never match a leak, so it would hide nothing; it must fail here."""
+    for name, excluded in (
+        ("_ACT5_FILETYPE_EXCLUDED", _ACT5_FILETYPE_EXCLUDED),
+        ("_ACT6_TERMINAL_EXCLUDED", _ACT6_TERMINAL_EXCLUDED),
+        ("_ACT7_EDITOR_EXCLUDED", _ACT7_EDITOR_EXCLUDED),
+    ):
+        dead = sorted(excluded - _dark_only_colors())
+        assert not dead, f"{name} lists colors that are not nova-dark-only (stale exclusions): {dead}"
 
 
 async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name: str) -> set[str]:
@@ -272,7 +284,19 @@ async def test_keybindings_dialog_badge_switch(make_app: Callable[[], NovaNaviga
         dialog = KeybindingsDialog(actions=[copy], config=KeybindingsConfig(tmp_path))
         app.push_screen(dialog)
         await pilot.pause()
+        dark_badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).bgcolor
         await _assert_switch_clean(app, pilot, probe_name="keybindings dialog")
+        # The badge cells are drawn with the light theme's badge background, not the one they were built with.
+        light_badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).bgcolor
+        assert dark_badge is not None
+        assert light_badge is not None
+        assert dark_badge.triplet is not None
+        assert light_badge.triplet is not None
+        assert light_badge != dark_badge, "nova-dark and nova-light share a badge background; the probe cannot tell them apart"
+        region = Region(0, 0, dialog._table.outer_size.width, dialog._table.outer_size.height)
+        drawn = _strip_colors(dialog._table.render_lines(region))
+        assert light_badge.triplet.hex.lower() in drawn, "badge cells keep a stale background after the switch"
+        assert dark_badge.triplet.hex.lower() not in drawn, "nova-dark badge background is still drawn after the switch"
         await _assert_component_follows_theme(app, pilot, lambda: dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).color)
         # Regression: the badge text was $text (auto contrast), which rendered white on the white light surface.
         for name in sorted(_SHIPPED_THEME_NAMES):

@@ -81,6 +81,12 @@ class KeyCaptureDialog(Dialog):
         event.prevent_default()
         event.stop()
 
+    def on_mount(self) -> None:
+        self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
+    def _on_theme_changed(self) -> None:
+        self.call_after_refresh(self._refresh_display)
+
     def _refresh_display(self) -> None:
         if self._chords:
             sequence = KeySequence(tuple(self._chords))
@@ -182,6 +188,17 @@ class KeybindingsDialog(Dialog):
             self._table.add_row(action.text, _format_key_sequence_badges(key, self._key_display_style, badge_style))
         if self._actions:
             self._description_label.update(self._actions[0].description or "")
+        # Badge cells bake their style in when built, so they are rebuilt after a theme switch.
+        self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
+    def _on_theme_changed(self) -> None:
+        self.call_after_refresh(self._refresh_badges)
+
+    def _refresh_badges(self) -> None:
+        badge_style = self.get_component_rich_style(_KEY_BADGE_CLASS, partial=True)
+        for index, action in enumerate(self._actions):
+            key = self._key_map.get(action.id or "") if action.id else None
+            self._table.update_cell_at(Coordinate(index, 1), _format_key_sequence_badges(key, self._key_display_style, badge_style))
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         if self._hovered_row is None:
