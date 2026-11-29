@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import pytest
 from textual.app import App, ComposeResult
-from textual.widgets import Label
+from textual.widgets import Label, Select
 
 from nova_navigator.config.settings import Settings
 from nova_navigator.dialogs.settings_dialog import SettingsDialog
 from nova_navigator.widgets.model_editor import ModelEditor
+from nova_widgets import Input
 
 
 def _make_app(dialog: SettingsDialog) -> type[App[None]]:
@@ -54,9 +55,21 @@ async def test_settings_dialog_shows_include_folders_row() -> None:
 
 
 @pytest.mark.asyncio
-async def test_settings_dialog_shows_theme_input() -> None:
+async def test_settings_dialog_shows_theme_select() -> None:
+    dialog = SettingsDialog(Settings(), choices={"general": {"theme": ["nova-dark", "nord"]}})
+    app = _make_app(dialog)()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        general = app.screen.query_one("#editor_general", ModelEditor)
+        control = general._field_controls["theme"]
+        assert isinstance(control, Select)
+        assert control.value == "nova-dark"
+
+
+@pytest.mark.asyncio
+async def test_settings_dialog_without_choices_keeps_theme_input() -> None:
     app = _make_app(SettingsDialog(Settings()))()
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.pause()
         general = app.screen.query_one("#editor_general", ModelEditor)
-        assert "theme" in general._field_controls
+        assert isinstance(general._field_controls["theme"], Input)

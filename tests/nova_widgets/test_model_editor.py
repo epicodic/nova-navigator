@@ -203,3 +203,56 @@ async def test_enum_apply_writes_back_selected_value() -> None:
         target = _ModelWithEnum()
         editor.apply(target)
         assert target.color is _Color.RED
+
+
+# ── choices tests ─────────────────────────────────────────────────────────────
+
+
+@dataclass
+class _ThemeModel(BaseModel):
+    theme: str = "nord"
+    note: str = "x"
+
+
+@pytest.mark.asyncio
+async def test_choices_turn_str_field_into_select() -> None:
+    model = _ThemeModel()
+    editor = ModelEditor(model, choices={"theme": ["nova-dark", "nord"]})
+    async with _TestApp(editor).run_test() as pilot:
+        await pilot.pause()
+        control = editor._field_controls["theme"]
+        assert isinstance(control, Select)
+        assert control.value == "nord"
+        assert isinstance(editor._field_controls["note"], Input)
+
+
+@pytest.mark.asyncio
+async def test_choices_apply_writes_selected_value() -> None:
+    model = _ThemeModel()
+    editor = ModelEditor(model, choices={"theme": ["nova-dark", "nord"]})
+    async with _TestApp(editor).run_test() as pilot:
+        await pilot.pause()
+        editor.query_one(Select).value = "nova-dark"
+        await pilot.pause()
+        editor.apply(model)
+        assert model.theme == "nova-dark"
+
+
+@pytest.mark.asyncio
+async def test_choices_current_value_missing_is_kept() -> None:
+    model = _ThemeModel(theme="gone")
+    editor = ModelEditor(model, choices={"theme": ["nova-dark", "nord"]})
+    async with _TestApp(editor).run_test() as pilot:
+        await pilot.pause()
+        assert editor._field_controls["theme"].value == "gone"
+        editor.apply(model)
+        assert model.theme == "gone"
+
+
+@pytest.mark.asyncio
+async def test_without_choices_str_field_stays_input() -> None:
+    model = _ThemeModel()
+    editor = ModelEditor(model)
+    async with _TestApp(editor).run_test() as pilot:
+        await pilot.pause()
+        assert isinstance(editor._field_controls["theme"], Input)
