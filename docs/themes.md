@@ -131,10 +131,14 @@ The shipped defaults live in `FileTypeConfig.default_items` (`config/filetypes.p
 Existing user files written earlier have no colors and must add `color = "$…"` entries.
 Terminal palette colors follow the same rule: `[terminal]` key `red` becomes `$term-red`.
 
+`build_textual_theme` also publishes one `syntax-<key>` variable per `[syntax]` key (for example `syntax-string`).
+These variables are derived data, not user-facing keys, and no stylesheet references them.
+They let any `App` consumer, such as the editor, rebuild the text-area theme from `app.current_theme.variables`; `theme_variables` and `variable_defaults` do not include them.
+
 ## Colors in widgets
 
 No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`, except the exceptions on the allow-list in `tests/test_no_hardcoded_colors.py`.
-Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent), the vendored editor theme in `nova_editor/widget/_text_area_theme.py` (ACT7) and the rgb format template in `icon.py` (permanent).
+Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent) and the rgb format template in `icon.py` (permanent).
 Use theme variables (`$accent`, `$error-darken-2`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
 A color that a widget needs in Python comes from a component class, read at render time with `get_component_rich_style(name, partial=True)`.
 Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
@@ -155,11 +159,11 @@ Two Python caches hold colors across renders and need an explicit refresh on the
 Any new Python-side cache of a color must follow one of these two patterns.
 
 The guard `tests/test_no_hardcoded_colors.py` scans `.py` and `.tcss` files of the three packages for color literals.
-Every allow-list entry names an owner: `permanent` entries are reasons a literal stays; `ACT5`, `ACT6` and `ACT7` entries are deleted by their owner when the colors move to variables.
+Every allow-list entry names an owner: `permanent` entries are reasons a literal stays; `ACT5` and `ACT6` entries are deleted by their owner when the colors move to variables.
 A stale entry fails the test whatever its owner: an entry that matches no literal, or a `*` entry when no literal lies under its path.
 The exemption `nova_navigator/debug_analytics.py` is permanent: it prints crash reports to stderr outside the Textual app, where no theme exists.
 The switch test `tests/nova_navigator/test_theme_switch_colors.py` switches a dark theme to a light one with each probed UI open and fails when a nova-dark-only color remains in the screenshot or a component style does not follow the theme.
-Its exclusion constants (`_ACT5_FILETYPE_EXCLUDED`, `_ACT7_EDITOR_EXCLUDED`) list the only colors allowed to survive, each with its owner.
+Its exclusion constant (`_ACT5_FILETYPE_EXCLUDED`) lists the only colors allowed to survive, each with its owner.
 Each excluded color must be nova-dark-only; `test_exclusions_are_dark_only_colors` fails on a stale exclusion.
 
 ## API
@@ -175,13 +179,16 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]
 def variable_defaults() -> dict[str, str]
 def filetype_variable(key: str) -> str
 def terminal_variable(key: str) -> str
+def syntax_variable(key: str) -> str
+def syntax_variables(theme: ResolvedTheme) -> dict[str, str]
+def text_area_theme_from_variables(name: str, variables: Mapping[str, str]) -> TextAreaTheme | None
 def parse_color(value: object) -> str  # raises ColorError
 ```
 
 - `load_themes` returns a `ThemeLoadResult` with `themes` (name to `ResolvedTheme`, first source first) and `errors`.
 - `build_textual_theme` returns Textual's `Theme`; the file-type and terminal colors are passed through its `variables`.
 - `build_text_area_theme` returns Textual's stock `TextAreaTheme`.
-  `nova_editor` has its own vendored `TextAreaTheme` class; converting field by field is the consumer's job.
+  `nova_editor` has its own vendored `TextAreaTheme` class; converting field by field is the consumer's job (`TextAreaTheme.from_textual` does it for the editor).
 - `theme_variables` returns the extra CSS variables (`ft-*`, `term-*`) of a theme.
 - `variable_defaults` returns the `ft-*` and `term-*` variables of `nova-dark`.
   The app must return it from `App.get_theme_variable_defaults`.
@@ -208,6 +215,8 @@ The navigator wires the theme package in `src/nova_navigator/themes/`.
 - **Only Nova themes.** `install_themes` unregisters Textual's built-in themes and registers the Nova themes, so `App.available_themes` holds exactly the Nova set. It uses only public `App` API (`available_themes`, `unregister_theme`, `register_theme`, `theme`). If a Textual upgrade registers built-ins differently, the test `test_available_themes_are_exactly_the_nova_set` fails. `NovaNavigator.get_theme_variable_defaults()` returns `variable_defaults()` so every theme resolves all Nova CSS variables.
 - **API for the picker.** `NovaNavigator.apply_theme(name)` previews without saving, `save_theme(name)` applies and writes `settings.toml`, `theme_names` lists the selectable names, `selected_theme_name` is the saved value while `app.theme` is the active one (they differ after a fallback). Unknown names raise `KeyError`. `nova_widgets.theme_picker.ThemePicker(names, current, on_preview)` is the reusable picker dialog (menu entry Theme… in the gear menu): `on_preview` is called as the cursor moves; the caller applies the confirmed name with `save_theme` or restores the original with `apply_theme`. Names are whitespace-stripped everywhere, and `save_theme` shows an error notification instead of raising when `settings.toml` cannot be written (`save_settings`).
 - **Not supported.** `toggle_dark` is not available (it targets Textual's built-in themes); reloading user themes while the app runs is not supported.
+
+The editor's syntax, gutter, cursor and selection colors follow the active theme and update on a switch; see [Theming in the editor](editor.md#theming).
 
 ## Extending
 

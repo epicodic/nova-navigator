@@ -328,7 +328,6 @@ _DEBUG_REASON = (
 ALLOWED: list[Allowed] = [
     Allowed("nova_navigator/debug_analytics.py", "*", "permanent", _DEBUG_REASON),
     Allowed("nova_widgets/icon.py", "rgb(*", "permanent", "markup format template, the value comes from the caller"),
-    Allowed("nova_editor/widget/_text_area_theme.py", "*", "ACT7", "vendored TextAreaTheme built-ins; ACT7 owns them"),
     Allowed("nova_navigator/remotes/remote.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
 ]
 

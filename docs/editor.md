@@ -2711,6 +2711,36 @@ uv run pytest tests/nova_editor tests/tools -q
 
 ---
 
+## Theming
+
+The editor's syntax, gutter, cursor, selection and base colors come from the active Nova theme.
+`build_textual_theme` publishes one `syntax-<key>` variable per `[syntax]` key of a theme (see `docs/themes.md`).
+`text_area_theme_from_variables` rebuilds Textual's stock `TextAreaTheme` from `app.current_theme.variables`, and `TextAreaTheme.from_textual` copies it field by field into the vendored class.
+
+**The built-in name `"css"` follows the app theme.**
+It is the default of `NovaTextArea` and of `code_editor`.
+When the widget resolves `"css"` and the app theme has every `syntax-*` variable, the palette is built from them.
+When a theme lacks them, `"css"` is the vendored fallback `TextAreaTheme(name="css")`, which has no syntax styles, so the text is drawn plain.
+Its base color is read from the app's `foreground` variable in `apply_css`, not from a literal.
+
+Any other name is looked up in the widget's own registry first.
+`NovaTextArea.register_theme` with a `TextAreaTheme` and `theme = "<name>"` pins a custom palette that does not follow the app.
+
+**Switching themes.**
+`NovaTextArea` watches `app.theme` when it mounts.
+`_app_theme_changed` re-applies `self.theme`, the name the widget was given, not the resolved palette name.
+It then clears the render line cache and refreshes.
+The line cache key contains the theme name, which does not change on an app switch, so the handler clears the cache to redraw lines with the new palette.
+`_on_mount` applies the theme once more: before mount `_app_text_area_theme` returns `None`, because the widget has no app yet.
+On unmount, `_on_unmount` calls `stop_watching_app_theme(self)` from `nova_widgets.theme_watch`, so Textual does not keep the handler on the app until the next theme change.
+
+**No syntax-theme setting.**
+The navigator has no setting, menu entry or keymap entry that chooses an editor syntax theme (REQ-9).
+The editor shows the active app theme, and `EditorScreen` takes no `theme` argument.
+`nova_edit` (ACT8) only needs to register its themes with `build_textual_theme` to get the same colors.
+
+---
+
 ## Vendoring Policy
 
 Rather than subclassing Textual's `TextArea`, we vendor (copy) the implementation and its dependencies.
@@ -2734,6 +2764,9 @@ They are:
 - S0003 ACT4 added three additive methods to `widget/_text_area.py` for the view switch: `place_cursor_at_byte`, `refresh_if_changed` and `report_source_changed`.
 - S0003 ACT3 added the in-place save members to `widget/_text_area.py`; `src/nova_editor/UPSTREAM.md` lists them under "(S0003 ACT3, in-place save)".
 - S0003 ACT5 added three additive items to `widget/_text_area.py` for the hex clipboard: `store_clipboard_bytes`, `internal_clipboard` and the private `_set_clipboard_record`, which holds the last lines of `_store_clipboard` unchanged; the text view behaves as before (`test_lazy_clipboard.py` and the save tests guard it).
+- ACT7 divergence: the `monokai`, `dracula`, `vscode_dark` and `github_light` palettes were deleted from `widget/_text_area_theme.py`, because REQ-9 makes the app theme the single source of editor colors.
+The drift test does not cover this file.
+`css` stays as the plain fallback, and `apply_css` takes its base color from the app's `foreground` variable.
 
 Everything else in the package is native to `nova_editor`.
 
@@ -2771,3 +2804,4 @@ git grep -nE "^\s*(from|import) +textual\.(_|document|widgets\._text_area)" -- s
 
 A failing drift test means that the upstream wrap code changed and the vendored copy must be updated.
 A non-empty grep means that a private import came back.
+Do not restore the deleted palettes after an update; re-apply `TextAreaTheme.from_textual`, the `"css"` handling in `_set_theme`, `_app_theme_changed` and the unmount unwatch (see "Theming").
