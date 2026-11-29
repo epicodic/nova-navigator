@@ -76,6 +76,14 @@ async def test_terminal_view_dark_palette(tmp_path: Path) -> None:
     assert "#00ff80" in dark  # first truecolor foreground step, theme independent
 
 
+@pytest.mark.asyncio
+async def test_terminal_view_light_palette(tmp_path: Path) -> None:
+    sample = ts.build_sample(tmp_path / "root")
+    light = (await ts.render_view("nova-light", "terminal", sample, tmp_path / "config")).lower()
+    assert "#b0203f" in light  # tuned nova-light ANSI red
+    assert "#ab4642" not in light  # the nova-dark red is gone
+
+
 def test_main_writes_selected_files(tmp_path: Path) -> None:
     out = tmp_path / "out"
     argv = ["--out", str(out), "--root", str(tmp_path / "root"), "--themes", "nova-dark", "--views", "main,terminal"]

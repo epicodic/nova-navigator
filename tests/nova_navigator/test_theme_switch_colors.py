@@ -49,6 +49,9 @@ _MIN_BADGE_CONTRAST = 2.0
 
 # Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
 _ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
+# Colors that nova-light derives itself (Textual's $surface-lighten-1/2 of nova-light's #F5F5F5 surface), not nova-dark
+# palette values. They look nova-dark-only only because nova-light no longer spells them out in its TOML.
+_LIGHT_DERIVED_COLORS = {"#ffffff"}
 
 
 @pytest.fixture
@@ -132,6 +135,14 @@ def test_exclusions_are_dark_only_colors() -> None:
     assert not dead, f"_ACT5_FILETYPE_EXCLUDED lists colors that are not nova-dark-only (stale exclusions): {dead}"
 
 
+def test_light_derived_exclusions_are_derived_in_nova_light() -> None:
+    """A light-derived exclusion must still be produced by nova-light itself, or it would hide a real nova-dark leak."""
+    light = build_textual_theme(load_themes([shipped_themes_dir()]).themes["nova-light"]).to_color_system().generate()
+    derived = {str(value).lower() for value in light.values()}
+    stale = sorted(color for color in _LIGHT_DERIVED_COLORS if color not in derived)
+    assert not stale, f"_LIGHT_DERIVED_COLORS not produced by nova-light (stale exclusions): {stale}"
+
+
 async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name: str) -> set[str]:
     """Switch the app to nova-light and return the nova-dark-only colors still on screen after the switch.
 
@@ -144,7 +155,7 @@ async def _leaked_after_switch(app: App[None], pilot: Pilot[None], *, probe_name
     await pilot.pause()
     after = screenshot_colors(app)
     assert after != before, f"{probe_name}: nothing changed on switch"
-    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED
+    return (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _LIGHT_DERIVED_COLORS
 
 
 async def _assert_switch_clean(app: NovaNavigator, pilot: Pilot[None], *, probe_name: str) -> None:
