@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import copy
 import importlib.metadata
 import logging
@@ -85,7 +86,7 @@ from nova_navigator.vfs.process_root import find_orphans
 from nova_navigator.vfs.scheme_registry import SCHEME_REGISTRY, vfspath_from_uri
 from nova_navigator.widgets import DirectoryBrowser, JobStatusIcon
 from nova_navigator.widgets.directory_browser import GoToPathWidget, UpPath
-from nova_widgets import ButtonSpec, KeybindingsConfig, KeybindingsDialog, MessageBox, Response
+from nova_widgets import ButtonSpec, KeybindingsConfig, KeybindingsDialog, MessageBox, Response, ThemePicker
 from nova_widgets.actions_support import ActionsSupport
 from nova_widgets.keymap import HintBar, HintsChanged, KeymapRegistry
 from nova_widgets.menu import Action, Menu, MenuBar
@@ -165,6 +166,7 @@ class MainScreen(ActionsSupport, Screen[None]):
         Action("Go Up", id="browser.go_up", action="go_up", description="Navigate to the parent directory", shortcut="alt+up", show=False),
         Action("Follow Symlink", id="browser.follow_symlink", action="follow_symlink", description="Follow symlink to destination", shortcut="alt+down", show=False),
         Action("Key Bindings…", id="app.keybindings", action="keybindings", description="Open keybinding editor", show=False, icon="keyboard"),
+        Action("Theme…", id="app.theme_picker", action="theme_picker", description="Choose the color theme", show=False),
         Action("Invert Selection", id="selection.invert", action="invert_selection", description="Invert the current selection", shortcut="ctrl+s i", show=True),
         Action("Select All", id="selection.select_all", action="select_all", description="Select all items in the current directory", shortcut="ctrl+s a", show=True),
         Action("Select None", id="selection.select_none", action="select_none", description="Deselect all items in the current directory", shortcut="ctrl+s n", show=True),
@@ -241,6 +243,7 @@ class MainScreen(ActionsSupport, Screen[None]):
             "𑁔",
             self._act("app.settings"),
             self._act("app.keybindings"),
+            self._act("app.theme_picker"),
             mc.separator(),
             mc.action("About", icon="info", action="about"),
             mc.separator(),
@@ -1102,6 +1105,21 @@ class MainScreen(ActionsSupport, Screen[None]):
         if await dialog.run() == Response.OK:
             conf_.settings = dialog.config
             conf_.settings.save()
+
+    @work
+    async def _action_theme_picker(self) -> None:
+        app = self.app
+        original = app.theme
+
+        def preview(name: str) -> None:
+            with contextlib.suppress(KeyError):
+                app.apply_theme(name)
+
+        picker = ThemePicker(app.theme_names, original, preview)
+        if await picker.run() == Response.OK:
+            app.save_theme(picker.selected_name)
+        else:
+            app.apply_theme(original)
 
     @work
     async def _action_edit_bookmarks(self) -> None:
