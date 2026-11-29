@@ -1,0 +1,334 @@
+"""Dark→light theme switch: no widget keeps a nova-dark-only color (REQ-8, ADR-1)."""
+
+from __future__ import annotations
+
+import functools
+import re
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+from textual.app import App, ComposeResult
+from textual.color import Color
+from textual.geometry import Region
+from textual.pilot import Pilot
+from textual.strip import Strip
+from textual.widget import Widget
+from textual.widgets import Static
+from textual.widgets._toast import Toast
+
+import nova_navigator.nova_navigator as app_module
+from nova_navigator.config import conf_, loader
+from nova_navigator.dialogs.response_dialog import ResponseDialog
+from nova_navigator.filemanager.compare import DIFFERENT_CLASS, LEFT_ONLY_CLASS, RIGHT_ONLY_CLASS
+from nova_navigator.nova_navigator import NovaNavigator
+from nova_navigator.scheduler import Job, ResponseRequest
+from nova_navigator.scheduler.context import Progress
+from nova_navigator.vfs import VPath
+from nova_navigator.vfs.filesystems import LocalFilesystem
+from nova_widgets import Response
+from nova_widgets.keybindings_config import KeybindingsConfig
+from nova_widgets.keybindings_dialog import KeybindingsDialog
+from nova_widgets.keymap import KeySequence
+from nova_widgets.popup_widget import PopupWidget
+from nova_widgets.theme.loader import load_themes, shipped_themes_dir
+from nova_widgets.theme.model import ResolvedTheme
+
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
+_SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
+_NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
+
+# Colors that are allowed to survive a dark-to-light switch, each with the owner that decides it.
+_ACT5_FILETYPE_EXCLUDED: set[str] = set()  # ACT5 (file-type colors in listings): filled from observed values, if any
+_ACT6_TERMINAL_EXCLUDED = {"#000000", "#ab4642", "#a1b56c", "#fea62b", "#2871c5", "#ba8baf", "#86c1b9", "#ffffff", "#444444"}
+_ACT7_EDITOR_EXCLUDED: set[str] = set()  # ACT7 (editor colors): filled from observed values, if any
+
+
+@pytest.fixture
+def make_app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[], NovaNavigator]]:
+    """Build NovaNavigator on an isolated config directory (same isolation as the ACT3 theme fixtures)."""
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    monkeypatch.setattr(loader, "_APP_CONFIG_DIR", config_dir)
+    monkeypatch.setattr(app_module, "find_orphans", list)
+    previous_settings = conf_.settings
+    yield lambda: NovaNavigator(config_dir=config_dir)
+    conf_.settings = previous_settings
+
+
+@functools.cache
+def _theme_hexes(name: str) -> frozenset[str]:
+    theme: ResolvedTheme = load_themes([shipped_themes_dir()]).themes[name]
+    values = [*theme.ui.values(), *theme.filetype.values(), *theme.terminal.values(), *theme.syntax.values()]
+    return frozenset(value.lower() for value in values)
+
+
+def _dark_only_colors() -> set[str]:
+    return set(_theme_hexes("nova-dark") - _theme_hexes("nova-light"))
+
+
+def screenshot_colors(app: App[None]) -> set[str]:
+    """All #rrggbb colors in the exported SVG (isolated: adapt here if Textual's SVG format changes)."""
+    return {m.lower() for m in _HEX.findall(app.export_screenshot())}
+
+
+def widget_colors(widget: Widget) -> set[str]:
+    """All #rrggbb foreground and background colors of the widget's rendered lines."""
+    strips = widget.render_lines(Region(0, 0, widget.outer_size.width, widget.outer_size.height))
+    return _strip_colors(strips)
+
+
+def _strip_colors(strips: list[Strip]) -> set[str]:
+    found: set[str] = set()
+    for strip in strips:
+        for segment in strip:
+            style = segment.style
+            if style is None:
+                continue
+            for color in (style.color, style.bgcolor):
+                if color is not None and color.triplet is not None:
+                    found.add(f"#{color.triplet.hex.lower().lstrip('#')}")
+    return found
+
+
+async def _assert_component_follows_theme(
+    app: NovaNavigator,
+    pilot: Pilot[None],
+    read: Callable[[], Color | None],
+) -> None:
+    """Check a component style reads differently under two themes that differ in its variables.
+
+    nova-dark and nova-light share $warning, $accent and $error, so the dark-to-light pair cannot show these changes.
+    """
+    app.theme = "nord"
+    await pilot.pause()
+    nord = read()
+    app.theme = "solarized-light"
+    await pilot.pause()
+    light = read()
+    assert nord is not None
+    assert light is not None
+    assert nord != light, "component style did not follow the theme"
+
+
+async def _assert_switch_clean(app: NovaNavigator, pilot: Pilot[None], *, probe_name: str) -> None:
+    await pilot.pause()
+    before = screenshot_colors(app)
+    app.apply_theme("nova-light")
+    await pilot.pause()
+    after = screenshot_colors(app)
+    assert after != before, f"{probe_name}: nothing changed on switch"
+    leaked = (after & _dark_only_colors()) - _ACT5_FILETYPE_EXCLUDED - _ACT6_TERMINAL_EXCLUDED - _ACT7_EDITOR_EXCLUDED
+    assert not leaked, f"{probe_name}: nova-dark colors survive in the light theme: {sorted(leaked)}"
+
+
+def _job(state: Job.State, title: str) -> MagicMock:
+    job = MagicMock(spec=Job)
+    job.title = title
+    job.state = state
+    job.error = "boom" if state == Job.State.FAILED else None
+    job.skipped = ()
+    job.progress = Progress(total=10, completed=5, step_total=100, step_completed=50, current_item="file.txt")
+    return job
+
+
+@pytest.mark.asyncio
+async def test_main_screen_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await _assert_switch_clean(app, pilot, probe_name="main screen")
+
+
+@pytest.mark.asyncio
+async def test_open_menu_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        await pilot.click(app._main_screen.query("MenuBarItem").first())
+        await pilot.pause()
+        await _assert_switch_clean(app, pilot, probe_name="open menu")
+
+
+@pytest.mark.asyncio
+async def test_response_dialog_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        request = ResponseRequest(title="Confirm", expected_responses=[Response.YES, Response.NO], message="Are you sure?")
+        app.push_screen(ResponseDialog(request))
+        await pilot.pause()
+        await _assert_switch_clean(app, pilot, probe_name="response dialog")
+
+
+@pytest.mark.asyncio
+async def test_jobs_dialog_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        registry = app.job_registry
+        registry.add_job(_job(Job.State.RUNNING, "Copy"))
+        registry.add_job(_job(Job.State.FAILED, "Delete"))
+        registry.update()
+        screen = app._main_screen
+        screen._jobs_dialog.show()
+        await pilot.pause()
+        await _assert_switch_clean(app, pilot, probe_name="jobs dialog")
+        icon = screen._job_status_icon
+        for name in ("nord", "solarized-light"):
+            app.theme = name
+            await pilot.pause()
+            assert icon.pulse_colors()[0] == Color.parse(app.get_css_variables()["error"]).rgb
+        app.apply_theme("nova-light")
+        await pilot.pause()
+
+
+@pytest.mark.asyncio
+async def test_hint_bar_chord_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        hint_bar = app._main_screen._hint_bar
+        hint_bar.show_chord_pending(KeySequence.parse("ctrl+x"), [])
+        await pilot.pause()
+        await _assert_switch_clean(app, pilot, probe_name="hint bar chord")
+        await _assert_component_follows_theme(app, pilot, lambda: hint_bar.get_component_rich_style("hint-bar--chord", partial=True).color)
+
+
+@pytest.mark.asyncio
+async def test_notification_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        app.notify("x", severity="warning")
+        await pilot.pause(0.5)
+        toasts = list(app.screen.query(Toast))
+        if toasts:
+            toast = toasts[0]
+            before = toast.styles.background
+            await _assert_switch_clean(app, pilot, probe_name="notification")
+            assert toast.styles.background != before
+        else:
+            # Toast colors come from Textual's $warning, not Nova code; only the notice itself is checkable here.
+            assert len(app._notifications) == 1
+            await _assert_switch_clean(app, pilot, probe_name="notification")
+
+
+@pytest.mark.asyncio
+async def test_popup_widget_switch(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        jobs_dialog = app._main_screen._jobs_dialog
+        jobs_dialog.show()
+        await pilot.pause()
+        top_before = _strip_colors(jobs_dialog.render_lines(Region(0, 0, jobs_dialog.outer_size.width, 1)))
+        await _assert_switch_clean(app, pilot, probe_name="popup widget")
+        top_after = _strip_colors(jobs_dialog.render_lines(Region(0, 0, jobs_dialog.outer_size.width, 1)))
+        assert top_before != top_after
+        assert not (top_after & _dark_only_colors()), "popup border keeps a nova-dark color"
+
+
+@pytest.mark.asyncio
+async def test_compare_highlights_switch(make_app: Callable[[], NovaNavigator], tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    dst = tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    (src / "left_only.txt").write_bytes(b"left")
+    (dst / "right_only.txt").write_bytes(b"right")
+    (src / "both.txt").write_bytes(b"one")
+    (dst / "both.txt").write_bytes(b"different size")
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        screen = app._main_screen
+        fs = LocalFilesystem.singleton()
+        screen._left_panel.set_path(VPath(src, fs))
+        screen._right_panel.set_path(VPath(dst, fs))
+        await pilot.pause(0.5)
+        screen._act("view.compare_enable").set_checked(True)
+        screen._action_toggle_compare_enable()
+        await pilot.pause(0.5)
+        panel = screen._left_panel
+        classes = (LEFT_ONLY_CLASS, RIGHT_ONLY_CLASS, DIFFERENT_CLASS)
+        await _assert_switch_clean(app, pilot, probe_name="compare highlights")
+        for name in classes:
+            await _assert_component_follows_theme(app, pilot, lambda name=name: panel.get_component_rich_style(name, partial=True).color)
+
+
+@pytest.mark.asyncio
+async def test_keybindings_dialog_badge_switch(make_app: Callable[[], NovaNavigator], tmp_path: Path) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        dialog = KeybindingsDialog(actions=[], config=KeybindingsConfig(tmp_path))
+        app.push_screen(dialog)
+        await pilot.pause()
+        await _assert_switch_clean(app, pilot, probe_name="keybindings dialog")
+        await _assert_component_follows_theme(app, pilot, lambda: dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True).color)
+        # Regression: the badge text was $text (auto contrast), which rendered white on the white light surface.
+        for name in sorted(_SHIPPED_THEME_NAMES):
+            app.theme = name
+            await pilot.pause()
+            badge = dialog.get_component_rich_style("keybindings-dialog--key-badge", partial=True)
+            assert badge.color != badge.bgcolor, f"{name}: key badge text is invisible on its background"
+
+
+@pytest.mark.asyncio
+async def test_border_blurred_and_variables_exist_for_every_shipped_theme(make_app: Callable[[], NovaNavigator]) -> None:
+    app = make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        shipped = [name for name in app.available_themes if name in _SHIPPED_THEME_NAMES]
+        assert set(shipped) == _SHIPPED_THEME_NAMES
+        for name in shipped:
+            app.theme = name
+            await pilot.pause()
+            assert set(app.get_css_variables()) >= _NOVA_VARIABLES, f"{name}: missing Nova variables"
+
+
+_SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "gruvbox", "nord", "solarized-dark", "solarized-light"}
+
+
+class _LeakyApp(App[None]):
+    def compose(self) -> ComposeResult:
+        yield _Leaky("leak")
+
+
+class _Leaky(Static):
+    # Deliberately hard-coded nova-dark values: the screenshot helper must see them.
+    DEFAULT_CSS = "_Leaky { color: #E0E0E0; background: #1a1a1a; }"
+
+
+@pytest.mark.asyncio
+async def test_switch_check_detects_a_hard_coded_color() -> None:
+    app = _LeakyApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        colors = screenshot_colors(app)
+        assert colors & {"#e0e0e0", "#1a1a1a"}, "the screenshot helper no longer sees hex colors"
+
+
+class _ScratchPopup(PopupWidget):
+    DEFAULT_CSS = "_ScratchPopup { color: white; }"
+
+    def __init__(self) -> None:
+        super().__init__("scratch", (0, 0))
+
+
+class _ScratchApp(App[None]):
+    def compose(self) -> ComposeResult:
+        yield _ScratchPopup()
+
+
+@pytest.mark.asyncio
+async def test_style_read_check_detects_an_unthemed_color() -> None:
+    app = _ScratchApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        popup = app.query_one(_ScratchPopup)
+        white_before = popup.styles.color
+        app.theme = "textual-light"
+        await pilot.pause()
+        assert popup.styles.color == white_before, "a hard-coded color changed with the theme"

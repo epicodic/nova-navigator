@@ -125,6 +125,28 @@ Terminal palette colors follow the same rule: `[terminal]` key `red` becomes `$t
 This page defines the contract only.
 The `filetypes.toml` support that makes `$archive` work is a separate change.
 
+## Colors in widgets
+
+No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`.
+Use theme variables (`$accent`, `$error-darken-2`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
+A color that a widget needs in Python comes from a component class, read at render time with `get_component_rich_style(name, partial=True)`.
+Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
+Because the style is read at render time, a theme switch needs no refresh call for these.
+
+Two Python caches hold colors across renders and need an explicit refresh on theme change:
+
+- `JobStatusIcon` keeps its pulse frames. It watches the app theme and rebuilds the frames when the failed state is shown: `self.watch(self.app, "theme", self._on_theme_changed, init=False)`.
+- `JobListView` (in `JobsDialog`) caches its resolved styles and compares `app.theme` with the name it cached, so it rebuilds on the next render after a switch.
+
+`CustomBorderMixin` needs no refresh: its border cache is not stale after a switch.
+Any new Python-side cache of a color must follow one of these two patterns.
+
+The guard `tests/test_no_hardcoded_colors.py` scans `.py` and `.tcss` files of the three packages for color literals.
+Every allow-list entry names an owner: `permanent` entries stay; `ACT5`, `ACT6` and `ACT7` entries are deleted by their owner when the colors move to variables; a stale entry (no longer matching a literal) fails the test.
+The exemption `nova_navigator/debug_analytics.py` is permanent: it prints crash reports to stderr outside the Textual app, where no theme exists.
+The switch test `tests/nova_navigator/test_theme_switch_colors.py` switches a dark theme to a light one with each probed UI open and fails when a nova-dark-only color remains in the screenshot or a component style does not follow the theme.
+Its exclusion constants (`_ACT5_FILETYPE_EXCLUDED`, `_ACT6_TERMINAL_EXCLUDED`, `_ACT7_EDITOR_EXCLUDED`) list the only colors allowed to survive, each with its owner.
+
 ## API
 
 All functions live in `nova_widgets.theme`.

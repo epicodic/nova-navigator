@@ -41,7 +41,7 @@ class KeyCaptureDialog(Dialog):
         #action_label { margin: 0 0 1 0; color: $text-muted; }
         #sequence_display { height: 1; margin: 0 0 1 0; color: $primary; text-style: bold; }
         #capture_hint { height: 1; margin: 0 0 1 0; color: $text-muted; }
-        .keybindings-dialog--key-badge { color: $text; background: $surface-lighten-2; text-style: bold; }
+        .keybindings-dialog--key-badge { color: $foreground; background: $surface-lighten-2; text-style: bold; }
     }
     """
 
@@ -128,7 +128,7 @@ class KeybindingsDialog(Dialog):
         }
 
         .keybindings-dialog--key-badge {
-            color: $text;
+            color: $foreground;
             background: $surface-lighten-2;
             text-style: bold;
         }
