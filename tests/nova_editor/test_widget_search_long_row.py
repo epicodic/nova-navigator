@@ -79,7 +79,7 @@ async def test_match_beyond_the_line_frontier_stays_pending_then_selects_exactly
             await pilot.pause(0.02)
             assert area.selection == before
         assert not host.terminals()
-        assert "JumpProgress" in host.names()
+        await wait_until(pilot, lambda: "JumpProgress" in host.names())
         release_line_scan(area)
         exact = Selection((2500, 0), (2500, 8))
         await settle_until(pilot, area, lambda: bool(_found(host)), (before, exact))
@@ -111,7 +111,7 @@ async def test_match_in_a_long_row_waits_for_the_long_index_and_selects_exactly(
         assert 0.0 < progress < 1.0
         assert area.cursor_location == (0, 0)
         assert not host.terminals()
-        assert "JumpProgress" in host.names()
+        await wait_until(pilot, lambda: "JumpProgress" in host.names())
         source.release()
         await settle_until(pilot, area, lambda: bool(_found(host)), (before, exact))
         await pilot.pause()

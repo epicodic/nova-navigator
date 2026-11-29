@@ -25,15 +25,18 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import tempfile
 import termios
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, Literal
+from typing import IO, Literal, Protocol
 
 import paramiko
+import pytest
 from paramiko.common import (
     AUTH_FAILED,
     AUTH_SUCCESSFUL,
@@ -51,7 +54,19 @@ def make_host_key(kind: str = "rsa") -> paramiko.PKey:
     return paramiko.RSAKey.generate(bits=2048)
 
 
-type NonGnuMode = Literal["illegal-option", "missing", "silent-failure"]
+type NonGnuMode = Literal["illegal-option", "missing", "silent-failure", "replaces-invalid-bytes"]
+
+_REAL_STAT = shutil.which("stat") or "/usr/bin/stat"
+# A `stat` that works but writes U+FFFD for bytes that are not UTF-8, as uutils `stat` (Ubuntu 26.04) does with `%n`.
+_REPLACING_STAT = f"""#!{sys.executable} -I
+import subprocess
+import sys
+
+result = subprocess.run([{_REAL_STAT!r}, *sys.argv[1:]], capture_output=True, check=False)
+sys.stdout.buffer.write(result.stdout.decode("utf-8", "replace").encode("utf-8"))
+sys.stderr.buffer.write(result.stderr)
+sys.exit(result.returncode)
+"""
 
 # A `stat` that cannot print a format, as on BSD, macOS or BusyBox; find itself stays in place, so an empty directory
 # still lists with exit 0 and a non-empty one fails with empty stdout (the shape a real non-GNU remote has).
@@ -60,6 +75,7 @@ _STAT_SHIMS: dict[str, str] = {
     "missing": '#!/bin/sh\necho "stat: command not found" >&2\nexit 127\n',
     # A BusyBox-style `find` that reports the failed `stat` on stderr but still exits 0: exit 0, empty stdout, error text.
     "silent-failure": '#!/bin/sh\necho "stat: unrecognized option: printf" >&2\nexit 0\n',
+    "replaces-invalid-bytes": _REPLACING_STAT,
 }
 
 
@@ -166,7 +182,9 @@ class StubSFTPServerInterface(paramiko.SFTPServerInterface):
     def open(self, path: str, flags: int, attr: paramiko.SFTPAttributes) -> StubSFTPHandle | int:
         """Open or create a file, returning an SFTPHandle."""
         try:
-            fd = os.open(path, flags, 0o666)
+            # Like OpenSSH: a file created by this request gets the permissions the client sent, if any.
+            permissions = 0o666 if attr.st_mode is None else attr.st_mode & 0o777
+            fd = os.open(path, flags, permissions)
             if flags & os.O_WRONLY and not (flags & os.O_RDWR):
                 binary_mode = "wb"
             elif flags & os.O_RDWR:
@@ -240,7 +258,7 @@ class StubSFTPServerInterface(paramiko.SFTPServerInterface):
             if attr.st_atime is not None and attr.st_mtime is not None:
                 os.utime(path, (attr.st_atime, attr.st_mtime))
             if attr.st_mode is not None:
-                os.chmod(path, attr.st_mode & 0o777)
+                os.chmod(path, attr.st_mode & 0o7777)  # like OpenSSH: setuid, setgid and sticky bits too
             return SFTP_OK
         except OSError as exc:
             return paramiko.SFTPServer.convert_errno(exc.errno or _errno.EIO)
@@ -353,7 +371,14 @@ class StubSSHServerInterface(paramiko.ServerInterface):
         def _run() -> None:
             if self._exec_delay > 0:
                 time.sleep(self._exec_delay)
-            result = subprocess.run(["zsh", "-c", command.decode()], capture_output=True, check=False, env=self._exec_env)
+            try:
+                result = subprocess.run(["zsh", "-c", command.decode()], capture_output=True, check=False, env=self._exec_env)
+            except OSError as error:
+                # Without an exit status the client waits forever, so a missing tool must be answered.
+                channel.sendall_stderr(f"stub ssh server cannot run zsh: {error}\n".encode())
+                channel.send_exit_status(127)
+                channel.close()
+                return
             channel.sendall(result.stdout)
             if result.stderr:
                 channel.sendall_stderr(result.stderr)
@@ -589,3 +614,38 @@ class StubSSHServer:
             target = server_iface.pending_forwards.pop(channel.get_id(), None)
             if target is not None:
                 threading.Thread(target=_pump_forward, args=(channel, target), daemon=True, name="stub-ssh-forward").start()
+
+
+class _ProcessingServer(Protocol):
+    """The parts of ``paramiko.SFTPServer`` that the close failure needs (not part of the paramiko stubs)."""
+
+    file_table: dict[bytes, object]
+
+    def _send_status(self, request_number: int, code: int, desc: str | None = None) -> None: ...
+
+
+def fail_write_closes(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[bytes]]:
+    """Make the stub server answer the CLOSE of every write handle with a failure; record every CLOSE it receives.
+
+    The returned dict has ``closes`` and ``fail_closes`` lists of the handles.  Undo with *monkeypatch*.
+    """
+    state: dict[str, list[bytes]] = {"fail_closes": [], "closes": []}
+    real_process: Callable[..., None] = vars(paramiko.sftp_server.SFTPServer)["_process"]
+
+    def process(self: _ProcessingServer, t: int, request_number: int, msg: paramiko.Message) -> None:
+        if t == paramiko.sftp.CMD_CLOSE:
+            position = msg.packet.tell()
+            handle = msg.get_binary()
+            msg.packet.seek(position)
+            state["closes"].append(handle)
+            server_handle = self.file_table.get(handle)
+            if isinstance(server_handle, StubSFTPHandle) and getattr(server_handle, "readfile", None) is None and getattr(server_handle, "writefile", None):
+                state["fail_closes"].append(handle)
+                server_handle.close()
+                del self.file_table[handle]
+                self._send_status(request_number, SFTP_FAILURE, "disk quota exceeded")
+                return
+        real_process(self, t, request_number, msg)
+
+    monkeypatch.setattr(paramiko.sftp_server.SFTPServer, "_process", process)
+    return state

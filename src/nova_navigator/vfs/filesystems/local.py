@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from io import BufferedReader, BufferedWriter
 from pathlib import Path, PurePath
-from stat import S_IMODE, S_ISDIR, S_ISLNK
+from stat import S_IMODE, S_ISDIR, S_ISLNK, S_ISREG
 from typing import Any, override
 
 import watchdog.events
@@ -27,6 +27,8 @@ from ..vpath import VPath
 logging.getLogger("watchdog").setLevel(logging.WARNING)
 
 _BROKEN_LINK_ERRNOS = frozenset({errno.ENOENT, errno.ELOOP, errno.ENOTDIR})
+_ACL_XATTR = "system.posix_acl_access"
+_NO_ACL_ERRNOS = frozenset({errno.ENODATA, errno.ENOTSUP, errno.EOPNOTSUPP})  # no ACL, or no ACL support
 _UNREADABLE_LINK_ERRNOS = frozenset({errno.EACCES})
 _EXEC_POLL_INTERVAL = 0.05
 _EXEC_READER_JOIN_TIMEOUT = 1.0
@@ -91,6 +93,41 @@ def _is_broken_link_error(exc: OSError, lstat: os.stat_result) -> bool:
     return exc.errno in _UNREADABLE_LINK_ERRNOS and S_ISLNK(lstat.st_mode)
 
 
+class _FileWriter:
+    """Writer over an open file; ``close`` closes the file."""
+
+    def __init__(self, f: BufferedWriter) -> None:
+        self._f = f
+
+    def write(self, data: bytes) -> int:
+        return self._f.write(data)
+
+    def close(self) -> None:
+        self._f.close()
+
+
+def _read_acl(path: VPath) -> bytes | None:
+    """Return the access ACL of *path* in the kernel's encoding, or None when it has none or has no ACL support."""
+    try:
+        return os.getxattr(path.path, _ACL_XATTR, follow_symlinks=False)
+    except OSError as exc:
+        if exc.errno in _NO_ACL_ERRNOS:
+            return None
+        raise
+
+
+def _set_acl(fd: int, acl: bytes | None) -> None:
+    """Give the open file *fd* exactly the access ACL *acl*, or none (dropping one it inherited from its folder)."""
+    if acl is not None:
+        os.setxattr(fd, _ACL_XATTR, acl)
+        return
+    try:
+        os.removexattr(fd, _ACL_XATTR)
+    except OSError as exc:
+        if exc.errno not in _NO_ACL_ERRNOS:
+            raise
+
+
 class _LocalAtomicWriter:
     """Write a sibling temporary file and ``os.replace()`` it over the target."""
 
@@ -123,16 +160,22 @@ class _LocalAtomicWriter:
             os.replace(self._tmp, self._target)
         except BaseException:
             try:
-                self._file.close()
+                with contextlib.suppress(OSError):
+                    self._file.close()
             finally:
-                self._tmp.unlink(missing_ok=True)
+                with contextlib.suppress(OSError):
+                    self._tmp.unlink(missing_ok=True)
             raise
 
     def abort(self) -> None:
         if not self._done:
             self._done = True
-            self._file.close()
-            self._tmp.unlink(missing_ok=True)
+            try:
+                with contextlib.suppress(OSError):
+                    self._file.close()
+            finally:
+                with contextlib.suppress(OSError):
+                    self._tmp.unlink(missing_ok=True)
 
 
 class LocalFilesystem(Filesystem):
@@ -169,6 +212,8 @@ class LocalFilesystem(Filesystem):
             symlinks=True,
             permissions=True,
             commands=True,
+            rename_replaces=True,
+            move_aside_writes=True,
         )
 
     @property
@@ -393,20 +438,38 @@ class LocalFilesystem(Filesystem):
     @override
     def write(self, path: VPath) -> StreamWriterLike:
         self._assert_vpath(path)
-
-        class StreamWriterWrapper:
-            def __init__(self, f: Any) -> None:
-                assert isinstance(f, BufferedWriter)
-                self._f = f
-
-            def write(self, data: bytes) -> int:
-                return self._f.write(data)
-
-            def close(self) -> None:
-                self._f.close()
-
         os.makedirs(path.path.parent, exist_ok=True)
-        return StreamWriterWrapper(open(path.path, "wb"))
+        return _FileWriter(open(path.path, "wb"))
+
+    @override
+    def is_regular_file(self, path: VPath) -> bool:
+        self._assert_vpath(path)
+        return S_ISREG(os.stat(path.path).st_mode)
+
+    @override
+    def check_writable(self, path: VPath) -> None:
+        self._assert_vpath(path)
+        os.close(os.open(path.path, os.O_WRONLY | os.O_CREAT, 0o666))  # no truncation: content and mtime stay
+
+    @override
+    def create_file(self, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        self._assert_vpath(path)
+        acl = None if like is None else _read_acl(like)
+        # Created with the owner bits only: an inherited default ACL can widen the named entries at creation, and
+        # the group bits then hold the mask of those entries. The ACL and the mode are set before any data is written.
+        fd = os.open(path.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode & 0o700)
+        try:
+            _set_acl(fd, acl)
+            if S_IMODE(os.fstat(fd).st_mode) != mode:
+                os.fchmod(fd, mode)
+            file = os.fdopen(fd, "wb")
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            with contextlib.suppress(OSError):
+                os.remove(path.path)
+            raise
+        return _FileWriter(file)
 
     @override
     def write_atomic(self, path: VPath) -> AtomicWriterLike:
