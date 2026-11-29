@@ -59,4 +59,3 @@ REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
     "terminal": TERMINAL_KEYS,
     "syntax": SYNTAX_KEYS,
 }
-TOP_LEVEL_KEYS: tuple[str, ...] = ("base", "dark")

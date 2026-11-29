@@ -61,8 +61,16 @@ Three styles carry no color of their own: `bold`, `italic` and `strikethrough`.
 
 ### Color values
 
-A color is a string in one of these forms: `#RGB`, `#RRGGBB`, a CSS color name, or `rgb(...)`.
-Alpha channels and ANSI or automatic colors are rejected.
+A color is a string in one of these forms:
+
+- `#RGB` or `#RRGGBB`
+- `#RGBA` or `#RRGGBBAA`, only with an opaque alpha (`F` or `FF`)
+- `rgb(r, g, b)` or `rgba(r, g, b, 1)`; components outside 0-255 are clamped; percentages are not accepted
+- `hsl(h, s%, l%)` or `hsla(h, s%, l%, 1)`
+- a CSS color name, such as `red`
+
+Alpha below 1 (for example `#RRGGBB80`, `rgba(...0.5)` or `transparent`) is rejected.
+ANSI colors (`ansi_red`) and `auto` are rejected.
 Accepted colors are normalised to uppercase `#RRGGBB`.
 
 ## Inheritance
@@ -74,19 +82,32 @@ A base may be any loaded theme, including a user theme.
 
 A base cycle, including a theme that names itself as base, invalidates every member of the cycle.
 A theme that depends on an invalid theme is reported as `base 'x' is not available`.
+The same message applies when the base has a file in the source directories that fails to parse.
+`unknown base 'x'` is reported only when no file of that name exists in any source.
 
 ## Errors
 
-The loader reports these error classes:
+The loader reports these errors. Each error has the shape `<file>: [section] key: message`; parts that do not apply are omitted.
 
-- TOML syntax errors
-- unknown key or section
-- unparsable color
-- unknown base
-- missing required color (or missing `dark`)
-- base cycle
-
-Each error has the shape `<file>: [section] key: message`; parts that do not apply are omitted.
+| Problem | Message |
+|---------|---------|
+| File is not valid TOML | `TOML syntax error: <parser detail>` |
+| File cannot be read | `cannot read file: <OS or decode error>` |
+| Source directory cannot be read | `cannot read theme directory: <OS error>` (the file is the directory) |
+| Unknown top-level key | `unknown key or section` |
+| Unknown key in a section | `unknown key` |
+| Section given as a non-table | `[<section>] must be a table` |
+| `base` not a non-empty string | `base must be a non-empty string` |
+| `dark` not a boolean | `dark must be true or false` |
+| Color not a string | `expected a color string, got <type> <value>` |
+| Color not parsable | `cannot parse color '<value>'` |
+| ANSI or `auto` color | `ANSI or automatic color '<value>' is not allowed` |
+| Color with alpha below 1 | `color '<value>' must not have an alpha channel` |
+| Unknown base | `unknown base '<name>'` |
+| Base not available | `base '<name>' is not available` |
+| Base cycle | `base cycle: a -> b -> a` |
+| Missing required color | `missing required color '<section>.<key>'` |
+| Missing `dark` | `missing required key 'dark'` |
 
 ```text
 /path/to/mytheme.toml: [ui] primary: cannot parse color 'blu'

@@ -100,7 +100,6 @@ class _CssApp(App[None]):
 
     def __init__(self, theme: ResolvedTheme) -> None:
         super().__init__()
-        self._nova_theme = theme
         self.register_theme(build_textual_theme(theme))
         self.theme = theme.name
 

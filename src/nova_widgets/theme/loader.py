@@ -35,10 +35,10 @@ def load_themes(sources: Sequence[Traversable | Path]) -> ThemeLoadResult:
     """
     errors: list[ThemeError] = []
     stacks: dict[str, list[_Candidate]] = {}
+    known: set[str] = set()
     for source in sources:
-        for candidate in _read_source(source, errors):
+        for candidate in _read_source(source, errors, known):
             stacks.setdefault(candidate.name, []).append(candidate)
-    known = set(stacks)
     while True:
         active = {name: stack[-1] for name, stack in stacks.items() if stack}
         themes: dict[str, ResolvedTheme] = {}
@@ -56,7 +56,8 @@ def load_themes(sources: Sequence[Traversable | Path]) -> ThemeLoadResult:
             stacks[name].pop()
 
 
-def _read_source(source: Traversable | Path, errors: list[ThemeError]) -> list[_Candidate]:
+def _read_source(source: Traversable | Path, errors: list[ThemeError], known: set[str]) -> list[_Candidate]:
+    """Parse the theme files of one directory; every file stem is added to ``known``, parsed or not."""
     try:
         entries = sorted(source.iterdir(), key=lambda entry: entry.name)
     except OSError as exc:
@@ -67,6 +68,7 @@ def _read_source(source: Traversable | Path, errors: list[ThemeError]) -> list[_
         if not entry.name.endswith(_SUFFIX) or len(entry.name) == len(_SUFFIX) or not entry.is_file():
             continue
         name = entry.name[: -len(_SUFFIX)]
+        known.add(name)
         try:
             text = entry.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:

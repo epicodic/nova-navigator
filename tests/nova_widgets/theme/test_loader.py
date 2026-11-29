@@ -107,10 +107,11 @@ def test_missing_dark(tmp_path: Path, complete: Complete, render: Render) -> Non
 
 
 def test_no_base_theme_must_be_complete(tmp_path: Path, render: Render) -> None:
-    _write(tmp_path, "t", render({"ui": {"background": "#000000"}}))
+    path = _write(tmp_path, "t", render({"ui": {"background": "#000000"}}))
     result = load_themes([tmp_path])
     assert result.themes == {}
-    assert len(result.errors) > 0
+    assert {e.source for e in result.errors} == {str(path)}
+    assert (str(path), "missing required color 'ui.primary'") in {(e.source, e.message) for e in result.errors}
 
 
 def test_base_overrides_only_given_keys(tmp_path: Path, complete: Complete, render: Render) -> None:
@@ -177,6 +178,19 @@ def test_dependant_of_invalid_base_reports_not_available(tmp_path: Path, render:
     messages = {e.name: e.message for e in result.errors}
     assert "unknown base 'ghost'" in messages["a"]
     assert "base 'a' is not available" in messages["b"]
+
+
+def test_base_with_unparsable_file_is_not_available(tmp_path: Path, render: Render) -> None:
+    broken = _write(tmp_path, "a", "[ui\n")
+    child = _write(tmp_path, "b", render({}, base="a"))
+    result = load_themes([tmp_path])
+    assert result.themes == {}
+    by_name = {e.name: e for e in result.errors}
+    assert set(by_name) == {"a", "b"}
+    assert by_name["a"].source == str(broken)
+    assert "TOML syntax error" in by_name["a"].message
+    assert by_name["b"].source == str(child)
+    assert by_name["b"].message == "base 'a' is not available"
 
 
 def test_later_source_replaces_same_name(tmp_path: Path, complete: Complete, render: Render) -> None:
