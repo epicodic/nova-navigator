@@ -1,7 +1,10 @@
 """Contrast-aware variables derived from a theme's ``[ui]`` colors (see ``docs/themes.md``, "Derived variables").
 
 Every value is computed from the theme's own colors; the optional keys ``on-fill``, ``cursor``, ``cursor-blurred``,
-``selected`` and ``dialog`` override the derivation.
+``selected``, ``dialog``, ``response-background`` and ``compare-*`` override the derivation.
+Absent keys follow Textual's own formulas (``textual-dark`` is what the app looked like before themes existed): text on a fill
+is ``auto 87%``, ``<role>-hover`` is ``<role>-lighten-2``, ``cursor`` is ``accent-darken-3``, ``cursor-blurred`` is
+``background-lighten-2``, ``selected`` is ``primary-darken-1``.
 The dialog-scoped keys (``dialog-border``, ``dialog-title``, ``dialog-edge``, ``dialog-primary``, ``dialog-success``,
 ``dialog-warning``, ``dialog-error``) colour only what is drawn on the dialog fill; absent, each variable equals the
 colour the dialog used before the key existed.
@@ -19,14 +22,9 @@ from nova_widgets.theme.wcag import contrast_ratio
 FILL_ROLES: tuple[str, ...] = ("primary", "secondary", "accent", "success", "warning", "error")
 """Colors that the UI uses as a fill under text (menus, active items, focused buttons)."""
 
-_HOVER_SHIFT = 0.2
-_HOVER_STEP = 0.01
 _BORDER_MIN = 4.6
 _TEXT_MIN = 4.5
-_GRAPHIC_MIN = 3.0
-_CURSOR_MIX = 0.30
-_BLURRED_MIX = 0.5
-_SELECTED_MIX = 0.35
+_SHADE_STEP = 0.075  # Textual: one shade step is luminosity_spread (0.15) / 2
 _STEPS = 50
 _TINT = 0.12
 _STRONG = 0.25
@@ -51,20 +49,18 @@ def _opaque(color: Color) -> Color:
     return color.with_alpha(1.0)
 
 
-def _hover(fill: Color, away: Color, grounds: Sequence[Color]) -> Color:
-    """Return the fill moved toward ``away``, shortened only as far as needed to keep a passing base edge passing.
+def _shade(color: Color, steps: int) -> Color:
+    """Return ``color`` as Textual's ``<name>-lighten-N`` (``steps`` > 0) or ``<name>-darken-N`` (``steps`` < 0)."""
+    return color.lighten(steps * _SHADE_STEP)
 
-    On a ground where the fill itself reaches the graphic threshold, the hover shade must reach it too; the move is shortened in
-    small steps (down to none) until it does. On a ground where the fill is already below the threshold the shade is not bounded,
-    so the hover shade keeps its full, visible step.
+
+def _auto(fill: Color) -> Color:
+    """Return Textual's ``$text`` (``auto 87%``) evaluated over ``fill`` as Textual's role variable holds it.
+
+    Textual's own ``$primary`` etc. pass through its shade function (``lighten(0)``), which can move a channel by one step.
     """
-    steps = round(_HOVER_SHIFT / _HOVER_STEP)
-    bound = [ground for ground in grounds if _ratio(fill, ground) >= _GRAPHIC_MIN]
-    for step in range(steps, -1, -1):
-        candidate = _opaque(fill.blend(away, step * _HOVER_STEP))
-        if all(_ratio(candidate, ground) >= _GRAPHIC_MIN for ground in bound):
-            return candidate
-    return _opaque(fill)
+    fill = fill.lighten(0)
+    return Color(*(fill + fill.get_contrast_text(0.87)).rgb)
 
 
 def _dialog_scoped(ui: Mapping[str, str], accent: Color, border: Color, out: Mapping[str, Color]) -> dict[str, Color]:
@@ -92,6 +88,34 @@ def _compare_colors(ui: Mapping[str, str], accent: Color) -> dict[str, Color]:
     return {"compare-left-only": left, "compare-right-only": right, "compare-different": different}
 
 
+def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, Color]:
+    """Return the cursor-row, selected-row and selection colours: the optional keys, else Textual's own formulas."""
+    parse = Color.parse
+    foreground, background, primary = parse(ui["foreground"]), parse(ui["background"]), parse(ui["primary"])
+    cursor = parse(ui["cursor"]) if "cursor" in ui else _shade(parse(ui["accent"]), -3)
+    blurred = parse(ui["cursor-blurred"]) if "cursor-blurred" in ui else _shade(background, 2)
+    selected = parse(ui["selected"]) if "selected" in ui else _shade(primary, -1)
+    out = {
+        "cursor": _opaque(cursor),
+        "cursor-blurred": _opaque(blurred),
+        "on-cursor": _best(texts, [cursor]) if "cursor" in ui else _auto(cursor),
+        "on-cursor-blurred": _best(texts, [blurred]) if "cursor-blurred" in ui else foreground,
+        "selected": _opaque(selected),
+        "on-selected": _best(texts, [selected]) if "selected" in ui else _shade(primary, 3),
+    }
+    if "selected" in ui:
+        out["input-selection-background"] = selected
+        out["input-selection-foreground"] = out["on-selected"]
+        out["block-cursor-blurred-background"] = selected
+        out["block-cursor-blurred-foreground"] = out["on-selected"]
+    else:
+        out["input-selection-background"] = _shade(primary, 1).with_alpha(0.4)
+        out["input-selection-foreground"] = foreground
+        out["block-cursor-blurred-background"] = primary.with_alpha(0.3)
+        out["block-cursor-blurred-foreground"] = foreground
+    return out
+
+
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     """Return the derived CSS variables (names without ``$``) for a theme's ``[ui]`` section."""
     parse = Color.parse
@@ -103,21 +127,10 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
 
     for role in FILL_ROLES:
         fill = parse(ui[role])
-        text = _best(texts, [fill])
-        out[f"on-{role}"] = text
-        # Hover moves the fill away from its text: toward whichever of foreground/background is farther from the text.
-        away = _best([foreground, background], [text])
-        out[f"{role}-hover"] = _hover(fill, away, (surface, background))
+        out[f"on-{role}"] = _best(texts, [fill]) if "on-fill" in ui else _auto(fill)
+        out[f"{role}-hover"] = _opaque(_shade(fill, 2))
 
-    cursor = parse(ui["cursor"]) if "cursor" in ui else _opaque(surface.blend(parse(ui["accent"]), _CURSOR_MIX))
-    cursor_blurred = parse(ui["cursor-blurred"]) if "cursor-blurred" in ui else _opaque(surface.blend(cursor, _BLURRED_MIX))
-    selected = parse(ui["selected"]) if "selected" in ui else _opaque(surface.blend(parse(ui["primary"]), _SELECTED_MIX))
-    out["cursor"] = cursor
-    out["cursor-blurred"] = cursor_blurred
-    out["on-cursor"] = _best(texts, [cursor])
-    out["on-cursor-blurred"] = _best(texts, [cursor_blurred])
-    out["selected"] = selected
-    out["on-selected"] = _best(texts, [selected])
+    out.update(_cursor_family(ui, texts))
 
     for role in ("primary", "secondary", "success", "warning", "error"):
         out[f"{role}-tint"] = _opaque(background.blend(parse(ui[role]), _TINT))
@@ -134,9 +147,6 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
                 border = candidate
                 break
     out["border-blurred"] = border
-    out["scrollbar-background"] = background
-    out["scrollbar"] = border
-    out["scrollbar-hover"] = _opaque(border.blend(foreground, 0.4))
 
     panel = parse(ui["panel"]) if "panel" in ui else surface
     accent = parse(ui["accent"])
@@ -147,11 +157,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
 
     out.update(_dialog_scoped(ui, accent, border, out))
+    out["response-background"] = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
     out.update(_compare_colors(ui, accent))
 
-    out["input-selection-background"] = selected
-    out["input-selection-foreground"] = out["on-selected"]
     out["block-cursor-foreground"] = out["on-primary"]
-    out["block-cursor-blurred-background"] = selected
-    out["block-cursor-blurred-foreground"] = out["on-selected"]
     return {name: color.hex for name, color in out.items()}

@@ -42,6 +42,7 @@ DERIVED = {
     "compare-left-only",
     "compare-right-only",
     "compare-different",
+    "response-background",
 } | DIALOG_SCOPED
 
 

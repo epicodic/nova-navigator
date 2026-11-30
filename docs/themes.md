@@ -40,21 +40,26 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected`, `dialog` and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected`, `dialog`, `response-background`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
 When absent it is derived: the first blend of `foreground` over `surface` that has a contrast of at least 4.6 against `surface`, `background` and the error tint.
 
-The remaining optional keys override variables that `nova_widgets/theme/derive.py` computes from the other colors:
+The remaining optional keys override variables that `nova_widgets/theme/derive.py` computes from the other colors.
+Absent keys follow Textual's own formulas, because `732fa39` (before themes existed) ran Textual's `textual-dark`.
+Textual's `boost` (and so `$block-hover-background`) is computed only for a theme without `panel`, so the theme builder supplies that value to every theme.
+A dark theme with a `panel` therefore lightens a hovered list, tree or option row, as `textual-dark` does.
 
 | Key | Overrides | Default when absent |
 |---|---|---|
-| `on-fill` | adds a third candidate for text on role-colored fills (`$on-primary`, `$on-accent`, ...) | only `foreground` and `background` are candidates |
-| `cursor` | `$cursor`, the fill of the focused cursor row | `surface` blended 30 % toward `accent` |
-| `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane | `surface` blended 50 % toward `cursor` |
-| `selected` | `$selected`, the fill of selected rows and marked bytes | `surface` blended 35 % toward `primary` |
+| `on-fill` | adds a candidate for text on role-colored fills (`$on-primary`, `$on-accent`, ...) and switches those variables to the best readable candidate | Textual's `$text` (`auto 87%`) evaluated over the fill |
+| `cursor` | `$cursor`, the fill of the focused cursor row; `$on-cursor` is then the best readable candidate | `accent-darken-3`; `$on-cursor` is `auto 87%` over it |
+| `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane; `$on-cursor-blurred` is then the best readable candidate | `background-lighten-2`; `$on-cursor-blurred` is `foreground` |
+| `selected` | `$selected`, the fill of selected rows and marked bytes; `$on-selected` is then the best readable candidate, and the selection colours of inputs and blurred block cursors follow it | `primary-darken-1`; `$on-selected` is `primary-lighten-3`; the selection colours are Textual's own |
 | `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
+| `response-background` | `$response-background`, the fill of the response dialog | `error-darken-2` |
+| `compare-left-only`, `compare-right-only`, `compare-different` | `$compare-left-only`, `$compare-right-only`, `$compare-different`, the text colors of a compared file that exists on one side only or differs | `warning`, `accent`, `error` |
 
 #### Dialog-scoped keys
 
@@ -93,16 +98,16 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 
 | Variable | Meaning |
 |---|---|
-| `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on that fill |
-| `$primary-hover`, ... | the fill moved 20 % toward whichever of `foreground` and `background` is farther from its `$on-*` text, so the label contrast does not drop on hover; the move is shortened (in 1 % steps, down to none) only where the fill reaches 3.00 against `surface` or `background`, until the shade does too, so a hovered edge never falls below a passing base colour |
-| `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them |
+| `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | Textual's `$text` (`auto 87%`) over that fill; with an `on-fill` key, the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on it |
+| `$primary-hover`, ... | the role color lightened twice (`<role>-lighten-2`), as Textual's own buttons and lists do |
+| `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them (defaults in the key table above) |
 | `$selected`, `$on-selected` | selected row fill and text |
 | `$primary-tint`, `$secondary-tint`, `$success-tint`, `$warning-tint`, `$error-tint` | the role color blended 12 % into `background`, a fill that keeps `foreground` readable |
 | `$success-strong` | `success` blended 25 % toward `foreground`, the border of the focused pane in sync mode |
-| `$border-blurred`, `$scrollbar`, `$scrollbar-hover`, `$scrollbar-background` | frame and scrollbar colors |
+| `$border-blurred` | frame color of unfocused panes and fields; the scrollbar colors are Textual's own |
 | `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
-| `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names, replaced so lists, trees, tables, inputs and hex views use `$selected` / `$on-selected` / `$on-primary` |
+| `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
 ### `[filetype]`
 

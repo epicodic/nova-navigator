@@ -26,6 +26,8 @@ _FIXED: dict[str, tuple[str, ...]] = {
     "foreground-muted": ("ui.foreground",),
     "foreground-disabled": ("ui.foreground",),
     "border": ("ui.primary",),
+    "scrollbar": ("ui.background", "ui.primary"),
+    "scrollbar-hover": ("ui.background", "ui.primary"),
     "scrollbar-active": ("ui.primary",),
     "scrollbar-background": ("ui.background",),
     "footer-description-foreground": ("ui.foreground",),
@@ -100,12 +102,14 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     """Theme keys behind a variable computed by ``nova_widgets.theme.derive``; ``None`` when ``name`` is not one."""
     texts = ("ui.foreground", "ui.background", *(("ui.on-fill",) if "on-fill" in theme.ui else ()))
     role = name.removeprefix("on-").removesuffix("-hover")
-    if role in FILL_ROLES and (name.startswith("on-") or name.endswith("-hover")):
-        return (f"ui.{role}", *texts)
+    if role in FILL_ROLES and name.endswith("-hover"):
+        return (f"ui.{role}",)
+    if role in FILL_ROLES and name.startswith("on-"):
+        return (f"ui.{role}", *texts) if "on-fill" in theme.ui else (f"ui.{role}",)
     dialog = _optional(theme, "dialog", ("ui.background",))
-    cursor = _optional(theme, "cursor", ("ui.surface", "ui.accent"))
-    selected = _optional(theme, "selected", ("ui.surface", "ui.primary"))
-    blurred = _optional(theme, "cursor-blurred", (*cursor, "ui.surface"))
+    cursor = _optional(theme, "cursor", ("ui.accent",))
+    selected = _optional(theme, "selected", ("ui.primary",))
+    blurred = _optional(theme, "cursor-blurred", ("ui.background",))
     tint = name.removesuffix("-tint")
     if tint in ("primary", "secondary", "success", "warning", "error") and name.endswith("-tint"):
         return (f"ui.{tint}", "ui.background")
@@ -121,27 +125,26 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         if role in ("primary", "success", "warning", "error"):
             if f"dialog-{role}" in theme.ui:
                 return (f"ui.dialog-{role}",)
-            return (f"ui.{role}", *texts) if name.endswith("-hover") else (f"ui.{role}",)
+            return (f"ui.{role}",)
     table = {
         "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),
         "compare-right-only": _optional(theme, "compare-right-only", ("ui.accent",)),
         "compare-different": _optional(theme, "compare-different", ("ui.error",)),
+        "response-background": _optional(theme, "response-background", ("ui.error",)),
         "cursor": cursor,
         "cursor-blurred": blurred,
-        "on-cursor": (*cursor, *texts),
-        "on-cursor-blurred": (*blurred, *texts),
+        "on-cursor": (*cursor, *texts) if "cursor" in theme.ui else cursor,
+        "on-cursor-blurred": (*blurred, *texts) if "cursor-blurred" in theme.ui else ("ui.foreground",),
         "selected": selected,
-        "on-selected": (*selected, *texts),
+        "on-selected": (*selected, *texts) if "selected" in theme.ui else selected,
         "input-selection-background": selected,
-        "input-selection-foreground": (*selected, *texts),
-        "block-cursor-foreground": ("ui.primary", *texts),
+        "input-selection-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
+        "block-cursor-foreground": ("ui.primary", *texts) if "on-fill" in theme.ui else ("ui.primary",),
         "block-cursor-background": ("ui.primary",),
-        "block-cursor-blurred-background": selected,
-        "block-cursor-blurred-foreground": (*selected, *texts),
+        "block-cursor-blurred-background": selected if "selected" in theme.ui else ("ui.primary",),
+        "block-cursor-blurred-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
         "block-hover-background": ("ui.background", "ui.foreground"),
         "border-blurred": border,
-        "scrollbar": border,
-        "scrollbar-hover": ("ui.surface", "ui.background", "ui.foreground"),
         "footer-key-foreground": ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",))),
         "dialog": dialog,
         "on-dialog": (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",),

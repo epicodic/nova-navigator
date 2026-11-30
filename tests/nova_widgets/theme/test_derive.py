@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from textual.color import Color
+from textual.design import ColorSystem
 
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.derive import FILL_ROLES, derived_variables
@@ -11,7 +12,7 @@ from nova_widgets.theme.wcag import contrast_ratio
 from tests.nova_widgets.theme.nova_derived_expected import NOVA_DERIVED
 
 NOVA_DARK = {
-    "primary": "#2A95EC", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#F58AA0",
+    "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
     "success": "#4EBF71", "foreground": "#E0E0E0", "background": "#121212", "surface": "#1E1E1E",
 }  # fmt: skip
 MC_CLASSIC = {
@@ -29,51 +30,80 @@ def _ratio(first: str, second: str) -> float:
     return contrast_ratio(Color.parse(first).rgb, Color.parse(second).rgb)
 
 
+def _textual(ui: dict[str, str]) -> dict[str, str]:
+    """Textual's own variables for the same colours (``ColorSystem.generate``): the reference the defaults must equal."""
+    system = ColorSystem(
+        primary=ui["primary"], secondary=ui["secondary"], warning=ui["warning"], error=ui["error"], success=ui["success"],
+        accent=ui["accent"], foreground=ui["foreground"], background=ui["background"], surface=ui["surface"], dark=True,
+    )  # fmt: skip
+    return system.generate()
+
+
+def _auto(fill: str) -> str:
+    """Textual's ``$text`` (``auto 87%``) evaluated over ``fill`` as Textual's role variable holds it (``lighten(0)``)."""
+    color = Color.parse(fill).lighten(0)
+    return Color(*(color + color.get_contrast_text(0.87)).rgb).hex.lower()
+
+
 def _blend(base: str, toward: str, amount: float) -> str:
     return Color.parse(base).blend(Color.parse(toward), amount).with_alpha(1.0).hex.lower()
 
 
-@pytest.mark.parametrize("name", THEMES)
 @pytest.mark.parametrize("role", FILL_ROLES)
-def test_text_on_every_role_fill_reaches_text_contrast(name: str, role: str) -> None:
-    ui = THEMES[name]
-    assert _ratio(derived_variables(ui)[f"on-{role}"], ui[role]) >= TEXT_MIN
+def test_text_on_a_fill_reaches_text_contrast_when_the_theme_has_on_fill(role: str) -> None:
+    assert _ratio(derived_variables(MC_CLASSIC)[f"on-{role}"], MC_CLASSIC[role]) >= TEXT_MIN
+
+
+@pytest.mark.parametrize("role", FILL_ROLES)
+def test_text_on_a_fill_is_textual_auto_87_percent_without_on_fill(role: str) -> None:
+    assert derived_variables(NOVA_DARK)[f"on-{role}"].lower() == _auto(NOVA_DARK[role])
 
 
 def test_on_fill_key_adds_a_text_candidate() -> None:
     with_key = derived_variables(MC_CLASSIC)
     without_key = derived_variables({k: v for k, v in MC_CLASSIC.items() if k != "on-fill"})
     assert with_key["on-primary"].lower() == "#000000"
-    assert without_key["on-primary"].lower() != "#000000"
-
-
-def test_hover_keeps_at_least_the_contrast_of_the_fill() -> None:
-    variables = derived_variables(NOVA_DARK)
-    for role in FILL_ROLES:
-        assert _ratio(variables[f"{role}-hover"], variables[f"on-{role}"]) >= _ratio(NOVA_DARK[role], variables[f"on-{role}"])
+    assert without_key["on-primary"].lower() == _auto(MC_CLASSIC["primary"])
 
 
 @pytest.mark.parametrize("name", SHIPPED_ORDER)
 @pytest.mark.parametrize("role", FILL_ROLES)
-def test_hover_shade_stays_graphic_contrast_on_every_ground_where_the_base_fill_passes(name: str, role: str) -> None:
+def test_hover_is_the_role_lightened_twice_as_textual_does(name: str, role: str) -> None:
     ui = _SHIPPED[name].ui
-    variables = derived_variables(ui)
-    for ground in (ui["surface"], ui["background"]):
-        if _ratio(ui[role], ground) >= GRAPHIC_MIN:
-            assert _ratio(variables[f"{role}-hover"], ground) >= GRAPHIC_MIN, (name, role, ground)
+    expected = ColorSystem(
+        primary=ui["primary"], secondary=ui["secondary"], warning=ui["warning"], error=ui["error"], success=ui["success"],
+        accent=ui["accent"], foreground=ui["foreground"], background=ui["background"], surface=ui["surface"], dark=_SHIPPED[name].dark,
+    ).generate()[f"{role}-lighten-2"]  # fmt: skip
+    assert derived_variables(ui)[f"{role}-hover"].lower() == expected.lower()
 
 
 @pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
-def test_nova_derived_variables_equal_the_values_before_the_hover_bound(name: str) -> None:
+def test_nova_derived_variables_equal_the_pinned_values(name: str) -> None:
     assert derived_variables(_SHIPPED[name].ui) == NOVA_DERIVED[name]
 
 
-def test_absent_cursor_family_uses_the_documented_blends() -> None:
+def test_absent_cursor_family_uses_textuals_formulas() -> None:
     variables = derived_variables(NOVA_DARK)
-    cursor = _blend(NOVA_DARK["surface"], NOVA_DARK["accent"], 0.30)
-    assert variables["cursor"].lower() == cursor
-    assert variables["cursor-blurred"].lower() == _blend(NOVA_DARK["surface"], cursor, 0.5)
-    assert variables["selected"].lower() == _blend(NOVA_DARK["surface"], NOVA_DARK["primary"], 0.35)
+    textual = _textual(NOVA_DARK)
+    assert variables["cursor"].lower() == textual["accent-darken-3"].lower() == "#b86b00"
+    assert variables["on-cursor"].lower() == _auto(variables["cursor"])
+    assert variables["cursor-blurred"].lower() == textual["background-lighten-2"].lower() == "#313131"
+    assert variables["on-cursor-blurred"].lower() == NOVA_DARK["foreground"].lower()
+    assert variables["selected"].lower() == textual["primary-darken-1"].lower() == "#0065be"
+    assert variables["on-selected"].lower() == textual["primary-lighten-3"].lower() == "#6db2ff"
+
+
+def test_absent_selected_leaves_textuals_block_cursor_and_selection_colours() -> None:
+    variables = derived_variables(NOVA_DARK)
+    textual = _textual(NOVA_DARK)
+    for name in ("block-cursor-blurred-background", "block-cursor-blurred-foreground", "input-selection-background", "input-selection-foreground"):
+        assert variables[name].lower() == textual[name].lower(), name
+    assert variables["block-cursor-foreground"].lower() == variables["on-primary"].lower()
+
+
+def test_scrollbar_colours_are_textuals_built_ins() -> None:
+    variables = derived_variables(NOVA_DARK)
+    assert not [name for name in variables if name.startswith("scrollbar")]
 
 
 def test_given_cursor_family_wins() -> None:
@@ -82,11 +112,15 @@ def test_given_cursor_family_wins() -> None:
     assert (variables["cursor"].lower(), variables["cursor-blurred"].lower(), variables["selected"].lower()) == ("#42301a", "#101010", "#303030")
 
 
-@pytest.mark.parametrize("name", THEMES)
-def test_text_on_cursor_and_selected_reaches_text_contrast(name: str) -> None:
-    variables = derived_variables(THEMES[name])
+def test_given_family_gets_a_readable_text_colour() -> None:
+    variables = derived_variables(MC_CLASSIC)
     for fill, text in (("cursor", "on-cursor"), ("cursor-blurred", "on-cursor-blurred"), ("selected", "on-selected")):
-        assert _ratio(variables[text], variables[fill]) >= TEXT_MIN, (name, fill)
+        assert _ratio(variables[text], variables[fill]) >= TEXT_MIN, fill
+
+
+def test_absent_response_background_is_error_darken_2_and_given_one_wins() -> None:
+    assert derived_variables(NOVA_DARK)["response-background"].lower() == _textual(NOVA_DARK)["error-darken-2"].lower()
+    assert derived_variables({**NOVA_DARK, "response-background": "#8B0000"})["response-background"].lower() == "#8b0000"
 
 
 def test_absent_border_blurred_is_derived_and_given_one_wins() -> None:

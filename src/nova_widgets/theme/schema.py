@@ -19,6 +19,7 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "compare-left-only",
     "compare-right-only",
     "compare-different",
+    "response-background",
 )
 
 FILETYPE_KEYS: tuple[str, ...] = (

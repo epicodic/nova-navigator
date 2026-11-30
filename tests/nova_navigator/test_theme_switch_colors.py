@@ -674,7 +674,7 @@ async def test_key_capture_dialog_badge_contrast(make_app: _AppFactory) -> None:
 async def test_every_shipped_theme_exposes_nova_variables_and_border_blurred_override(make_app: _AppFactory) -> None:
     """Every shipped theme resolves the Nova variables, and an explicit ``[ui] border-blurred`` wins over Textual's.
 
-    Textual always derives ``$border-blurred``, so presence alone proves nothing. The nova-dark override (#8A8A8A) is
+    Textual always derives ``$border-blurred``, so presence alone proves nothing. The nova-dark override (#808080, the 732fa39 pane frame) is
     what the directory browser and editor borders draw, so its resolved value is compared, not just its existence.
     """
     app = make_app("nova-dark")
@@ -692,7 +692,7 @@ async def test_every_shipped_theme_exposes_nova_variables_and_border_blurred_ove
                 assert variables["border-blurred"].lower() == declared.lower(), f"{name}: border-blurred override not applied"
         app.theme = "nova-dark"
         await pilot.pause()
-        assert app.get_css_variables()["border-blurred"].lower() == "#8a8a8a"
+        assert app.get_css_variables()["border-blurred"].lower() == "#808080"
 
 
 # A nova-dark-only color (asserted below), hard-coded on purpose: a widget that ignores the theme keeps it on switch.

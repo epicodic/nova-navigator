@@ -19,6 +19,9 @@ class Expected(NamedTuple):
 
 
 EXPECTED: dict[str, dict[str, Expected]] = {
+    "nova-light": {
+        "state.pane.cursor-blurred": Expected("proposed", "ACT15: STATE WEAK ratio 1.09 dE 2.0, #FFFFFF on #F5F5F5"),
+    },
     "mc-classic": {
         "dialog.success.border": Expected("accepted", "GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)"),
         "dialog.success.title": Expected("accepted", "TEXT 1.75 < 4.50, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)"),
@@ -60,11 +63,11 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.video.focused": Expected("accepted", "TEXT 4.22 < 4.50, #00AA00 on #0303AA: role filetype.video, ui.foreground; best role-valid ratio 4.35 (DEC-36, DEC-40 rule 3)"),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 2.13 < 3.00, #007039 on #0000AA: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.14 < 3.00, #017139 on #0303AA: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "state.list.hover": Expected("proposed", "ACT15: STATE WEAK ratio 1.08 dE 2.3, #000099 on #0000AA"),
         "terminal.ansi.blue": Expected("accepted", "GRAPHIC 1.58 < 3.00, #0000AA on #000000: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
         "terminal.ansi.red": Expected("accepted", "GRAPHIC 2.70 < 3.00, #AA0000 on #000000: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
     },
     "nord": {
+        "button.error.hover": Expected("proposed", "ACT15: LABEL 2.12 < 3.00, #F6EAEB on #EB8890"),
         "jobs.row.failed.error": Expected("accepted", "SEMANTIC 2.37 < 2.40, #BE616A on #414353: role ui.error; best role-valid ratio 2.37 (DEC-36, DEC-40 rule 3)"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 3.05 < 4.50, #BF616A on #2E3440: role filetype.broken-symlink; best role-valid ratio 3.05 (DEC-36, DEC-40 rule 3)"),
         "pane.row.broken-symlink.focused": Expected(
@@ -74,7 +77,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 1.99 < 3.00, #8E525C on #313743: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.compare.different.cursor-blurred": Expected("accepted", "LABEL 2.75 < 3.00, #BF616A on #343B49: role ui.error; best role-valid ratio 2.73 (DEC-36, DEC-40 rule 3)"),
         "pane.row.compare.different.focused": Expected("accepted", "LABEL 2.92 < 3.00, #BF616A on #313743: role ui.error, ui.foreground; best role-valid ratio 2.90 (DEC-36, DEC-40 rule 3)"),
-        "state.list.hover": Expected("proposed", "ACT15: STATE WEAK ratio 1.09 dE 2.0, #292E39 on #2E3440"),
         "state.menu.highlight": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.04 dE 6.9, #8FBCBB on #88C0D0"),
         "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.19 dE 4.1, #3B4252 on #313743"),
     },
@@ -83,9 +85,10 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.focused": Expected("accepted", "TEXT 4.09 < 4.50, #DA4453 on #181A1C: role filetype.broken-symlink; best role-valid ratio 4.10 (DEC-36, DEC-40 rule 3)"),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.46 < 3.00, #96343E on #141618: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.42 < 3.00, #983540 on #181A1C: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
-        "state.list.hover": Expected("proposed", "ACT15: STATE WEAK ratio 1.02 dE 1.0, #121315 on #141618"),
+        "pane.row.compare.different.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.34 < 3.00, #DA4453 on #404347"),
     },
     "breeze-classic": {
+        "button.warning.hover": Expected("proposed", "ACT15: LABEL 2.82 < 3.00, #FCFCFC on #E47C3E"),
         "dialog.warning.title": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: role ui.warning; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
         "editor.token.constant.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: role syntax.constant; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
         "editor.token.number.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: role syntax.number; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
@@ -105,9 +108,13 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "toast.title.warning": Expected("accepted", "TEXT 4.27 < 4.50, #B55619 on #EFF0F1: role ui.warning; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
     },
     "oxygen": {
+        "button.default.hover": Expected("proposed", "ACT15: LABEL 2.92 < 3.00, #DAD9D8 on #4A7BD7"),
+        "button.primary.hover": Expected("proposed", "ACT15: LABEL 2.92 < 3.00, #DAD9D8 on #4A7BD7"),
+        "button.success.hover": Expected("proposed", "ACT15: LABEL 2.67 < 3.00, #DAD9D8 on #3A954B"),
         "dialog.warning.title": Expected("accepted", "TEXT 3.04 < 4.50, #B26818 on #DAD9D8: role ui.warning; best role-valid ratio 3.04 (DEC-36, DEC-40 rule 3)"),
         "hintbar.chord": Expected("accepted", "TEXT 4.03 < 4.50, #B16818 on #F8F7F6: role ui.warning; best role-valid ratio 4.01 (DEC-36, DEC-40 rule 3)"),
         "jobs.row.completed.skipped": Expected("accepted", "TEXT 3.74 < 4.50, #B16818 on #EBF0EB: role ui.warning; best role-valid ratio 3.72 (DEC-36, DEC-40 rule 3)"),
+        "state.pane.cursor-blurred": Expected("proposed", "ACT15: STATE WEAK ratio 1.00 dE 0.0, #FFFFFF on #FFFFFF"),
         "terminal.ansi.bright-cyan": Expected("accepted", "GRAPHIC 2.60 < 3.00, #18B2B2 on #FFFFFF: role terminal.bright-cyan; best role-valid ratio 2.60 (DEC-36, DEC-40 rule 3)"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.83 < 3.00, #18B218 on #FFFFFF: role terminal.bright-green; best role-valid ratio 2.83 (DEC-36, DEC-40 rule 3)"),
         "terminal.ansi.cyan": Expected("accepted", "GRAPHIC 2.60 < 3.00, #18B2B2 on #FFFFFF: role terminal.cyan; best role-valid ratio 2.60 (DEC-36, DEC-40 rule 3)"),
@@ -119,9 +126,11 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.focused": Expected("accepted", "TEXT 3.61 < 4.50, #ED1515 on #222120: role filetype.broken-symlink; best role-valid ratio 3.61 (DEC-36, DEC-40 rule 3)"),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.20 < 3.00, #A61717 on #1E1D1D: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.13 < 3.00, #A71918 on #222120: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
-        "state.list.hover": Expected("proposed", "ACT15: STATE WEAK ratio 1.03 dE 0.9, #1B1A1A on #1E1D1D"),
+        "pane.row.compare.different.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.17 < 3.00, #ED1515 on #474443"),
     },
     "solarized-dark": {
+        "button.error.hover": Expected("proposed", "ACT15: LABEL 2.76 < 3.00, #FDF6E3 on #FF6052"),
+        "collapsible.title.hover": Expected("proposed", "ACT15: TEXT 4.25 < 4.50, #93A1A1 on #193F49"),
         "editor.token.builtin-type.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: role syntax.builtin-type; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)"),
         "editor.token.class.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: role syntax.class; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)"),
         "editor.token.comment.cursor-line": Expected("accepted", "DIM 2.91 < 3.00, #657B83 on #073642: role syntax.comment; best role-valid ratio 2.91 (DEC-36, DEC-40 rule 3)"),
@@ -137,6 +146,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "editor.token.tag.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #859900 on #073642: role syntax.tag; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)"),
         "editor.token.type.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: role syntax.type; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)"),
         "jobs.row.completed.skipped": Expected("accepted", "TEXT 4.40 < 4.50, #B48900 on #063033: role ui.warning, ui.success; best role-valid ratio 4.40 (DEC-36, DEC-40 rule 3)"),
+        "list.hover": Expected("proposed", "ACT15: TEXT 4.25 < 4.50, #93A1A1 on #193F49"),
+        "optionlist.hover": Expected("proposed", "ACT15: TEXT 4.25 < 4.50, #93A1A1 on #193F49"),
         "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 2.72 < 3.00, #776912 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.focused": Expected("accepted", "DIM 2.66 < 3.00, #786913 on #022D38: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.hidden.blurred": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -147,6 +158,9 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 1.89 < 3.00, #912F31 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 1.86 < 3.00, #913032 on #022D38: hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.compare.different.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.01 < 3.00, #DC322F on #274C58"),
+        "pane.row.compare.left-only.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.89 < 3.00, #B58900 on #274C58"),
+        "pane.row.compare.right-only.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.89 < 3.00, #B58900 on #274C58"),
         "pane.row.cpp.hidden.blurred": Expected("accepted", "DIM 2.85 < 3.00, #1B7876 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.cpp.hidden.focused": Expected("accepted", "DIM 2.82 < 3.00, #1C7977 on #022D38: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.hidden.blurred": Expected("accepted", "DIM 2.72 < 3.00, #776912 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -163,12 +177,15 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.text.hidden.focused": Expected("accepted", "DIM 2.77 < 3.00, #577076 on #022D38: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.73 < 3.00, #587413 on #022D38: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "state.list.hover": Expected("proposed", "ACT15: STATE WEAK ratio 1.06 dE 1.6, #002630 on #002B36"),
-        "state.pane.cursor-blurred": Expected("proposed", "ACT15: STATE WEAK ratio 1.07 dE 1.6, #03303C on #002B36"),
         "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.13 dE 2.8, #073642 on #022D38"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.78 < 3.00, #586E75 on #002B36: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
+        "tree.hover": Expected("proposed", "ACT15: TEXT 4.25 < 4.50, #93A1A1 on #193F49"),
     },
     "solarized-light": {
+        "button.default.hover": Expected("proposed", "ACT15: LABEL 2.96 < 3.00, #FDF6E3 on #7D949B"),
+        "button.error.hover": Expected("proposed", "ACT15: LABEL 2.76 < 3.00, #FDF6E3 on #FF6052"),
+        "button.primary.hover": Expected("proposed", "ACT15: LABEL 2.96 < 3.00, #FDF6E3 on #7D949B"),
+        "button.warning.hover": Expected("proposed", "ACT15: LABEL 2.57 < 3.00, #FDF6E3 on #FA733C"),
         "dialog.success.border": Expected("accepted", "GRAPHIC 2.97 < 3.00, #859900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
         "dialog.success.title": Expected("accepted", "TEXT 2.97 < 4.50, #859900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
         "dialog.warning.title": Expected("accepted", "TEXT 4.27 < 4.50, #CB4B16 on #FDF6E3: role ui.warning; best role-valid ratio 4.27 (DEC-36, DEC-40 rule 3)"),
@@ -238,13 +255,13 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.image.hidden.focused": Expected("accepted", "DIM 2.33 < 3.00, #9B9CCD on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.blurred": Expected(
             "accepted",
-            "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: role filetype.model; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3); "
-            "a file-type colour is an accent in the Solarized guide, so base03 as text is not role-valid here (it is a content tone)",
+            "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: role filetype.model; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3)"
+            "; a file-type colour is an accent in the Solarized guide, so base03 as text is not role-valid here (it is a content tone)",
         ),
         "pane.row.model.focused": Expected(
             "accepted",
-            "TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role filetype.model, ui.foreground; best role-valid ratio 4.13 (DEC-36, DEC-40 rule 3); "
-            "ui.foreground only tints the ground here, the text is an accent, and base03 as text is not role-valid for a file type (it is a content tone)",
+            "TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role filetype.model, ui.foreground; best role-valid ratio 4.13 (DEC-36, DEC-40 rule 3)"
+            "; ui.foreground only tints the ground here, the text is an accent, and base03 as text is not role-valid for a file type (it is a content tone)",
         ),
         "pane.row.model.hidden.blurred": Expected("accepted", "DIM 2.36 < 3.00, #9D9ECE on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.hidden.focused": Expected("accepted", "DIM 2.33 < 3.00, #9B9CCD on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -264,7 +281,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.60 < 3.00, #DF75A1 on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.title.sync": Expected("accepted", "LABEL 2.98 < 3.00, #849900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
         "state.menu.highlight": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.00 dE 0.0, #586E75 on #586E75"),
-        "state.pane.cursor-blurred": Expected("proposed", "ACT15: STATE WEAK ratio 1.07 dE 1.6, #F5EFDC on #FDF6E3"),
         "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.09 dE 2.1, #EEE8D5 on #F8F2DF"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.47 < 3.00, #93A1A1 on #FDF6E3: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
         "terminal.ansi.bright-yellow": Expected("accepted", "GRAPHIC 2.93 < 3.00, #839496 on #FDF6E3: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
