@@ -287,10 +287,10 @@ The exit status is:
 The output has one block per theme, followed by a summary line:
 
 ```text
-nord  FAIL  158 of 323 pairs below threshold
-  DIM  >= 3.00   2.96  #B7AFC0 on #785572  pane.row.default.hidden.cursor-focused (pane row, hidden default, cursor-focused)
-                       keys: filetype.default, ui.accent
-                       source: nova_navigator/nn.tcss:42-44
+nord  FAIL  20 of 346 pairs below threshold
+  TEXT >= 4.50   2.70  #BF616A on #363C48  pane.row.broken-symlink.focused (pane row, file type broken-symlink, focused)
+                       keys: filetype.broken-symlink, ui.surface, ui.foreground
+                       source: nova_navigator/widgets/directory_browser.py:943-974,1026-1055; nova_navigator/nn.tcss:17-34
 ```
 
 The first line of a finding gives the kind, its threshold, the ratio, the two colors (text on background), the pair id and the element.
@@ -479,50 +479,15 @@ They differ from Solarized's published guidance in these keys: the foreground is
 MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`), `filehighlight.ini` and the syntax files in the 16-color VGA palette.
 It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
 Every value of these four palette themes, Breeze Dark included, is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
-The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions).
+The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions) and the ACT15 proposals, counted per theme below.
 
 Breeze Dark uses the published KDE Breeze Dark colors. Its `ui` and `filetype` values come from the `BreezeDark.colors` scheme of the `kde-style-breeze` package, version 6.8.2 (the Window, View, Button, Header, Selection and focus roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13). `syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file. Some roles borrow a value from another role of the scheme: `cursor` is the Button background, `accent` is the Selection link color, `on-fill` is Konsole's intense background (black), and `constant` and `bracket-match-background` borrow values in the same way.
 The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use the normal `Color1` and `Color5` values (`#ED1515` and `#9B59B6`), because the Intense values fail the ANSI contrast pairs (2.80 and 2.59). The terminal background keeps Konsole's own `#232627`, which differs from the darker pane color `#141618`.
 Breeze Dark sets no `dialog*` keys: the scheme names no dialog role, and dialogs are drawn with the Window colors.
-The contrast check reports 9 of 346 pairs below threshold, all accepted.
-They are the red broken-symlink rows (text 3.79 and 4.26 against 4.50, and the two dimmed hidden rows at 2.32 and 2.46 against 3.00), the error button label (4.40), the success button label (2.51), the compare-different cursor row (2.33), the skipped text (3.64) and the row action hover (2.42).
-No published red reaches 4.5 on these dark grounds, so the red findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
-The state check adds one proposed finding, the focused cursor row at a ratio of 1.15.
-They are listed in the `breeze-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
-
-Breeze Classic uses the published KDE Breeze light colors. Its `ui` and `filetype` values come from the `BreezeClassic.colors` scheme of the `kde-style-breeze` package, version `4:6.8.2-0zneon+24.04+noble+release+build82` (the View, Window, Button, Selection and Complementary roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13). `syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file.
-The theme is light, but its terminal is Konsole's dark `Breeze` scheme (background `#232627`), because the light `BlackOnWhite` scheme fails the green and cyan terminal pairs on white (2.83 and 2.60).
-The scheme's dark Complementary areas (`#31363B`, `#3B4045`, Tooltip `#232627`) are not mapped to a key: as `panel` they give 92 findings, as `panel` with a light foreground 209, as `cursor` 65 to 78 and as `selected` 62, against a baseline of 61, so only `accent` (`#475057`, the window manager's title bar) uses one of them.
-UI roles use Konsole values where the scheme's `.colors` values reach 4.2 at best: `primary` `#1B668F` (Color4Faint), `warning` `#B65619` (Color3Faint) and `image` `#186C60` (Color6Faint). The hue family stays the role's.
-The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use `Color1` `#ED1515` and `Color5` `#9B59B6`, because the Intense values fail the ANSI contrast pairs (2.80 and 2.59).
-Borrowed values with no scheme role are `accent`, `border-blurred` (Tooltip BackgroundAlternate), `model`, the gutter and marker colors (`#4D4D4D`), and the `constant` orange (the warning orange, kept to stay in the hue family).
-Breeze Classic sets `panel`, `cursor`, `selected`, `on-fill` (`#FCFCFC`) and `border-blurred`; it sets no `dialog*` keys, because the scheme names no dialog role and dialogs are drawn with the Window colors.
-The contrast check reports 31 of 345 pairs below threshold, all accepted.
-They are ten hidden rows drawn dim at 2.53 to 2.95 against 3.00 (DEC-40 rule 1), eight text pairs at 1.44 to 4.28 against 4.50 (the warning orange on the light grounds, the archive, PDF and deb rows, the hint bar and the cursor-line numbers, the skipped text and the filter label), the filter input label (2.37) and edge (1.03), the dialog frames and titles (1.27 to 1.77), the table header cursor (1.39), the row action hover (2.42) and the dimmed inactive tab (2.99).
-The state check adds two proposed findings, the focused and blurred cursor rows at ratios 1.01 and 1.03.
-They are listed in the `breeze-classic` block of `tests/nova_navigator/themes/contrast_expected.py`.
-
-Oxygen uses the published Oxygen light colors. Its `ui` and `filetype` values come from the `Oxygen.colors` scheme of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`. Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `BlackOnWhite.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/BlackOnWhite.colorscheme> (last commit touching it: `c8da8f3b`, 2016-07-16).
-`warning` is the scheme's amber, `Color3` `#B26818`, because the `.colors` value `#B08000` reaches only 2.5 on the `#DAD9D8` window ground. `error` is the Selection negative red `#9C0E0E`; the broken symlink keeps `#BF0303`.
-`on-fill` is black (`#000000`, Konsole Color0), the only candidate that gives the warning button label 4.5 (white gives 4.3).
-The terminal follows Konsole's mapping with substitutions: bright green, bright yellow, bright magenta and bright cyan use the normal colors (`#18B218`, `#B26818`, `#B218B2` and `#18B2B2`), because the Intense values are 1.33, 1.06, 2.63 and 1.22 on white. Bright red and bright blue keep their Intense values (`#FF5454` and `#5454FF`), which pass.
-Borrowed values with no scheme role are `secondary` (`#00316E`), `model` (`#4B4743`, WM inactiveForeground), the gutter and marker colors (`#706F6E`), and the file-type and syntax pairings: only dark published colors pass the dim threshold for hidden rows on white.
-Oxygen sets `panel`, `cursor`, `selected` and `on-fill`; it sets neither `cursor-blurred`, `border-blurred` nor any `dialog*` key.
-The contrast check reports 20 of 346 pairs below threshold, all accepted.
-They are four ANSI green and cyan pairs at 2.60 to 2.83 against 3.00, four text pairs of the amber on light grounds at 2.96 to 4.20 against 4.50 (the warning button, the hint bar and the skipped text), the filter bar (label 1.35, input 1.87, edge 1.01), the dialog frames and titles (1.00 to 1.50), the response dialog border and title (1.28), the table header cursor (1.33) and the row action hover (2.39).
-No Konsole light scheme clears 3.00 for the green and cyan colors on white, so the terminal pairs are structural.
-The state check adds three proposed findings: the blurred cursor row, the menu bar hover (1.07) and the focused cursor row (1.20).
-They are listed in the `oxygen` block of `tests/nova_navigator/themes/contrast_expected.py`.
-
-Oxygen Dark uses the published Oxygen dark colors: `OxygenDark.colors` of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`. Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13), with the same two substitutions (bright red `Color1` `#ED1515`, bright magenta `Color5` `#9B59B6`).
-The UI roles use these Oxygen Dark choices: `error` is `#ED1515` (Konsole Color1, the same red as the terminal), because the `.colors` negative `#BF0303` gives 2.38 to 2.59 on the grounds; `selected` is `#0057AE` (the link blue), because the scheme's light selection fill makes Textual choose dark text and breaks 12 pairs; `primary` is the Oxygen orange `#F79F52` (Selection BackgroundNormal); `warning` `#FFDD00` and `success` `#80FF80` are Selection-set values, which pass on the dark grounds where the View-set values fail.
-`on-fill` is black (`#000000`, OxygenDark `[WM] activeBlend`, also Konsole BackgroundIntense), which gives the error button label 4.71; white `#FFFFFF` gives 4.45 and `#FCFCFC` 4.33.
-Borrowed values with no scheme role are `accent` (`#F0D5C2`, DecorationFocus), the panel and cursor greys (`#262423` is the window ground; cursor `#323130`), `model` (`#DACEC3`, WM inactiveForeground; `#898887` gives 2.7 for the dimmed rows), the bracket-match color and the file-type and syntax pairings. The terminal is Breeze's cool `#232627` beside the warm Oxygen greys.
-Oxygen Dark sets `panel`, `cursor`, `selected` and `on-fill`; it sets neither `cursor-blurred`, `border-blurred` nor any `dialog*` key.
-The contrast check reports 17 of 346 pairs below threshold, all accepted.
-They are the red error and broken-symlink rows (text 3.34 to 3.95 against 4.50, and the two dimmed hidden broken-symlink rows at 2.03 and 2.20 against 3.00), five field edges at 1.08 against 1.10, the dialog frames and titles (1.74 to 1.87), the compare-different cursor row (2.16), the row action hover (1.78) and the table header cursor (1.47).
-No published red reaches 4.5 on these dark grounds, so the red findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
-The state check adds one proposed finding, the focused cursor row at a ratio of 1.15.
+The contrast check reports 17 of 346 pairs below threshold and one state finding: 18 entries in all, 4 accepted and 14 proposed.
+The four accepted are the red broken-symlink rows (text 3.34 and 3.77 against 4.50, and the two dimmed hidden rows at 2.03 and 2.20 against 3.00).
+No published red reaches 4.5 on these dark grounds, so they are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
+The 14 proposed are the error button label (3.95), five field edges at 1.08 against 1.10, the dialog frames and titles (1.74 to 1.87), the compare-different cursor row (2.16), the row action hover (1.78), the table header cursor (1.47) and the focused cursor row state at a ratio of 1.14.
 They are listed in the `oxygen-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
 
 Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
