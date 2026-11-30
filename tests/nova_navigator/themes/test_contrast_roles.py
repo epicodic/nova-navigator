@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_CHROME_KEYS, SYNTAX_TOKENS, TERMINAL_KEYS, UI_OPTIONAL_KEYS, UI_REQUIRED_KEYS
+from nova_widgets.theme.wcag import contrast_ratio, format_ratio
+from tests.nova_navigator.themes.contrast_expected import EXPECTED
 from tests.nova_navigator.themes.contrast_roles import ROLE_CANDIDATES
 from tests.nova_widgets.theme.test_palettes import PALETTES
+
+_TEXT_FINDING = re.compile(
+    r"TEXT (?P<ratio>\d\.\d{2}) < (?P<limit>\d\.\d{2}), #(?P<fg>[0-9A-F]{6}) on #(?P<bg>[0-9A-F]{6}): "
+    r"role (?P<role>[\w.-]+); best role-valid ratio (?P<best>\d\.\d{2})"
+)
+_ROLE = re.compile(r"role (?P<role>[\w.-]+)")
+_TEXT_MIN = 4.5
 
 
 @pytest.mark.parametrize("name", ROLE_CANDIDATES)
@@ -33,4 +44,27 @@ def test_every_candidate_names_its_source(name: str) -> None:
 
 
 def test_palette_themes_are_the_ones_with_a_role_table() -> None:
-    assert set(ROLE_CANDIDATES) == {"nord", "solarized-dark", "solarized-light", "mc-classic"}
+    assert set(ROLE_CANDIDATES) == {"nord", "solarized-dark", "solarized-light", "mc-classic", "breeze-dark"}
+
+
+def _rgb(hex_value: str) -> tuple[int, int, int]:
+    return (int(hex_value[1:3], 16), int(hex_value[3:5], 16), int(hex_value[5:7], 16))
+
+
+def test_breeze_dark_accepted_findings_are_capped_by_their_role_candidates() -> None:
+    """Each accepted Breeze Dark finding names a role; no candidate of that role clears the threshold on the finding's ground."""
+    candidates = ROLE_CANDIDATES["breeze-dark"]
+    for pair_id, expected in EXPECTED["breeze-dark"].items():
+        role_match = _ROLE.search(expected.reason)
+        assert role_match is not None, pair_id
+        role = role_match.group("role")
+        assert role in candidates, f"{pair_id}: role {role} is not in the table"
+        text = _TEXT_FINDING.match(expected.reason)
+        if text is None:
+            continue
+        ground = _rgb(f"#{text.group('bg')}")
+        best = max(contrast_ratio(_rgb(role_candidate.hex), ground) for role_candidate in candidates[role])
+        assert format_ratio(contrast_ratio(_rgb(f"#{text.group('fg')}"), ground)) == text.group("ratio"), pair_id
+        assert float(text.group("limit")) == _TEXT_MIN, pair_id
+        assert best < _TEXT_MIN, f"{pair_id}: a role candidate reaches {best:.2f}"
+        assert abs(float(text.group("best")) - best) <= 0.01, f"{pair_id}: stated best {text.group('best')}, computed {best:.2f}"

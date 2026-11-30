@@ -6,7 +6,7 @@ from pathlib import Path
 
 from nova_navigator.themes import ThemeNotice, ThemeService
 
-SHIPPED = ["nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"]
+SHIPPED = ["nova-dark", "nova-light", "mc-classic", "nord", "breeze-dark", "solarized-dark", "solarized-light"]
 
 MY_BLUE = 'base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\n'
 OVERRIDE = 'base = "nova-dark"\ndark = true\n\n[ui]\nprimary = "#0A0B0C"\n'

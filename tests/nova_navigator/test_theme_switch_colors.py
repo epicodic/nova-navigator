@@ -45,7 +45,15 @@ from nova_widgets.theme.model import ResolvedTheme
 
 _SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
 _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
-_SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
+_SHIPPED_THEME_NAMES = {
+    "nova-dark",
+    "nova-light",
+    "mc-classic",
+    "nord",
+    "solarized-dark",
+    "solarized-light",
+    "breeze-dark",
+}
 # The contrast check (pair `keybindings.badge`, TEXT 4.5) covers the same colours; this floor only guards the regression
 # that the badge text was `$text` (auto contrast) and rendered white on a white surface.
 _MIN_BADGE_CONTRAST = 4.5

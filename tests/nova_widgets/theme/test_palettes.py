@@ -1,4 +1,4 @@
-"""Nord, Solarized and MC classic use only published palette values (ACT11, DEC-36)."""
+"""Nord, Solarized, MC classic and Breeze Dark use only published palette values (ACT11, ACT12, DEC-36)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,20 @@ VGA = {
     "#000000", "#0000AA", "#00AA00", "#00AAAA", "#AA0000", "#AA00AA", "#AA5500", "#AAAAAA",
     "#555555", "#5555FF", "#55FF55", "#55FFFF", "#FF5555", "#FF55FF", "#FFFF55", "#FFFFFF",
 }  # fmt: skip
-PALETTES = {"nord": NORD, "solarized-dark": SOLARIZED, "solarized-light": SOLARIZED, "mc-classic": VGA}
+BREEZE = {
+    "#000000", "#11D116", "#141618", "#16A085", "#176839", "#17A262", "#186C60", "#1ABC9C", "#1B668F", "#1CDC9A",
+    "#1D1F22", "#1D99F3", "#1E5774", "#202326", "#202428", "#232627", "#272C31", "#27AE60", "#292C30", "#31363B",
+    "#383838", "#3DAEE9", "#614A73", "#63686D", "#706F6E", "#783228", "#7F8C8D", "#8E44AD", "#9B59B6", "#A1A9B1",
+    "#B03745", "#B65619", "#C0392B", "#C65C00", "#DA4453", "#ED1515", "#EFF0F1", "#F67400", "#FCFCFC", "#FDBC4B",
+    "#FFFFFF",
+}  # fmt: skip
+PALETTES = {
+    "nord": NORD,
+    "solarized-dark": SOLARIZED,
+    "solarized-light": SOLARIZED,
+    "mc-classic": VGA,
+    "breeze-dark": BREEZE,
+}
 
 
 def _theme(name: str) -> ResolvedTheme:
@@ -47,6 +60,21 @@ def test_every_value_is_a_published_palette_entry(name: str) -> None:
 def test_nord_surfaces_follow_the_nord_guidance() -> None:
     ui = _theme("nord").ui
     assert (ui["background"], ui["surface"], ui["panel"]) == ("#2E3440", "#2E3440", "#3B4252")
+
+
+def test_breeze_dark_grounds_are_the_window_and_view_colors() -> None:
+    ui = _theme("breeze-dark").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#202326", "#141618", "#292C30")
+
+
+def test_breeze_dark_terminal_follows_konsole() -> None:
+    terminal = _theme("breeze-dark").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#FCFCFC",
+        "#232627",
+        "#ED1515",
+        "#FFFFFF",
+    )
 
 
 def test_solarized_foreground_is_base1_on_dark_and_base02_on_light() -> None:

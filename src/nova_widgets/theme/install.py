@@ -15,6 +15,7 @@ SHIPPED_ORDER: tuple[str, ...] = (
     "nova-light",
     "mc-classic",
     "nord",
+    "breeze-dark",
     "solarized-dark",
     "solarized-light",
 )
