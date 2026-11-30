@@ -17,6 +17,13 @@ selected = "#000000"
 on-fill = "#000000"
 cursor-blurred = "#000000"
 dialog = "#AAAAAA"
+dialog-border = "#000000"
+dialog-title = "#0000AA"
+dialog-edge = "#000000"
+dialog-primary = "#0000AA"
+dialog-success = "#55FF55"
+dialog-warning = "#AA5500"
+dialog-error = "#AA0000"
 
 [filetype]
 default = "#AAAAAA"

@@ -45,7 +45,8 @@ class Dialog(ModalScreen[Response | None]):
         #dialog_box {
             background: $dialog;
             color: $on-dialog;
-            border: round $accent;
+            border: round $dialog-border;
+            border-title-color: $dialog-title;
             width: 50%;
             height: auto;
             padding: 1;

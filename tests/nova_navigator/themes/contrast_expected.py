@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 
 class Expected(NamedTuple):
-    """Status (always ``accepted``) and reason of one expected finding."""
+    """Status (``temporary`` or ``accepted``) and reason of one expected finding."""
 
     status: str
     reason: str
@@ -18,209 +18,30 @@ class Expected(NamedTuple):
 
 EXPECTED: dict[str, dict[str, Expected]] = {
     "mc-classic": {
-        "button.default.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.23 < 3.00, #00AAAA on #AAAAAA: role ui.primary; best role-valid ratio 1.23; the key is shared with other pairs: ui.primary=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 "
-                "(black, mc skins/default.ini:45) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 "
-                "rule 3)"
-            ),
-        ),
-        "button.default.hover.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.22 < 3.00, #22AAAA on #AAAAAA: role ui.primary, ui.foreground, ui.on-fill; best role-valid ratio 1.77; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1); the key is shared with other pairs: ui.primary=#0000AA (blue, mc skins/default.ini:47,49) passes this pair but "
-                "creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 (black, mc skins/default.ini:45) passes this pair "
-                "but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.default.normal.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.error.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.36 < 3.00, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 1.36; the key is shared with other pairs: ui.error=#AA0000 (red, mc "
-                "skins/default.ini:126) passes this pair but creates 7 other findings, e.g. button.error.focus, button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.error.hover.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.34 < 3.00, #EE6666 on #AAAAAA: role ui.error, ui.foreground, ui.on-fill; best role-valid ratio 1.97; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1); the key is shared with other pairs: ui.error=#AA0000 (red, mc skins/default.ini:126) passes this pair but "
-                "creates 7 other findings, e.g. button.error.focus, button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.error.normal.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.primary.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.23 < 3.00, #00AAAA on #AAAAAA: role ui.primary; best role-valid ratio 1.23; the key is shared with other pairs: ui.primary=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 "
-                "(black, mc skins/default.ini:45) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 "
-                "rule 3)"
-            ),
-        ),
-        "button.primary.hover.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.22 < 3.00, #22AAAA on #AAAAAA: role ui.primary, ui.foreground, ui.on-fill; best role-valid ratio 1.77; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1); the key is shared with other pairs: ui.primary=#0000AA (blue, mc skins/default.ini:47,49) passes this pair but "
-                "creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 (black, mc skins/default.ini:45) passes this pair "
-                "but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.primary.normal.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.success.focus.edge": Expected("accepted", "GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)"),
+        "button.success.focus.edge": Expected("accepted", ("GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)")),
         "button.success.hover.edge": Expected(
             "accepted",
             (
-                "GRAPHIC 1.54 < 3.00, #66EE66 on #AAAAAA: role ui.success, ui.foreground, ui.on-fill; best role-valid ratio 1.80; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
+                "GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75; the colour is the derived hover shade of the role colour "
+                "(DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
             ),
         ),
-        "button.success.normal.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "button.warning.focus.edge": Expected("accepted", "GRAPHIC 2.17 < 3.00, #FEFF55 on #AAAAAA: role ui.warning; best role-valid ratio 2.26 (DEC-36, DEC-40 rule 3)"),
+        "button.warning.focus.edge": Expected("accepted", ("GRAPHIC 2.25 < 3.00, #AA5500 on #AAAAAA: role ui.dialog-warning; best role-valid ratio 2.25 (DEC-36, DEC-40 rule 3)")),
         "button.warning.hover.edge": Expected(
             "accepted",
             (
-                "GRAPHIC 1.88 < 3.00, #EEEE66 on #AAAAAA: role ui.warning, ui.foreground, ui.on-fill; best role-valid ratio 2.19; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
+                "GRAPHIC 2.25 < 3.00, #AA5500 on #AAAAAA: role ui.dialog-warning; best role-valid ratio 2.25; the colour is the derived hover shade of the role colour "
+                "(DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
             ),
         ),
-        "button.warning.normal.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "checkbox.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.23 < 3.00, #00AAAA on #AAAAAA: role ui.primary; best role-valid ratio 1.23; the key is shared with other pairs: ui.primary=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 "
-                "(black, mc skins/default.ini:45) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 "
-                "rule 3)"
-            ),
-        ),
-        "checkbox.glyph": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.foreground; best role-valid ratio 2.32; the key is shared with other pairs: ui.foreground=#000000 "
-                "(black, mc skins/default.ini:45) passes this pair but creates 100 other findings, e.g. button.default.disabled, button.default.normal (DEC-36, DEC-40 "
-                "rule 3)"
-            ),
-        ),
-        "dialog.border": Expected(
-            "accepted",
-            (
-                "GRAPHIC 2.17 < 3.00, #FEFF55 on #AAAAAA: role ui.accent; best role-valid ratio 2.17; the key is shared with other pairs: ui.accent=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 5 other findings, e.g. pane.border.focused, pane.row.compare.right-only.blurred; "
-                "ui.accent=#000000 (black, mc skins/default.ini:45) passes this pair but creates 5 other findings, e.g. pane.border.focused, "
-                "pane.row.compare.right-only.blurred (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "dialog.error.border": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.36 < 3.00, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 1.36; the key is shared with other pairs: ui.error=#AA0000 (red, mc "
-                "skins/default.ini:126) passes this pair but creates 7 other findings, e.g. button.error.focus, button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "dialog.error.title": Expected("accepted", "TEXT 1.36 < 4.50, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 3.36 (DEC-36, DEC-40 rule 3)"),
-        "dialog.response.border": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.36 < 3.00, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 1.36; the key is shared with other pairs: ui.error=#AA0000 (red, mc "
-                "skins/default.ini:126) passes this pair but creates 7 other findings, e.g. button.error.focus, button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "dialog.response.title": Expected("accepted", "TEXT 1.36 < 4.50, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 3.36 (DEC-36, DEC-40 rule 3)"),
-        "dialog.success.border": Expected("accepted", "GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)"),
-        "dialog.success.title": Expected("accepted", "TEXT 1.75 < 4.50, #55FF55 on #AAAAAA: role ui.success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)"),
-        "dialog.title": Expected(
-            "accepted",
-            (
-                "TEXT 2.17 < 4.50, #FEFF55 on #AAAAAA: role ui.accent; best role-valid ratio 2.17; the key is shared with other pairs: ui.accent=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 5 other findings, e.g. pane.border.focused, pane.row.compare.right-only.blurred; "
-                "ui.accent=#000000 (black, mc skins/default.ini:45) passes this pair but creates 5 other findings, e.g. pane.border.focused, "
-                "pane.row.compare.right-only.blurred (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "dialog.warning.border": Expected("accepted", "GRAPHIC 2.17 < 3.00, #FEFF55 on #AAAAAA: role ui.warning; best role-valid ratio 2.26 (DEC-36, DEC-40 rule 3)"),
-        "dialog.warning.title": Expected("accepted", "TEXT 2.17 < 4.50, #FEFF55 on #AAAAAA: role ui.warning; best role-valid ratio 2.26 (DEC-36, DEC-40 rule 3)"),
+        "dialog.error.title": Expected("accepted", "TEXT 3.33 < 4.50, #AA0000 on #AAAAAA: role ui.dialog-error; best role-valid ratio 3.33 (DEC-36, DEC-40 rule 3)"),
+        "dialog.response.title": Expected("accepted", "TEXT 3.33 < 4.50, #AA0000 on #AAAAAA: role ui.dialog-error; best role-valid ratio 3.33 (DEC-36, DEC-40 rule 3)"),
+        "dialog.success.border": Expected("accepted", ("GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)")),
+        "dialog.success.title": Expected("accepted", ("TEXT 1.75 < 4.50, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)")),
+        "dialog.warning.border": Expected("accepted", ("GRAPHIC 2.25 < 3.00, #AA5500 on #AAAAAA: role ui.dialog-warning; best role-valid ratio 2.25 (DEC-36, DEC-40 rule 3)")),
+        "dialog.warning.title": Expected("accepted", ("TEXT 2.25 < 4.50, #AA5500 on #AAAAAA: role ui.dialog-warning; best role-valid ratio 2.25 (DEC-36, DEC-40 rule 3)")),
         "editor.token.marker.base": Expected("accepted", "TEXT 2.61 < 4.50, #5555FF on #0000AA: role syntax.marker; best role-valid ratio 2.61 (DEC-36, DEC-40 rule 3)"),
         "editor.token.marker.cursor-line": Expected("accepted", "TEXT 2.61 < 4.50, #5555FF on #0000AA: role syntax.marker; best role-valid ratio 2.61 (DEC-36, DEC-40 rule 3)"),
-        "input.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "input.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.23 < 3.00, #00AAAA on #AAAAAA: role ui.primary; best role-valid ratio 1.23; the key is shared with other pairs: ui.primary=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 "
-                "(black, mc skins/default.ini:45) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 "
-                "rule 3)"
-            ),
-        ),
-        "input.invalid.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.36 < 3.00, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 1.36; the key is shared with other pairs: ui.error=#AA0000 (red, mc "
-                "skins/default.ini:126) passes this pair but creates 7 other findings, e.g. button.error.focus, button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "input.invalid.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.36 < 3.00, #FE5555 on #AAAAAA: role ui.error; best role-valid ratio 1.36; the key is shared with other pairs: ui.error=#AA0000 (red, mc "
-                "skins/default.ini:126) passes this pair but creates 7 other findings, e.g. button.error.focus, button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "listing.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
         "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 2.73 < 3.00, #A838E2 on #0000AA: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.focused": Expected("accepted", "DIM 2.73 < 3.00, #A939E2 on #0303AA: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.blurred": Expected("accepted", "TEXT 4.27 < 4.50, #00AA00 on #0000AA: role filetype.audio; best role-valid ratio 4.27 (DEC-36, DEC-40 rule 3)"),
@@ -268,39 +89,14 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.video.focused": Expected("accepted", ("TEXT 4.22 < 4.50, #00AA00 on #0303AA: role filetype.video, ui.foreground; best role-valid ratio 4.35 (DEC-36, DEC-40 rule 3)")),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 2.13 < 3.00, #007039 on #0000AA: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.14 < 3.00, #017139 on #0303AA: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "select.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
-        "select.focus.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.23 < 3.00, #00AAAA on #AAAAAA: role ui.primary; best role-valid ratio 1.23; the key is shared with other pairs: ui.primary=#0000AA (blue, mc "
-                "skins/default.ini:47,49) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill; ui.primary=#000000 "
-                "(black, mc skins/default.ini:45) passes this pair but creates 4 other findings, e.g. editor.border.focus, jobs.row.running.bar-fill (DEC-36, DEC-40 "
-                "rule 3)"
-            ),
-        ),
-        "select.overlay.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 1.00 < 3.00, #AAAAAA on #AAAAAA: role ui.border-blurred; best role-valid ratio 1.00; the key is shared with other pairs: "
-                "ui.border-blurred=#000000 (black, mc skins/default.ini:45) passes this pair but creates 6 other findings, e.g. editor.border, pane.border.blurred "
-                "(DEC-36, DEC-40 rule 3)"
-            ),
-        ),
         "terminal.ansi.blue": Expected("accepted", "GRAPHIC 1.58 < 3.00, #0000AA on #000000: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
         "terminal.ansi.red": Expected("accepted", "GRAPHIC 2.70 < 3.00, #AA0000 on #000000: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
     },
     "nord": {
         "button.error.focus": Expected("accepted", ("TEXT 3.03 < 4.50, #2E3440 on #BE616A: role ui.error, ui.foreground; best role-valid ratio 3.56 (DEC-36, DEC-40 rule 3)")),
         "button.error.hover": Expected("accepted", ("TEXT 3.84 < 4.50, #2E3440 on #C47A83: role ui.error, ui.foreground; best role-valid ratio 4.43 (DEC-36, DEC-40 rule 3)")),
-        "dialog.error.title": Expected("accepted", "TEXT 3.03 < 4.50, #BE616A on #2E3440: role ui.error; best role-valid ratio 3.03 (DEC-36, DEC-40 rule 3)"),
-        "dialog.response.title": Expected("accepted", "TEXT 3.03 < 4.50, #BE616A on #2E3440: role ui.error; best role-valid ratio 3.03 (DEC-36, DEC-40 rule 3)"),
+        "dialog.error.title": Expected("accepted", "TEXT 3.05 < 4.50, #BF616A on #2E3440: role ui.error; best role-valid ratio 3.05 (DEC-36, DEC-40 rule 3)"),
+        "dialog.response.title": Expected("accepted", "TEXT 3.05 < 4.50, #BF616A on #2E3440: role ui.error; best role-valid ratio 3.05 (DEC-36, DEC-40 rule 3)"),
         "jobs.row.failed.error": Expected("accepted", "TEXT 2.37 < 4.50, #BE616A on #414353: role ui.error; best role-valid ratio 2.37 (DEC-36, DEC-40 rule 3)"),
         "pane.row.broken-symlink.blurred": Expected("accepted", ("TEXT 3.05 < 4.50, #BF616A on #2E3440: role filetype.broken-symlink; best role-valid ratio 3.05 (DEC-36, DEC-40 rule 3)")),
         "pane.row.broken-symlink.focused": Expected(
@@ -327,8 +123,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
                 "button.error.hover (DEC-36, DEC-40 rule 3)"
             ),
         ),
-        "dialog.error.title": Expected("accepted", "TEXT 3.22 < 4.50, #DB322F on #002B36: role ui.error; best role-valid ratio 3.22 (DEC-36, DEC-40 rule 3)"),
-        "dialog.response.title": Expected("accepted", "TEXT 3.22 < 4.50, #DB322F on #002B36: role ui.error; best role-valid ratio 3.22 (DEC-36, DEC-40 rule 3)"),
+        "dialog.error.title": Expected("accepted", "TEXT 3.24 < 4.50, #DC322F on #002B36: role ui.error; best role-valid ratio 3.24 (DEC-36, DEC-40 rule 3)"),
+        "dialog.response.title": Expected("accepted", "TEXT 3.24 < 4.50, #DC322F on #002B36: role ui.error; best role-valid ratio 3.24 (DEC-36, DEC-40 rule 3)"),
         "editor.token.builtin-type.cursor-line": Expected("accepted", ("TEXT 4.05 < 4.50, #B58900 on #073642: role syntax.builtin-type; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)")),
         "editor.token.class.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: role syntax.class; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)"),
         "editor.token.comment.cursor-line": Expected("accepted", "DIM 2.91 < 3.00, #657B83 on #073642: role syntax.comment; best role-valid ratio 2.91 (DEC-36, DEC-40 rule 3)"),
@@ -385,7 +181,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
     },
     "solarized-light": {
         "button.error.focus": Expected("accepted", ("TEXT 4.31 < 4.50, #FDF6E3 on #DB322F: role ui.error, ui.foreground, ui.on-fill; best role-valid ratio 4.31 (DEC-36, DEC-40 rule 3)")),
-        "button.success.focus.edge": Expected("accepted", "GRAPHIC 2.97 < 3.00, #849900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
+        "button.success.focus.edge": Expected("accepted", "GRAPHIC 2.97 < 3.00, #859900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
         "button.success.hover.edge": Expected(
             "accepted",
             (
@@ -401,11 +197,11 @@ EXPECTED: dict[str, dict[str, Expected]] = {
                 "rule 3)"
             ),
         ),
-        "dialog.error.title": Expected("accepted", "TEXT 4.31 < 4.50, #DB322F on #FDF6E3: role ui.error; best role-valid ratio 4.31 (DEC-36, DEC-40 rule 3)"),
-        "dialog.response.title": Expected("accepted", "TEXT 4.31 < 4.50, #DB322F on #FDF6E3: role ui.error; best role-valid ratio 4.31 (DEC-36, DEC-40 rule 3)"),
-        "dialog.success.border": Expected("accepted", "GRAPHIC 2.97 < 3.00, #849900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
-        "dialog.success.title": Expected("accepted", "TEXT 2.97 < 4.50, #849900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
-        "dialog.warning.title": Expected("accepted", "TEXT 4.29 < 4.50, #CA4B16 on #FDF6E3: role ui.warning; best role-valid ratio 4.29 (DEC-36, DEC-40 rule 3)"),
+        "dialog.error.title": Expected("accepted", "TEXT 4.28 < 4.50, #DC322F on #FDF6E3: role ui.error; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3)"),
+        "dialog.response.title": Expected("accepted", "TEXT 4.28 < 4.50, #DC322F on #FDF6E3: role ui.error; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3)"),
+        "dialog.success.border": Expected("accepted", "GRAPHIC 2.97 < 3.00, #859900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
+        "dialog.success.title": Expected("accepted", "TEXT 2.97 < 4.50, #859900 on #FDF6E3: role ui.success; best role-valid ratio 2.97 (DEC-36, DEC-40 rule 3)"),
+        "dialog.warning.title": Expected("accepted", "TEXT 4.27 < 4.50, #CB4B16 on #FDF6E3: role ui.warning; best role-valid ratio 4.27 (DEC-36, DEC-40 rule 3)"),
         "editor.token.builtin-type.base": Expected("accepted", ("TEXT 2.97 < 4.50, #B58900 on #FDF6E3: role syntax.builtin-type; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3)")),
         "editor.token.builtin-type.cursor-line": Expected("accepted", ("TEXT 2.61 < 4.50, #B58900 on #EEE8D5: role syntax.builtin-type; best role-valid ratio 3.77 (DEC-36, DEC-40 rule 3)")),
         "editor.token.class.base": Expected("accepted", "TEXT 2.97 < 4.50, #B58900 on #FDF6E3: role syntax.class; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3)"),

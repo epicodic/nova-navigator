@@ -20,7 +20,7 @@ class ThemePicker(Dialog):
         align: center middle;
 
         #dialog_box { width: 40; height: auto; }
-        ListView { height: auto; max-height: 14; border: inner $border-blurred; }
+        ListView { height: auto; max-height: 14; border: inner $dialog-edge; }
     }
     """
 

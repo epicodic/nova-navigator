@@ -40,7 +40,7 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected` and `dialog`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected`, `dialog` and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -55,6 +55,36 @@ The remaining optional keys override variables that `nova_widgets/theme/derive.p
 | `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane | `surface` blended 50 % toward `cursor` |
 | `selected` | `$selected`, the fill of selected rows and marked bytes | `surface` blended 35 % toward `primary` |
 | `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
+
+#### Dialog-scoped keys
+
+These keys colour only what is drawn on the dialog fill (the frame and title of a dialog and the edges of buttons, inputs, selects, checkboxes and lists inside it), so a theme whose dialog fill differs from its panes can give the dialog its own colors.
+Every key is optional; when it is absent the variable equals the color the dialog used before the key existed, so a theme without the keys renders exactly as before.
+The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rules and the `#dialog_box` block of `textual_widgets.tcss`, so `ned` gets them too.
+
+| Key | Variable | Meaning | Default when absent |
+|---|---|---|---|
+| `dialog-border` | `$dialog-border` | frame of the dialog box | `accent` |
+| `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | `accent` |
+| `dialog-edge` | `$dialog-edge` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog` | `$border-blurred` |
+| `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
+| `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
+
+When a key is given, its `-hover` variable is the given color itself (the edge does not change on hover); when it is absent the hover edge is the role's derived hover shade, as before.
+
+Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`):
+
+| Key | Value | Skin source |
+|---|---|---|
+| `dialog-border` | black `#000000` | `[dialog]` `_default_`, foreground black |
+| `dialog-title` | blue `#0000AA` | `[dialog]` `dtitle = blue;lightgray` |
+| `dialog-edge` | black `#000000` | `[dialog]` `_default_`, foreground black |
+| `dialog-primary` | blue `#0000AA` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
+| `dialog-error` | red `#AA0000` | `[error]` `_default_ = white;red`, the red of the error dialog |
+| `dialog-warning` | brown `#AA5500` | no skin entry; the best published warning color on lightgray (yellow is 2.17) |
+| `dialog-success` | brightgreen `#55FF55` | no skin entry; the best published success color on lightgray (green is 1.33) |
+
+The other themes leave the keys unset: Nord, Solarized and the Nova themes name no dialog role in their published guidance.
 
 #### Derived variables
 
@@ -250,10 +280,8 @@ A key that is not listed has no alternative: the grounds (`background`, `surface
 | MC classic | file types | the `filehighlight` class color: media green, graph brightcyan, source cyan, archive brightmagenta, doc brown, executable brightgreen, stalelink brightred, default lightgray |
 | MC classic | editor tokens | the colors of the mc syntax files: comments brown, green, brightgreen, gray; strings green, brightgreen; marker brightblue (skin `editwhitespace`) |
 
-Some MC classic findings have no palette cause but a shared key.
-The button, input, select and checkbox edges and the dialog borders and titles are drawn in `border-blurred`, `primary`, `accent` or `error`, which MC classic sets for the blue panes.
-On the light gray dialog fill the skin would draw them black or blue, but one key serves both surfaces, so the colors that fit the dialog would break the panes.
-A dialog-specific edge variable would remove them; until then they are accepted with the conflict named in their reason.
+The message-box and response-dialog colors of MC classic on the lightgray dialog (success, warning and error frames and titles, and the matching focused buttons) are limited by the palette: the semantic colors reach 1.75, 2.25 and 3.33 there, which the reasons name.
+The skin itself draws error dialogs with a red fill, which is a different surface than the `dialog` fill.
 
 ## File-type colors
 

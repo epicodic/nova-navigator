@@ -271,7 +271,7 @@ class FileDialog(Dialog):
 
         _FileListing {
             height: 1fr;
-            border: inner $border-blurred;
+            border: inner $dialog-edge;
         }
 
         #filename_row {

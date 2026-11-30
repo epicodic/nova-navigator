@@ -26,7 +26,8 @@ HOSTS: dict[str, Callable[[], App[Any]]] = {
     "ProbeApp": lambda: ProbeApp(NovaTextArea()),
     "WidgetTesterApp": widget_tester.WidgetTesterApp,
 }
-DERIVED = {"on-primary", "on-secondary", "on-accent", "primary-hover", "cursor", "on-cursor", "selected", "dialog", "on-dialog", "error-tint", "success-strong"}
+DIALOG_SCOPED = {f"dialog-{name}" for name in ("border", "title", "edge", "primary", "success", "warning", "error")} | {f"dialog-{role}-hover" for role in ("primary", "success", "warning", "error")}
+DERIVED = {"on-primary", "on-secondary", "on-accent", "primary-hover", "cursor", "on-cursor", "selected", "dialog", "on-dialog", "error-tint", "success-strong"} | DIALOG_SCOPED
 
 
 def test_variable_defaults_carry_the_derived_variables() -> None:

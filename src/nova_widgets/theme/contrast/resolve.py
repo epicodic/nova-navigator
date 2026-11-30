@@ -111,6 +111,17 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         return (f"ui.{tint}", "ui.background")
     if name == "success-strong":
         return ("ui.success", "ui.foreground")
+    border = _optional(theme, "border-blurred", ("ui.surface", "ui.background", "ui.error", "ui.foreground"))
+    if name.startswith("dialog-") and name != "dialog-":
+        role = name.removeprefix("dialog-").removesuffix("-hover")
+        if role in ("border", "title"):
+            return _optional(theme, name, ("ui.accent",))
+        if role == "edge":
+            return _optional(theme, name, border)
+        if role in ("primary", "success", "warning", "error"):
+            if f"dialog-{role}" in theme.ui:
+                return (f"ui.dialog-{role}",)
+            return (f"ui.{role}", *texts) if name.endswith("-hover") else (f"ui.{role}",)
     table = {
         "cursor": cursor,
         "cursor-blurred": blurred,
@@ -125,8 +136,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "block-cursor-blurred-background": selected,
         "block-cursor-blurred-foreground": (*selected, *texts),
         "block-hover-background": ("ui.background", "ui.foreground"),
-        "border-blurred": _optional(theme, "border-blurred", ("ui.surface", "ui.background", "ui.error", "ui.foreground")),
-        "scrollbar": _optional(theme, "border-blurred", ("ui.surface", "ui.background", "ui.error", "ui.foreground")),
+        "border-blurred": border,
+        "scrollbar": border,
         "scrollbar-hover": ("ui.surface", "ui.background", "ui.foreground"),
         "footer-key-foreground": ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",))),
         "dialog": dialog,

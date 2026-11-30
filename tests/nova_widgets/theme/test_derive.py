@@ -99,3 +99,45 @@ def test_given_dialog_key_sets_the_fill_and_a_readable_text_colour() -> None:
 def test_footer_key_uses_accent_only_when_readable_on_the_panel() -> None:
     assert derived_variables({**NOVA_DARK, "panel": "#242F38"})["footer-key-foreground"].lower() == NOVA_DARK["accent"].lower()
     assert derived_variables({**NOVA_DARK, "accent": "#303030", "panel": "#242F38"})["footer-key-foreground"].lower() == NOVA_DARK["foreground"].lower()
+
+
+DIALOG_SCOPED = {
+    "dialog-border": "accent",
+    "dialog-title": "accent",
+    "dialog-primary": "primary",
+    "dialog-success": "success",
+    "dialog-warning": "warning",
+    "dialog-error": "error",
+}
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_absent_dialog_scoped_keys_fall_back_to_the_previous_colours(name: str) -> None:
+    ui = THEMES[name]
+    variables = derived_variables(ui)
+    for variable, source in DIALOG_SCOPED.items():
+        assert variables[variable].lower() == Color.parse(ui[source]).hex.lower(), variable
+    assert variables["dialog-edge"] == variables["border-blurred"]
+    for role in ("primary", "success", "warning", "error"):
+        assert variables[f"dialog-{role}-hover"] == variables[f"{role}-hover"]
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_dialog_scoped_keys_leave_every_other_variable_unchanged(name: str) -> None:
+    ui = THEMES[name]
+    before = derived_variables(ui)
+    scoped = dict.fromkeys((*DIALOG_SCOPED, "dialog-edge"), "#123456")
+    after = derived_variables({**ui, **scoped})
+    assert {key: value for key, value in after.items() if not key.startswith("dialog-")} == {key: value for key, value in before.items() if not key.startswith("dialog-")}
+
+
+def test_given_dialog_scoped_keys_set_the_variables_and_their_hover_shade() -> None:
+    scoped = {
+        "dialog-border": "#010101", "dialog-title": "#020202", "dialog-edge": "#030303", "dialog-primary": "#040404",
+        "dialog-success": "#050505", "dialog-warning": "#060606", "dialog-error": "#070707",
+    }  # fmt: skip
+    variables = derived_variables({**MC_CLASSIC, **scoped})
+    for key, value in scoped.items():
+        assert variables[key].lower() == value
+    for role in ("primary", "success", "warning", "error"):
+        assert variables[f"dialog-{role}-hover"] == variables[f"dialog-{role}"]

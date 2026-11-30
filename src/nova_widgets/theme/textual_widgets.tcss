@@ -21,3 +21,76 @@ Tab {
         color: $on-dialog 70%;
     }
 }
+
+/* Dialog-scoped edges: the widgets inside a dialog box take the dialog-* variables (docs/themes.md, "Dialog-scoped keys"). */
+#dialog_box {
+    Button.-style-flat {
+        border: block $dialog-edge;
+    }
+    Button.-style-flat.-primary {
+        border: block $dialog-edge;
+    }
+    Button.-style-flat.-success {
+        border: block $dialog-edge;
+    }
+    Button.-style-flat.-warning {
+        border: block $dialog-edge;
+    }
+    Button.-style-flat.-error {
+        border: block $dialog-edge;
+    }
+    Button.-style-flat:focus {
+        border: block $dialog-primary;
+    }
+    Button.-style-flat.-primary:focus {
+        border: block $dialog-primary;
+    }
+    Button.-style-flat.-success:focus {
+        border: block $dialog-success;
+    }
+    Button.-style-flat.-warning:focus {
+        border: block $dialog-warning;
+    }
+    Button.-style-flat.-error:focus {
+        border: block $dialog-error;
+    }
+    Button.-style-flat:hover {
+        border: block $dialog-primary-hover;
+    }
+    Button.-style-flat.-primary:hover {
+        border: block $dialog-primary-hover;
+    }
+    Button.-style-flat.-success:hover {
+        border: block $dialog-success-hover;
+    }
+    Button.-style-flat.-warning:hover {
+        border: block $dialog-warning-hover;
+    }
+    Button.-style-flat.-error:hover {
+        border: block $dialog-error-hover;
+    }
+    Input {
+        border: inner $dialog-edge;
+    }
+    Input:focus {
+        border: inner $dialog-primary;
+    }
+    Input.-invalid, Input.-invalid:focus {
+        border: inner $dialog-error;
+    }
+    Select > SelectCurrent {
+        border: inner $dialog-edge;
+    }
+    Select:focus > SelectCurrent {
+        border: inner $dialog-primary;
+    }
+    Select > SelectOverlay {
+        border: tall $dialog-edge;
+    }
+    Checkbox:focus {
+        border: inner $dialog-primary;
+    }
+    Checkbox > .toggle--button, Checkbox.-on > .toggle--button {
+        color: $on-dialog;
+    }
+}

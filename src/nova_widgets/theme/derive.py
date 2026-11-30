@@ -2,6 +2,9 @@
 
 Every value is computed from the theme's own colors; the optional keys ``on-fill``, ``cursor``, ``cursor-blurred``,
 ``selected`` and ``dialog`` override the derivation.
+The dialog-scoped keys (``dialog-border``, ``dialog-title``, ``dialog-edge``, ``dialog-primary``, ``dialog-success``,
+``dialog-warning``, ``dialog-error``) colour only what is drawn on the dialog fill; absent, each variable equals the
+colour the dialog used before the key existed.
 The result feeds ``Theme.variables``, so a derived variable can also replace a Textual variable of the same name.
 """
 
@@ -44,6 +47,22 @@ def _best(candidates: Sequence[Color], grounds: Sequence[Color]) -> Color:
 
 def _opaque(color: Color) -> Color:
     return color.with_alpha(1.0)
+
+
+def _dialog_scoped(ui: Mapping[str, str], accent: Color, border: Color, out: Mapping[str, Color]) -> dict[str, Color]:
+    """Return the dialog-scoped variables; each falls back to the color the dialog used before its key existed."""
+    parse = Color.parse
+    scoped = {
+        "dialog-border": parse(ui["dialog-border"]) if "dialog-border" in ui else accent,
+        "dialog-title": parse(ui["dialog-title"]) if "dialog-title" in ui else accent,
+        "dialog-edge": parse(ui["dialog-edge"]) if "dialog-edge" in ui else border,
+    }
+    for role in ("primary", "success", "warning", "error"):
+        key = f"dialog-{role}"
+        scoped[key] = parse(ui[key]) if key in ui else parse(ui[role])
+        # A given edge color stays as it is on hover; absent, the edge follows the role's derived hover shade.
+        scoped[f"{key}-hover"] = scoped[key] if key in ui else out[f"{role}-hover"]
+    return scoped
 
 
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
@@ -99,6 +118,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     dialog = parse(ui["dialog"]) if "dialog" in ui else TRANSPARENT
     out["dialog"] = dialog
     out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
+
+    out.update(_dialog_scoped(ui, accent, border, out))
 
     out["input-selection-background"] = selected
     out["input-selection-foreground"] = out["on-selected"]
