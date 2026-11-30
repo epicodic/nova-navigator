@@ -1,4 +1,4 @@
-"""Nord, Solarized, MC classic, Breeze Dark and Breeze Classic use only published palette values (ACT11-ACT13, DEC-36)."""
+"""Nord, Solarized, MC classic, Breeze Dark, Breeze Classic and Oxygen use only published palette values (ACT11-ACT13, DEC-36)."""
 
 from __future__ import annotations
 
@@ -34,6 +34,14 @@ BREEZE_CLASSIC = {
     "#9B59B6", "#AFB0B3", "#B03745", "#B65619", "#BDC3C7", "#C0392B", "#C65C00", "#DA4453", "#E74C3C", "#ED1515",
     "#EFF0F1", "#F67400", "#FCFCFC", "#FDBC4B", "#FFFFFF",
 }  # fmt: skip
+OXYGEN = {
+    "#000000", "#00316E", "#0057AE", "#006E28", "#181513", "#1818B2", "#18B218", "#18B2B2", "#1F1C1B", "#221F1E",
+    "#30AEE8", "#383838", "#3AA7DD", "#3E8ACC", "#43ACE8", "#452886", "#4B4743", "#5454FF", "#54FF54", "#54FFFF",
+    "#58ACFF", "#644A9B", "#686868", "#6C2477", "#6ED6FF", "#706F6E", "#80FF80", "#898887", "#8E8E8E", "#8E8EE0",
+    "#8EE08E", "#8EE0E0", "#924C9D", "#966FE8", "#9C0E0E", "#B08000", "#B21818", "#B218B2", "#B26818", "#B2B2B2",
+    "#BF0303", "#C0C0C0", "#C4E0FF", "#C7E2F8", "#D6D2D0", "#DAD9D8", "#DFDCD9", "#E08E8E", "#E08EE0", "#E0DFDE",
+    "#E0E08E", "#E7FDFF", "#F8F7F6", "#FF5454", "#FF54FF", "#FF80E0", "#FFDD00", "#FFFF54", "#FFFFFF",
+}  # fmt: skip
 PALETTES = {
     "nord": NORD,
     "solarized-dark": SOLARIZED,
@@ -41,6 +49,7 @@ PALETTES = {
     "mc-classic": VGA,
     "breeze-dark": BREEZE,
     "breeze-classic": BREEZE_CLASSIC,
+    "oxygen": OXYGEN,
 }
 
 
@@ -96,6 +105,21 @@ def test_breeze_classic_terminal_follows_konsole_breeze() -> None:
         "#FCFCFC",
         "#232627",
         "#ED1515",
+        "#FFFFFF",
+    )
+
+
+def test_oxygen_grounds_are_the_window_view_and_panel_colors() -> None:
+    ui = _theme("oxygen").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#DAD9D8", "#FFFFFF", "#F8F7F6")
+
+
+def test_oxygen_terminal_follows_konsole_blackonwhite() -> None:
+    terminal = _theme("oxygen").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#000000",
+        "#FFFFFF",
+        "#B21818",
         "#FFFFFF",
     )
 

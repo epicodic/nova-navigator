@@ -13,6 +13,7 @@ SHIPPED = [
     "nord",
     "breeze-dark",
     "breeze-classic",
+    "oxygen",
     "solarized-dark",
     "solarized-light",
 ]

@@ -8,6 +8,8 @@ This table names, per theme key, the published colours that are valid for the ke
   for that element.
 - Breeze Dark and Breeze Classic: the colours of ``BreezeDark.colors`` and ``BreezeClassic.colors`` (KDE, kde-style-breeze 6.8.2)
   and of Konsole's ``Breeze.colorscheme``, by the role each key plays in the scheme.
+- Oxygen: the colours of ``Oxygen.colors`` (KDE, kde-style-oxygen 6.8.2) and of Konsole's ``BlackOnWhite.colorscheme``, by the role
+  each key plays in the scheme.
 A key that is absent has no alternative (grounds fixed by the scheme, ANSI colours fixed by the published terminal palette).
 A finding may be accepted only when no candidate of one of its keys clears it without creating another finding.
 """
@@ -145,6 +147,8 @@ def _mc() -> Candidates:
 
 _BD = "BreezeDark.colors"
 _BC = "BreezeClassic.colors"
+_OX = "Oxygen.colors"
+_KB = "Konsole BlackOnWhite.colorscheme"
 _KS = "Konsole Breeze.colorscheme"
 
 
@@ -333,6 +337,120 @@ def _breeze_classic() -> Candidates:
     return table
 
 
+def _oxygen() -> Candidates:
+    error = _roles(
+        ("#BF0303", f"{_OX} [Colors:View] ForegroundNegative"),
+        ("#9C0E0E", f"{_OX} [Colors:Selection] ForegroundNegative"),
+    )
+    warning = _roles(
+        ("#B08000", f"{_OX} [Colors:View] ForegroundNeutral"),
+        ("#FFDD00", f"{_OX} [Colors:Selection] ForegroundNeutral"),
+        ("#B26818", f"{_KB} [Color3]"),
+        ("#FFFF54", f"{_KB} [Color3Intense]"),
+        ("#E0E08E", f"{_KB} [Color3Faint]"),
+    )
+    success = _roles(
+        ("#006E28", f"{_OX} [Colors:View] ForegroundPositive"),
+        ("#80FF80", f"{_OX} [Colors:Selection] ForegroundPositive"),
+        ("#18B218", f"{_KB} [Color2]"),
+        ("#54FF54", f"{_KB} [Color2Intense]"),
+        ("#8EE08E", f"{_KB} [Color2Faint]"),
+    )
+    blue = _roles(
+        ("#0057AE", f"{_OX} [Colors:View] ForegroundLink"),
+        ("#00316E", f"{_OX} [Colors:Selection] ForegroundLink"),
+        ("#3AA7DD", f"{_OX} [Colors:View] DecorationFocus"),
+        ("#58ACFF", f"{_OX} [Colors:Complementary] ForegroundLink"),
+        ("#3E8ACC", f"{_OX} [Colors:Selection] BackgroundAlternate"),
+        ("#43ACE8", f"{_OX} [Colors:Selection] BackgroundNormal"),
+        ("#C4E0FF", f"{_OX} [Colors:Complementary] BackgroundAlternate"),
+        ("#1818B2", f"{_KB} [Color4]"),
+        ("#5454FF", f"{_KB} [Color4Intense]"),
+        ("#8E8EE0", f"{_KB} [Color4Faint]"),
+    )
+    purple = _roles(
+        ("#924C9D", f"{_OX} [Colors:View] ForegroundActive"),
+        ("#6C2477", f"{_OX} [Colors:Selection] ForegroundActive"),
+        ("#644A9B", f"{_OX} [Colors:View] ForegroundVisited"),
+        ("#452886", f"{_OX} [Colors:Selection] ForegroundVisited"),
+        ("#966FE8", f"{_OX} [Colors:Complementary] ForegroundVisited"),
+        ("#FF80E0", f"{_OX} [Colors:Complementary] ForegroundActive"),
+        ("#B218B2", f"{_KB} [Color5]"),
+    )
+    text = _roles(
+        ("#1F1C1B", f"{_OX} [Colors:View] ForegroundNormal"),
+        ("#221F1E", f"{_OX} [Colors:Window] ForegroundNormal"),
+        ("#4B4743", f"{_OX} [WM] inactiveForeground"),
+        ("#898887", f"{_OX} [Colors:View] ForegroundInactive"),
+        ("#706F6E", f"{_OX} [ColorEffects:Inactive] Color"),
+        ("#E7FDFF", f"{_OX} [Colors:Complementary] ForegroundNormal"),
+        ("#FFFFFF", f"{_OX} [Colors:View] BackgroundNormal"),
+        ("#000000", f"{_KB} [Color0]"),
+        ("#B2B2B2", f"{_KB} [Color7]"),
+        ("#686868", f"{_KB} [Color0Intense]"),
+    )
+    green = _roles(
+        ("#18B218", f"{_KB} [Color2]"),
+        ("#54FF54", f"{_KB} [Color2Intense]"),
+        ("#8EE08E", f"{_KB} [Color2Faint]"),
+    )
+    cyan = _roles(
+        ("#18B2B2", f"{_KB} [Color6]"),
+        ("#54FFFF", f"{_KB} [Color6Intense]"),
+        ("#8EE0E0", f"{_KB} [Color6Faint]"),
+    )
+    table: Candidates = {
+        "ui.foreground": text,
+        "ui.error": error,
+        "ui.warning": warning,
+        "ui.success": success,
+        "ui.primary": blue,
+        "ui.secondary": blue,
+        "ui.accent": purple,
+        "filetype.broken-symlink": error,
+        "filetype.pdf": blue,
+        "filetype.deb": purple,
+        "filetype.archive": purple,
+        "filetype.python": success,
+        "filetype.executable": success,
+        "filetype.video": purple,
+        "filetype.audio": blue,
+        "filetype.cpp": blue,
+        "filetype.image": purple,
+        "filetype.default": text,
+        "filetype.text": text,
+        "filetype.model": text,
+        "syntax.foreground": text,
+        "syntax.operator": text,
+        "syntax.comment": text,
+        "syntax.marker": text,
+        "syntax.number": purple,
+        "syntax.constant": purple,
+        "syntax.string": success,
+        "syntax.class": purple,
+        "syntax.type": purple,
+        "syntax.builtin-type": purple,
+        "terminal.green": green,
+        "terminal.bright-green": green,
+        "terminal.cyan": cyan,
+        "terminal.bright-cyan": cyan,
+    }
+    _spread(
+        table,
+        [
+            "syntax.keyword",
+            "syntax.keyword-flow",
+            "syntax.tag",
+            "syntax.heading",
+            "syntax.function",
+            "syntax.property",
+            "syntax.link",
+        ],
+        blue,
+    )
+    return table
+
+
 ROLE_CANDIDATES: dict[str, Candidates] = {
     "nord": _nord(),
     "solarized-dark": _solarized(dark=True),
@@ -340,4 +458,5 @@ ROLE_CANDIDATES: dict[str, Candidates] = {
     "mc-classic": _mc(),
     "breeze-dark": _breeze(),
     "breeze-classic": _breeze_classic(),
+    "oxygen": _oxygen(),
 }

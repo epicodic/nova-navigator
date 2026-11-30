@@ -25,6 +25,7 @@ EXPECTED = {
     "solarized-light",
     "breeze-dark",
     "breeze-classic",
+    "oxygen",
 }
 
 
@@ -53,7 +54,7 @@ def test_shipped_theme_builds(themes: dict[str, ResolvedTheme], name: str) -> No
 
 
 def test_dark_flags(themes: dict[str, ResolvedTheme]) -> None:
-    assert {name for name, theme in themes.items() if not theme.dark} == {"nova-light", "solarized-light", "breeze-classic"}
+    assert {name for name, theme in themes.items() if not theme.dark} == {"nova-light", "solarized-light", "breeze-classic", "oxygen"}
 
 
 def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None:
