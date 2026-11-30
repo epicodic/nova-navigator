@@ -591,27 +591,70 @@ def _venv_recipe(uv: str, checkout: Path, *, check: bool) -> tuple[str, ...]:
     )
 
 
+def _guarded_move(src: Path, dst: Path, both_present: str) -> str:
+    """Return a one-line shell command that moves ``src`` to ``dst`` only while that is still needed.
+
+    The command moves when ``src`` exists and ``dst`` does not. When ``dst`` exists and ``src`` is gone, the move was
+    already done and the command does nothing. When both exist, ``both_present`` decides. When neither exists, the
+    command fails: the owner must look at the entry.
+    """
+    s, d = shlex.quote(str(src)), shlex.quote(str(dst))
+    neither = shlex.quote(f"neither {src} nor {dst} exists")
+    return (
+        f"if [ -e {s} ] || [ -L {s} ]; then "
+        f"if [ -e {d} ] || [ -L {d} ]; then {both_present}; "
+        f"else mv -- {s} {d}; fi; "
+        f"elif [ -e {d} ] || [ -L {d} ]; then :; "
+        f"else printf '%s\\n' {neither} >&2; false; fi"
+    )
+
+
+def _same_entry_sh(src: Path, dst: Path) -> str:
+    """Return a shell test that is true when two entries are the same, as ``_same_entry`` decides in step 9."""
+    s, d = shlex.quote(str(src)), shlex.quote(str(dst))
+    same_link = f'[ -L {s} ] && [ -L {d} ] && [ "$(readlink -- {s})" = "$(readlink -- {d})" ]'
+    same_file = f"[ ! -L {s} ] && [ ! -L {d} ] && [ -f {s} ] && [ -f {d} ] && cmp -s -- {s} {d}"
+    return f"{{ {same_link}; }} || {{ {same_file}; }}"
+
+
 def _roll_forward_recipe(cfg: Config, backup_dir: Path, rels: list[Path]) -> tuple[str, ...]:
-    """Return the roll-forward block of step 7, which has no undo: it finishes what steps 8 to 10 would have done."""
+    """Return the roll-forward block of step 7, which has no undo: it finishes what steps 8 to 10 would have done.
+
+    Each move is guarded, so the block is safe to run after step 8, 9 or 10. An entry whose backup copy is gone
+    and that is already in the container is done. An entry identical on both sides is left as it is, as step 9
+    leaves it. An entry missing on both sides, or present on both sides and different, makes the command fail.
+    """
     q = shlex.quote
     container = cfg.container
     aside = backup_dir / "aside" / "main"
+    journal = backup_dir / JOURNAL_NAME
     carried = [rel for rel in rels if rel != SETTINGS_REL]
-    parents = sorted({str(container / rel.parent) for rel in carried if rel.parent != Path()})
+    settings_set_aside = SETTINGS_REL in rels
+    parent_rels = {rel.parent for rel in carried if rel.parent != Path()}
+    if settings_set_aside:
+        parent_rels.add(SETTINGS_REL.parent)
     lines = [
         "# roll forward, do not undo: the container is already a normal checkout of main",
+        "# each mv below runs only while its source is in the backup and its destination is not; a copy that is",
+        "# already in place and identical is skipped; anything missing on both sides, or different, stops this block",
         f"$ git -C {q(str(container))} reset -q --hard HEAD",
-        *(f"$ mkdir -p -- {q(parent)}" for parent in parents),
-        *(f"$ mv -- {q(str(aside / rel))} {q(str(container / rel))}" for rel in carried),
+        *(f"$ mkdir -p -- {q(str(container / parent))}" for parent in sorted(parent_rels)),
+        *(f"$ {_guarded_move(aside / rel, container / rel, _both_present_move(aside / rel, container / rel))}" for rel in carried),
     ]
-    settings_in_main = (cfg.main / SETTINGS_REL).is_file()
-    if settings_in_main and (container / SETTINGS_REL).is_file():
-        lines.append(f"# settings: merge {aside / SETTINGS_REL} into {container / SETTINGS_REL} by hand, as step 10 does")
-    elif settings_in_main:
-        lines.append(f"$ mkdir -p -- {q(str(container / SETTINGS_REL.parent))}")
-        lines.append(f"$ mv -- {q(str(aside / SETTINGS_REL))} {q(str(container / SETTINGS_REL))}")
+    if settings_set_aside:
+        settings_src = aside / SETTINGS_REL
+        settings_dst = container / SETTINGS_REL
+        settings_both = f"grep -qx 'DONE 10' {q(str(journal))} || {{ printf '%s\\n' {q(f'{settings_src} and {settings_dst} both exist: merge them by hand, as step 10 does')} >&2; false; }}"
+        lines.append("# settings: step 10 merges or moves this file; once it has run, the guard below does nothing")
+        lines.append(f"$ {_guarded_move(settings_src, settings_dst, settings_both)}")
     lines.append("# not run here, do by hand: sessions (step 12), venvs (steps 13 to 16), verification (step 17)")
     return tuple(lines)
+
+
+def _both_present_move(src: Path, dst: Path) -> str:
+    """Return the both-present branch of a carried entry: identical is skipped, different stops the block."""
+    message = shlex.quote(f"{dst} differs from {src}: resolve it by hand")
+    return f"{_same_entry_sh(src, dst)} || {{ printf '%s\\n' {message} >&2; false; }}"
 
 
 def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str, ...]]:

@@ -525,6 +525,15 @@ def _recover_block_lines(text: str, number: int) -> list[str]:
     return lines[start:end]
 
 
+def _first_failing_command(d: Disposable, commands: list[str]) -> str | None:
+    """Run recovery commands in order with ``sh -c`` and return the first one that exits non-zero, or None."""
+    for command in commands:
+        result = subprocess.run(["sh", "-c", command], cwd=d.root, env=d.env, capture_output=True, text=True, check=False, timeout=60)
+        if result.returncode != 0:
+            return command
+    return None
+
+
 def _run_recovery(d: Disposable, commands: list[str]) -> None:
     """Run recovery commands in order with ``sh -c`` from the sandbox root, failing on the first non-zero exit."""
     for command in commands:
@@ -624,6 +633,78 @@ def test_recover_txt_roll_forward_block_completes_after_step_8(tmp_path: Path) -
     assert git(d.container, "branch", "--show-current", env=d.env) == "main"
     assert git(d.container, "rev-parse", "HEAD", env=d.env) == main_head
     assert (d.container / ".serena" / "memories" / "m.md").read_text(encoding="utf-8") == "memory\n"
+
+
+def _container_state(d: Disposable) -> dict[str, tuple[object, ...]]:
+    """Describe the container checkout without its ``.git`` directory, and the private targets of the sandbox."""
+    roots = sorted(path for path in d.container.iterdir() if path.name != ".git")
+    return snapshot(*roots, d.root / "private")
+
+
+@pytest.mark.parametrize(("fail_after", "main_settings"), [(9, None), (10, None), (10, "only-main"), (10, "both")])
+def test_step_7_block_is_idempotent_after_carry_over(tmp_path: Path, fail_after: int, main_settings: str | None) -> None:
+    d = make_disposable(tmp_path, main_settings=main_settings)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", str(fail_after))
+    assert result.returncode == 3, result.stdout + result.stderr
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    before = _container_state(d)
+    _run_recovery(d, blocks[7])
+    assert _container_state(d) == before
+    assert not (d.container / ".agents" / ".agents").exists()
+    assert not (d.container / ".serena" / ".serena").exists()
+
+
+def test_step_7_block_does_not_nest_identical_entry_left_in_aside(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "9")
+    assert result.returncode == 3, result.stdout + result.stderr
+    # Step 9 leaves the backup copy of .devkit when the container already has the same symlink. Recreate that state.
+    target = d.root / "private" / "devkit-main"
+    (_backup_dir(d) / "aside" / "main" / ".devkit").symlink_to(target)
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    before = _container_state(d)
+    _run_recovery(d, blocks[7])
+    assert _container_state(d) == before
+    private = d.root / "private" / "devkit-main"
+    assert not (private / ".devkit").exists()
+    assert not (private / ".devkit").is_symlink()
+
+
+def test_step_7_block_reports_entry_missing_from_both_sides(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "9")
+    assert result.returncode == 3, result.stdout + result.stderr
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    shutil.rmtree(d.container / ".agents")
+    failing = _first_failing_command(d, blocks[7])
+    assert failing is not None
+    assert ".agents" in failing
+    assert not (d.container / ".agents").exists()
+
+
+def test_step_7_block_refuses_settings_merge_that_step_10_has_not_done(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path, main_settings="both")
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "9")
+    assert result.returncode == 3, result.stdout + result.stderr
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    settings = d.container / ".claude" / "settings.local.json"
+    before = settings.read_bytes()
+    failing = _first_failing_command(d, blocks[7])
+    assert failing is not None
+    assert "settings.local.json" in failing
+    assert settings.read_bytes() == before
+
+
+def test_step_7_block_moves_settings_that_step_9_left_in_backup(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path, main_settings="only-main")
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "9")
+    assert result.returncode == 3, result.stdout + result.stderr
+    aside_settings = _backup_dir(d) / "aside" / "main" / ".claude" / "settings.local.json"
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    content = aside_settings.read_bytes()
+    _run_recovery(d, blocks[7])
+    assert (d.container / ".claude" / "settings.local.json").read_bytes() == content
+    assert not aside_settings.exists()
 
 
 def test_skip_venv_prints_warning_and_exits_zero(tmp_path: Path) -> None:
