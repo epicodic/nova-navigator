@@ -37,7 +37,7 @@ from nova_widgets import ButtonSpec, MessageBox, Response
 SIZE = (120, 40)
 FIXED_MTIME = 1767225600  # 2026-01-01T00:00:00Z
 DEFAULT_ROOT = Path(tempfile.gettempdir()) / "nova-theme-shots"  # fixed per host: pane headers print the sample path
-THEMES = ("breeze-dark", "mc-classic", "nord", "nova-dark", "nova-light", "solarized-dark", "solarized-light")
+THEMES = ("breeze-classic", "breeze-dark", "mc-classic", "nord", "nova-dark", "nova-light", "solarized-dark", "solarized-light")
 TODAY_VIEW = "main"
 
 type _ViewAction = Callable[[app_module.NovaNavigator, Pilot[None]], Awaitable[None]]

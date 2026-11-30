@@ -17,6 +17,24 @@ class Expected(NamedTuple):
 
 
 EXPECTED: dict[str, dict[str, Expected]] = {
+    "breeze-classic": {
+        "dialog.warning.title": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: role ui.warning; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
+        "editor.token.constant.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: role syntax.constant; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
+        "editor.token.number.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: role syntax.number; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
+        "hintbar.chord": Expected("accepted", "TEXT 4.27 < 4.50, #B55619 on #EFF0F1: role ui.warning; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
+        "jobs.row.completed.skipped": Expected("accepted", "TEXT 3.96 < 4.50, #B55619 on #E4E9E7: role ui.warning; best role-valid ratio 3.95 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: role filetype.archive; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.archive.hidden.focused": Expected("accepted", "DIM 2.61 < 3.00, #CC8C64 on #F7F7F7: role filetype.archive; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.audio.hidden.focused": Expected("accepted", "DIM 2.95 < 3.00, #6597B2 on #F7F7F7: role filetype.audio; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.compare.left-only.cursor-focused": Expected("accepted", "TEXT 4.27 < 4.50, #B55619 on #EFF0F1: role ui.warning; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.cpp.hidden.focused": Expected("accepted", "DIM 2.95 < 3.00, #6597B2 on #F7F7F7: role filetype.cpp; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.deb.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: role filetype.deb; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.deb.hidden.focused": Expected("accepted", "DIM 2.61 < 3.00, #CC8C64 on #F7F7F7: role filetype.deb; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.image.hidden.focused": Expected("accepted", "DIM 2.95 < 3.00, #639B93 on #F7F7F7: role filetype.image; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.pdf.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: role filetype.pdf; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.pdf.hidden.focused": Expected("accepted", "DIM 2.61 < 3.00, #CC8C64 on #F7F7F7: role filetype.pdf; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "toast.title.warning": Expected("accepted", "TEXT 4.27 < 4.50, #B55619 on #EFF0F1: role ui.warning; best role-valid ratio 4.25 (DEC-36, DEC-40 rule 3)"),
+    },
     "breeze-dark": {
         "dialog.error.title": Expected("accepted", "TEXT 3.70 < 4.50, #DA4453 on #202326: role ui.error; best role-valid ratio 3.71 (DEC-36, DEC-40 rule 3)"),
         "dialog.response.title": Expected("accepted", "TEXT 3.70 < 4.50, #DA4453 on #202326: role ui.error; best role-valid ratio 3.71 (DEC-36, DEC-40 rule 3)"),

@@ -44,17 +44,18 @@ def test_every_candidate_names_its_source(name: str) -> None:
 
 
 def test_palette_themes_are_the_ones_with_a_role_table() -> None:
-    assert set(ROLE_CANDIDATES) == {"nord", "solarized-dark", "solarized-light", "mc-classic", "breeze-dark"}
+    assert set(ROLE_CANDIDATES) == {"nord", "solarized-dark", "solarized-light", "mc-classic", "breeze-dark", "breeze-classic"}
 
 
 def _rgb(hex_value: str) -> tuple[int, int, int]:
     return (int(hex_value[1:3], 16), int(hex_value[3:5], 16), int(hex_value[5:7], 16))
 
 
-def test_breeze_dark_accepted_findings_are_capped_by_their_role_candidates() -> None:
-    """Each accepted Breeze Dark finding names a role; no candidate of that role clears the threshold on the finding's ground."""
-    candidates = ROLE_CANDIDATES["breeze-dark"]
-    for pair_id, expected in EXPECTED["breeze-dark"].items():
+@pytest.mark.parametrize("name", ["breeze-dark", "breeze-classic"])
+def test_breeze_accepted_findings_are_capped_by_their_role_candidates(name: str) -> None:
+    """Each accepted Breeze-family finding names a role; no candidate of that role clears the threshold on the finding's ground."""
+    candidates = ROLE_CANDIDATES[name]
+    for pair_id, expected in EXPECTED.get(name, {}).items():
         role_match = _ROLE.search(expected.reason)
         assert role_match is not None, pair_id
         role = role_match.group("role")

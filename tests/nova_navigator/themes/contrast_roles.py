@@ -1,4 +1,4 @@
-"""Role-valid palette colours per theme key for the four palette themes (DEC-45).
+"""Role-valid palette colours per theme key for the palette themes (DEC-45).
 
 DEC-40 rule 3 accepts a finding only when the colours are the best the scheme's published palette allows *for that role*.
 This table names, per theme key, the published colours that are valid for the key's role:
@@ -6,8 +6,8 @@ This table names, per theme key, the published colours that are valid for the ke
 - Solarized: the content tones for text, the accent named for the semantic, any accent for decorative roles.
 - MC classic: the colours the mc 4.8.30 default skin (``skins/default.ini``), ``filehighlight.ini`` and the syntax files use
   for that element.
-- Breeze Dark: the colours of ``BreezeDark.colors`` (KDE, kde-style-breeze 6.8.2) and of Konsole's ``Breeze.colorscheme``, by the
-  role each key plays in the scheme.
+- Breeze Dark and Breeze Classic: the colours of ``BreezeDark.colors`` and ``BreezeClassic.colors`` (KDE, kde-style-breeze 6.8.2)
+  and of Konsole's ``Breeze.colorscheme``, by the role each key plays in the scheme.
 A key that is absent has no alternative (grounds fixed by the scheme, ANSI colours fixed by the published terminal palette).
 A finding may be accepted only when no candidate of one of its keys clears it without creating another finding.
 """
@@ -144,6 +144,7 @@ def _mc() -> Candidates:
 
 
 _BD = "BreezeDark.colors"
+_BC = "BreezeClassic.colors"
 _KS = "Konsole Breeze.colorscheme"
 
 
@@ -240,10 +241,103 @@ def _breeze() -> Candidates:
     return table
 
 
+def _breeze_classic() -> Candidates:
+    error = _roles(
+        ("#B03745", f"{_BC} [Colors:Selection] ForegroundNegative"),
+        ("#DA4453", f"{_BC} [Colors:View] ForegroundNegative"),
+        ("#E74C3C", f"{_BC} [Colors:Complementary] ForegroundNegative"),
+        ("#ED1515", f"{_KS} [Color1]"),
+        ("#C0392B", f"{_KS} [Color1Intense]"),
+        ("#783228", f"{_KS} [Color1Faint]"),
+    )
+    warning = _roles(
+        ("#C65C00", f"{_BC} [Colors:Button] ForegroundNeutral"),
+        ("#F67400", f"{_BC} [Colors:View] ForegroundNeutral; {_KS} [Color3]"),
+        ("#FDBC4B", f"{_KS} [Color3Intense]"),
+        ("#B65619", f"{_KS} [Color3Faint]"),
+    )
+    success = _roles(
+        ("#176839", f"{_BC} [Colors:Selection] ForegroundPositive"),
+        ("#27AE60", f"{_BC} [Colors:View] ForegroundPositive"),
+        ("#2ECC71", f"{_BC} [Colors:Complementary] ForegroundPositive"),
+        ("#11D116", f"{_KS} [Color2]"),
+        ("#1CDC9A", f"{_KS} [Color2Intense]"),
+        ("#17A262", f"{_KS} [Color2Faint]"),
+    )
+    blue = _roles(
+        ("#2980B9", f"{_BC} [Colors:View] ForegroundLink"),
+        ("#3DAEE9", f"{_BC} [Colors:View] DecorationFocus"),
+        ("#1D99F3", f"{_BC} [Colors:Selection] BackgroundAlternate; {_KS} [Color4]"),
+        ("#1E92FF", f"{_BC} [Colors:Complementary] DecorationFocus"),
+        ("#3DAEE6", f"{_BC} [Colors:Complementary] ForegroundLink"),
+        ("#1B668F", f"{_KS} [Color4Faint]"),
+    )
+    teal = _roles(
+        ("#1ABC9C", f"{_KS} [Color6]"),
+        ("#16A085", f"{_KS} [Color6Intense]"),
+        ("#186C60", f"{_KS} [Color6Faint]"),
+    )
+    text = _roles(
+        ("#232627", f"{_BC} [Colors:View] ForegroundNormal"),
+        ("#FCFCFC", f"{_BC} [Colors:View] BackgroundNormal"),
+        ("#EFF0F1", f"{_BC} [Colors:View] BackgroundAlternate"),
+        ("#4D4D4D", f"{_BC} [Colors:Tooltip] BackgroundAlternate"),
+        ("#7F8C8D", f"{_BC} [Colors:View] ForegroundInactive"),
+        ("#706F6E", f"{_BC} [ColorEffects:Inactive] Color"),
+        ("#63686D", f"{_KS} [Color7Faint]"),
+    )
+    table: Candidates = {
+        "ui.foreground": text,
+        "ui.error": error,
+        "ui.warning": warning,
+        "ui.success": success,
+        "ui.primary": blue,
+        "ui.secondary": blue,
+        "filetype.broken-symlink": error,
+        "filetype.pdf": warning,
+        "filetype.deb": warning,
+        "filetype.archive": warning,
+        "filetype.python": success,
+        "filetype.executable": success,
+        "filetype.video": success,
+        "filetype.audio": blue,
+        "filetype.cpp": blue,
+        "filetype.image": teal,
+        "filetype.default": text,
+        "filetype.text": text,
+        "filetype.model": text,
+        "syntax.foreground": text,
+        "syntax.operator": text,
+        "syntax.comment": text,
+        "syntax.marker": text,
+        "syntax.number": warning,
+        "syntax.constant": warning,
+        "syntax.string": success,
+        "syntax.class": success,
+        "syntax.type": success,
+        "syntax.builtin-type": success,
+    }
+    _spread(
+        table,
+        [
+            "syntax.keyword",
+            "syntax.keyword-flow",
+            "syntax.tag",
+            "syntax.heading",
+            "syntax.function",
+            "syntax.property",
+            "syntax.link",
+        ],
+        blue,
+    )
+    return table
+
+
 ROLE_CANDIDATES: dict[str, Candidates] = {
     "nord": _nord(),
     "solarized-dark": _solarized(dark=True),
     "solarized-light": _solarized(dark=False),
     "mc-classic": _mc(),
     "breeze-dark": _breeze(),
+    "breeze-classic": _breeze_classic(),
 }

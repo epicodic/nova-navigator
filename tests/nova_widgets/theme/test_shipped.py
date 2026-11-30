@@ -16,7 +16,16 @@ from nova_widgets.theme import (
 )
 from nova_widgets.theme.contrast import check_theme
 
-EXPECTED = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light", "breeze-dark"}
+EXPECTED = {
+    "nova-dark",
+    "nova-light",
+    "mc-classic",
+    "nord",
+    "solarized-dark",
+    "solarized-light",
+    "breeze-dark",
+    "breeze-classic",
+}
 
 
 @pytest.fixture(scope="module")
@@ -26,7 +35,7 @@ def themes() -> dict[str, ResolvedTheme]:
     return result.themes
 
 
-def test_shipped_files_are_the_seven_themes() -> None:
+def test_shipped_files_are_the_shipped_themes() -> None:
     names = sorted(entry.name for entry in shipped_themes_dir().iterdir() if entry.name.endswith(".toml"))
     assert names == sorted(f"{name}.toml" for name in EXPECTED)
 
@@ -44,7 +53,7 @@ def test_shipped_theme_builds(themes: dict[str, ResolvedTheme], name: str) -> No
 
 
 def test_dark_flags(themes: dict[str, ResolvedTheme]) -> None:
-    assert {name for name, theme in themes.items() if not theme.dark} == {"nova-light", "solarized-light"}
+    assert {name for name, theme in themes.items() if not theme.dark} == {"nova-light", "solarized-light", "breeze-classic"}
 
 
 def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None:

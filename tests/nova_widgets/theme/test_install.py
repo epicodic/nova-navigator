@@ -17,10 +17,10 @@ def test_ordered_theme_names_puts_shipped_first_then_sorted() -> None:
     assert ordered_theme_names(names) == ["nova-dark", "nord", "solarized-dark", "alpha", "zeta"]
 
 
-def test_shipped_order_has_the_seven_shipped_themes() -> None:
+def test_shipped_order_has_every_shipped_theme() -> None:
     assert FALLBACK_THEME == "nova-dark"
     assert set(SHIPPED_ORDER) == set(load_themes([shipped_themes_dir()]).themes)
-    assert len(SHIPPED_ORDER) == 7
+    assert len(SHIPPED_ORDER) == 8
 
 
 def test_install_themes_replaces_builtins_and_activates_initial() -> None:

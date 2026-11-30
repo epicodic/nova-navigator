@@ -1,4 +1,4 @@
-"""Nord, Solarized, MC classic and Breeze Dark use only published palette values (ACT11, ACT12, DEC-36)."""
+"""Nord, Solarized, MC classic, Breeze Dark and Breeze Classic use only published palette values (ACT11-ACT13, DEC-36)."""
 
 from __future__ import annotations
 
@@ -27,12 +27,20 @@ BREEZE = {
     "#B03745", "#B65619", "#C0392B", "#C65C00", "#DA4453", "#ED1515", "#EFF0F1", "#F67400", "#FCFCFC", "#FDBC4B",
     "#FFFFFF",
 }  # fmt: skip
+BREEZE_CLASSIC = {
+    "#000000", "#11D116", "#16A085", "#176839", "#17A262", "#186C60", "#1ABC9C", "#1B668F", "#1CDC9A", "#1D99F3",
+    "#1E92FF", "#232627", "#27AE60", "#2980B9", "#2ECC71", "#31363B", "#383838", "#3B4045", "#3DAEE6", "#3DAEE9",
+    "#475057", "#4B4743", "#4D4D4D", "#614A73", "#63686D", "#706F6E", "#783228", "#7F8C8D", "#8E44AD", "#93CEE9",
+    "#9B59B6", "#AFB0B3", "#B03745", "#B65619", "#BDC3C7", "#C0392B", "#C65C00", "#DA4453", "#E74C3C", "#ED1515",
+    "#EFF0F1", "#F67400", "#FCFCFC", "#FDBC4B", "#FFFFFF",
+}  # fmt: skip
 PALETTES = {
     "nord": NORD,
     "solarized-dark": SOLARIZED,
     "solarized-light": SOLARIZED,
     "mc-classic": VGA,
     "breeze-dark": BREEZE,
+    "breeze-classic": BREEZE_CLASSIC,
 }
 
 
@@ -69,6 +77,21 @@ def test_breeze_dark_grounds_are_the_window_and_view_colors() -> None:
 
 def test_breeze_dark_terminal_follows_konsole() -> None:
     terminal = _theme("breeze-dark").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#FCFCFC",
+        "#232627",
+        "#ED1515",
+        "#FFFFFF",
+    )
+
+
+def test_breeze_classic_grounds_are_the_window_view_and_panel_colors() -> None:
+    ui = _theme("breeze-classic").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#EFF0F1", "#FCFCFC", "#EFF0F1")
+
+
+def test_breeze_classic_terminal_follows_konsole_breeze() -> None:
+    terminal = _theme("breeze-classic").terminal
     assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
         "#FCFCFC",
         "#232627",
