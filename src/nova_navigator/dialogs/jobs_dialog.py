@@ -86,17 +86,17 @@ class JobListView(ScrollView, can_focus=False):
         padding: 0;
     }
     JobListView .job-list--running    { background: $panel; }
-    JobListView .job-list--completed  { background: $success 5%; }
-    JobListView .job-list--canceled   { background: $error 5%; }
-    JobListView .job-list--failed     { background: $error 5%; }
+    JobListView .job-list--completed  { background: $success 20%; }
+    JobListView .job-list--canceled   { background: $error 15%; }
+    JobListView .job-list--failed     { background: $error 20%; }
     JobListView .job-list--separator  { color: $panel-lighten-2; }
-    JobListView .job-list--muted      { color: $foreground 75%; }
+    JobListView .job-list--muted      { color: $text-muted; }
     JobListView .job-list--error      { color: $error; }
     JobListView .job-list--skipped    { color: $warning; }
     JobListView .job-list--bar-fill   { color: $primary; }
     JobListView .job-list--bar-complete { color: $success; }
     JobListView .job-list--bar-muted  { color: $primary 20%; }
-    JobListView .job-list--btn        { background: $secondary; }
+    JobListView .job-list--btn        { background: $panel-lighten-2; }
     JobListView .job-list--btn-hover  { background: $primary; }
     """
 
@@ -464,8 +464,8 @@ class JobsDialog(PopupWidget, can_focus=True):
         width: 100%;
         height: 1;
         border: none;
-        background: $secondary;
-        color: $on-secondary;
+        background: $panel-lighten-1;
+        color: $text-muted;
     }
     """
 

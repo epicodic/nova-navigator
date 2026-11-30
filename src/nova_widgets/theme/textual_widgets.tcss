@@ -1,27 +1,3 @@
-Toast {
-    background: $panel;
-}
-Toast.-information .toast--title {
-    color: $success;
-}
-Toast.-warning .toast--title {
-    color: $warning;
-}
-Toast.-error .toast--title {
-    color: $error;
-}
-
-Tab {
-    color: $on-dialog 75%;
-
-    &:hover, &.-active {
-        color: $on-dialog;
-    }
-    &:disabled {
-        color: $on-dialog 70%;
-    }
-}
-
 /* Dialog-scoped edges: the widgets inside a dialog box take the dialog-* variables (docs/themes.md, "Dialog-scoped keys"). */
 #dialog_box {
     Button.-style-flat {

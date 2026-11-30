@@ -170,9 +170,11 @@ def test_absent_dialog_scoped_keys_fall_back_to_the_previous_colours(name: str) 
     variables = derived_variables(ui)
     for variable, source in DIALOG_SCOPED.items():
         assert variables[variable].lower() == Color.parse(ui[source]).hex.lower(), variable
-    assert variables["dialog-edge"] == variables["border-blurred"]
+    assert variables["dialog-edge"].lower() == Color.parse(ui["surface"]).hex.lower()  # pre-ACT11 fields had no frame
     for role in ("primary", "success", "warning", "error"):
         assert variables[f"dialog-{role}-hover"] == variables[f"{role}-hover"]
+    for role in ("success", "warning", "error"):
+        assert variables[f"dialog-frame-{role}"].lower() == Color.parse(ui["accent"]).hex.lower()  # 732fa39 frame, DEC-46 key absent
 
 
 @pytest.mark.parametrize("name", THEMES)

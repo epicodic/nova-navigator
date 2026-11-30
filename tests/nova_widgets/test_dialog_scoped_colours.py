@@ -95,7 +95,7 @@ async def test_focused_button_edge_and_input_edge_follow_their_keys() -> None:
 async def test_without_the_keys_the_previous_colours_are_drawn(variant: MessageBoxVariant) -> None:
     theme = _theme()
     app = _App(theme, variant)
-    expected = {"default": "accent", "success": "success", "warning": "warning", "error": "error"}[variant]
+    expected = "accent"  # absent keys: the 732fa39 message box frame and title (round $accent)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         assert _border(app) == Color.parse(theme.ui[expected])
@@ -107,4 +107,4 @@ async def test_without_the_keys_the_previous_colours_are_drawn(variant: MessageB
         field = Input()
         await app.screen.query_one("#dialog_box").mount(field)
         await pilot.pause()
-        assert field.styles.border_top[1] == Color.parse(variable_defaults()["border-blurred"])
+        assert field.styles.border_top[1] == Color.parse(theme.ui["surface"])  # dialog-edge defaults to the surface tone

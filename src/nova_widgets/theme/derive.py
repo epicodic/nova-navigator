@@ -63,19 +63,23 @@ def _auto(fill: Color) -> Color:
     return Color(*(fill + fill.get_contrast_text(0.87)).rgb)
 
 
-def _dialog_scoped(ui: Mapping[str, str], accent: Color, border: Color, out: Mapping[str, Color]) -> dict[str, Color]:
+def _dialog_scoped(ui: Mapping[str, str], accent: Color, surface: Color, out: Mapping[str, Color]) -> dict[str, Color]:
     """Return the dialog-scoped variables; each falls back to the color the dialog used before its key existed."""
     parse = Color.parse
     scoped = {
         "dialog-border": parse(ui["dialog-border"]) if "dialog-border" in ui else accent,
         "dialog-title": parse(ui["dialog-title"]) if "dialog-title" in ui else accent,
-        "dialog-edge": parse(ui["dialog-edge"]) if "dialog-edge" in ui else border,
+        "dialog-edge": parse(ui["dialog-edge"]) if "dialog-edge" in ui else surface,
     }
     for role in ("primary", "success", "warning", "error"):
         key = f"dialog-{role}"
         scoped[key] = parse(ui[key]) if key in ui else parse(ui[role])
         # A given edge color stays as it is on hover; absent, the edge follows the role's derived hover shade.
         scoped[f"{key}-hover"] = scoped[key] if key in ui else out[f"{role}-hover"]
+    for role in ("success", "warning", "error"):
+        # A message box frame and title: the key when given (DEC-46), else the 732fa39 frame (round $accent).
+        key = f"dialog-{role}"
+        scoped[f"dialog-frame-{role}"] = parse(ui[key]) if key in ui else scoped["dialog-border"]
     return scoped
 
 
@@ -156,7 +160,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out["dialog"] = dialog
     out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
 
-    out.update(_dialog_scoped(ui, accent, border, out))
+    out.update(_dialog_scoped(ui, accent, surface, out))
     out["response-background"] = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
     out.update(_compare_colors(ui, accent))
 

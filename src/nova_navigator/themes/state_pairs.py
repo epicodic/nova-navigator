@@ -48,19 +48,19 @@ STATE_PAIRS: tuple[StatePair, ...] = (
         _A,
         "textual/widgets/_tabs.py:37-41 (focused -active; shipped text colour at textual_widgets.tcss:17)",
     ),
-    StatePair("state.input.focus", "input: focused vs blurred", _SURFACE + _l("$primary 12%"), _SURFACE, _A, "nova_widgets/flat_widgets.py:194-200", "$primary"),
-    StatePair("state.select.focus", "select: focused vs blurred", _SURFACE + _l("$primary 12%"), _SURFACE, _A, "nova_widgets/flat_widgets.py:218", "$primary"),
-    StatePair("state.checkbox.focus", "checkbox: focused vs blurred", _l("$primary 12%"), _l("$dialog"), _A, "nova_widgets/flat_widgets.py:258", "$primary"),
+    StatePair("state.input.focus", "input: focused vs blurred", _SURFACE + _l("$primary 25%"), _SURFACE, _A, "nova_widgets/flat_widgets.py:Input:focus", "$primary"),
+    StatePair("state.select.focus", "select: focused vs blurred", _SURFACE + _l("$primary 25%"), _SURFACE, _A, "nova_widgets/flat_widgets.py:Select:focus", "$primary"),
+    StatePair("state.checkbox.focus", "checkbox: focused vs blurred", _l("$primary 25%"), _l("$dialog"), _A, "nova_widgets/flat_widgets.py:Checkbox:focus", "$primary"),
     StatePair("state.icon.hover", "icon picker: hovered cell vs dialog", _l("$accent 15%"), _l("$dialog"), _W, "nova_navigator/dialogs/icon_picker_dialog.py:68-70"),
     *(
-        StatePair(f"state.button.{name}.focus", f"button {name}: focused vs normal", _l(f"${role}"), normal, _A, "nova_widgets/flat_widgets.py:57-86", f"${role}")
+        StatePair(f"state.button.{name}.focus", f"button {name}: focused vs normal", _l(f"${role}"), normal, _A, "nova_widgets/flat_widgets.py:Button:focus", f"${role}")
         for name, role, normal in (
             ("default", "primary", _SURFACE), ("primary", "primary", _l("$primary-tint")), ("success", "success", _l("$success-tint")),
             ("warning", "warning", _l("$warning-tint")), ("error", "error", _l("$error-tint")),
         )
     ),
     *(
-        StatePair(f"state.button.{name}.hover", f"button {name}: hovered vs normal", _l(f"${role}-hover"), normal, _A, "nova_widgets/flat_widgets.py:87-111", f"${role}-hover")
+        StatePair(f"state.button.{name}.hover", f"button {name}: hovered vs normal", _l(f"${role}-lighten-2"), normal, _A, "nova_widgets/flat_widgets.py:Button:hover", f"${role}-lighten-2")
         for name, role, normal in (
             ("default", "primary", _SURFACE), ("primary", "primary", _l("$primary-tint")), ("success", "success", _l("$success-tint")),
             ("warning", "warning", _l("$warning-tint")), ("error", "error", _l("$error-tint")),

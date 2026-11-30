@@ -144,33 +144,33 @@ def _menus() -> Iterator[Pair]:
 
 _BUTTONS = (
     ("default", "$surface", "primary"),
-    ("primary", "$primary-tint", "primary"),
-    ("success", "$success-tint", "success"),
-    ("warning", "$warning-tint", "warning"),
-    ("error", "$error-tint", "error"),
+    ("primary", "$primary-muted", "primary"),
+    ("success", "$success-muted", "success"),
+    ("warning", "$warning-muted", "warning"),
+    ("error", "$error-muted", "error"),
 )
 
 
 def _buttons() -> Iterator[Pair]:
-    textual = "textual/widgets/_button.py:125-186; nova_widgets/flat_widgets.py:29-45"
-    flat = "nova_widgets/flat_widgets.py:46-96"
+    textual = "textual/widgets/_button.py:DEFAULT_CSS .-style-flat; nova_widgets/flat_widgets.py:Button"
+    flat = "nova_widgets/flat_widgets.py:Button"
     for name, normal_bg, role in _BUTTONS:
-        accent = f"${role}"
+        normal_fg = "auto 90%" if name == "default" else f"$text-{role}"
         states = (
-            ("normal", "$foreground", normal_bg, _T, textual, "$dialog-edge"),
-            ("focus", f"$on-{role}", accent, _T, flat, f"$dialog-{role}"),
-            ("hover", f"$on-{role}", f"${role}-hover", _T, flat, f"$dialog-{role}-hover"),
+            ("normal", normal_fg, normal_bg, _T, textual, "$dialog-edge"),
+            ("focus", "$text", f"${role}", _T, flat, f"$dialog-{role}"),
+            ("hover", "$text", f"${role}-lighten-2", _T, flat, f"$dialog-{role}-hover"),
         )
         for state, fg, bg, kind, source, edge in states:
             yield Pair(f"button.{name}.{state}", f"button {name}, {state}: label", fg, _layers(bg), kind, source)
             yield Pair(f"button.{name}.{state}.edge", f"button {name}, {state}: edge against the dialog", edge, _DLG, _G, source, tag="boundary")
-        yield Pair(f"button.{name}.disabled", f"button {name}, disabled: label", "$foreground 70%", _layers(normal_bg), _D, "nova_widgets/flat_widgets.py:29-35")
+        yield Pair(f"button.{name}.disabled", f"button {name}, disabled: label", "auto 50%", _layers(normal_bg), _D, textual)
 
 
 def _inputs() -> Iterator[Pair]:
     flat = "nova_widgets/flat_widgets.py:166-175"
     textual = "textual/widgets/_input.py:185-230"
-    focus = (Layer("$primary 12%"),)
+    focus = (Layer("$primary 25%"),)
     yield Pair("input.text", "input: text", "$foreground", _layers("$surface"), _T, f"{textual}; {flat}")
     yield Pair("input.focus.text", "input, focused: text", "$foreground", focus, _T, flat)
     yield Pair("input.placeholder", "input: placeholder", "$foreground 70%", _layers("$surface"), _D, flat)
@@ -198,13 +198,15 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("dialog.border", "dialog: border", "$dialog-border", _DLG, _G, box)
     yield Pair("dialog.title", "dialog: title", "$dialog-title", _DLG, _T, "nova_widgets/dialog.py:45-50")
     for variant in _VARIANTS:
-        source = "nova_widgets/message_box.py:23-33"
-        yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", f"$dialog-{variant}", _DLG, _G, source)
-        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", f"$dialog-{variant}", _DLG, _T, source)
-    response = "nova_navigator/dialogs/response_dialog.py:37-39 (as given by the design; confirm against lines 32-45)"
-    yield Pair("dialog.response.body", "response dialog: body", "$on-dialog", _DLG, _T, response)
-    yield Pair("dialog.response.border", "response dialog: border", "$dialog-error", _DLG, _G, response)
-    yield Pair("dialog.response.title", "response dialog: title", "$dialog-error", _DLG, _T, response)
+        source = "nova_widgets/message_box.py:21-38"
+        fill = _layers(f"${variant}-darken-3")
+        yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", f"$dialog-frame-{variant}", fill, _G, source)
+        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", f"$dialog-frame-{variant}", fill, _T, source)
+    response = "nova_navigator/dialogs/response_dialog.py:34-44"
+    fill = _layers("$response-background")
+    yield Pair("dialog.response.body", "response dialog: body", "$text", fill, _T, response)
+    yield Pair("dialog.response.border", "response dialog: border", "$accent", fill, _G, response)
+    yield Pair("dialog.response.title", "response dialog: title", "$accent", fill, _T, response)
     popup = "nova_widgets/popup_widget.py:32-34"
     yield Pair("popup.body", "popup panel: text", "$foreground", _PANEL, _T, popup)
     yield Pair("popup.border", "popup panel: border", "$foreground", _PANEL, _G, popup)
@@ -213,16 +215,16 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("bookmarks.edit", "bookmarks: edit button", "$on-secondary", _layers("$secondary"), _T, bm)
     yield Pair("bookmarks.edit.hover", "bookmarks: edit button, hovered", "$on-accent", _layers("$accent"), _T, bm)
     jobs = "nova_navigator/dialogs/jobs_dialog.py:453-470"
-    yield Pair("jobs.clear-all", "jobs: clear all button", "$on-secondary", _layers("$secondary"), _T, jobs)
+    yield Pair("jobs.clear-all", "jobs: clear all button", "$text-muted", _layers("$panel-lighten-1"), _D, jobs)
     states = (
         ("running", (Layer("$panel"),), "nova_navigator/dialogs/jobs_dialog.py:88"),
-        ("completed", (Layer("$panel"), Layer("$success 5%")), "nova_navigator/dialogs/jobs_dialog.py:89"),
-        ("canceled", (Layer("$panel"), Layer("$error 5%")), "nova_navigator/dialogs/jobs_dialog.py:90"),
-        ("failed", (Layer("$panel"), Layer("$error 5%")), "nova_navigator/dialogs/jobs_dialog.py:91"),
+        ("completed", (Layer("$panel"), Layer("$success 20%")), "nova_navigator/dialogs/jobs_dialog.py:89"),
+        ("canceled", (Layer("$panel"), Layer("$error 15%")), "nova_navigator/dialogs/jobs_dialog.py:90"),
+        ("failed", (Layer("$panel"), Layer("$error 20%")), "nova_navigator/dialogs/jobs_dialog.py:91"),
     )
     for name, bg, source in states:
         yield Pair(f"jobs.row.{name}.text", f"jobs: {name} row text", "$foreground", bg, _T, source)
-        yield Pair(f"jobs.row.{name}.muted", f"jobs: {name} row secondary text", "$foreground 75%", bg, _D, "nova_navigator/dialogs/jobs_dialog.py:93")
+        yield Pair(f"jobs.row.{name}.muted", f"jobs: {name} row secondary text", "$text-muted", bg, _D, "nova_navigator/dialogs/jobs_dialog.py:93")
     yield Pair("jobs.row.failed.error", "jobs: error text", "$error", states[3][1], _T, "nova_navigator/dialogs/jobs_dialog.py:94")
     yield Pair("jobs.row.completed.skipped", "jobs: skipped text", "$warning", states[1][1], _T, "nova_navigator/dialogs/jobs_dialog.py:95")
     yield Pair("jobs.row.running.bar-fill", "jobs: progress bar", "$primary", states[0][1], _G, "nova_navigator/dialogs/jobs_dialog.py:96")
@@ -233,11 +235,12 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("keybindings.badge", "keybindings: key badge", "$foreground", _layers("$panel"), _T, f"{kb}:140-144,45")
     yield Pair("keybindings.label", "keybindings: description and status label", "$on-dialog 75%", _DLG, _D, f"{kb}:128-138,42,44")
     yield Pair("keybindings.sequence", "keybindings: captured sequence", "$on-dialog", _DLG, _T, f"{kb}:43")
-    toast = "nova_widgets/theme/textual_widgets.tcss:Toast; textual/widgets/_toast.py:40-90"
-    yield Pair("toast.body", "toast: body text", "$foreground", _PANEL, _T, toast)
+    toast = "textual/widgets/_toast.py:36-75 (Textual default; ACT14 removed the nn Toast rules)"
+    toast_fill = _layers("$panel-lighten-1")
+    yield Pair("toast.body", "toast: body text", "$foreground", toast_fill, _T, toast)
     for severity, variant in (("information", "success"), ("warning", "warning"), ("error", "error")):
-        yield Pair(f"toast.title.{severity}", f"toast {severity}: title", f"${variant}", _PANEL, _T, toast)
-        yield Pair(f"toast.edge.{severity}", f"toast {severity}: left edge", f"${variant}", _PANEL, _G, toast)
+        yield Pair(f"toast.title.{severity}", f"toast {severity}: title", f"$text-{variant}", toast_fill, _T, toast)
+        yield Pair(f"toast.edge.{severity}", f"toast {severity}: left edge", f"${variant}", toast_fill, _G, toast)
 
 
 def _bars() -> Iterator[Pair]:
@@ -291,10 +294,10 @@ def _extra() -> Iterator[Pair]:
     yield Pair("editor.hex.selection", "hex view: selected bytes", "$input-selection-foreground", _layers("$surface", "$input-selection-background"), _T, hexv)
     yield Pair("editor.hex.cursor", "hex view: cursor", "$input-cursor-foreground", _layers("$surface", "$input-cursor-background"), _T, hexv)
     flat = "nova_widgets/flat_widgets.py:Select|Checkbox|Input"
-    yield Pair("select.focus", "select: current value, focused", "$foreground", _layers("$surface", "$primary 12%"), _T, flat)
+    yield Pair("select.focus", "select: current value, focused", "$foreground", _layers("$surface", "$primary 25%"), _T, flat)
     yield Pair("select.edge", "select: edge, blurred", "$dialog-edge", _DLG, _G, flat, tag="boundary")
     yield Pair("select.focus.edge", "select: edge, focused", "$dialog-primary", _DLG, _G, flat, tag="boundary")
-    yield Pair("checkbox.focus", "checkbox: label, focused", "$foreground", _layers("$primary 12%"), _T, flat)
+    yield Pair("checkbox.focus", "checkbox: label, focused", "$foreground", _layers("$primary 25%"), _T, flat)
     yield Pair("checkbox.focus.edge", "checkbox: edge, focused", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("listing.text", "file listing: row text", "$foreground", _layers("$surface"), _T, "nova_navigator/dialogs/files_dialog.py:29-50")
     yield Pair("dialog.muted", "dialog: muted status text", "$on-dialog 75%", _DLG, _D, "nova_navigator/dialogs/icon_picker_dialog.py:76-78")
@@ -302,8 +305,8 @@ def _extra() -> Iterator[Pair]:
     yield Pair("popup.message", "goto popup: message text", "$foreground 75%", _PANEL, _D, goto)
     yield Pair("popup.message.error", "goto popup: error message", "$error", _PANEL, _T, goto)
     jobs = "nova_navigator/dialogs/jobs_dialog.py:99-100,200-201,277-280"
-    yield Pair("jobs.row.action", "jobs: row action button", "$on-secondary", _layers("$secondary"), _T, jobs)
-    yield Pair("jobs.row.action.hover", "jobs: row action button, hovered", "$on-primary", _layers("$primary"), _T, jobs)
+    yield Pair("jobs.row.action", "jobs: row action button", "$foreground", _layers("$panel-lighten-2"), _T, jobs)
+    yield Pair("jobs.row.action.hover", "jobs: row action button, hovered", "$foreground", _layers("$primary"), _T, jobs)
     yield Pair("icon.cell.selected", "icon picker: selected cell", "$on-primary", _layers("$primary"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:72-74")
     yield Pair("icon.cell.hover", "icon picker: hovered cell", "$foreground", _layers("$accent 15%"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:68-70")
 
@@ -339,19 +342,19 @@ COVERS: dict[str, tuple[str, ...]] = {
     "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary", "*|IconPickerDialog .icon-cell.-selected|color|$on-primary"),
     "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$accent 15%",),
     "input.text": ("*|CopyMoveFilesDialog #destination|background|$surface", "*|CopyMoveFilesDialog #filter_pattern|background|$surface"),
-    "input.focus.text": ("*|Input:focus|background|$primary 12%",),
+    "input.focus.text": ("*|Input:focus|background|$primary 25%",),
     "input.edge": (
-        "*|Input|border|inner $border-blurred",
+        "*|Input|border|inner $surface",
         "*|#dialog_box Input|border|inner $dialog-edge",
         "*|CopyMoveFilesDialog #destination|border|inner $dialog-edge",
         "*|CopyMoveFilesDialog #filter_pattern|border|inner $dialog-edge",
     ),
-    "input.focus.edge": ("*|Input:focus|border|inner $primary", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
-    "select.focus": ("*|Select:focus > SelectCurrent|background|$primary 12%",),
-    "select.edge": ("*|Select > SelectCurrent|border|inner $border-blurred", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
-    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $primary", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
-    "checkbox.focus": ("*|Checkbox:focus|background|$primary 12%",),
-    "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary", "*|#dialog_box Checkbox:focus|border|inner $dialog-primary"),
+    "input.focus.edge": ("*|Input:focus|border|inner $primary 25%", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
+    "select.focus": ("*|Select:focus > SelectCurrent|background|$primary 25%",),
+    "select.edge": ("*|Select > SelectCurrent|border|inner $surface", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
+    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $primary 25%", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
+    "checkbox.focus": ("*|Checkbox:focus|background|$primary 25%",),
+    "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%", "*|#dialog_box Checkbox:focus|border|inner $dialog-primary"),
     "listing.edge": (
         "*|ConnectToDialog #remote_list|border|inner $dialog-edge",
         "*|EditRemotesDialog #remote_list|border|inner $dialog-edge",
@@ -363,19 +366,19 @@ COVERS: dict[str, tuple[str, ...]] = {
     "dialog.body": ("*|Dialog #dialog_box|background|$dialog", "*|Dialog #dialog_box|color|$on-dialog"),
     "dialog.border": ("*|Dialog #dialog_box|border|round $dialog-border",),
     "dialog.title": ("*|Dialog #dialog_box|border-title-color|$dialog-title",),
-    "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-error",),
-    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$dialog-error",),
-    "dialog.success.border": ("*|MessageBox #dialog_box.-success|border|round $dialog-success",),
-    "dialog.success.title": ("*|MessageBox #dialog_box.-success|border-title-color|$dialog-success",),
-    "dialog.warning.border": ("*|MessageBox #dialog_box.-warning|border|round $dialog-warning",),
-    "dialog.warning.title": ("*|MessageBox #dialog_box.-warning|border-title-color|$dialog-warning",),
+    "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-frame-error", "*|MessageBox #dialog_box.-error|background|$error-darken-3"),
+    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$dialog-frame-error",),
+    "dialog.success.border": ("*|MessageBox #dialog_box.-success|border|round $dialog-frame-success", "*|MessageBox #dialog_box.-success|background|$success-darken-3"),
+    "dialog.success.title": ("*|MessageBox #dialog_box.-success|border-title-color|$dialog-frame-success",),
+    "dialog.warning.border": ("*|MessageBox #dialog_box.-warning|border|round $dialog-frame-warning", "*|MessageBox #dialog_box.-warning|background|$warning-darken-3"),
+    "dialog.warning.title": ("*|MessageBox #dialog_box.-warning|border-title-color|$dialog-frame-warning",),
     "dialog.response.body": (
-        "*|ResponseDialog #dialog_box|background|$dialog",
-        "*|ResponseDialog #dialog_box|color|$on-dialog",
-        "*|OverwriteResponseDialog #file_info|color|$on-dialog",
+        "*|ResponseDialog #dialog_box|background|$response-background",
+        "*|ResponseDialog #dialog_box|color|$text",
+        "*|OverwriteResponseDialog #file_info|color|$text",
     ),
-    "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $dialog-error",),
-    "dialog.response.title": ("*|ResponseDialog #dialog_box|border-title-color|$dialog-error",),
+    "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $accent",),
+    "dialog.response.title": (),
     "dialog.muted": ("*|IconPickerDialog #icon_status|color|$on-dialog 75%",),
     "popup.body": ("*|PopupWidget|background|$panel", "*|PopupWidget|color|$foreground"),
     "popup.border": ("*|PopupWidget|border|solid $foreground",),
@@ -383,20 +386,20 @@ COVERS: dict[str, tuple[str, ...]] = {
     "popup.message.error": ("*|GotoPopup #goto_message.-error|color|$error",),
     "bookmarks.edit": ("*|BookmarksDialog #btn_edit|background|$secondary", "*|BookmarksDialog #btn_edit|color|$on-secondary"),
     "bookmarks.edit.hover": ("*|BookmarksDialog #btn_edit:hover|background|$accent", "*|BookmarksDialog #btn_edit:hover|color|$on-accent"),
-    "jobs.clear-all": ("*|JobsDialog #btn_clear_all|background|$secondary", "*|JobsDialog #btn_clear_all|color|$on-secondary"),
+    "jobs.clear-all": ("*|JobsDialog #btn_clear_all|background|$panel-lighten-1", "*|JobsDialog #btn_clear_all|color|$text-muted"),
     "jobs.row.running.text": ("*|JobListView .job-list--running|background|$panel",),
-    "jobs.row.completed.text": ("*|JobListView .job-list--completed|background|$success 5%",),
-    "jobs.row.canceled.text": ("*|JobListView .job-list--canceled|background|$error 5%",),
-    "jobs.row.failed.text": ("*|JobListView .job-list--failed|background|$error 5%",),
-    "jobs.row.running.muted": ("*|JobListView .job-list--muted|color|$foreground 75%",),
-    "jobs.row.completed.muted": ("*|JobListView .job-list--muted|color|$foreground 75%",),
-    "jobs.row.canceled.muted": ("*|JobListView .job-list--muted|color|$foreground 75%",),
-    "jobs.row.failed.muted": ("*|JobListView .job-list--muted|color|$foreground 75%",),
+    "jobs.row.completed.text": ("*|JobListView .job-list--completed|background|$success 20%",),
+    "jobs.row.canceled.text": ("*|JobListView .job-list--canceled|background|$error 15%",),
+    "jobs.row.failed.text": ("*|JobListView .job-list--failed|background|$error 20%",),
+    "jobs.row.running.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.completed.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.canceled.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
+    "jobs.row.failed.muted": ("*|JobListView .job-list--muted|color|$text-muted",),
     "jobs.row.failed.error": ("*|JobListView .job-list--error|color|$error",),
     "jobs.row.completed.skipped": ("*|JobListView .job-list--skipped|color|$warning",),
     "jobs.row.running.bar-fill": ("*|JobListView .job-list--bar-fill|color|$primary",),
     "jobs.row.completed.bar-complete": ("*|JobListView .job-list--bar-complete|color|$success",),
-    "jobs.row.action": ("*|JobListView .job-list--btn|background|$secondary",),
+    "jobs.row.action": ("*|JobListView .job-list--btn|background|$panel-lighten-2",),
     "jobs.row.action.hover": ("*|JobListView .job-list--btn-hover|background|$primary",),
     "keybindings.badge": (
         "*|KeybindingsDialog .keybindings-dialog--key-badge|background|$panel",
@@ -443,48 +446,43 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
         ("warning", "warning", "Button.-style-flat.-warning"),
         ("error", "error", "Button.-style-flat.-error"),
     ):
-        normal = (f"*|{base}|color|$foreground",) + ((f"*|{base}|background|${role}-tint",) if variant != "default" else ())
-        covers[f"button.{variant}.normal"] = normal
-        covers[f"button.{variant}.normal.edge"] = (f"*|{base}|border|block $border-blurred", f"*|#dialog_box {base}|border|block $dialog-edge")
-        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|background|${role}", f"*|{base}:focus|color|$on-{role}")
+        covers[f"button.{variant}.normal"] = ()  # Textual's flat rules: no nn rule
+        covers[f"button.{variant}.normal.edge"] = (f"*|#dialog_box {base}|border|block $dialog-edge",)
+        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$text", f"*|{base}:focus|background|${role}")
         covers[f"button.{variant}.focus.edge"] = (f"*|{base}:focus|border|block ${role}", f"*|#dialog_box {base}:focus|border|block $dialog-{role}")
-        covers[f"button.{variant}.hover"] = (f"*|{base}:hover|background|${role}-hover", f"*|{base}:hover|color|$on-{role}")
-        covers[f"button.{variant}.hover.edge"] = (f"*|{base}:hover|border|block ${role}-hover", f"*|#dialog_box {base}:hover|border|block $dialog-{role}-hover")
-    covers["button.default.disabled"] = ("*|Button.-style-flat:disabled|color|$foreground 70%",)
+        covers[f"button.{variant}.hover"] = (f"*|{base}:hover|color|$text", f"*|{base}:hover|background|${role}-lighten-2")
+        covers[f"button.{variant}.hover.edge"] = (f"*|{base}:hover|border|block ${role}-lighten-2", f"*|#dialog_box {base}:hover|border|block $dialog-{role}-hover")
     return covers
 
 
 COVERS.update(_button_covers())
 COVERS.update(
     {
-        "select.placeholder": ("*|SelectCurrent Static#label|color|$foreground 70%", "*|SelectCurrent .arrow|color|$foreground 70%"),
+        "select.placeholder": (),
         "select.overlay.edge": ("*|#dialog_box Select > SelectOverlay|border|tall $dialog-edge",),
-        "optionlist.disabled": ("*|SelectOverlay > .option-list--option-disabled|color|$foreground 70%",),
+        "optionlist.disabled": (),
         "checkbox.glyph": (
-            "*|Checkbox > .toggle--button|color|$foreground",
-            "*|Checkbox > .toggle--button|background|transparent",
-            "*|Checkbox.-on > .toggle--button|color|$foreground",
             "*|#dialog_box Checkbox > .toggle--button|color|$on-dialog",
             "*|#dialog_box Checkbox.-on > .toggle--button|color|$on-dialog",
         ),
-        "datatable.header-cursor": ("*|DataTable > .datatable--header-cursor|background|$accent", "*|DataTable > .datatable--header-cursor|color|$on-accent"),
-        "datatable.fixed": ("*|DataTable > .datatable--fixed|background|$secondary-tint",),
-        "datatable.header-hover": ("*|DataTable > .datatable--header-hover|background|$secondary", "*|DataTable > .datatable--header-hover|color|$on-secondary"),
-        "tab.inactive": ("textual_widgets.tcss|Tab|color|$on-dialog 75%",),
-        "tab.active": ("textual_widgets.tcss|Tab:hover|color|$on-dialog", "textual_widgets.tcss|Tab.-active|color|$on-dialog"),
-        "tab.disabled": ("textual_widgets.tcss|Tab:disabled|color|$on-dialog 70%",),
+        "datatable.header-cursor": (),
+        "datatable.fixed": (),
+        "datatable.header-hover": (),
+        "tab.inactive": (),
+        "tab.active": (),
+        "tab.disabled": (),
     },
 )
 COVERS.update(
     {
         "pane.filter.placeholder": ("nn.tcss|FilterWidget Input>.input--placeholder|color|$foreground 70%",),
-        "input.placeholder": ("*|Input>.input--placeholder|color|$foreground 70%", "*|Input>.input--suggestion|color|$foreground 70%"),
-        "input.invalid.edge": ("*|Input.-invalid|border|inner $error", "*|#dialog_box Input.-invalid|border|inner $dialog-error"),
-        "input.invalid.focus.edge": ("*|Input.-invalid:focus|border|inner $error", "*|#dialog_box Input.-invalid:focus|border|inner $dialog-error"),
-        "toast.body": ("textual_widgets.tcss|Toast|background|$panel",),
-        "toast.title.information": ("textual_widgets.tcss|Toast.-information .toast--title|color|$success",),
-        "toast.title.warning": ("textual_widgets.tcss|Toast.-warning .toast--title|color|$warning",),
-        "toast.title.error": ("textual_widgets.tcss|Toast.-error .toast--title|color|$error",),
+        "input.placeholder": (),
+        "input.invalid.edge": ("*|#dialog_box Input.-invalid|border|inner $dialog-error",),
+        "input.invalid.focus.edge": ("*|#dialog_box Input.-invalid:focus|border|inner $dialog-error",),
+        "toast.body": (),
+        "toast.title.information": (),
+        "toast.title.warning": (),
+        "toast.title.error": (),
         "editor.hex.mark": ("*|HexView .hex-view--mark|background|$selected", "*|HexView .hex-view--mark|color|$on-selected"),
     },
 )
@@ -507,12 +505,12 @@ def _textual() -> Iterator[Pair]:
         yield Pair(f"{widget}.hover", f"{widget}: hovered row", "$foreground", (Layer(bg), Layer("$block-hover-background")), _T, source)
     data = "textual/widgets/_data_table.py:80-170"
     yield Pair("datatable.header", "table: header", "$foreground", _PANEL, _T, data)
-    yield Pair("datatable.fixed", "table: fixed columns", "$foreground", _layers("$secondary-tint"), _T, data)
+    yield Pair("datatable.fixed", "table: fixed columns", "$foreground", _layers("$secondary-muted"), _T, data)
     yield Pair("datatable.even-row", "table: even row", "$foreground", _layers("$surface", "$surface-lighten-1 50%"), _T, data)
     yield Pair("datatable.cursor", "table: cursor, focused", "$block-cursor-foreground", cursor, _T, data)
     yield Pair("datatable.cursor.blurred", "table: cursor, blurred", "$block-cursor-blurred-foreground", blurred, _T, data)
-    yield Pair("datatable.header-cursor", "table: header cursor", "$on-accent", _layers("$accent"), _T, data)
-    yield Pair("datatable.header-hover", "table: header hover", "$on-secondary", _layers("$secondary"), _T, data)
+    yield Pair("datatable.header-cursor", "table: header cursor", "$foreground", _layers("$accent-darken-1"), _T, data)
+    yield Pair("datatable.header-hover", "table: header hover", "$foreground", _layers("$panel", "$accent 30%"), _T, data)
     coll = "textual/widgets/_collapsible.py:20-70"
     yield Pair("collapsible.title", "collapsible: title", "$block-cursor-blurred-foreground", _layers("$surface"), _T, coll)
     yield Pair("collapsible.title.focus", "collapsible: title, focused", "$block-cursor-foreground", cursor, _T, coll)
@@ -522,10 +520,10 @@ def _textual() -> Iterator[Pair]:
     yield Pair("select.overlay.edge", "select: dropdown frame against the dialog", "$dialog-edge", _DLG, _G, sel, tag="boundary")
     yield Pair("optionlist.disabled", "select: disabled option", "$foreground 70%", _layers("$surface"), _D, sel)
     yield Pair("checkbox.glyph", "checkbox: box glyph", "$on-dialog", _DLG, _G, "nova_widgets/flat_widgets.py:Checkbox")
-    tabs = "textual/widgets/_tabs.py:60-140; nova_widgets/theme/textual_widgets.tcss:Tab"
-    yield Pair("tab.inactive", "tab: inactive label", "$on-dialog 75%", _DLG, _D, tabs)
-    yield Pair("tab.active", "tab: active label", "$on-dialog", _DLG, _T, tabs)
-    yield Pair("tab.disabled", "tab: disabled label", "$on-dialog 70%", _DLG, _D, tabs)
+    tabs = "textual/widgets/_tabs.py:98-125 (Textual default; ACT14 removed the nn Tab rules)"
+    yield Pair("tab.inactive", "tab: inactive label", "$foreground 50%", _DLG, _D, tabs)
+    yield Pair("tab.active", "tab: active label", "$foreground", _DLG, _T, tabs)
+    yield Pair("tab.disabled", "tab: disabled label", "$foreground 25%", _DLG, _D, tabs)
     yield Pair("tab.focus-active", "tab: active label, tab bar focused", "$block-cursor-foreground", cursor, _T, tabs)
 
 
@@ -535,10 +533,24 @@ def _all() -> Iterator[Pair]:
 
 
 _SEMANTIC_IDS = frozenset({
-    "dialog.error.title", "dialog.response.title", "jobs.row.failed.error", "toast.title.error", "toast.edge.error",
+    "dialog.response.title", "toast.title.error",
     "popup.message.error",
 })  # fmt: skip
 _MARK_IDS = frozenset({"pane.row.selected", "editor.hex.mark"})
+
+
+_RULED_KINDS: dict[str, Kind] = {
+    # Drawn by the original at 732fa39 (or Textual's default that 732fa39 used); the kind is the ruling of the Activity Lead.
+    "dialog.success.border": _FAINT,
+    "dialog.success.title": _FAINT,
+    "dialog.warning.border": _FAINT,
+    "dialog.warning.title": _FAINT,
+    "dialog.error.border": _FAINT,
+    "dialog.error.title": _FAINT,
+    "jobs.row.failed.error": _FAINT,  # 732fa39 draws the failed row tinted $error 20%
+    "toast.edge.error": _FIELD,  # Textual's default toast edge (outer $error)
+    "datatable.header-cursor": _INACTIVE,  # Textual's default header cursor ($accent-darken-1, $foreground)
+}
 
 
 def _reclassify(pair: Pair) -> Pair | None:
@@ -546,20 +558,22 @@ def _reclassify(pair: Pair) -> Pair | None:
 
     Kinds follow what Nova dark @732fa39 draws (thresholds in ``nova_widgets.theme.contrast.model``):
 
-    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours.
+    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours, button focus and hover labels and the jobs row action hover (text on a fill).
     - ``MARK``: ``pane.row.selected``, ``editor.hex.mark``.
     - ``FAINT``: ``menu.shortcut``, hidden rows on the cursor fill, the editor line-number gutter (``editor.gutter``,
       ``editor.gutter.cursor-line``) and the editor marker tokens (``editor.token.marker.*``): decorations the original draws faint.
     - ``SEMANTIC``: the six error-status ids in ``_SEMANTIC_IDS``.
-    - ``INACTIVE``: scrollbar thumbs, ``menu.disabled``.
+    - ``INACTIVE``: scrollbar thumbs and every disabled control (``*.disabled``, dimmed text).
     - ``FIELD``: every ``tag="boundary"`` edge.
     - dropped: ``compare.*.cursor-focused`` (the original draws the item colour there unreadably).
     """
     if ".compare." in pair.id and pair.id.endswith(".cursor-focused"):
         return None  # item colour on the focused cursor fill: the original draws it at 1.03 to 2.28
+    if pair.id in _RULED_KINDS:
+        return replace(pair, kind=_RULED_KINDS[pair.id])
     if pair.tag == "boundary":
         return replace(pair, kind=_FIELD)
-    if pair.id in ("pane.scrollbar.thumb", "pane.scrollbar.hover", "menu.disabled"):
+    if pair.id in ("pane.scrollbar.thumb", "pane.scrollbar.hover") or (pair.kind is _D and pair.id.endswith(".disabled")):
         return replace(pair, kind=_INACTIVE)
     if pair.id in _MARK_IDS:
         return replace(pair, kind=_MARK)
@@ -569,7 +583,8 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_FAINT)
     if pair.kind is _D and (pair.id == "menu.shortcut" or pair.id.endswith(("hidden.cursor-focused", "hidden.cursor-blurred"))):
         return replace(pair, kind=_FAINT)
-    if pair.kind is _T and (pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg != "$on-dialog")):
+    label_on_fill = (pair.id.startswith("button.") and pair.id.split(".")[2] in ("focus", "hover")) or pair.id == "jobs.row.action.hover"
+    if pair.kind is _T and (label_on_fill or pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg != "$on-dialog")):
         return replace(pair, kind=_LABEL)
     return pair
 

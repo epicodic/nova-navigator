@@ -43,6 +43,9 @@ DERIVED = {
     "compare-right-only",
     "compare-different",
     "response-background",
+    "dialog-frame-success",
+    "dialog-frame-warning",
+    "dialog-frame-error",
 } | DIALOG_SCOPED
 
 

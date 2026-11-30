@@ -206,6 +206,13 @@ The editor's line numbers (`editor.gutter`, and the current line's number) and i
 The original Nova dark (commit `732fa39`) draws the current-line number at 2.84 and the marker tokens at 3.29 to 3.63 against their backgrounds, and DEC-58 forbids changing the theme to meet a stricter minimum.
 `tests/nova_navigator/themes/originals_fixture.py` records these original pairs, and a test keeps every threshold below the weakest original of its kind.
 
+Some original pairs that Nova dark @732fa39 draws are checked under the kind that fits them, each with a fixture sample in `originals_fixture.py`:
+the message box frame and title on the variant fill (`dialog.*.border`, `dialog.*.title`, FAINT), the failed job row's error text (`jobs.row.failed.error`, FAINT), the Textual default toast edge (`toast.edge.error`, FIELD) and the Textual default DataTable header cursor (`datatable.header-cursor`, INACTIVE).
+These kinds are the Activity Lead's ruling on the originals; no threshold value changed.
+
+The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$text` label when focused or hovered (`$<role>-lighten-2`).
+A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it (DEC-46), otherwise the 732fa39 frame `round $accent`.
+
 ```sh
 uv run nn --check-themes                 # every available theme, shipped and yours
 uv run nn --check-themes nord my-blue    # named themes

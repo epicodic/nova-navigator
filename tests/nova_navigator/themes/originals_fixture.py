@@ -67,11 +67,16 @@ KIND_SAMPLES: tuple[KindSample, ...] = (
     KindSample("FAINT", "editor line number on the current line", "#6B6B6B", "#262626", "Nova dark @732 gutter $foreground 40% on the cursor line, 2.84"),
     KindSample("FAINT", "editor marker token on the base line", "#6E7681", "#1E1E1E", "Nova dark @732 marker token on the base background, 3.63"),
     KindSample("FAINT", "editor marker token on the current line", "#6E7681", "#262626", "Nova dark @732 marker token on the cursor line, 3.29"),
+    KindSample("FAINT", "message box frame on the success fill", "#FFA62B", "#008139", "732fa39: message box `round $accent` on `$success-darken-3`, 2.56"),
+    KindSample("FAINT", "message box frame on the warning fill", "#FFA62B", "#B86B00", "732fa39: message box `round $accent` on `$warning-darken-3`, 2.09 (weakest FAINT)"),
+    KindSample("FAINT", "failed job row text on the error tint", "#B93C5B", "#41313F", "732fa39: jobs_dialog.py:91 `.job-list--failed` $error 20% under $error text, 2.22"),
     KindSample("SEMANTIC", "$error text on panel", "#B93C5B", "#242F38", "jobs/goto popup/toast edge use $error as text, 2.51 (weakest 2.46 not reconstructed)"),
     KindSample("INACTIVE", "scrollbar thumb", "#003054", "#000000", "Textual built-in scrollbar, 1.55"),
     KindSample("INACTIVE", "scrollbar thumb hover", "#003C6A", "#000000", "Textual built-in, 1.85"),
     KindSample("INACTIVE", "menu disabled item", "#61ABE4", "#0178D4", "_menu.py:59-61 @732 $text-disabled auto 38%, 1.82"),
+    KindSample("INACTIVE", "DataTable header cursor (Textual default)", "#E0E0E0", "#E7920D", "Textual default `$accent-darken-1` with `$foreground` (732fa39 has no nn DataTable rule), 1.87"),
     KindSample("FIELD", "field edge in the fill tone", "#1E1E1E", "#121212", "Input/Button `inner $surface` against $background, 1.12"),
+    KindSample("FIELD", "toast left edge (Textual default)", "#B93C5B", "#343F49", "Textual default `Toast.-error` border-left outer $error on $panel-lighten-1 (732fa39 has no nn Toast rule), 1.98"),
 )
 
 STATE_SAMPLES: tuple[StateSample, ...] = (

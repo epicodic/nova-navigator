@@ -15,27 +15,12 @@ from tests.nova_navigator.themes.contrast_expected import EXPECTED
 _THEMES = load_themes([shipped_themes_dir()]).themes
 
 
-# Nova dark at the 732fa39 values still reports these until their cause is removed; each is listed with its owner.
-# A theme value is never changed for the check (DEC-58): the button hover labels are the current flat Button CSS (ACT14 task 5
-# restores Textual's Button). The still-occur test makes this set shrink, never grow, silently.
-_PENDING_NOVA_DARK: frozenset[str] = frozenset({
-    "button.default.hover",
-    "button.error.hover",
-    "button.primary.hover",
-})  # fmt: skip
-
-
 def _found(name: str) -> set[str]:
     report = check_theme(_THEMES[name], PAIRS, STATE_PAIRS)
     assert report.errors == ()
     found = {finding.pair_id for finding in report.findings}
     found |= {state.pair_id for state in report.state_findings}
-    return found - _PENDING_NOVA_DARK if name == "nova-dark" else found
-
-
-def test_pending_nova_dark_findings_still_occur() -> None:
-    report = check_theme(_THEMES["nova-dark"], PAIRS, STATE_PAIRS)
-    assert {finding.pair_id for finding in report.findings} == _PENDING_NOVA_DARK
+    return found
 
 
 @pytest.mark.parametrize("name", SHIPPED_ORDER)

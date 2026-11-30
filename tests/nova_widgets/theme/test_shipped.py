@@ -16,7 +16,7 @@ from nova_widgets.theme import (
     variable_defaults,
 )
 from nova_widgets.theme.contrast import check_theme
-from tests.nova_navigator.themes.test_contrast_shipped import _PENDING_NOVA_DARK
+from tests.nova_navigator.themes import contrast_expected
 
 EXPECTED = {
     "nova-dark",
@@ -167,5 +167,6 @@ def test_themes_are_package_data() -> None:
 def test_nova_themes_pass_the_contrast_check_without_exceptions(themes: dict[str, ResolvedTheme], name: str) -> None:
     report = check_theme(themes[name], PAIRS)
     assert report.errors == ()
-    pending = _PENDING_NOVA_DARK if name == "nova-dark" else frozenset()  # ACT14 Task 5 empties it
-    assert {finding.pair_id for finding in report.findings} == pending
+    proposed = contrast_expected.EXPECTED.get("nova-light", {})  # ACT15 proposals; state findings are not in this PAIRS-only check
+    expected = set() if name == "nova-dark" else {pair_id for pair_id in proposed if not pair_id.startswith("state.")}  # nova-light: ACT15 proposals only
+    assert {finding.pair_id for finding in report.findings} == expected

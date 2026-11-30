@@ -116,6 +116,9 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     if name == "success-strong":
         return ("ui.success", "ui.foreground")
     border = _optional(theme, "border-blurred", ("ui.surface", "ui.background", "ui.error", "ui.foreground"))
+    if name.startswith("dialog-frame-"):
+        role = name.removeprefix("dialog-frame-")
+        return (f"ui.dialog-{role}",) if f"dialog-{role}" in theme.ui else ("ui.accent",)
     if name.startswith("dialog-") and name != "dialog-":
         role = name.removeprefix("dialog-").removesuffix("-hover")
         if role in ("border", "title"):
