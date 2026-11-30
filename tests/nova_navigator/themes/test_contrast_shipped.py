@@ -9,10 +9,23 @@ import pytest
 from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
-from nova_widgets.theme.contrast import check_theme
+from nova_widgets.theme.contrast import Finding, StateFinding, check_theme, format_ratio
 from tests.nova_navigator.themes.contrast_expected import EXPECTED
 
 _THEMES = load_themes([shipped_themes_dir()]).themes
+
+
+def _head(reason: str) -> str:
+    """The ratio and colour part of an expected reason: up to the ':' before the role or rationale note."""
+    return reason.removeprefix("ACT15: ").split(": ", 1)[0]
+
+
+def _finding_head(finding: Finding) -> str:
+    return f"{finding.kind.value} {format_ratio(finding.ratio)} < {finding.threshold:.2f}, {finding.fg_hex} on {finding.bg_hex}"
+
+
+def _state_head(state: StateFinding) -> str:
+    return f"STATE {state.tier.value} ratio {format_ratio(state.ratio)} dE {state.delta_e:.1f}, {state.state_hex} on {state.base_hex}"
 
 
 def _found(name: str) -> set[str]:
@@ -61,3 +74,16 @@ def test_proposed_entries_are_exactly_the_unaccepted_findings(name: str) -> None
     accepted = {pair_id for pair_id, expected in entries.items() if expected.status == "accepted"}
     proposed = {pair_id for pair_id, expected in entries.items() if expected.status == "proposed"}
     assert proposed == _found(name) - accepted, f"{name}: proposed entries must be the ACT15 findings and nothing else"
+
+
+@pytest.mark.parametrize("name", SHIPPED_ORDER)
+def test_expected_ratio_and_colour_match_the_findings(name: str) -> None:
+    report = check_theme(_THEMES[name], PAIRS, STATE_PAIRS)
+    actual = {finding.pair_id: _finding_head(finding) for finding in report.findings}
+    actual |= {state.pair_id: _state_head(state) for state in report.state_findings}
+    drift = [
+        f"{pair_id}: expected '{_head(expected.reason)}', actual '{actual[pair_id]}'"
+        for pair_id, expected in EXPECTED.get(name, {}).items()
+        if pair_id in actual and _head(expected.reason) != actual[pair_id]
+    ]
+    assert drift == [], f"{name}: expected reasons drifted from the findings (regenerate them):\n" + "\n".join(drift)

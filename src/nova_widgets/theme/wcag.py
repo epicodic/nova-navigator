@@ -27,4 +27,4 @@ def contrast_ratio(first: tuple[int, int, int], second: tuple[int, int, int]) ->
 
 def format_ratio(ratio: float) -> str:
     """Format a ratio truncated (not rounded) to two decimals, so 4.50 never shows beside a failure."""
-    return f"{math.floor(ratio * 100) / 100:.2f}"
+    return f"{math.floor(round(ratio * 100, 9)) / 100:.2f}"  # round first: 1.15 * 100 is 114.99999999999999

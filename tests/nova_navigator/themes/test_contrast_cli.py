@@ -17,8 +17,10 @@ from nova_widgets.theme.contrast import (
     Kind,
     Layer,
     Pair,
+    StateFinding,
     StatePair,
     ThemeReport,
+    Tier,
     check_theme,
     contrast_ratio,
     format_ratio,
@@ -230,3 +232,21 @@ def test_state_finding_makes_the_check_fail_and_is_reported(tmp_path: Path) -> N
     assert "ACTIVE" in out
     assert "state.menu.highlight" in out
     assert "source: nova_widgets/menu/_menu.py:52 (background $primary), 55-58 (.highlight)" in out
+
+
+def test_state_row_truncates_the_ratio_to_two_decimals() -> None:
+    state = StateFinding(
+        theme="nord",
+        pair_id="state.pane.cursor-blurred",
+        element="pane cursor",
+        tier=Tier.WEAK,
+        ratio=1.099,
+        delta_e=2.0,
+        state_hex="#FFFFFF",
+        base_hex="#F5F5F5",
+        source="t",
+    )
+    text = format_report(ThemeReport(theme="nord", checked=1, findings=(), errors=(), state_findings=(state,)))
+    row = next(line for line in text.splitlines() if "state.pane.cursor-blurred" in line)
+    assert "ratio  1.09" in row
+    assert "1.10" not in text

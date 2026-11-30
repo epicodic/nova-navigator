@@ -72,7 +72,7 @@ def _collapse(findings: Sequence[Finding]) -> list[tuple[Finding, list[str]]]:
 
 
 def _state_row(state: StateFinding) -> str:
-    label = f"  {state.tier.value:<6} ratio {state.ratio:5.2f}  dE {state.delta_e:5.1f}"
+    label = f"  {state.tier.value:<6} ratio {format_ratio(state.ratio):>5}  dE {state.delta_e:5.1f}"
     return f"{label}  {state.state_hex} on {state.base_hex}  {state.pair_id} ({state.element})"
 
 
@@ -143,7 +143,8 @@ def run_check_themes(
         else:
             err.write(f"unknown theme '{name}'\n")
         return EXIT_ERROR
-    selected = ordered_theme_names(result.themes) if not args else [name for name in ordered_theme_names(result.themes) if name in wanted]
+    ordered = ordered_theme_names(result.themes)
+    selected = ordered if not args else [name for name in ordered if name in wanted]
     status = EXIT_OK
     with_findings = 0
     for name in selected:

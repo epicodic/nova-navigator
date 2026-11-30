@@ -73,6 +73,12 @@ def test_format_ratio_truncates_instead_of_rounding() -> None:
     assert format_ratio(1.0) == "1.00"
 
 
+def test_format_ratio_has_no_float_error_at_exact_hundredths() -> None:
+    assert format_ratio(1.15) == "1.15"  # 1.15 * 100 is 114.99999999999999 in floating point
+    assert format_ratio(2.3) == "2.30"
+    assert format_ratio(4.35) == "4.35"
+
+
 def test_auto_text_on_black_is_white_blended_by_alpha() -> None:
     _assert_rgb(evaluate("$text-muted", Color.parse("#000000"), VARS), (153, 153, 153))
 
