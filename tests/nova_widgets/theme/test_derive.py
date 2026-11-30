@@ -5,8 +5,10 @@ from __future__ import annotations
 import pytest
 from textual.color import Color
 
+from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.derive import FILL_ROLES, derived_variables
 from nova_widgets.theme.wcag import contrast_ratio
+from tests.nova_widgets.theme.nova_derived_expected import NOVA_DERIVED
 
 NOVA_DARK = {
     "primary": "#2A95EC", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#F58AA0",
@@ -17,12 +19,8 @@ MC_CLASSIC = {
     "success": "#55FF55", "foreground": "#AAAAAA", "background": "#0000AA", "surface": "#0000AA", "on-fill": "#000000",
     "cursor": "#00AAAA", "cursor-blurred": "#000000", "selected": "#000000",
 }  # fmt: skip
-SOLARIZED_DARK = {
-    "primary": "#2AA198", "secondary": "#586E75", "accent": "#B58900", "warning": "#B58900", "error": "#DC322F",
-    "success": "#859900", "foreground": "#93A1A1", "background": "#002B36", "surface": "#002B36", "on-fill": "#FDF6E3",
-}  # fmt: skip
 THEMES = {"nova-dark": NOVA_DARK, "mc-classic": MC_CLASSIC}
-HOVER_THEMES = {**THEMES, "solarized-dark": SOLARIZED_DARK}
+_SHIPPED = load_themes([shipped_themes_dir()]).themes
 GRAPHIC_MIN = 3.0
 TEXT_MIN = 4.5
 
@@ -55,19 +53,19 @@ def test_hover_keeps_at_least_the_contrast_of_the_fill() -> None:
         assert _ratio(variables[f"{role}-hover"], variables[f"on-{role}"]) >= _ratio(NOVA_DARK[role], variables[f"on-{role}"])
 
 
-@pytest.mark.parametrize("name", HOVER_THEMES)
+@pytest.mark.parametrize("name", SHIPPED_ORDER)
 @pytest.mark.parametrize("role", FILL_ROLES)
-def test_hover_keeps_the_fill_contrast_on_dark_grounds_up_to_the_graphic_threshold(name: str, role: str) -> None:
-    ui = HOVER_THEMES[name]
+def test_hover_shade_stays_graphic_contrast_on_every_ground_where_the_base_fill_passes(name: str, role: str) -> None:
+    ui = _SHIPPED[name].ui
     variables = derived_variables(ui)
     for ground in (ui["surface"], ui["background"]):
-        base = _ratio(ui[role], ground)
-        assert _ratio(variables[f"{role}-hover"], ground) >= min(base, GRAPHIC_MIN), (name, role, ground)
+        if _ratio(ui[role], ground) >= GRAPHIC_MIN:
+            assert _ratio(variables[f"{role}-hover"], ground) >= GRAPHIC_MIN, (name, role, ground)
 
 
-def test_error_hover_on_solarized_dark_stays_visible_on_the_background() -> None:
-    hover = derived_variables(SOLARIZED_DARK)["error-hover"]
-    assert _ratio(hover, SOLARIZED_DARK["background"]) >= GRAPHIC_MIN
+@pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
+def test_nova_derived_variables_equal_the_values_before_the_hover_bound(name: str) -> None:
+    assert derived_variables(_SHIPPED[name].ui) == NOVA_DERIVED[name]
 
 
 def test_absent_cursor_family_uses_the_documented_blends() -> None:

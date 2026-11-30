@@ -94,7 +94,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
     },
     "nord": {
         "button.error.focus": Expected("accepted", ("TEXT 3.03 < 4.50, #2E3440 on #BE616A: role ui.error, ui.foreground; best role-valid ratio 3.56 (DEC-36, DEC-40 rule 3)")),
-        "button.error.hover": Expected("accepted", ("TEXT 3.84 < 4.50, #2E3440 on #C47A83: role ui.error, ui.foreground; best role-valid ratio 4.43 (DEC-36, DEC-40 rule 3)")),
+        "button.error.hover": Expected("accepted", ("TEXT 3.84 < 4.50, #2E3440 on #C47A83: role ui.error, ui.foreground; best role-valid ratio 3.84 (DEC-36, DEC-40 rule 3)")),
         "dialog.error.title": Expected("accepted", "TEXT 3.05 < 4.50, #BF616A on #2E3440: role ui.error; best role-valid ratio 3.05 (DEC-36, DEC-40 rule 3)"),
         "dialog.response.title": Expected("accepted", "TEXT 3.05 < 4.50, #BF616A on #2E3440: role ui.error; best role-valid ratio 3.05 (DEC-36, DEC-40 rule 3)"),
         "jobs.row.failed.error": Expected("accepted", "TEXT 2.37 < 4.50, #BE616A on #414353: role ui.error; best role-valid ratio 2.37 (DEC-36, DEC-40 rule 3)"),
@@ -176,8 +176,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "button.success.hover.edge": Expected(
             "accepted",
             (
-                "GRAPHIC 2.97 < 3.00, #859900 on #FDF6E3: role ui.success, ui.foreground, ui.on-fill; best role-valid ratio 2.97; the derived hover shade cannot "
-                "fall below the base colour's 2.97 on this ground, so the hover is the role colour itself (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
+                "GRAPHIC 2.34 < 3.00, #9DAB2D on #FDF6E3: role ui.success, ui.foreground, ui.on-fill; best role-valid ratio 2.34; the colour is the derived hover shade "
+                "of the role colour (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
             ),
         ),
         "button.warning.focus": Expected(

@@ -94,7 +94,7 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | Variable | Meaning |
 |---|---|
 | `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on that fill |
-| `$primary-hover`, ... | the fill moved 20 % toward whichever of `foreground` and `background` is farther from its `$on-*` text, so the label contrast does not drop on hover; the move is shortened (in 1 % steps, down to none) until the shade keeps at least the lesser of the fill's contrast and 3.00 against `surface` and `background`, so a hovered edge never falls below a passing base colour |
+| `$primary-hover`, ... | the fill moved 20 % toward whichever of `foreground` and `background` is farther from its `$on-*` text, so the label contrast does not drop on hover; the move is shortened (in 1 % steps, down to none) only where the fill reaches 3.00 against `surface` or `background`, until the shade does too, so a hovered edge never falls below a passing base colour |
 | `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them |
 | `$selected`, `$on-selected` | selected row fill and text |
 | `$primary-tint`, `$secondary-tint`, `$success-tint`, `$warning-tint`, `$error-tint` | the role color blended 12 % into `background`, a fill that keeps `foreground` readable |

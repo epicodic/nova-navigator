@@ -52,15 +52,17 @@ def _opaque(color: Color) -> Color:
 
 
 def _hover(fill: Color, away: Color, grounds: Sequence[Color]) -> Color:
-    """Return the fill moved toward ``away``, shortening the move until it keeps its contrast on every ground.
+    """Return the fill moved toward ``away``, shortened only as far as needed to keep a passing base edge passing.
 
-    A hover shade may not fall below the lesser of the fill's own contrast and the graphic threshold on any ground, so the
-    edge of a hovered control stays as visible as the base colour when that colour passes. The move never goes below 0.
+    On a ground where the fill itself reaches the graphic threshold, the hover shade must reach it too; the move is shortened in
+    small steps (down to none) until it does. On a ground where the fill is already below the threshold the shade is not bounded,
+    so the hover shade keeps its full, visible step.
     """
     steps = round(_HOVER_SHIFT / _HOVER_STEP)
+    bound = [ground for ground in grounds if _ratio(fill, ground) >= _GRAPHIC_MIN]
     for step in range(steps, -1, -1):
         candidate = _opaque(fill.blend(away, step * _HOVER_STEP))
-        if all(_ratio(candidate, ground) >= min(_ratio(fill, ground), _GRAPHIC_MIN) for ground in grounds):
+        if all(_ratio(candidate, ground) >= _GRAPHIC_MIN for ground in bound):
             return candidate
     return _opaque(fill)
 
