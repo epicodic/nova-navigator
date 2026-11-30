@@ -229,4 +229,4 @@ def test_state_finding_makes_the_check_fail_and_is_reported(tmp_path: Path) -> N
     assert "State distinguishability: " in out
     assert "ACTIVE" in out
     assert "state.menu.highlight" in out
-    assert "source: nova_widgets/menu/_menu.py:52-57" in out
+    assert "source: nova_widgets/menu/_menu.py:52 (background $primary), 55-58 (.highlight)" in out

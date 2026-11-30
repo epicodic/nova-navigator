@@ -15,9 +15,8 @@ from enum import Enum
 from nova_widgets.theme.contrast.model import Layer
 from nova_widgets.theme.contrast.resolve import effective_background, evaluate, resolve_variables
 from nova_widgets.theme.model import ResolvedTheme
-from nova_widgets.theme.wcag import contrast_ratio
+from nova_widgets.theme.wcag import contrast_ratio, linear_channel
 
-_LINEAR_CUTOFF = 0.04045
 _HALF_TURN = 180.0
 _FULL_TURN = 360.0
 
@@ -62,13 +61,8 @@ class StateFinding:
     source: str
 
 
-def _linear(value: float) -> float:
-    value /= 255
-    return value / 12.92 if value <= _LINEAR_CUTOFF else ((value + 0.055) / 1.055) ** 2.4
-
-
 def _lab(rgb: tuple[int, int, int]) -> tuple[float, float, float]:
-    r, g, b = (_linear(c) for c in rgb)
+    r, g, b = (linear_channel(c) for c in rgb)
     x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
     y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
     z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
@@ -143,5 +137,7 @@ def check_states(theme: ResolvedTheme, pairs: Iterable[StatePair]) -> tuple[list
         ratio = contrast_ratio(state.rgb, base.rgb)
         delta = delta_e2000(state.rgb, base.rgb)
         if not state_ok(ratio, delta, pair.tier, frame_ratio):
-            findings.append(StateFinding(theme.name, pair.id, pair.element, pair.tier, ratio, delta, state.hex, base.hex, pair.source))
+            findings.append(
+                StateFinding(theme.name, pair.id, pair.element, pair.tier, ratio, delta, state.hex, base.hex, pair.source),
+            )
     return findings, errors

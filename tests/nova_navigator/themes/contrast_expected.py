@@ -119,7 +119,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.edge": Expected("proposed", "ACT15: FIELD 1.00 < 1.10, #2E3440 on #2E3440"),
         "select.overlay.edge": Expected("proposed", "ACT15: FIELD 1.00 < 1.10, #2E3440 on #2E3440"),
         "state.menu.highlight": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.04 dE 6.9, #8FBCBB on #88C0D0"),
-        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.19 dE 4.1, #3B4252 on #313743"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.10 dE 2.7, #3B4252 on #363C48"),
     },
     "breeze-dark": {
         "button.error.normal": Expected("proposed", "ACT15: TEXT 4.41 < 4.50, #E6838D on #572C33"),
@@ -131,6 +131,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.46 < 3.00, #96343E on #141618: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.42 < 3.00, #983540 on #181A1C: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.compare.different.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.34 < 3.00, #DA4453 on #404347"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.15 dE 3.7, #292C30 on #1F2123"),
     },
     "breeze-classic": {
         "datatable.header-cursor": Expected("proposed", "ACT15: INACTIVE 1.40 < 1.50, #232627 on #353E45"),
@@ -164,7 +165,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.pdf.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: role filetype.pdf; hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.hidden.focused": Expected("accepted", "DIM 2.61 < 3.00, #CC8C64 on #F7F7F7: role filetype.pdf; hidden row drawn dim, kept by DEC-40 rule 1"),
         "state.pane.cursor-blurred": Expected("proposed", "ACT15: STATE WEAK ratio 1.03 dE 0.6, #FFFFFF on #FCFCFC"),
-        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.07 dE 1.6, #EFF0F1 on #F7F7F7"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.01 dE 0.7, #EFF0F1 on #F1F1F1"),
         "tab.inactive": Expected("proposed", "ACT15: DIM 3.00 < 3.00, #898B8C on #EFF0F1"),
     },
     "oxygen": {
@@ -184,7 +185,9 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.filter.input": Expected("proposed", "ACT15: LABEL 1.88 < 3.00, #1F1C1B on #940E0E"),
         "pane.filter.input-edge": Expected("proposed", "ACT15: FIELD 1.02 < 1.10, #504D4D on #9B0E0E"),
         "pane.filter.label": Expected("proposed", "ACT15: TEXT 1.35 < 4.50, #1F1C1B on #6F0000"),
+        "state.menubar.hover": Expected("proposed", "ACT15: STATE WEAK ratio 1.07 dE 1.7, #FFFFFF on #F8F7F6"),
         "state.pane.cursor-blurred": Expected("proposed", "ACT15: STATE WEAK ratio 1.00 dE 0.0, #FFFFFF on #FFFFFF"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.20 dE 4.3, #E0DFDE on #F3F3F3"),
         "terminal.ansi.bright-cyan": Expected("accepted", "GRAPHIC 2.60 < 3.00, #18B2B2 on #FFFFFF: role terminal.bright-cyan; best role-valid ratio 2.60 (DEC-36, DEC-40 rule 3)"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.83 < 3.00, #18B218 on #FFFFFF: role terminal.bright-green; best role-valid ratio 2.83 (DEC-36, DEC-40 rule 3)"),
         "terminal.ansi.cyan": Expected("accepted", "GRAPHIC 2.60 < 3.00, #18B2B2 on #FFFFFF: role terminal.cyan; best role-valid ratio 2.60 (DEC-36, DEC-40 rule 3)"),
@@ -208,6 +211,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.compare.different.cursor-blurred": Expected("proposed", "ACT15: LABEL 2.17 < 3.00, #ED1515 on #474443"),
         "select.edge": Expected("proposed", "ACT15: FIELD 1.09 < 1.10, #1E1D1D on #262423"),
         "select.overlay.edge": Expected("proposed", "ACT15: FIELD 1.09 < 1.10, #1E1D1D on #262423"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.15 dE 3.2, #323130 on #292726"),
     },
     "solarized-dark": {
         "button.default.focus": Expected("proposed", "ACT15: LABEL 2.74 < 3.00, #E3F2F1 on #2AA198"),
@@ -290,7 +294,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.focus": Expected("proposed", "ACT15: TEXT 3.83 < 4.50, #93A1A1 on #0A484E"),
         "select.overlay.edge": Expected("proposed", "ACT15: FIELD 1.00 < 1.10, #002B36 on #002B36"),
         "sidebar.item": Expected("proposed", "ACT15: TEXT 3.47 < 4.50, #93A1A1 on #274C58"),
-        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.13 dE 2.8, #073642 on #022D38"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.08 dE 2.0, #073642 on #07303B"),
         "tab.inactive": Expected("proposed", "ACT15: DIM 2.43 < 3.00, #49666B on #002B36"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.78 < 3.00, #586E75 on #002B36: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
         "tree.hover": Expected("proposed", "ACT15: TEXT 4.25 < 4.50, #93A1A1 on #193F49"),
@@ -378,13 +382,13 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.image.hidden.focused": Expected("accepted", "DIM 2.33 < 3.00, #9B9CCD on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.blurred": Expected(
             "accepted",
-            "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: role filetype.model; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3); a file-type colour is an accent in the "
-            "Solarized guide, so base03 as text is not role-valid here (it is a content tone)",
+            "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: role filetype.model; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3);"
+            " a file-type colour is an accent in the Solarized guide, so base03 as text is not role-valid here (it is a content tone)",
         ),
         "pane.row.model.focused": Expected(
             "accepted",
-            "TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role filetype.model, ui.foreground; best role-valid ratio 4.13 (DEC-36, DEC-40 rule 3); ui.foreground only "
-            "tints the ground here, the text is an accent, and base03 as text is not role-valid for a file type (it is a content tone)",
+            "TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role filetype.model, ui.foreground; best role-valid ratio 4.13 (DEC-36, DEC-40 rule 3);"
+            " ui.foreground only tints the ground here, the text is an accent, and base03 as text is not role-valid for a file type (it is a content tone)",
         ),
         "pane.row.model.hidden.blurred": Expected("accepted", "DIM 2.36 < 3.00, #9D9ECE on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.hidden.focused": Expected("accepted", "DIM 2.33 < 3.00, #9B9CCD on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -407,7 +411,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.edge": Expected("proposed", "ACT15: FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3"),
         "select.overlay.edge": Expected("proposed", "ACT15: FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3"),
         "state.menu.highlight": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.00 dE 0.0, #586E75 on #586E75"),
-        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.09 dE 2.1, #EEE8D5 on #F8F2DF"),
+        "state.pane.cursor-focused": Expected("proposed", "ACT15: STATE ACTIVE ratio 1.03 dE 1.2, #EEE8D5 on #F0ECDA"),
         "tab.inactive": Expected("proposed", "ACT15: DIM 2.89 < 3.00, #829692 on #FDF6E3"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.47 < 3.00, #93A1A1 on #FDF6E3: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),
         "terminal.ansi.bright-yellow": Expected("accepted", "GRAPHIC 2.93 < 3.00, #839496 on #FDF6E3: ANSI colour fixed by the scheme's published terminal palette (DEC-36)"),

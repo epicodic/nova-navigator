@@ -62,9 +62,8 @@ async def test_no_control_frame_is_the_theme_border_blurred(name: str) -> None:
         await pilot.pause()
         variables = app.get_css_variables()
         surface = Color.parse(variables["surface"]).rgb
-        border = Color.parse(variables["border-blurred"]).rgb
         field = app.query_one("#field", Input)
-        assert border == surface or field.styles.border_top[1].rgb != border
+        assert field.styles.border_top[1].rgb == surface  # the blurred field edge is the fill tone
         # the default-variant button: a variant button's frame is its own fill tone, which can equal border-blurred by chance
         button = app.query_one("#cancel", Button)
-        assert border == surface or button.styles.border_top[1].rgb != border
+        assert button.styles.border_top[1].rgb == surface  # the blurred default button edge is the fill tone

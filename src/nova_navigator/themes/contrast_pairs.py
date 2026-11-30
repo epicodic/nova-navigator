@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import replace
 
+from nova_navigator.themes.fills import FOCUSED_ROW, SURFACE
 from nova_widgets.theme.contrast import Kind, Layer, Pair
 from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_TOKENS, TERMINAL_KEYS
 
@@ -22,8 +23,8 @@ _FAINT = Kind.FAINT
 _SEMANTIC = Kind.SEMANTIC
 _INACTIVE = Kind.INACTIVE
 _FIELD = Kind.FIELD
-_FOCUSED = (Layer("$surface"), Layer("$foreground 5%", tint=True))
-_BLURRED = (Layer("$surface"),)
+_FOCUSED = FOCUSED_ROW
+_BLURRED = SURFACE
 _CURSOR_FOCUSED = (Layer("$cursor"),)
 _CURSOR_BLURRED = (Layer("$cursor-blurred"),)
 _SELECTED = (Layer("$selected"),)

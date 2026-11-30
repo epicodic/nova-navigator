@@ -83,9 +83,16 @@ def test_every_theme_key_group_appears_in_a_pair() -> None:
     assert missing == []
 
 
+_CALIBRATED_KINDS = frozenset({Kind.GRAPHIC, Kind.LABEL, Kind.MARK, Kind.FAINT, Kind.SEMANTIC, Kind.INACTIVE, Kind.FIELD})
+
+
+def test_calibrated_kinds_are_the_kinds_outside_the_dim_rule() -> None:
+    assert frozenset(Kind) - {Kind.TEXT, Kind.DIM} == _CALIBRATED_KINDS
+
+
 def test_dim_classification_is_consistent() -> None:
     for pair in PAIRS:
-        if pair.kind not in (Kind.TEXT, Kind.DIM):  # ACT14 kinds (LABEL, FAINT, ...) are classified by the calibration
+        if pair.kind in _CALIBRATED_KINDS:  # classified by the ACT14 calibration and the rulings, not by the dim rule
             continue
         expected = _is_dim_source(pair) or pair.id in _DIM_BY_RULING
         assert (pair.kind is Kind.DIM) == expected, pair.id

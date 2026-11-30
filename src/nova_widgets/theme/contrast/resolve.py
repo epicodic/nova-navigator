@@ -118,7 +118,9 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     border = _optional(theme, "border-blurred", ("ui.surface", "ui.background", "ui.error", "ui.foreground"))
     if name.startswith("dialog-frame-"):
         role = name.removeprefix("dialog-frame-")
-        return (f"ui.dialog-{role}",) if f"dialog-{role}" in theme.ui else ("ui.accent",)
+        if f"dialog-{role}" in theme.ui:
+            return (f"ui.dialog-{role}",)
+        return _optional(theme, "dialog-border", ("ui.accent",))
     if name.startswith("dialog-edge-"):
         return _optional(theme, "dialog-edge", (f"ui.{name.removeprefix('dialog-edge-')}", "ui.background"))
     if name.startswith("dialog-") and name != "dialog-":

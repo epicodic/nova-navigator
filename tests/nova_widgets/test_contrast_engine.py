@@ -231,3 +231,13 @@ def test_theme_keys_optional_ui_keys_follow_the_theme() -> None:
 def test_theme_keys_unknown_variable_raises() -> None:
     with pytest.raises(KeyError):
         theme_keys("no-such-variable", _themes()["nord"])
+
+
+def test_dialog_frame_falls_back_to_dialog_border() -> None:
+    theme = _themes()["nord"]
+    no_role = {k: v for k, v in theme.ui.items() if k != "dialog-success"}
+    bordered = dataclasses.replace(theme, ui={**no_role, "dialog-border": "#123456"})
+    assert theme_keys("dialog-frame-success", bordered) == ("ui.dialog-border",)
+    assert theme_keys("dialog-frame-success", dataclasses.replace(theme, ui={**no_role, "dialog-success": "#654321"})) == ("ui.dialog-success",)
+    bare = dataclasses.replace(theme, ui={k: v for k, v in no_role.items() if k != "dialog-border"})
+    assert theme_keys("dialog-frame-success", bare) == ("ui.accent",)
