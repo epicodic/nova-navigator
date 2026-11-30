@@ -1,4 +1,4 @@
-"""Nord, Solarized, MC classic and Breeze Dark use only published palette values (ACT11, ACT12, DEC-36)."""
+"""Nord, Solarized, MC classic, Breeze Dark, Breeze Classic, Oxygen and Oxygen Dark use only published palette values (ACT11-ACT13, DEC-36)."""
 
 from __future__ import annotations
 
@@ -27,12 +27,39 @@ BREEZE = {
     "#B03745", "#B65619", "#C0392B", "#C65C00", "#DA4453", "#ED1515", "#EFF0F1", "#F67400", "#FCFCFC", "#FDBC4B",
     "#FFFFFF",
 }  # fmt: skip
+BREEZE_CLASSIC = {
+    "#000000", "#11D116", "#16A085", "#176839", "#17A262", "#186C60", "#1ABC9C", "#1B668F", "#1CDC9A", "#1D99F3",
+    "#1E92FF", "#232627", "#27AE60", "#2980B9", "#2ECC71", "#31363B", "#383838", "#3B4045", "#3DAEE6", "#3DAEE9",
+    "#475057", "#4B4743", "#4D4D4D", "#614A73", "#63686D", "#706F6E", "#783228", "#7F8C8D", "#8E44AD", "#93CEE9",
+    "#9B59B6", "#AFB0B3", "#B03745", "#B65619", "#BDC3C7", "#C0392B", "#C65C00", "#DA4453", "#E74C3C", "#ED1515",
+    "#EFF0F1", "#F67400", "#FCFCFC", "#FDBC4B", "#FFFFFF",
+}  # fmt: skip
+OXYGEN = {
+    "#000000", "#00316E", "#0057AE", "#006E28", "#181513", "#1818B2", "#18B218", "#18B2B2", "#1F1C1B", "#221F1E",
+    "#30AEE8", "#383838", "#3AA7DD", "#3E8ACC", "#43ACE8", "#452886", "#4B4743", "#5454FF", "#54FF54", "#54FFFF",
+    "#58ACFF", "#644A9B", "#686868", "#6C2477", "#6ED6FF", "#706F6E", "#80FF80", "#898887", "#8E8E8E", "#8E8EE0",
+    "#8EE08E", "#8EE0E0", "#924C9D", "#966FE8", "#9C0E0E", "#B08000", "#B21818", "#B218B2", "#B26818", "#B2B2B2",
+    "#BF0303", "#C0C0C0", "#C4E0FF", "#C7E2F8", "#D6D2D0", "#DAD9D8", "#DFDCD9", "#E08E8E", "#E08EE0", "#E0DFDE",
+    "#E0E08E", "#E7FDFF", "#F8F7F6", "#FF5454", "#FF54FF", "#FF80E0", "#FFDD00", "#FFFF54", "#FFFFFF",
+}  # fmt: skip
+OXYGEN_DARK = {
+    "#000000", "#00316E", "#0057AE", "#006E28", "#11D116", "#16A085", "#17A262", "#181513", "#181717", "#186C60",
+    "#1ABC9C", "#1B668F", "#1CDC9A", "#1D99F3", "#1E1D1D", "#1F1F1F", "#211F1E", "#232627", "#262423", "#312D26",
+    "#31363B", "#323130", "#383331", "#383838", "#393532", "#3A342F", "#3AA7DD", "#3D3735", "#3DAEE9", "#3E8ACC",
+    "#452886", "#58ACFF", "#614A73", "#63686D", "#644A9B", "#6C2477", "#6ED6FF", "#706F6E", "#783228", "#7F8C8D",
+    "#80FF80", "#898887", "#8E44AD", "#924C9D", "#966FE8", "#9B59B6", "#9C0E0E", "#B08000", "#B65619", "#BF0303",
+    "#C0392B", "#DACEC3", "#E7FDFF", "#ED1515", "#EFF0F1", "#F0D5C2", "#F67400", "#F79F52", "#FCFCFC", "#FDBC4B",
+    "#FF80E0", "#FFD9BE", "#FFDD00", "#FFE5D0", "#FFE6DE", "#FFE8DF", "#FFEAE1", "#FFF2E4", "#FFFFFF",
+}  # fmt: skip
 PALETTES = {
     "nord": NORD,
     "solarized-dark": SOLARIZED,
     "solarized-light": SOLARIZED,
     "mc-classic": VGA,
     "breeze-dark": BREEZE,
+    "breeze-classic": BREEZE_CLASSIC,
+    "oxygen": OXYGEN,
+    "oxygen-dark": OXYGEN_DARK,
 }
 
 
@@ -73,6 +100,51 @@ def test_breeze_dark_terminal_follows_konsole() -> None:
         "#FCFCFC",
         "#232627",
         "#ED1515",
+        "#FFFFFF",
+    )
+
+
+def test_breeze_classic_grounds_are_the_window_view_and_panel_colors() -> None:
+    ui = _theme("breeze-classic").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#EFF0F1", "#FCFCFC", "#EFF0F1")
+
+
+def test_breeze_classic_terminal_follows_konsole_breeze() -> None:
+    terminal = _theme("breeze-classic").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#FCFCFC",
+        "#232627",
+        "#ED1515",
+        "#FFFFFF",
+    )
+
+
+def test_oxygen_grounds_are_the_window_view_and_panel_colors() -> None:
+    ui = _theme("oxygen").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#DAD9D8", "#FFFFFF", "#F8F7F6")
+
+
+def test_oxygen_dark_grounds_are_the_window_view_and_panel_colors() -> None:
+    ui = _theme("oxygen-dark").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#262423", "#1E1D1D", "#262423")
+
+
+def test_oxygen_dark_terminal_follows_konsole_breeze() -> None:
+    terminal = _theme("oxygen-dark").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#FCFCFC",
+        "#232627",
+        "#ED1515",
+        "#FFFFFF",
+    )
+
+
+def test_oxygen_terminal_follows_konsole_blackonwhite() -> None:
+    terminal = _theme("oxygen").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#000000",
+        "#FFFFFF",
+        "#B21818",
         "#FFFFFF",
     )
 

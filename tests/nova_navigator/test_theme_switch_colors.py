@@ -53,6 +53,9 @@ _SHIPPED_THEME_NAMES = {
     "solarized-dark",
     "solarized-light",
     "breeze-dark",
+    "breeze-classic",
+    "oxygen",
+    "oxygen-dark",
 }
 # The contrast check (pair `keybindings.badge`, TEXT 4.5) covers the same colours; this floor only guards the regression
 # that the badge text was `$text` (auto contrast) and rendered white on a white surface.
