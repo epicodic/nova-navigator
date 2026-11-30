@@ -196,28 +196,73 @@ If the replacement is invalid, the error is reported and the earlier definition 
 
 `nn --check-themes` checks the color contrast of themes without starting the app.
 It resolves each theme to the colors the app uses, including the variables Textual derives (such as `$text-muted`).
-It then tests a fixed list of element pairs: text on its background, borders and focus frames, button and input edges, scrollbars, editor tokens and the 16 terminal colors.
+It then tests a fixed list of element pairs (text on its background, frames and edges, the 16 terminal colors) and a second family, the state pairs (see [State pairs](#state-pairs)).
 
-| Kind | Minimum ratio | Used for |
-|------|---------------|----------|
-| text | 4.5 | normal text, button labels, key badges, editor text |
-| dim | 3.0 | secondary text: shortcuts, disabled items, placeholders, comments, dimmed hidden files |
-| graphic | 3.0 | borders, focus frames, button and input edges, scrollbars, the 16 terminal colors |
+### Reference set
+
+The original themes are the reference: a theme reproduces its original, and a finding on an original is a fault of the check, not of the theme (DEC-58).
+The originals are Nova dark at commit `732fa39`, the mc `default.ini` skin for MC classic, the published KDE, Nord and Solarized colors for the others.
+`tests/nova_navigator/themes/originals_fixture.py` holds the colour pairs those originals draw.
+Tests recompute every threshold from that fixture, so a threshold that drifts above an original fails the suite.
+The theme values are never changed to satisfy the check.
+
+### Kinds and thresholds
+
+A pair's kind selects its minimum ratio.
+Each minimum sits just below the weakest original of its kind, so every original passes and the known bad states still fail.
+
+| Kind | Minimum | Weakest original in the fixture | Used for |
+|------|---------|--------------------------------|----------|
+| TEXT | 4.5 | none below 4.5 (WCAG AA) | normal text, status text on panels, editor text, key badges |
+| DIM | 3.0 | none below 3.0 (WCAG large text) | secondary text, dimmed hidden files |
+| GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | borders, focus frames, scrollbars, the 16 terminal colors |
+| LABEL | 3.0 | 3.10, compare-different text on the blurred cursor row | text on a state fill: focused cursor row, focused button, menu highlight, pane titles |
+| MARK | 2.5 | 2.62, selected row text | marked rows, bold underlined selection |
+| FAINT | 2.0 | 2.09, message box frame on the warning fill | faint decoration: shortcut column, editor line numbers and marker tokens, frames on variant fills |
+| SEMANTIC | 2.4 | 2.51, error text on a panel | status colour used as text or edge on a panel |
+| INACTIVE | 1.5 | 1.55, scrollbar thumb | disabled items and scrollbar thumbs |
+| FIELD | 1.1 | 1.12, field edge in the fill tone | edges of fill-drawn fields and buttons |
 
 The ratio is the WCAG 2 contrast ratio between the two colors of a pair.
-The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5 (the swapped ANSI block of solarized-light has a light `black` and `bright-black`).
+The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5.
 Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
 
-The editor's line numbers (`editor.gutter`, and the current line's number) and its marker tokens (`syntax.marker`) are checked as faint decorations, with a minimum of 2.0 instead of the text (4.5) or dim (3.0) minimum.
-The original Nova dark (commit `732fa39`) draws the current-line number at 2.84 and the marker tokens at 3.29 to 3.63 against their backgrounds, and DEC-58 forbids changing the theme to meet a stricter minimum.
-`tests/nova_navigator/themes/originals_fixture.py` records these original pairs, and a test keeps every threshold below the weakest original of its kind.
+The original pairs that do not fit TEXT, DIM or GRAPHIC are checked under the kind that fits them, each with a fixture sample.
+Compare colours drawn on the cursor row are not pairs: the original draws them unreadably, so the three compare-on-cursor pairs were dropped (DEC-60, R2).
 
-Some original pairs that Nova dark @732fa39 draws are checked under the kind that fits them, each with a fixture sample in `originals_fixture.py`:
-the message box frame and title on the variant fill (`dialog.*.border`, `dialog.*.title`, FAINT), the failed job row's error text (`jobs.row.failed.error`, FAINT), the Textual default toast edge (`toast.edge.error`, FIELD) and the Textual default DataTable header cursor (`datatable.header-cursor`, INACTIVE).
-These kinds are the Activity Lead's ruling on the originals; no threshold value changed.
+### State pairs
+
+A state pair checks that a state (the focused or blurred cursor row, a menu highlight, a hovered side bar item) is distinguishable from the colour it sits on.
+A state passes when one of three things holds: the WCAG ratio reaches the tier's ratio, the CIEDE2000 colour difference (delta E) reaches the tier's delta E, or a frame around the state reaches 3.0.
+The tier `ACTIVE` needs a ratio of 1.20 or a delta E of 15; the tier `WEAK` needs a ratio of 1.10 or a delta E of 2.5.
+`ACTIVE` applies to states the user must see at once (focused cursor row, menu highlight, active menu bar item, selected row).
+`WEAK` applies to secondary states (blurred cursor row, menu bar hover).
+Both metrics are needed: the ratio misses hue-only differences on a pale fill, and delta E misses small luminance steps between two dark tones.
+The two shipped states that the owner saw as invisible fail: the Nord open-menu highlight (ratio 1.04) and the Solarized light open-menu highlight (ratio 1.00, identical colours).
+Every state fill of the originals in the fixture passes.
+The code is `nova_widgets/theme/contrast/state.py` (metric and tiers) and `nova_navigator/themes/state_pairs.py` (pairs).
+
+### Cursor row and the mc blurred cursor
+
+The text colour of the cursor row is a switch, the module constant `CURSOR_ROW_KEEPS_ITEM_COLOUR` in `directory_browser.py`.
+Its default is `False`: the cursor row has one text colour (DEC-40 rule 2), until the owner decides otherwise.
+With `True`, a file-type or compare colour is kept on the cursor row, which is the look of `732fa39` for coloured types.
+The mc classic skin draws no blurred cursor; its `cursor-blurred` value is a theme choice that ACT15 decides.
+
+### Status of a finding
+
+Every finding of a shipped theme is listed in `tests/nova_navigator/themes/contrast_expected.py` with a status, a reason and the ratio.
+`accepted` is an exception under the owner rule below.
+`proposed` is a finding that ACT14 has found and that ACT15 decides role by role against the reference set; its reason starts with `ACT15`.
+A `proposed` entry does not mean the theme is accepted, and no palette value is changed to remove it in ACT14.
+Nova dark has no entry.
+
+### Control look
 
 The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$text` label when focused or hovered (`$<role>-lighten-2`).
 A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it (DEC-46), otherwise the 732fa39 frame `round $accent`.
+
+### Running the check
 
 ```sh
 uv run nn --check-themes                 # every available theme, shipped and yours
@@ -265,8 +310,9 @@ It also does not cover hover, focus and other transient states that are not in t
 ### Accepted exceptions
 
 The shipped themes are checked by `tests/nova_navigator/themes/test_contrast_shipped.py` against `tests/nova_navigator/themes/contrast_expected.py`.
-Nova dark and Nova light have no findings.
-Every finding of Nord, Solarized dark, Solarized light, Breeze Dark, MC classic, Breeze Classic, Oxygen and Oxygen Dark is listed there with the status `accepted`, a reason and the ratio; there is no other status.
+Nova dark has no entry.
+Every finding of the other nine themes is listed there with a status, a reason and the ratio.
+The status is `accepted` (the owner rule below) or `proposed` (the reason starts with `ACT15`, see [Status of a finding](#status-of-a-finding)).
 The owner accepts such an exception under one rule (DEC-40, DEC-45):
 
 - The colors are the best the scheme's published palette allows for that role (DEC-36).
@@ -278,7 +324,10 @@ The owner accepts such an exception under one rule (DEC-40, DEC-45):
 - The 16 ANSI colors follow the scheme's published terminal palette, so `terminal.ansi.*` findings are accepted.
 
 The reason of an entry starts with the kind, ratio, threshold and the two colors, then names the role keys and the best role-valid ratio.
-The list may only shrink: a new finding fails `test_no_unexpected_contrast_findings`, an entry that no longer occurs fails `test_expected_findings_are_not_stale`, an entry without status `accepted`, reason or ratio fails `test_every_expected_entry_is_accepted_with_a_reason_and_ratio`, and a `temporary` entry fails `test_no_temporary_entries`.
+A new finding fails `test_no_unexpected_contrast_findings`, and an entry that no longer occurs fails `test_expected_findings_are_not_stale`.
+An entry without status `accepted` or `proposed`, reason or ratio fails `test_every_expected_entry_is_accepted_or_proposed_with_a_reason_and_ratio`; so does a `proposed` entry whose reason does not start with `ACT15`.
+A `temporary` entry fails `test_no_temporary_entries`.
+The list grew once, in ACT14, by the `proposed` findings of the corrected check; ACT15 may only shrink it.
 Changing a threshold or the pair table is a change of requirements, not an exception.
 
 The role-valid colors are data in `tests/nova_navigator/themes/contrast_roles.py` (`ROLE_CANDIDATES`: theme key to published colors with their source); `test_contrast_roles.py` checks that every entry is a published palette color of a real theme key.
@@ -504,8 +553,9 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 5 views).
-The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 6 views).
+The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `menu-input` (the gear menu with its second row highlighted, then a dialog with a focused input), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+Textual exports only the top screen, so the highlighted menu row of `menu-input` is not visible under the dialog; the `menu` view shows the highlight.
 Every view renders at a fixed 120x40 terminal size.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.
 

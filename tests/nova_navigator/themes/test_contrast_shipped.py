@@ -53,3 +53,11 @@ def test_no_temporary_entries() -> None:
 
 def test_nova_dark_has_no_expected_findings() -> None:
     assert not EXPECTED.get("nova-dark")
+
+
+@pytest.mark.parametrize("name", SHIPPED_ORDER)
+def test_proposed_entries_are_exactly_the_unaccepted_findings(name: str) -> None:
+    entries = EXPECTED.get(name, {})
+    accepted = {pair_id for pair_id, expected in entries.items() if expected.status == "accepted"}
+    proposed = {pair_id for pair_id, expected in entries.items() if expected.status == "proposed"}
+    assert proposed == _found(name) - accepted, f"{name}: proposed entries must be the ACT15 findings and nothing else"

@@ -29,6 +29,7 @@ from textual.pilot import Pilot
 
 import nova_navigator.nova_navigator as app_module
 from nova_navigator.config import loader
+from nova_navigator.dialogs.input_name_dialog import InputNameDialog
 from nova_navigator.terminal import terminal as terminal_module
 from nova_navigator.terminal.pty_backend import PtyBackend
 from nova_navigator.vfs.filesystems import LocalFilesystem
@@ -167,6 +168,17 @@ async def _view_menu(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     await pilot.pause()
 
 
+async def _view_menu_input(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # Textual shows only the top screen, so the highlighted menu row cannot be captured with the dialog on top.
+    # The view opens the gear menu, highlights its second row, and then shows a dialog with a focused input.
+    await pilot.click(app._main_screen.query("MenuBarItem").first())
+    await pilot.pause()
+    await pilot.press("down")
+    await pilot.pause()
+    app.push_screen(InputNameDialog("Create directory", "Name of the new directory:", "new-folder"))
+    await pilot.pause()
+
+
 async def _view_editor(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     await app.open_editor(LocalFilesystem.singleton().cwd() / "hello.py")
     await pilot.pause(0.3)
@@ -184,6 +196,7 @@ VIEWS: dict[str, _ViewAction] = {
     "main": _view_main,
     "dialog": _view_dialog,
     "menu": _view_menu,
+    "menu-input": _view_menu_input,
     "editor": _view_editor,
     "terminal": _view_terminal,
 }
