@@ -49,13 +49,17 @@ After the run:
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -71,6 +75,10 @@ DROPPABLE = (".ruff_cache", "__pycache__")
 MAX_PROJECT_DIR_NAME = 200
 
 MAIN_REF = "refs/heads/main"
+JOURNAL_NAME = "journal.txt"
+RECOVER_NAME = "RECOVER.txt"
+STOP_THROUGH_STEP = 10
+NOT_IMPLEMENTED_RECIPE = ("# not implemented in this build: nothing to undo",)
 CONTAINER_EXTRA_ENTRIES = (".claude", ".git")
 IN_PROGRESS_MARKERS = ("index.lock", "MERGE_HEAD", "rebase-merge", "rebase-apply", "BISECT_LOG")
 SETTINGS_REL = Path(".claude", "settings.local.json")
@@ -119,16 +127,17 @@ class Problem:
 
 @dataclass(frozen=True)
 class Step:
-    """One planned action. ``text`` is shown in the dry run and ``run`` performs it."""
+    """One planned action. ``text`` is shown in the dry run, ``run`` performs it and ``recipe`` undoes it."""
 
     number: int
     kind: str
     text: str
     run: Callable[[], None]
+    recipe: tuple[str, ...] = ()
 
 
 def _noop() -> None:
-    """Placeholder run for a planned step; replaced in later tasks."""
+    """Placeholder run for a planned step that is not implemented yet."""
 
 
 def project_dir_name(path: Path) -> str:
@@ -485,7 +494,7 @@ def _session_rewrite_summary(cfg: Config) -> tuple[int, int]:
 
 
 def build_plan(cfg: Config, backup_dir: Path) -> list[Step]:
-    """Return the numbered plan for steps 3 to 12. Nothing is changed.
+    """Return the numbered plan, one line per action, with the function that performs each action. Nothing is changed.
 
     Only the session files are read, to size the cwd rewrite summary. Raises ``ValueError`` when the focus
     worktree has no branch; the checks reject that case before a plan is built.
@@ -525,7 +534,266 @@ def build_plan(cfg: Config, backup_dir: Path) -> list[Step]:
         ("uv", f"{skip}{uv} sync --frozen --check --project {target_text}"),
         ("git", f"git -C {container} worktree list --porcelain; report the result"),
     ]
-    return [Step(number, kind, text, _noop) for number, (kind, text) in enumerate(lines, start=1)]
+    plan_text = "".join(f"{number}. {kind}: {text}\n" for number, (kind, text) in enumerate(lines, start=1))
+    recipes = _recipes(cfg, backup_dir, target)
+    runs: list[Callable[[], None]] = [
+        partial(_write_backup, cfg, backup_dir, plan_text, _recover_text(lines, recipes, backup_dir)),
+        partial(_move_focus, cfg, target),
+        partial(_set_aside, cfg.main, aside),
+        partial(_remove_caches, cfg.main),
+        partial(_git_write, cfg.container, "worktree", "remove", str(cfg.main)),
+        partial(_git_write, cfg.container, "config", "core.bare", "false"),
+        partial(_git_write, cfg.container, "symbolic-ref", "HEAD", MAIN_REF),
+        partial(_git_write, cfg.container, "reset", "-q", "--hard", "HEAD"),
+        partial(_carry_aside, cfg.container, aside),
+        partial(_merge_settings_file, cfg.container, aside / SETTINGS_REL),
+        partial(_remove_caches, target),
+    ]
+    steps: list[Step] = []
+    for number, (kind, text) in enumerate(lines, start=1):
+        run = runs[number - 1] if number <= len(runs) else _noop
+        steps.append(Step(number, kind, text, run, recipes.get(number, NOT_IMPLEMENTED_RECIPE)))
+    return steps
+
+
+def _new_backup_dir(root: Path) -> Path:
+    """Return a new backup directory below ``root``, named by the UTC time. A collision adds ``-2``, ``-3`` and so on."""
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    candidate = root / stamp
+    number = 2
+    while _exists(candidate):
+        candidate = root / f"{stamp}-{number}"
+        number += 1
+    return candidate
+
+
+def _aside_paths(root: Path) -> list[Path]:
+    """Return the paths relative to ``root`` that are set aside from main: the carried top-level names and every ``.claude`` entry.
+
+    A ``.claude`` symlink is not entered; it is not listed, so it is never followed.
+    """
+    paths = [Path(name) for name in CARRY_TOP if _exists(root / name)]
+    claude = root / ".claude"
+    if claude.is_dir() and not claude.is_symlink():
+        paths.extend(Path(".claude", entry.name) for entry in sorted(claude.iterdir()))
+    return paths
+
+
+def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str, ...]]:
+    """Return the undo block of each plan line. Every path is absolute and shell-quoted."""
+    q = shlex.quote
+    container = str(cfg.container)
+    main_dir = cfg.main
+    focus = str(cfg.focus)
+    aside = backup_dir / "aside" / "main"
+    rels = _aside_paths(main_dir)
+    carried = [rel for rel in rels if rel != SETTINGS_REL]
+    parents = sorted({str(main_dir / rel.parent) for rel in rels if rel.parent != Path()})
+    settings_in_container = (cfg.container / SETTINGS_REL).is_file()
+    settings_in_main = (main_dir / SETTINGS_REL).is_file()
+    if settings_in_container and settings_in_main:
+        settings_undo = f"$ cp -- {q(str(backup_dir / 'container-settings.local.json'))} {q(str(cfg.container / SETTINGS_REL))}"
+    elif settings_in_main:
+        settings_undo = f"$ mv -- {q(str(cfg.container / SETTINGS_REL))} {q(str(aside / SETTINGS_REL))}"
+    else:
+        settings_undo = "# nothing to undo: no settings file was changed"
+    return {
+        1: ("# nothing to undo: this step only writes the backup directory",),
+        2: (f"$ git -C {q(container)} worktree move {q(str(target))} {q(focus)}",),
+        3: (
+            *(f"$ mkdir -p -- {q(parent)}" for parent in parents),
+            *(f"$ mv -- {q(str(aside / rel))} {q(str(main_dir / rel))}" for rel in rels),
+        ),
+        4: ("# caches are not restored: uv sync and the test tools recreate them",),
+        5: (f"$ git -C {q(container)} worktree add {q(str(main_dir))} main",),
+        6: (f"$ cp -- {q(str(backup_dir / 'git-config'))} {q(str(cfg.container / '.git' / 'config'))}",),
+        7: ("# symbolic-ref HEAD was already refs/heads/main: nothing to undo",),
+        8: (
+            "# reset wrote the tracked files of main into the container root: remove them before running step 6 undo",
+            f"# the names are listed by: git -C {q(container)} ls-tree --name-only main",
+        ),
+        9: tuple(f"$ mv -- {q(str(cfg.container / rel))} {q(str(aside / rel))}" for rel in carried) or ("# nothing to undo: nothing was carried",),
+        10: (settings_undo,),
+        11: ("# caches are not restored: uv sync and the test tools recreate them",),
+    }
+
+
+def _recover_text(lines: list[tuple[str, str]], recipes: dict[int, tuple[str, ...]], backup_dir: Path) -> str:
+    """Return the RECOVER.txt text: one ``== step <n> ==`` block per plan line, with its undo commands."""
+    parts = [
+        f"Cutover backup: {backup_dir}",
+        "",
+        "To undo a partial run: take the last DONE line of journal.txt, run its block, then run the block of each",
+        "earlier step down to step 1. A step that is not in journal.txt did not complete and needs no undo.",
+        "Commands start with '$ '; lines starting with '#' are notes.",
+        "",
+    ]
+    for number, (kind, text) in enumerate(lines, start=1):
+        parts.append(f"== step {number} ==")
+        parts.append(f"{kind}: {text}")
+        parts.extend(recipes.get(number, NOT_IMPLEMENTED_RECIPE))
+        parts.append("")
+    return "\n".join(parts) + "\n"
+
+
+def _git_output(repo: Path, *args: str) -> str:
+    """Return the stdout of a read-only git query in ``repo``, or raise ``RuntimeError`` when it fails."""
+    result = _git(repo, *args)
+    if result.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed in {repo}: {result.stderr.strip()}")
+    return result.stdout
+
+
+def _git_write(repo: Path, *args: str) -> None:
+    """Run a git command that changes ``repo``, or raise ``RuntimeError`` when it fails."""
+    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+
+
+def _move(src: Path, dst: Path) -> None:
+    """Move ``src`` to ``dst`` without following symlinks. A move across devices is copied and removed."""
+    try:
+        os.rename(src, dst)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        shutil.move(str(src), str(dst))
+
+
+def _remove_caches(root: Path) -> None:
+    """Delete the cache names in ``root``. A symlink is unlinked, never followed."""
+    for name in DELETE_NAMES:
+        path = root / name
+        if path.is_symlink():
+            path.unlink()
+        elif path.is_dir():
+            shutil.rmtree(path)
+        elif path.exists():
+            path.unlink()
+
+
+def _write_backup(cfg: Config, backup_dir: Path, plan_text: str, recover_text: str) -> None:
+    """Step 1: write the backup that recovery needs. Git state is read here, before anything changes."""
+    backup_dir.mkdir(parents=True)
+    shutil.copyfile(cfg.container / ".git" / "config", backup_dir / "git-config")
+    worktrees = _git_output(cfg.container, "worktree", "list", "--porcelain")
+    (backup_dir / "worktrees.porcelain").write_text(worktrees, encoding="utf-8")
+    (backup_dir / "refs.txt").write_text(_git_output(cfg.container, "for-each-ref"), encoding="utf-8")
+    stash = _git(cfg.container, "reflog", "show", "refs/stash")
+    (backup_dir / "stash.txt").write_text(stash.stdout if stash.returncode == 0 else "", encoding="utf-8")
+    heads = {str(path): entry.get("HEAD", "") for path, entry in _parse_worktrees(worktrees).items()}
+    (backup_dir / "heads.json").write_text(json.dumps(heads, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (backup_dir / "plan.txt").write_text(plan_text, encoding="utf-8")
+    (backup_dir / RECOVER_NAME).write_text(recover_text, encoding="utf-8")
+    if (cfg.container / SETTINGS_REL).is_file():
+        shutil.copyfile(cfg.container / SETTINGS_REL, backup_dir / "container-settings.local.json")
+    (backup_dir / JOURNAL_NAME).touch()
+
+
+def _move_focus(cfg: Config, target: Path) -> None:
+    """Step 2: move the focus worktree to its target, creating the worktrees directory first."""
+    cfg.worktrees_dir.mkdir(parents=True, exist_ok=True)
+    _git_write(cfg.container, "worktree", "move", str(cfg.focus), str(target))
+
+
+def _set_aside(main_dir: Path, aside: Path) -> None:
+    """Step 3: move the carried entries of main, and every entry of its ``.claude`` directory, into the backup."""
+    for rel in _aside_paths(main_dir):
+        dst = aside / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        _move(main_dir / rel, dst)
+
+
+def _carry_aside(container: Path, aside: Path) -> None:
+    """Step 9: move the set-aside entries into the container, except the settings file, which step 10 handles.
+
+    An entry that already exists in the container is left in the backup when identical; a different one stops the run.
+    """
+    for rel in _aside_paths(aside):
+        if rel == SETTINGS_REL:
+            continue
+        src = aside / rel
+        dst = container / rel
+        if _exists(dst):
+            if _same_entry(src, dst):
+                continue
+            raise RuntimeError(f"{dst} exists in the container and differs from the backup copy; nothing was overwritten")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        _move(src, dst)
+
+
+def _merge_settings_file(container: Path, aside_settings: Path) -> None:
+    """Step 10: merge the main settings into the container settings, or move the single existing one unchanged."""
+    dst = container / SETTINGS_REL
+    if not _exists(aside_settings):
+        return
+    if not _exists(dst):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        _move(aside_settings, dst)
+        return
+    if not (aside_settings.is_file() and dst.is_file()):
+        raise RuntimeError(f"cannot merge {dst} with {aside_settings}: one of them is not a regular file")
+    container_settings: JsonValue = json.loads(dst.read_text(encoding="utf-8"))
+    main_settings: JsonValue = json.loads(aside_settings.read_text(encoding="utf-8"))
+    merged, conflicts = merge_settings(container_settings, main_settings)
+    if conflicts:
+        raise RuntimeError(f"settings conflict in {dst}: {'; '.join(conflicts)}")
+    temp = dst.with_name(f"{dst.name}.cutover-tmp")
+    temp.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(temp, dst)
+
+
+def _append_journal(journal: Path, line: str) -> None:
+    """Append one line to the journal and flush it to disk."""
+    with journal.open("a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def _report_failure(step: Step, exc: BaseException, backup_dir: Path) -> None:
+    """Print the failed step, the journal path and the undo commands of that step."""
+    print(f"cutover failed at step {step.number} ({step.kind}): {exc}", file=sys.stderr)
+    print(f"journal: {backup_dir / JOURNAL_NAME}", file=sys.stderr)
+    print(f"recovery: {backup_dir / RECOVER_NAME}, section == step {step.number} ==", file=sys.stderr)
+    for line in step.recipe:
+        print(f"  {line}", file=sys.stderr)
+
+
+def execute(cfg: Config, steps: list[Step], backup_dir: Path) -> int:
+    """Run the steps in order and journal each one as ``DONE <n>``. Returns the process exit code.
+
+    A failure in a step up to ``STOP_THROUGH_STEP`` stops the run. A later failure is reported and the run continues.
+    """
+    journal = backup_dir / JOURNAL_NAME
+    failed = False
+    unfinished: list[int] = []
+    for step in steps:
+        if step.run is _noop:
+            unfinished.append(step.number)
+            continue
+        try:
+            step.run()
+            _append_journal(journal, f"DONE {step.number}")
+            if cfg.fail_after == step.number:
+                raise RuntimeError(f"stopped after step {step.number} by --fail-after")
+        except (OSError, RuntimeError, ValueError, shutil.Error) as exc:
+            _report_failure(step, exc, backup_dir)
+            failed = True
+            if step.number <= STOP_THROUGH_STEP:
+                return 3
+    if failed:
+        print(f"cutover finished with failures; backup kept in {backup_dir}", file=sys.stderr)
+        return 3
+    if unfinished:
+        print(
+            f"steps {unfinished[0]} to {unfinished[-1]} are not implemented in this build and were not run; backup kept in {backup_dir}",
+            file=sys.stderr,
+        )
+    else:
+        print(f"cutover finished; backup kept in {backup_dir}")
+    return 0
 
 
 def print_plan(steps: list[Step]) -> None:
@@ -592,7 +860,8 @@ def main(argv: list[str] | None = None) -> int:
         for problem in problems:
             print(f"CHECK FAILED [{problem.req}] {problem.message}", file=sys.stderr)
         return 2
-    steps = build_plan(cfg, cfg.backup_root)
+    backup_dir = _new_backup_dir(cfg.backup_root)
+    steps = build_plan(cfg, backup_dir)
     if cfg.dry_run:
         print("all checks passed; dry run, nothing changed")
         print_plan(steps)
@@ -601,8 +870,7 @@ def main(argv: list[str] | None = None) -> int:
     if not cfg.yes and not _confirmed():
         print("cutover cancelled; nothing changed", file=sys.stderr)
         return 1
-    print("all checks passed, but the cutover steps are not implemented in this build; nothing changed", file=sys.stderr)
-    return 3
+    return execute(cfg, steps, backup_dir)
 
 
 def _confirmed() -> bool:

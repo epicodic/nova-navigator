@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -273,3 +276,216 @@ def test_pycache_and_ruff_cache_droppable(tmp_path: Path) -> None:
     (d.container / "main" / "pkg" / "__pycache__" / "x").write_text("x\n", encoding="utf-8")
     result = run_cutover(d, "--dry-run")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.fixture
+def main_settings() -> str | None:
+    """Settings variant of the fixture: None, "only-main" or "both". Tests override it with parametrize."""
+    return None
+
+
+@dataclass(frozen=True)
+class Before:
+    """Facts recorded from the sandbox before the cutover runs."""
+
+    main_head: str
+    focus_head: str
+    other_head: str
+    other_status: str
+    refs: str
+    tags: str
+    stash: str
+    remote: str
+    worktree_list: str
+    other_snapshot: dict[str, tuple[object, ...]]
+    git_ino: int
+    other_git_file: str
+    devkit_real: str
+    focus_devkit_real: str
+    serena: str
+    container_config: bytes
+    container_settings: bytes | None
+    main_settings_bytes: bytes | None
+
+
+@dataclass(frozen=True)
+class Converted:
+    """A sandbox after one successful real run, with the facts recorded before it."""
+
+    d: Disposable
+    before: Before
+
+
+def _capture(d: Disposable) -> Before:
+    env = d.env
+    main = d.container / "main"
+    focus = d.container / "focus"
+    other = d.worktrees / "other"
+    settings = d.container / ".claude" / "settings.local.json"
+    main_settings_file = main / ".claude" / "settings.local.json"
+    return Before(
+        main_head=git(main, "rev-parse", "HEAD", env=env),
+        focus_head=git(focus, "rev-parse", "HEAD", env=env),
+        other_head=git(other, "rev-parse", "HEAD", env=env),
+        other_status=git(other, "status", "--porcelain", env=env),
+        refs=git(d.container, "for-each-ref", env=env),
+        tags=git(d.container, "tag", "-l", env=env),
+        stash=git(other, "stash", "list", env=env),
+        remote=git(d.container, "config", "--get-regexp", r"^remote\.", env=env),
+        worktree_list=git(d.container, "worktree", "list", "--porcelain", env=env),
+        other_snapshot=snapshot(other),
+        git_ino=os.stat(d.container / ".git").st_ino,
+        other_git_file=(other / ".git").read_text(encoding="utf-8"),
+        devkit_real=os.path.realpath(main / ".devkit"),
+        focus_devkit_real=os.path.realpath(focus / ".devkit"),
+        serena=(main / ".serena" / "memories" / "m.md").read_text(encoding="utf-8"),
+        container_config=(d.container / ".git" / "config").read_bytes(),
+        container_settings=settings.read_bytes() if settings.is_file() else None,
+        main_settings_bytes=main_settings_file.read_bytes() if main_settings_file.is_file() else None,
+    )
+
+
+@pytest.fixture
+def converted(tmp_path: Path, main_settings: str | None) -> Converted:
+    d = make_disposable(tmp_path, main_settings=main_settings)
+    before = _capture(d)
+    result = run_cutover(d, "--yes", "--skip-venv")
+    assert result.returncode == 0, result.stdout + result.stderr
+    return Converted(d, before)
+
+
+def test_convert_makes_container_nonbare_main(converted: Converted) -> None:
+    c = converted.d.container
+    env = converted.d.env
+    assert git(c, "rev-parse", "--is-bare-repository", env=env) == "false"
+    assert git(c, "branch", "--show-current", env=env) == "main"
+    assert git(c, "rev-parse", "HEAD", env=env) == converted.before.main_head
+    assert git(c, "status", "--porcelain", env=env) == ""
+
+
+def test_refs_tags_stash_unchanged(converted: Converted) -> None:
+    d = converted.d
+    assert git(d.container, "for-each-ref", env=d.env) == converted.before.refs
+    assert git(d.container, "tag", "-l", env=d.env) == converted.before.tags
+    assert git(d.worktrees / "other", "stash", "list", env=d.env) == converted.before.stash
+    assert git(d.container, "config", "--get-regexp", r"^remote\.", env=d.env) == converted.before.remote
+
+
+def test_old_main_and_focus_paths_gone_and_prune_clean(converted: Converted) -> None:
+    d = converted.d
+    assert not (d.container / "focus").exists()
+    assert not (d.container / "main").exists()
+    listing = git(d.container, "worktree", "list", "--porcelain", env=d.env)
+    assert f"worktree {d.container / 'main'}" not in listing
+    assert f"worktree {d.container / 'focus'}" not in listing
+    assert git(d.container, "worktree", "prune", "--dry-run", env=d.env) == ""
+
+
+def test_focus_moved_with_same_branch_head_clean(converted: Converted) -> None:
+    d = converted.d
+    target = d.worktrees / "activity-X-1"
+    assert git(target, "branch", "--show-current", env=d.env) == "activity/X-1"
+    assert git(target, "rev-parse", "HEAD", env=d.env) == converted.before.focus_head
+    assert git(target, "status", "--porcelain", env=d.env) == ""
+
+
+def test_other_worktree_unchanged_after_run(converted: Converted) -> None:
+    d = converted.d
+    other = d.worktrees / "other"
+    listing = git(d.container, "worktree", "list", "--porcelain", env=d.env)
+    assert f"worktree {other}" in listing
+    assert git(other, "branch", "--show-current", env=d.env) == "other"
+    assert git(other, "rev-parse", "HEAD", env=d.env) == converted.before.other_head
+    assert git(other, "status", "--porcelain", env=d.env) == converted.before.other_status
+    assert snapshot(other) == converted.before.other_snapshot
+
+
+def test_container_git_dir_not_moved(converted: Converted) -> None:
+    d = converted.d
+    assert os.stat(d.container / ".git").st_ino == converted.before.git_ino
+    assert (d.worktrees / "other" / ".git").read_text(encoding="utf-8") == converted.before.other_git_file
+
+
+def test_agents_devkit_targets_resolve_in_container_and_focus(converted: Converted) -> None:
+    d = converted.d
+    target = d.worktrees / "activity-X-1"
+    assert os.path.realpath(d.container / ".devkit") == converted.before.devkit_real
+    assert os.path.realpath(target / ".devkit") == converted.before.focus_devkit_real
+    assert os.path.realpath(d.container / ".agents") == str(d.container / ".agents")
+    assert os.path.realpath(target / ".agents") == str(target / ".agents")
+    skills_link = d.container / ".claude" / "skills"
+    assert skills_link.is_symlink()
+    assert os.readlink(skills_link) == "../.agents/skills"
+    assert os.path.realpath(skills_link) == str(d.container / ".agents" / "skills")
+
+
+def test_serena_carried(converted: Converted) -> None:
+    assert (converted.d.container / ".serena" / "memories" / "m.md").read_text(encoding="utf-8") == converted.before.serena
+
+
+@pytest.mark.parametrize("main_settings", [None, "only-main", "both"])
+def test_settings_carry_by_main_variant(converted: Converted) -> None:
+    settings = converted.d.container / ".claude" / "settings.local.json"
+    variant = converted.before
+    if variant.main_settings_bytes is None:
+        assert settings.read_bytes() == variant.container_settings
+    elif variant.container_settings is None:
+        assert settings.read_bytes() == variant.main_settings_bytes
+    else:
+        merged = json.loads(settings.read_text(encoding="utf-8"))
+        assert merged == {"permissions": {"allow": ["Bash(ls)", "Bash(git)"]}}
+        assert settings.read_text(encoding="utf-8") == json.dumps(merged, indent=2, ensure_ascii=False) + "\n"
+
+
+def test_backup_contains_config_and_worktree_list(converted: Converted) -> None:
+    backup_root = converted.d.root / "nova-navigator.cutover-backup"
+    dirs = list(backup_root.iterdir())
+    assert len(dirs) == 1
+    backup = dirs[0]
+    assert backup.is_dir()
+    assert (backup / "git-config").read_bytes() == converted.before.container_config
+    assert (backup / "worktrees.porcelain").read_text(encoding="utf-8").strip() == converted.before.worktree_list.strip()
+    assert (backup / "RECOVER.txt").is_file()
+    journal = (backup / "journal.txt").read_text(encoding="utf-8").splitlines()
+    assert journal[-1] == "DONE 11"
+
+
+def test_backup_is_sibling_dir(converted: Converted) -> None:
+    d = converted.d
+    backup = next((d.root / "nova-navigator.cutover-backup").iterdir())
+    assert backup.parent == d.root / "nova-navigator.cutover-backup"
+    assert d.container not in backup.parents
+    assert d.worktrees not in backup.parents
+    assert backup != d.container
+
+
+def test_listed_caches_removed_in_both_checkouts(converted: Converted) -> None:
+    d = converted.d
+    for checkout in (d.container, d.worktrees / "activity-X-1"):
+        for name in (".cache", ".hypothesis", ".pytest_cache", ".venv"):
+            assert not (checkout / name).exists()
+            assert not (checkout / name).is_symlink()
+
+
+def test_other_worktree_caches_untouched(converted: Converted) -> None:
+    assert (converted.d.worktrees / "other" / ".cache" / "keep").read_text(encoding="utf-8") == "keep\n"
+
+
+def test_declined_prompt_changes_nothing(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    before = snapshot(d.container, d.worktrees, d.projects)
+    result = run_cutover(d, input_text="no\n")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert snapshot(d.container, d.worktrees, d.projects) == before
+    assert not (d.root / "nova-navigator.cutover-backup").exists()
+
+
+def test_fail_after_stops_at_step_and_journals(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "3")
+    output = result.stdout + result.stderr
+    assert result.returncode == 3, output
+    assert "step 3" in output
+    backup = next((d.root / "nova-navigator.cutover-backup").iterdir())
+    assert str(backup / "journal.txt") in output
+    assert (backup / "journal.txt").read_text(encoding="utf-8").splitlines() == ["DONE 1", "DONE 2", "DONE 3"]

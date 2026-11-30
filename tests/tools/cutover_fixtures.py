@@ -100,8 +100,12 @@ def _write_projects(d: Disposable) -> None:
     (container_dir / "memory" / "note.md").write_text("note\n", encoding="utf-8")
 
 
-def make_disposable(tmp_path: Path) -> Disposable:
-    """Build a tiny bare-container layout with main, focus and an extra worktree under ``tmp_path``."""
+def make_disposable(tmp_path: Path, main_settings: str | None = None) -> Disposable:
+    """Build a tiny bare-container layout with main, focus and an extra worktree under ``tmp_path``.
+
+    ``main_settings`` picks the settings variant: ``None`` (only the container has settings), ``"only-main"``
+    (only main has settings) or ``"both"`` (both have settings that merge).
+    """
     root = tmp_path / "sandbox"
     home = root / "home"
     home.mkdir(parents=True)
@@ -141,6 +145,8 @@ def make_disposable(tmp_path: Path) -> Disposable:
     git(container, "worktree", "add", "-q", str(worktrees / "other"), "other", env=env)
     (worktrees / "other" / ".cache").mkdir()
     (worktrees / "other" / ".cache" / "keep").write_text("keep\n", encoding="utf-8")
+    (worktrees / "other" / "README.md").write_text("# stashed\n", encoding="utf-8")
+    git(worktrees / "other", "stash", "-q", env=env)
     git(container, "tag", "v1", "main", env=env)
     (container / ".git" / "info").mkdir(exist_ok=True)
     (container / ".git" / "info" / "exclude").write_text(EXCLUDE, encoding="utf-8")
@@ -149,7 +155,10 @@ def make_disposable(tmp_path: Path) -> Disposable:
     _populate(container / "focus", "focus", d)
 
     (container / ".claude" / "worktrees").mkdir(parents=True)
-    (container / ".claude" / "settings.local.json").write_text('{"permissions": {"allow": ["Bash(ls)"]}}\n', encoding="utf-8")
+    if main_settings != "only-main":
+        (container / ".claude" / "settings.local.json").write_text('{"permissions": {"allow": ["Bash(ls)"]}}\n', encoding="utf-8")
+    if main_settings is not None:
+        (container / "main" / ".claude" / "settings.local.json").write_text('{"permissions": {"allow": ["Bash(git)"]}}\n', encoding="utf-8")
 
     uv_stub.parent.mkdir(parents=True)
     uv_stub.write_text(UV_STUB, encoding="utf-8")
@@ -190,8 +199,17 @@ def snapshot(*roots: Path) -> dict[str, tuple[object, ...]]:
     return dict(sorted(entries.items()))
 
 
-def run_cutover(d: Disposable, *args: str, extra_env: dict[str, str] | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    """Run the cutover script against the sandbox with the stub uv and the sandbox projects directory."""
+def run_cutover(
+    d: Disposable,
+    *args: str,
+    extra_env: dict[str, str] | None = None,
+    cwd: Path | None = None,
+    input_text: str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run the cutover script against the sandbox with the stub uv and the sandbox projects directory.
+
+    ``input_text`` is written to stdin; without it stdin is empty, so a confirmation prompt sees end of input.
+    """
     env = {**d.env, **(extra_env or {})}
     command = [
         sys.executable,
@@ -205,4 +223,4 @@ def run_cutover(d: Disposable, *args: str, extra_env: dict[str, str] | None = No
         str(d.uv_stub),
         *args,
     ]
-    return subprocess.run(command, cwd=cwd or d.root, env=env, capture_output=True, text=True, check=False, timeout=60)
+    return subprocess.run(command, cwd=cwd or d.root, env=env, input=input_text or "", capture_output=True, text=True, check=False, timeout=60)
