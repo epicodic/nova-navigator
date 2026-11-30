@@ -397,13 +397,13 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
         border: round $border-blurred;
 
         .highlight-left-only {
-            color: $warning;
+            color: $compare-left-only;
         }
         .highlight-right-only {
-            color: $accent;
+            color: $compare-right-only;
         }
         .highlight-different {
-            color: $error;
+            color: $compare-different;
         }
     }
     """

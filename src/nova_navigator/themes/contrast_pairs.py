@@ -16,6 +16,12 @@ from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_TOKENS, TERMINAL_KEY
 _T = Kind.TEXT
 _D = Kind.DIM
 _G = Kind.GRAPHIC
+_LABEL = Kind.LABEL
+_MARK = Kind.MARK
+_FAINT = Kind.FAINT
+_SEMANTIC = Kind.SEMANTIC
+_INACTIVE = Kind.INACTIVE
+_FIELD = Kind.FIELD
 _FOCUSED = (Layer("$surface"), Layer("$foreground 2%", tint=True))
 _BLURRED = (Layer("$surface"),)
 _CURSOR_FOCUSED = (Layer("$cursor"),)
@@ -63,7 +69,7 @@ def _pane() -> Iterator[Pair]:
             _T,
             "nova_navigator/nn.tcss:48-51; directory_browser.py:1054-1055",
         )
-    for name, colour in (("left-only", "$warning"), ("right-only", "$accent"), ("different", "$error")):
+    for name, colour in (("left-only", "$compare-left-only"), ("right-only", "$compare-right-only"), ("different", "$compare-different")):
         for state, bg in _ROW_STATES:
             yield Pair(
                 f"pane.row.compare.{name}.{state}",
@@ -311,9 +317,9 @@ COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.executable.focused": ("nn.tcss|DirectoryBrowser .highlight-executable|color|$ft-executable",),
     "pane.row.broken-symlink.focused": ("nn.tcss|DirectoryBrowser .highlight-broken-symlink|color|$ft-broken-symlink",),
     "pane.row.selected": ("nn.tcss|DirectoryBrowser .highlight-selected|color|$on-selected", "nn.tcss|DirectoryBrowser .highlight-selected|background|$selected"),
-    "pane.row.compare.left-only.focused": ("*|*.highlight-left-only|color|$warning",),
-    "pane.row.compare.right-only.focused": ("*|*.highlight-right-only|color|$accent",),
-    "pane.row.compare.different.focused": ("*|*.highlight-different|color|$error",),
+    "pane.row.compare.left-only.focused": ("*|*.highlight-left-only|color|$compare-left-only",),
+    "pane.row.compare.right-only.focused": ("*|*.highlight-right-only|color|$compare-right-only",),
+    "pane.row.compare.different.focused": ("*|*.highlight-different|color|$compare-different",),
     "pane.border.blurred": ("*|DirectoryBrowser|border|round $border-blurred", "nn.tcss|#pane-*|border|round $border-blurred"),
     "pane.border.focused": ("nn.tcss|#pane-*|border|round $accent",),
     "pane.border.sync": ("nn.tcss|#pane-*|border|round $success",),
@@ -528,5 +534,42 @@ def _all() -> Iterator[Pair]:
         yield from group()
 
 
-PAIRS: tuple[Pair, ...] = tuple(replace(pair, covers=COVERS.get(pair.id, pair.covers)) for pair in _all())
+_SEMANTIC_IDS = frozenset({
+    "dialog.error.title", "dialog.response.title", "jobs.row.failed.error", "toast.title.error", "toast.edge.error",
+    "popup.message.error",
+})  # fmt: skip
+_MARK_IDS = frozenset({"pane.row.selected", "editor.hex.mark"})
+
+
+def _reclassify(pair: Pair) -> Pair | None:
+    """Assign the ACT14 pair kinds; ``None`` drops the pair.
+
+    Kinds follow what Nova dark @732fa39 draws (thresholds in ``nova_widgets.theme.contrast.model``):
+
+    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours.
+    - ``MARK``: ``pane.row.selected``, ``editor.hex.mark``.
+    - ``FAINT``: ``menu.shortcut`` and hidden rows on the cursor fill.
+    - ``SEMANTIC``: the six error-status ids in ``_SEMANTIC_IDS``.
+    - ``INACTIVE``: scrollbar thumbs, ``menu.disabled``.
+    - ``FIELD``: every ``tag="boundary"`` edge.
+    - dropped: ``compare.*.cursor-focused`` (the original draws the item colour there unreadably).
+    """
+    if ".compare." in pair.id and pair.id.endswith(".cursor-focused"):
+        return None  # item colour on the focused cursor fill: the original draws it at 1.03 to 2.28
+    if pair.tag == "boundary":
+        return replace(pair, kind=_FIELD)
+    if pair.id in ("pane.scrollbar.thumb", "pane.scrollbar.hover", "menu.disabled"):
+        return replace(pair, kind=_INACTIVE)
+    if pair.id in _MARK_IDS:
+        return replace(pair, kind=_MARK)
+    if pair.id in _SEMANTIC_IDS:
+        return replace(pair, kind=_SEMANTIC)
+    if pair.kind is _D and (pair.id == "menu.shortcut" or pair.id.endswith(("hidden.cursor-focused", "hidden.cursor-blurred"))):
+        return replace(pair, kind=_FAINT)
+    if pair.kind is _T and (pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg != "$on-dialog")):
+        return replace(pair, kind=_LABEL)
+    return pair
+
+
+PAIRS: tuple[Pair, ...] = tuple(replace(fixed, covers=COVERS.get(fixed.id, fixed.covers)) for fixed in (_reclassify(pair) for pair in _all()) if fixed is not None)
 """Every declared pair; ``covers`` lists the CSS rule-id patterns each pair accounts for (Task 3)."""

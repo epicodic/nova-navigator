@@ -8,6 +8,18 @@ from enum import Enum
 TEXT_MIN = 4.5
 DIM_MIN = 3.0
 GRAPHIC_MIN = 3.0
+LABEL_MIN = 3.0
+"""Text on a state fill (cursor, focus, hover, menu highlight) and pane titles; Nova dark @732fa39 measures 3.46 to 4.47."""
+MARK_MIN = 2.5
+"""Marked rows (bold underlined selection text); Nova dark @732fa39 measures 2.62."""
+FAINT_MIN = 2.0
+"""Dimmed or muted text on state fills and shortcut columns; Nova dark @732fa39 measures 2.34 and 2.57."""
+SEMANTIC_MIN = 2.4
+"""Status colour (error) used as text or edge on a panel; Nova dark @732fa39 measures 2.46 to 2.51."""
+INACTIVE_MIN = 1.5
+"""Disabled items and scrollbar thumbs; Nova dark @732fa39 measures 1.55 (thumb) and 1.82 (disabled menu item)."""
+FIELD_MIN = 1.1
+"""Fill-tone field edge against its ground (Input/Button/Select drawn as a fill); Nova dark @732fa39 measures 1.12."""
 DIM_BLEND = 0.66
 BG_TONE_MAX = 1.5
 """A swatch within this ratio of its ground is the ground tone itself (e.g. ANSI black on a dark terminal) and is skipped."""
@@ -19,6 +31,22 @@ class Kind(Enum):
     TEXT = "TEXT"
     DIM = "DIM"
     GRAPHIC = "GRAPHIC"
+    LABEL = "LABEL"
+    MARK = "MARK"
+    FAINT = "FAINT"
+    SEMANTIC = "SEMANTIC"
+    INACTIVE = "INACTIVE"
+    FIELD = "FIELD"
+
+
+_OTHER_MIN: dict[Kind, float] = {
+    Kind.LABEL: LABEL_MIN,
+    Kind.MARK: MARK_MIN,
+    Kind.FAINT: FAINT_MIN,
+    Kind.SEMANTIC: SEMANTIC_MIN,
+    Kind.INACTIVE: INACTIVE_MIN,
+    Kind.FIELD: FIELD_MIN,
+}
 
 
 def threshold_for(kind: Kind) -> float:
@@ -27,7 +55,7 @@ def threshold_for(kind: Kind) -> float:
         return TEXT_MIN
     if kind is Kind.DIM:
         return DIM_MIN
-    return GRAPHIC_MIN
+    return _OTHER_MIN.get(kind, GRAPHIC_MIN)
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,13 @@ Not re-exported from ``nova_widgets.theme`` (import cycle with ``theme/build.py`
 from nova_widgets.theme.contrast.check import check_theme, pair_colors
 from nova_widgets.theme.contrast.model import (
     DIM_MIN,
+    FAINT_MIN,
+    FIELD_MIN,
     GRAPHIC_MIN,
+    INACTIVE_MIN,
+    LABEL_MIN,
+    MARK_MIN,
+    SEMANTIC_MIN,
     TEXT_MIN,
     Finding,
     Kind,
@@ -26,7 +32,13 @@ from nova_widgets.theme.contrast.wcag import contrast_ratio, format_ratio, relat
 
 __all__ = [
     "DIM_MIN",
+    "FAINT_MIN",
+    "FIELD_MIN",
     "GRAPHIC_MIN",
+    "INACTIVE_MIN",
+    "LABEL_MIN",
+    "MARK_MIN",
+    "SEMANTIC_MIN",
     "TEXT_MIN",
     "Finding",
     "Kind",

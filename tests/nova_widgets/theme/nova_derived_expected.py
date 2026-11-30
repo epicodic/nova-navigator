@@ -4,6 +4,9 @@ from __future__ import annotations
 
 NOVA_DERIVED: dict[str, dict[str, str]] = {
     "nova-dark": {
+        "compare-different": "#F58AA0",
+        "compare-left-only": "#FFA62B",
+        "compare-right-only": "#FFA62B",
         "accent-hover": "#F8B14F",
         "block-cursor-blurred-background": "#224766",
         "block-cursor-blurred-foreground": "#E0E0E0",
@@ -53,6 +56,9 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "warning-tint": "#2E2315",
     },
     "nova-light": {
+        "compare-different": "#A81C3A",
+        "compare-left-only": "#7A4A00",
+        "compare-right-only": "#6A3FA0",
         "accent-hover": "#5A3886",
         "block-cursor-blurred-background": "#9FB7C9",
         "block-cursor-blurred-foreground": "#1E1E1E",

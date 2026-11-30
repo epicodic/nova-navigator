@@ -32,15 +32,21 @@ def test_expected_findings_are_not_stale(name: str) -> None:
     assert stale == [], f"{name}: expected findings that no longer occur (delete them):\n" + "\n".join(stale)
 
 
-def test_every_expected_entry_is_accepted_with_a_reason_and_ratio() -> None:
+def test_every_expected_entry_is_accepted_or_proposed_with_a_reason_and_ratio() -> None:
     for name, entries in EXPECTED.items():
         assert name in SHIPPED_ORDER
         for pair_id, expected in entries.items():
-            assert expected.status == "accepted", (name, pair_id)
+            assert expected.status in ("accepted", "proposed"), (name, pair_id)
             assert expected.reason.strip(), (name, pair_id)
             assert re.search(r"\d+\.\d\d", expected.reason), (name, pair_id, "the reason names the ratio")
+            if expected.status == "proposed":
+                assert expected.reason.startswith("ACT15"), (name, pair_id, "proposed entries belong to ACT15")
 
 
 def test_no_temporary_entries() -> None:
     temporary = sorted(f"{name}: {pair_id}" for name, entries in EXPECTED.items() for pair_id, expected in entries.items() if expected.status == "temporary")
     assert temporary == []
+
+
+def test_nova_dark_has_no_expected_findings() -> None:
+    assert not EXPECTED.get("nova-dark")

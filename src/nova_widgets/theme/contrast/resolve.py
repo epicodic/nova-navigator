@@ -123,6 +123,9 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
                 return (f"ui.dialog-{role}",)
             return (f"ui.{role}", *texts) if name.endswith("-hover") else (f"ui.{role}",)
     table = {
+        "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),
+        "compare-right-only": _optional(theme, "compare-right-only", ("ui.accent",)),
+        "compare-different": _optional(theme, "compare-different", ("ui.error",)),
         "cursor": cursor,
         "cursor-blurred": blurred,
         "on-cursor": (*cursor, *texts),

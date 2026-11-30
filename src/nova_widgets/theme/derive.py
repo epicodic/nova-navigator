@@ -83,6 +83,15 @@ def _dialog_scoped(ui: Mapping[str, str], accent: Color, border: Color, out: Map
     return scoped
 
 
+def _compare_colors(ui: Mapping[str, str], accent: Color) -> dict[str, Color]:
+    """Return the file-compare colours: the optional ``compare-*`` keys, else warning, accent and error."""
+    parse = Color.parse
+    left = parse(ui["compare-left-only"]) if "compare-left-only" in ui else parse(ui["warning"])
+    right = parse(ui["compare-right-only"]) if "compare-right-only" in ui else accent
+    different = parse(ui["compare-different"]) if "compare-different" in ui else parse(ui["error"])
+    return {"compare-left-only": left, "compare-right-only": right, "compare-different": different}
+
+
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     """Return the derived CSS variables (names without ``$``) for a theme's ``[ui]`` section."""
     parse = Color.parse
@@ -138,6 +147,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
 
     out.update(_dialog_scoped(ui, accent, border, out))
+    out.update(_compare_colors(ui, accent))
 
     out["input-selection-background"] = selected
     out["input-selection-foreground"] = out["on-selected"]

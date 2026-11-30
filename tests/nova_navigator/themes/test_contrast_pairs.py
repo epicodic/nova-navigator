@@ -85,7 +85,7 @@ def test_every_theme_key_group_appears_in_a_pair() -> None:
 
 def test_dim_classification_is_consistent() -> None:
     for pair in PAIRS:
-        if pair.kind is Kind.GRAPHIC:
+        if pair.kind not in (Kind.TEXT, Kind.DIM):  # ACT14 kinds (LABEL, FAINT, ...) are classified by the calibration
             continue
         expected = _is_dim_source(pair) or pair.id in _DIM_BY_RULING
         assert (pair.kind is Kind.DIM) == expected, pair.id
@@ -99,10 +99,10 @@ def test_dim_classification_is_consistent() -> None:
         ("terminal.ansi.red", Kind.GRAPHIC),
         ("terminal.ansi.bright-cyan", Kind.GRAPHIC),
         ("button.primary.normal", Kind.TEXT),  # ruling 3
-        ("button.primary.normal.edge", Kind.GRAPHIC),
-        ("button.error.focus.edge", Kind.GRAPHIC),
-        ("input.edge", Kind.GRAPHIC),
-        ("input.focus.edge", Kind.GRAPHIC),
+        ("button.primary.normal.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
+        ("button.error.focus.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
+        ("input.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
+        ("input.focus.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
         ("editor.token.comment.base", Kind.DIM),  # ruling 4
         ("editor.token.string.base", Kind.TEXT),
         ("editor.gutter", Kind.DIM),

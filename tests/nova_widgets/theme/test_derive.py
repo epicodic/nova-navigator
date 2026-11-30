@@ -160,3 +160,22 @@ def test_given_dialog_scoped_keys_set_the_variables_and_their_hover_shade() -> N
         assert variables[key].lower() == value
     for role in ("primary", "success", "warning", "error"):
         assert variables[f"dialog-{role}-hover"] == variables[f"dialog-{role}"]
+
+
+def test_absent_compare_keys_default_to_warning_accent_and_error() -> None:
+    derived = derived_variables(NOVA_DARK)
+    assert (derived["compare-left-only"].lower(), derived["compare-right-only"].lower(), derived["compare-different"].lower()) == (
+        NOVA_DARK["warning"].lower(),
+        NOVA_DARK["accent"].lower(),
+        NOVA_DARK["error"].lower(),
+    )
+
+
+def test_given_compare_keys_win() -> None:
+    ui = {**NOVA_DARK, "compare-left-only": "#FD971F", "compare-right-only": "#58D1EB", "compare-different": "#F4005F"}
+    derived = derived_variables(ui)
+    assert (derived["compare-left-only"].lower(), derived["compare-right-only"].lower(), derived["compare-different"].lower()) == (
+        "#fd971f",
+        "#58d1eb",
+        "#f4005f",
+    )
