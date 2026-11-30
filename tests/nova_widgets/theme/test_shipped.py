@@ -26,6 +26,7 @@ EXPECTED = {
     "breeze-dark",
     "breeze-classic",
     "oxygen",
+    "oxygen-dark",
 }
 
 

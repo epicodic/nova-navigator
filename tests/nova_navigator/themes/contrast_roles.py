@@ -10,6 +10,8 @@ This table names, per theme key, the published colours that are valid for the ke
   and of Konsole's ``Breeze.colorscheme``, by the role each key plays in the scheme.
 - Oxygen: the colours of ``Oxygen.colors`` (KDE, kde-style-oxygen 6.8.2) and of Konsole's ``BlackOnWhite.colorscheme``, by the role
   each key plays in the scheme.
+- Oxygen Dark: the colours of ``OxygenDark.colors`` (KDE, kde-style-oxygen 6.8.2) and of Konsole's ``Breeze.colorscheme``, by the role
+  each key plays in the scheme.
 A key that is absent has no alternative (grounds fixed by the scheme, ANSI colours fixed by the published terminal palette).
 A finding may be accepted only when no candidate of one of its keys clears it without creating another finding.
 """
@@ -150,6 +152,7 @@ _BC = "BreezeClassic.colors"
 _OX = "Oxygen.colors"
 _KB = "Konsole BlackOnWhite.colorscheme"
 _KS = "Konsole Breeze.colorscheme"
+_OD = "OxygenDark.colors"
 
 
 def _breeze() -> Candidates:
@@ -451,6 +454,95 @@ def _oxygen() -> Candidates:
     return table
 
 
+def _oxygen_dark() -> Candidates:
+    error = _roles(
+        ("#BF0303", f"{_OD} [Colors:View] ForegroundNegative"),
+        ("#9C0E0E", f"{_OD} [Colors:Selection] ForegroundNegative"),
+        ("#ED1515", f"{_KS} [Color1]"),
+        ("#C0392B", f"{_KS} [Color1Intense]"),
+        ("#783228", f"{_KS} [Color1Faint]"),
+    )
+    warning = _roles(
+        ("#FFDD00", f"{_OD} [Colors:Selection] ForegroundNeutral"),
+        ("#B08000", f"{_OD} [Colors:View] ForegroundNeutral"),
+        ("#F67400", f"{_KS} [Color3]"),
+        ("#FDBC4B", f"{_KS} [Color3Intense]"),
+        ("#B65619", f"{_KS} [Color3Faint]"),
+    )
+    success = _roles(
+        ("#80FF80", f"{_OD} [Colors:Selection] ForegroundPositive"),
+        ("#006E28", f"{_OD} [Colors:View] ForegroundPositive"),
+        ("#11D116", f"{_KS} [Color2]"),
+        ("#1CDC9A", f"{_KS} [Color2Intense]"),
+        ("#17A262", f"{_KS} [Color2Faint]"),
+    )
+    blue = _roles(
+        ("#58ACFF", f"{_OD} [Colors:Complementary] ForegroundLink"),
+        ("#3AA7DD", f"{_OD} [Colors:Complementary] DecorationFocus"),
+        ("#6ED6FF", f"{_OD} [Colors:Complementary] DecorationHover"),
+        ("#3E8ACC", f"{_OD} [Colors:Selection] BackgroundAlternate"),
+        ("#0057AE", f"{_OD} [Colors:View] ForegroundLink"),
+        ("#00316E", f"{_OD} [Colors:Selection] ForegroundLink"),
+        ("#1D99F3", f"{_KS} [Color4]"),
+        ("#3DAEE9", f"{_KS} [Color4Intense]"),
+        ("#1B668F", f"{_KS} [Color4Faint]"),
+    )
+    orange = _roles(
+        ("#F79F52", f"{_OD} [Colors:Selection] BackgroundNormal"),
+    )
+    violet = _roles(
+        ("#FF80E0", f"{_OD} [Colors:Complementary] ForegroundActive"),
+        ("#966FE8", f"{_OD} [Colors:Complementary] ForegroundVisited"),
+        ("#924C9D", f"{_OD} [Colors:View] ForegroundActive"),
+        ("#9B59B6", f"{_KS} [Color5]"),
+    )
+    text = _roles(
+        ("#FFE6DE", f"{_OD} [Colors:View] ForegroundNormal"),
+        ("#FFE8DF", f"{_OD} [Colors:Window] ForegroundNormal"),
+        ("#FFEAE1", f"{_OD} [Colors:Button] ForegroundNormal"),
+        ("#FFF2E4", f"{_OD} [Colors:Tooltip] ForegroundNormal"),
+        ("#E7FDFF", f"{_OD} [Colors:Complementary] ForegroundNormal"),
+        ("#DACEC3", f"{_OD} [WM] inactiveForeground"),
+        ("#898887", f"{_OD} [Colors:View] ForegroundInactive"),
+        ("#FCFCFC", f"{_KS} [Foreground]"),
+    )
+    table: Candidates = {
+        "ui.foreground": text,
+        "ui.error": error,
+        "ui.warning": warning,
+        "ui.success": success,
+        "ui.primary": blue + orange,
+        "ui.secondary": blue,
+        "ui.accent": violet,
+        "filetype.broken-symlink": error,
+        "filetype.pdf": orange,
+        "filetype.deb": orange,
+        "filetype.archive": warning,
+        "filetype.python": success,
+        "filetype.executable": success,
+        "filetype.video": violet,
+        "filetype.image": blue,
+        "filetype.audio": blue,
+        "filetype.cpp": blue,
+        "filetype.default": text,
+        "filetype.text": text,
+        "filetype.model": text,
+        "syntax.foreground": text,
+        "syntax.operator": text,
+        "syntax.comment": text,
+        "syntax.marker": text,
+        "syntax.number": warning,
+        "syntax.constant": warning,
+        "syntax.string": success,
+        "syntax.class": violet,
+        "syntax.type": blue,
+        "syntax.builtin-type": blue,
+    }
+    _spread(table, ["syntax.keyword", "syntax.keyword-flow", "syntax.tag", "syntax.heading"], orange)
+    _spread(table, ["syntax.function", "syntax.property", "syntax.link"], blue)
+    return table
+
+
 ROLE_CANDIDATES: dict[str, Candidates] = {
     "nord": _nord(),
     "solarized-dark": _solarized(dark=True),
@@ -459,4 +551,5 @@ ROLE_CANDIDATES: dict[str, Candidates] = {
     "breeze-dark": _breeze(),
     "breeze-classic": _breeze_classic(),
     "oxygen": _oxygen(),
+    "oxygen-dark": _oxygen_dark(),
 }

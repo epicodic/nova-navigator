@@ -1,4 +1,4 @@
-"""Nord, Solarized, MC classic, Breeze Dark, Breeze Classic and Oxygen use only published palette values (ACT11-ACT13, DEC-36)."""
+"""Nord, Solarized, MC classic, Breeze Dark, Breeze Classic, Oxygen and Oxygen Dark use only published palette values (ACT11-ACT13, DEC-36)."""
 
 from __future__ import annotations
 
@@ -42,6 +42,15 @@ OXYGEN = {
     "#BF0303", "#C0C0C0", "#C4E0FF", "#C7E2F8", "#D6D2D0", "#DAD9D8", "#DFDCD9", "#E08E8E", "#E08EE0", "#E0DFDE",
     "#E0E08E", "#E7FDFF", "#F8F7F6", "#FF5454", "#FF54FF", "#FF80E0", "#FFDD00", "#FFFF54", "#FFFFFF",
 }  # fmt: skip
+OXYGEN_DARK = {
+    "#000000", "#00316E", "#0057AE", "#006E28", "#11D116", "#16A085", "#17A262", "#181513", "#181717", "#186C60",
+    "#1ABC9C", "#1B668F", "#1CDC9A", "#1D99F3", "#1E1D1D", "#1F1F1F", "#211F1E", "#232627", "#262423", "#312D26",
+    "#31363B", "#323130", "#383331", "#383838", "#393532", "#3A342F", "#3AA7DD", "#3D3735", "#3DAEE9", "#3E8ACC",
+    "#452886", "#58ACFF", "#614A73", "#63686D", "#644A9B", "#6C2477", "#6ED6FF", "#706F6E", "#783228", "#7F8C8D",
+    "#80FF80", "#898887", "#8E44AD", "#924C9D", "#966FE8", "#9B59B6", "#9C0E0E", "#B08000", "#B65619", "#BF0303",
+    "#C0392B", "#DACEC3", "#E7FDFF", "#ED1515", "#EFF0F1", "#F0D5C2", "#F67400", "#F79F52", "#FCFCFC", "#FDBC4B",
+    "#FF80E0", "#FFD9BE", "#FFDD00", "#FFE5D0", "#FFE6DE", "#FFE8DF", "#FFEAE1", "#FFF2E4", "#FFFFFF",
+}  # fmt: skip
 PALETTES = {
     "nord": NORD,
     "solarized-dark": SOLARIZED,
@@ -50,6 +59,7 @@ PALETTES = {
     "breeze-dark": BREEZE,
     "breeze-classic": BREEZE_CLASSIC,
     "oxygen": OXYGEN,
+    "oxygen-dark": OXYGEN_DARK,
 }
 
 
@@ -112,6 +122,21 @@ def test_breeze_classic_terminal_follows_konsole_breeze() -> None:
 def test_oxygen_grounds_are_the_window_view_and_panel_colors() -> None:
     ui = _theme("oxygen").ui
     assert (ui["background"], ui["surface"], ui["panel"]) == ("#DAD9D8", "#FFFFFF", "#F8F7F6")
+
+
+def test_oxygen_dark_grounds_are_the_window_view_and_panel_colors() -> None:
+    ui = _theme("oxygen-dark").ui
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#262423", "#1E1D1D", "#262423")
+
+
+def test_oxygen_dark_terminal_follows_konsole_breeze() -> None:
+    terminal = _theme("oxygen-dark").terminal
+    assert (terminal["foreground"], terminal["background"], terminal["red"], terminal["bright-white"]) == (
+        "#FCFCFC",
+        "#232627",
+        "#ED1515",
+        "#FFFFFF",
+    )
 
 
 def test_oxygen_terminal_follows_konsole_blackonwhite() -> None:

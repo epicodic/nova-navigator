@@ -103,7 +103,7 @@ def test_every_default_name_exists_in_every_shipped_theme() -> None:
     sections = [s for s in FileTypeConfig.default_items() if isinstance(s, Section)]
     names = {spec[1:] for s in sections for spec in (s.color, s.background_color) if spec}
     themes = load_themes([shipped_themes_dir()]).themes
-    assert len(themes) == 9
+    assert len(themes) == 10
     assert set(themes) == set(SHIPPED_ORDER)
     for theme in themes.values():
         defined = {filetype_variable(key) for key in theme.filetype}

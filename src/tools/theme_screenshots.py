@@ -45,6 +45,7 @@ THEMES = (
     "nova-dark",
     "nova-light",
     "oxygen",
+    "oxygen-dark",
     "solarized-dark",
     "solarized-light",
 )
