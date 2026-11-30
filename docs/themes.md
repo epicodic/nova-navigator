@@ -22,7 +22,7 @@ Package layout of `src/nova_widgets/theme/`:
 | `build.py` | Textual builders and CSS variable helpers |
 | `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME`, `textual_widgets_css` |
 | `textual_widgets.tcss` | Rules for Textual-owned widgets (`Toast`, `Tab`) that the navigator and `ned` both load |
-| `themes/*.toml` | The six shipped themes |
+| `themes/*.toml` | The seven shipped themes |
 
 ## File format
 
@@ -84,7 +84,7 @@ Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`)
 | `dialog-warning` | brown `#AA5500` | no skin entry; the best published warning color on lightgray (yellow is 2.17) |
 | `dialog-success` | brightgreen `#55FF55` | no skin entry; the best published success color on lightgray (green is 1.33) |
 
-The other themes leave the keys unset: Nord, Solarized and the Nova themes name no dialog role in their published guidance.
+The other themes leave the keys unset: Nord, Solarized, Breeze Dark and the Nova themes name no dialog role in their published guidance.
 
 #### Derived variables
 
@@ -244,7 +244,7 @@ It also does not cover hover, focus and other transient states that are not in t
 
 The shipped themes are checked by `tests/nova_navigator/themes/test_contrast_shipped.py` against `tests/nova_navigator/themes/contrast_expected.py`.
 Nova dark and Nova light have no findings.
-Every finding of Nord, Solarized dark, Solarized light and MC classic is listed there with the status `accepted`, a reason and the ratio; there is no other status.
+Every finding of Nord, Solarized dark, Solarized light, Breeze Dark and MC classic is listed there with the status `accepted`, a reason and the ratio; there is no other status.
 The owner accepts such an exception under one rule (DEC-40, DEC-45):
 
 - The colors are the best the scheme's published palette allows for that role (DEC-36).
@@ -280,6 +280,13 @@ A key that is not listed has no alternative: the grounds (`background`, `surface
 | MC classic | `on-fill` | black, white (skin `menu`) |
 | MC classic | file types | the `filehighlight` class color: media green, graph brightcyan, source cyan, archive brightmagenta, doc brown, executable brightgreen, stalelink brightred, default lightgray |
 | MC classic | editor tokens | the colors of the mc syntax files: comments brown, green, brightgreen, gray; strings green, brightgreen; marker brightblue (skin `editwhitespace`) |
+| Breeze Dark | text (`foreground`) | Breeze ForegroundNormal, ForegroundInactive and ColorEffects:Inactive; Konsole ForegroundFaint and Color7Intense |
+| Breeze Dark | `primary`, `secondary`, borders, audio, C++ | Breeze DecorationFocus and ForegroundLink; Konsole Color4Faint |
+| Breeze Dark | `accent`, archive, constant | Selection ForegroundLink, Breeze ForegroundNeutral and ForegroundVisited; Konsole Color5Intense |
+| Breeze Dark | `error`, broken symlink | Breeze ForegroundNegative and the Selection variant; Konsole Color1, Color1Intense and Color1Faint |
+| Breeze Dark | `warning`, PDF, deb, number | Breeze ForegroundNeutral and its Selection variant; Konsole Color3, Color3Intense and Color3Faint |
+| Breeze Dark | `success`, Python, executable, string | Breeze ForegroundPositive and its Selection variant; Konsole Color2, Color2Intense and Color2Faint |
+| Breeze Dark | video, image, class and type tokens | Konsole Color6, Color6Intense, Color2Intense and Color6Faint |
 
 The message-box and response-dialog colors of MC classic on the lightgray dialog (success, warning and error frames and titles, and the matching focused buttons) are limited by the palette: the semantic colors reach 1.75, 2.25 and 3.33 there, which the reasons name.
 The skin itself draws error dialogs with a red fill, which is a different surface than the `dialog` fill.
@@ -369,7 +376,7 @@ def parse_color(value: object) -> str  # raises ColorError
 
 ## Shipped themes
 
-The six shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `nord`, `solarized-dark` and `solarized-light`.
+The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `nord`, `breeze-dark`, `solarized-dark` and `solarized-light`.
 `gruvbox` was removed in ACT11.
 A user theme with `base = "gruvbox"` is reported as `unknown base 'gruvbox'` and the built-in fallback applies; copy the old values into the user theme file to keep them.
 `nova-dark` mirrors the look of the application before themes existed.
@@ -383,6 +390,11 @@ MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`
 It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
 Every value of these three themes is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
 The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions).
+
+Breeze Dark uses the published KDE Breeze Dark colors. Its `ui` and `filetype` values come from the `BreezeDark.colors` scheme of the `kde-style-breeze` package, version 6.8.2 (the Window, View, Button, Header, Selection and focus roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13). `syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file. Some roles borrow a value from another role of the scheme: `cursor` is the Button background, `accent` is the Selection link color, `on-fill` is Konsole's intense background (black), and `constant` and `bracket-match-background` borrow values in the same way.
+The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use the normal `Color1` and `Color5` values (`#ED1515` and `#9B59B6`), because the Intense values fail the ANSI contrast pairs (2.80 and 2.59). The terminal background keeps Konsole's own `#232627`, which differs from the darker pane color `#141618`.
+Breeze Dark sets no `dialog*` keys: the scheme names no dialog role, and dialogs are drawn with the Window colors.
+The contrast check reports 13 of 351 pairs below threshold, all of them red (`error` and broken symlink) on dark grounds. The text ratios are 3.16 to 4.26, and the two dimmed hidden broken-symlink rows are 2.42 and 2.46 against 3.00. No published red reaches 4.5 on these grounds, so the findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions). They are listed in the `breeze-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
 
 Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
 
@@ -427,7 +439,7 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 6 themes x 5 views).
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 7 themes x 5 views).
 The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
 Every view renders at a fixed 120x40 terminal size.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from nova_navigator.config import conf_
+from nova_widgets.theme.install import SHIPPED_ORDER
 from tools import theme_screenshots as ts
 
 
@@ -19,6 +20,10 @@ def _restore_global_config() -> Iterator[None]:
     yield
     vars(conf_).clear()
     vars(conf_).update(previous)
+
+
+def test_screenshot_themes_are_the_shipped_themes() -> None:
+    assert set(ts.THEMES) == set(SHIPPED_ORDER)
 
 
 def test_build_sample_has_every_kind(tmp_path: Path) -> None:
