@@ -176,8 +176,10 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "button.success.hover.edge": Expected(
             "accepted",
             (
-                "GRAPHIC 2.34 < 3.00, #9DAB2D on #FDF6E3: role ui.success, ui.foreground, ui.on-fill; best role-valid ratio 2.34; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
+                "GRAPHIC 2.34 < 3.00, #9DAB2D on #FDF6E3: role ui.success; the colour is the derived hover shade of the base role colour ui.success=#859900 "
+                "(DEC-41 ruling 1), a rendering blend rather than a palette role choice, so no role-valid colour is searched for it; the base edge is 2.97 "
+                "(accepted as button.success.focus.edge) and, because the base fails 3.00, the hover bound does not apply (DEC-48) and the shade follows the "
+                "unbounded hover rule (DEC-36, DEC-40 rule 3)"
             ),
         ),
         "button.warning.focus": Expected(
