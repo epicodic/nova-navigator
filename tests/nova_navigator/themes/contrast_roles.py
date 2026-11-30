@@ -6,6 +6,8 @@ This table names, per theme key, the published colours that are valid for the ke
 - Solarized: the content tones for text, the accent named for the semantic, any accent for decorative roles.
 - MC classic: the colours the mc 4.8.30 default skin (``skins/default.ini``), ``filehighlight.ini`` and the syntax files use
   for that element.
+- Breeze Dark: the colours of ``BreezeDark.colors`` (KDE, kde-style-breeze 6.8.2) and of Konsole's ``Breeze.colorscheme``, by the
+  role each key plays in the scheme.
 A key that is absent has no alternative (grounds fixed by the scheme, ANSI colours fixed by the published terminal palette).
 A finding may be accepted only when no candidate of one of its keys clears it without creating another finding.
 """
@@ -141,9 +143,95 @@ def _mc() -> Candidates:
     return table
 
 
+_BD = "BreezeDark.colors"
+_KS = "Konsole Breeze.colorscheme"
+
+
+def _breeze() -> Candidates:
+    error = _roles(
+        ("#DA4453", f"{_BD} [Colors:View] ForegroundNegative"),
+        ("#ED1515", f"{_KS} [Color1]"),
+        ("#C0392B", f"{_KS} [Color1Intense]"),
+        ("#B03745", f"{_BD} [Colors:Selection] ForegroundNegative"),
+        ("#783228", f"{_KS} [Color1Faint]"),
+    )
+    warning = _roles(
+        ("#F67400", f"{_BD} [Colors:View] ForegroundNeutral"),
+        ("#C65C00", f"{_BD} [Colors:Selection] ForegroundNeutral"),
+        ("#FDBC4B", f"{_KS} [Color3Intense]"),
+        ("#B65619", f"{_KS} [Color3Faint]"),
+    )
+    success = _roles(
+        ("#27AE60", f"{_BD} [Colors:View] ForegroundPositive"),
+        ("#11D116", f"{_KS} [Color2]"),
+        ("#1CDC9A", f"{_KS} [Color2Intense]"),
+        ("#176839", f"{_BD} [Colors:Selection] ForegroundPositive"),
+        ("#17A262", f"{_KS} [Color2Faint]"),
+    )
+    blue = _roles(
+        ("#3DAEE9", f"{_BD} [Colors:View] DecorationFocus"),
+        ("#1D99F3", f"{_BD} [Colors:View] ForegroundLink"),
+        ("#1B668F", f"{_KS} [Color4Faint]"),
+    )
+    accent = _roles(
+        ("#FDBC4B", f"{_BD} [Colors:Selection] ForegroundLink"),
+        ("#F67400", f"{_BD} [Colors:View] ForegroundNeutral"),
+        ("#9B59B6", f"{_BD} [Colors:View] ForegroundVisited"),
+        ("#8E44AD", f"{_KS} [Color5Intense]"),
+    )
+    teal = _roles(
+        ("#1ABC9C", f"{_KS} [Color6]"),
+        ("#16A085", f"{_KS} [Color6Intense]"),
+        ("#1CDC9A", f"{_KS} [Color2Intense]"),
+        ("#186C60", f"{_KS} [Color6Faint]"),
+    )
+    text = _roles(
+        ("#FCFCFC", f"{_BD} [Colors:View] ForegroundNormal"),
+        ("#EFF0F1", f"{_KS} [ForegroundFaint]"),
+        ("#FFFFFF", f"{_KS} [Color7Intense]"),
+        ("#A1A9B1", f"{_BD} [Colors:View] ForegroundInactive"),
+        ("#706F6E", f"{_BD} [ColorEffects:Inactive] Color"),
+    )
+    table: Candidates = {
+        "ui.foreground": text,
+        "ui.error": error,
+        "ui.warning": warning,
+        "ui.success": success,
+        "ui.primary": blue,
+        "ui.secondary": blue,
+        "ui.accent": accent,
+        "filetype.broken-symlink": error,
+        "filetype.pdf": warning,
+        "filetype.deb": warning,
+        "filetype.python": success,
+        "filetype.executable": success,
+        "filetype.audio": blue,
+        "filetype.cpp": blue,
+        "filetype.archive": accent,
+        "filetype.video": teal,
+        "filetype.image": teal,
+        "filetype.default": text,
+        "filetype.text": text,
+        "filetype.model": text,
+        "syntax.foreground": text,
+        "syntax.operator": text,
+        "syntax.comment": text,
+        "syntax.marker": text,
+        "syntax.number": warning,
+        "syntax.string": success,
+        "syntax.constant": accent,
+        "syntax.class": teal,
+        "syntax.type": teal,
+        "syntax.builtin-type": teal,
+    }
+    _spread(table, ["syntax.keyword", "syntax.keyword-flow", "syntax.tag", "syntax.heading", "syntax.function", "syntax.property", "syntax.link"], blue)
+    return table
+
+
 ROLE_CANDIDATES: dict[str, Candidates] = {
     "nord": _nord(),
     "solarized-dark": _solarized(dark=True),
     "solarized-light": _solarized(dark=False),
     "mc-classic": _mc(),
+    "breeze-dark": _breeze(),
 }
