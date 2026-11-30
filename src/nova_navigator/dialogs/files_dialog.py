@@ -30,11 +30,11 @@ class CopyMoveFilesDialog(Dialog):
             height: auto;
             max-height: 7;
             background: $surface;
-            border: inner $surface;
+            border: inner $border-blurred;
         }
 
         #destination {
-            border: inner $surface;
+            border: inner $border-blurred;
             background: $surface;
         }
 
@@ -45,7 +45,7 @@ class CopyMoveFilesDialog(Dialog):
         }
 
         #filter_pattern {
-            border: inner $surface;
+            border: inner $border-blurred;
             background: $surface;
         }
 

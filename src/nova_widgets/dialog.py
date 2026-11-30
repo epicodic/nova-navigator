@@ -43,6 +43,8 @@ class Dialog(ModalScreen[Response | None]):
         align: center middle;
 
         #dialog_box {
+            background: $dialog;
+            color: $on-dialog;
             border: round $accent;
             width: 50%;
             height: auto;

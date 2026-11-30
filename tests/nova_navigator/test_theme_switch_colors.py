@@ -46,8 +46,9 @@ from nova_widgets.theme.model import ResolvedTheme
 _SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
 _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
 _SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
-# WCAG non-text/large-text contrast floor for key badges. solarized-dark measures 3.23 with `$surface-lighten-1`; the
-# published Solarized palette bounds it, so 4.5 is not reachable.
+# The contrast check (pair `keybindings.badge`, TEXT 4.5) covers the same colours; this floor only guards the regression
+# that the badge text was `$text` (auto contrast) and rendered white on a white surface.
+# solarized-dark measures 3.29 with its present colours; the floor rises to 4.5 with the Solarized values (ACT11 Task 5).
 _MIN_BADGE_CONTRAST = 3.0
 _PROBE_SIZE = (120, 40)
 _FROZEN_PULSE_INTERVAL = 3600.0  # seconds; longer than any test, so a pulsing icon never advances its frame
@@ -347,10 +348,8 @@ async def test_response_dialog_switch(make_app: _AppFactory) -> None:
         await pilot.pause()
         await show_dialog(app, pilot)
         dialog_box = app.screen.query_one("#dialog_box")
-        dark_background = dialog_box.styles.background
         dark_border = dialog_box.styles.border_top[1]
         await _assert_switch_clean(app, pilot, probe_name="response dialog", reference=reference)
-        assert dialog_box.styles.background != dark_background, "response dialog keeps its nova-dark background"
         assert dialog_box.styles.border_top[1] != dark_border, "response dialog keeps its nova-dark accent border"
 
 

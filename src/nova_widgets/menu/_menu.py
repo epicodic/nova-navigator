@@ -50,18 +50,19 @@ class Menu(Widget, Action, ActionCollection, can_focus=True):
         height: 0;
         width: 0;
         background: $primary;
+        color: $on-primary;
 
         .highlight {
             background: $accent;
-            color: $text;
+            color: $on-accent;
         }
 
         .disabled {
-            color: $text-disabled;
+            color: $on-primary 72%;
         }
 
         .shortcut {
-            color: $text-muted;
+            color: $on-primary 80%;
         }
     }
     """
@@ -387,7 +388,7 @@ class Menu(Widget, Action, ActionCollection, can_focus=True):
         segments.append(Segment(item_text, item_style))
 
         if action.shortcut:
-            if action.enabled:
+            if action.enabled and item_style is style:
                 shortcut_style = self.get_component_rich_style("shortcut")
                 shortcut_style += Style(bgcolor=item_style.bgcolor)
             else:

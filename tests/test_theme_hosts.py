@@ -1,13 +1,16 @@
-"""Every app that shows Nova widgets supplies the Nova CSS variables (ACT11, DEC-41 ruling 5)."""
+"""Every app that shows Nova widgets supplies the Nova CSS variables (ACT11, DEC-41 ruling 5, DEC-42)."""
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 from textual.app import App
 
 from nova_editor.app import NovaEditApp
+from nova_editor.widget import NovaTextArea
 from nova_navigator.key_probe import KeyProbeApp
 from nova_navigator.nova_navigator import NovaNavigator
 from nova_widgets.example import ExampleApp
@@ -15,10 +18,14 @@ from nova_widgets.theme import variable_defaults
 from tools import dialog_tester, widget_tester
 from tools._view_app import ProbeApp
 
-HOSTS: list[type[App[Any]]] = [
-    NovaNavigator, NovaEditApp, KeyProbeApp, ExampleApp, ProbeApp,
-    widget_tester.WidgetTesterApp, dialog_tester._RunnerApp, dialog_tester._ScreenshotApp,
-]  # fmt: skip
+HOSTS: dict[str, Callable[[], App[Any]]] = {
+    "NovaNavigator": NovaNavigator,
+    "NovaEditApp": NovaEditApp,
+    "KeyProbeApp": KeyProbeApp,
+    "ExampleApp": ExampleApp,
+    "ProbeApp": lambda: ProbeApp(NovaTextArea()),
+    "WidgetTesterApp": widget_tester.WidgetTesterApp,
+}
 DERIVED = {"on-primary", "on-secondary", "on-accent", "primary-hover", "cursor", "on-cursor", "selected", "dialog", "on-dialog", "error-tint", "success-strong"}
 
 
@@ -27,7 +34,14 @@ def test_variable_defaults_carry_the_derived_variables() -> None:
 
 
 @pytest.mark.usefixtures("plain_host_defaults")
-@pytest.mark.parametrize("host", HOSTS, ids=lambda host: host.__name__)
-def test_every_host_overrides_get_theme_variable_defaults(host: type[App[Any]]) -> None:
-    assert host.get_theme_variable_defaults is not App.get_theme_variable_defaults
-    assert host.get_theme_variable_defaults(host.__new__(host)) == variable_defaults()
+@pytest.mark.parametrize("name", list(HOSTS))
+def test_every_host_supplies_the_derived_variables(name: str) -> None:
+    variables = HOSTS[name]().get_css_variables()
+    assert set(variables) >= DERIVED
+
+
+@pytest.mark.usefixtures("plain_host_defaults")
+def test_dialog_tester_hosts_render_a_dialog_that_uses_the_derived_variables(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(sys, "argv", ["dialog_tester", "ResponseDialog", "--screenshot"])
+    dialog_tester.main()
+    assert "<svg" in capsys.readouterr().out

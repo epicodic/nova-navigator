@@ -64,7 +64,7 @@ class ConnectToDialog(Dialog):
     DEFAULT_CSS = """
     ConnectToDialog {
         #dialog_box { width: 40; height: auto; }
-        #remote_list { height: auto; max-height: 20; border: inner $surface; }
+        #remote_list { height: auto; max-height: 20; border: inner $border-blurred; }
     }
     """
 

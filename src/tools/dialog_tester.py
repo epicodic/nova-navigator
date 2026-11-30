@@ -14,8 +14,8 @@ import sys
 import tempfile
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any
+from pathlib import Path, PurePath
+from typing import Any, ClassVar
 
 import paramiko
 from rich.console import Console
@@ -60,7 +60,7 @@ from nova_widgets import (
     ThemePicker,
 )
 from nova_widgets.action import Action as NavAction
-from nova_widgets.theme import variable_defaults
+from nova_widgets.theme import textual_widgets_css, variable_defaults
 
 _fs = LocalFilesystem.singleton()
 
@@ -460,7 +460,7 @@ class _RunnerApp(App[str | None]):
         """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
         return variable_defaults()
 
-    CSS_PATH = _TCSS
+    CSS_PATH: ClassVar[list[str | PurePath]] = [_TCSS, textual_widgets_css()]
 
     def __init__(self, entry: DialogEntry) -> None:
         super().__init__()
@@ -488,7 +488,7 @@ class _RunnerApp(App[str | None]):
 class _ScreenshotApp(App[str]):
     """Headless app that launches one dialog, captures a screenshot, then exits."""
 
-    CSS_PATH = _TCSS
+    CSS_PATH: ClassVar[list[str | PurePath]] = [_TCSS, textual_widgets_css()]
 
     def get_theme_variable_defaults(self) -> dict[str, str]:
         """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""

@@ -89,9 +89,13 @@ def collect_rule_ids() -> list[str]:
     """Return the ids ``<source>|<selector>|<property>|<value>`` of every colour declaration, sorted and unique.
 
     Returns:
-        Sorted unique rule ids from ``nn.tcss`` and every ``DEFAULT_CSS`` of the three packages.
+        Sorted unique rule ids from ``nn.tcss``, ``textual_widgets.tcss`` and every ``DEFAULT_CSS`` of the three packages.
     """
-    ids = [f"nn.tcss|{sel}|{prop}|{val}" for sel, prop, val in colour_declarations((SRC / "nova_navigator" / "nn.tcss").read_text(encoding="utf-8"))]
+    ids = [
+        f"{label}|{sel}|{prop}|{val}"
+        for label, path in (("nn.tcss", SRC / "nova_navigator" / "nn.tcss"), ("textual_widgets.tcss", SRC / "nova_widgets" / "theme" / "textual_widgets.tcss"))
+        for sel, prop, val in colour_declarations(path.read_text(encoding="utf-8"))
+    ]
     for package in PACKAGES:
         for path in sorted((SRC / package).rglob("*.py")):
             ids.extend(_default_css_ids(path))

@@ -39,10 +39,10 @@ class KeyCaptureDialog(Dialog):
     DEFAULT_CSS = """
     KeyCaptureDialog {
         #dialog_box { width: 56; height: auto; }
-        #action_label { margin: 0 0 1 0; color: $text-muted; }
-        #sequence_display { height: 1; margin: 0 0 1 0; color: $primary; text-style: bold; }
-        #capture_hint { height: 1; margin: 0 0 1 0; color: $text-muted; }
-        .keybindings-dialog--key-badge { color: $foreground; background: $surface-lighten-1; text-style: bold; }
+        #action_label { margin: 0 0 1 0; color: $on-dialog 75%; }
+        #sequence_display { height: 1; margin: 0 0 1 0; color: $on-dialog; text-style: bold; }
+        #capture_hint { height: 1; margin: 0 0 1 0; color: $on-dialog 75%; }
+        .keybindings-dialog--key-badge { color: $foreground; background: $panel; text-style: bold; }
     }
     """
 
@@ -128,18 +128,18 @@ class KeybindingsDialog(Dialog):
         #description_label {
             height: 1;
             margin: 0 0 0 0;
-            color: $text-muted;
+            color: $on-dialog 75%;
         }
 
         #status_label {
             height: 1;
             margin: 0 0 1 0;
-            color: $text-muted;
+            color: $on-dialog 75%;
         }
 
         .keybindings-dialog--key-badge {
             color: $foreground;
-            background: $surface-lighten-1;
+            background: $panel;
             text-style: bold;
         }
     }

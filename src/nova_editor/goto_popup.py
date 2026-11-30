@@ -131,7 +131,7 @@ class GotoPopup(PopupWidget, can_focus=True):
 
         #goto_message {
             height: 1;
-            color: $text-muted;
+            color: $foreground 75%;
         }
 
         #goto_message.-error {

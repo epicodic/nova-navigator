@@ -407,11 +407,11 @@ NovaTextArea {
     }
 
     & .text-area--suggestion {
-        color: $text-muted;
+        color: $foreground 75%;
     }
 
     & .text-area--placeholder {
-        color: $text 40%;
+        color: $foreground 70%;
     }
 
     &:focus {

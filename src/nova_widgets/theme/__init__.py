@@ -17,6 +17,7 @@ from nova_widgets.theme.install import (
     SHIPPED_ORDER,
     install_themes,
     ordered_theme_names,
+    textual_widgets_css,
 )
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme, ThemeError, ThemeLoadResult
@@ -54,6 +55,7 @@ __all__ = [
     "syntax_variables",
     "terminal_variable",
     "text_area_theme_from_variables",
+    "textual_widgets_css",
     "theme_variables",
     "variable_defaults",
 ]

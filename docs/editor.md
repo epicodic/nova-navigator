@@ -1374,6 +1374,7 @@ A needle is shown at most 40 characters in `Not found`.
 - `NovaEditApp.__init__` installs the themes through `nova_widgets.theme.install_themes` before the first frame.
   An empty, unparsable or non-string value counts as no saved theme.
   A name that is not available uses `nova-dark`, shows one warning notification on mount, and leaves the file unchanged.
+- `NovaEditApp.CSS_PATH` is `[textual_widgets_css()]`, the shared stylesheet with the `Toast` and `Tab` rules that the navigator loads too (`docs/themes.md`).
 - View > Theme… (`editor.theme_picker`) runs `NovaEditApp.pick_theme`, which uses `ThemePicker`.
   The highlighted theme is previewed.
   OK (Enter) saves the theme; Cancel (Escape) restores the previous theme and writes nothing.

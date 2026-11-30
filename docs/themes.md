@@ -20,7 +20,8 @@ Package layout of `src/nova_widgets/theme/`:
 | `model.py` | `ResolvedTheme`, `ThemeError`, `ThemeLoadResult` |
 | `loader.py` | TOML parsing, `base` resolution, `load_themes`, `shipped_themes_dir` |
 | `build.py` | Textual builders and CSS variable helpers |
-| `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME` |
+| `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME`, `textual_widgets_css` |
+| `textual_widgets.tcss` | Rules for Textual-owned widgets (`Toast`, `Tab`) that the navigator and `ned` both load |
 | `themes/*.toml` | The six shipped themes |
 
 ## File format
@@ -235,11 +236,15 @@ A color that a widget needs in Python comes from a component class, read at rend
 Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
 Because the style is read at render time, a theme switch needs no refresh call for these.
 
+Text that sits on the dialog fill uses `$on-dialog`; the fill itself is `$dialog`.
+The colour-literal allow-list `ALLOWED` in `tests/test_no_hardcoded_colors.py` holds only the contrast engine's and the theme package's computed colours; widgets and `derive.py` use theme variables and `with_alpha`, never `Color(*rgb)` blends.
+Rules for Textual-owned widgets that the editor also shows (`Toast`, `Tab`) live in `src/nova_widgets/theme/textual_widgets.tcss`, which `NovaNavigator`, `NovaEditApp` and the dialog tester apps load through `textual_widgets_css()`.
+
 Key badges (`keybindings-dialog--key-badge`, the key chips of the keybindings dialog) set their text color to `$foreground`, not `$text`.
 `$text` is Textual's automatic-contrast color, which resolved to white on the light badge surface of a light theme, so the badge text was white on white.
 `$foreground` is the theme's own text color, dark in `nova-light` and light in `nova-dark`, so a badge stays readable in every shipped theme.
 `test_keybindings_dialog_badge_switch` guards this by checking that the badge text and background differ in every shipped theme.
-The badge background is `$surface-lighten-1` (not `-2`), and the test floor for badge contrast is 3.0 (WCAG non-text threshold): solarized-dark measures 3.23 with `-1` (2.45 with `-2`), and the published Solarized palette bounds it, so 4.5 is not reachable.
+The badge background is `$panel`; the contrast check holds the pair `keybindings.badge` to TEXT 4.5, and the switch test keeps a lower runtime floor (`_MIN_BADGE_CONTRAST`, 3.0 until the Solarized values land).
 New key badges use `$foreground` for their text.
 
 Two Python caches hold colors across renders and need an explicit refresh on theme change:

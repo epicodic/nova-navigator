@@ -66,17 +66,18 @@ class IconPickerDialog(Dialog):
         }
 
         .icon-cell:hover {
-            background: $accent 30%;
+            background: $accent 15%;
         }
 
         .icon-cell.-selected {
             background: $primary;
+            color: $on-primary;
         }
 
         #icon_status {
             height: 1;
             content-align: center middle;
-            color: $text-muted;
+            color: $on-dialog 75%;
         }
     }
     """

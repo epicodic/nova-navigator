@@ -1,0 +1,23 @@
+Toast {
+    background: $panel;
+}
+Toast.-information .toast--title {
+    color: $success;
+}
+Toast.-warning .toast--title {
+    color: $warning;
+}
+Toast.-error .toast--title {
+    color: $error;
+}
+
+Tab {
+    color: $on-dialog 75%;
+
+    &:hover, &.-active {
+        color: $on-dialog;
+    }
+    &:disabled {
+        color: $on-dialog 70%;
+    }
+}
