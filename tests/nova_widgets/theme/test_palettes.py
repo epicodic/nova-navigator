@@ -67,3 +67,12 @@ def test_solarized_light_uses_the_official_light_terminal_mapping() -> None:
 def test_mc_classic_dialogs_are_black_on_lightgray_and_menus_black_on_cyan() -> None:
     ui = _theme("mc-classic").ui
     assert (ui["dialog"], ui["on-fill"], ui["primary"]) == ("#AAAAAA", "#000000", "#00AAAA")
+
+
+def test_solarized_light_text_on_fills_is_base03() -> None:
+    assert _theme("solarized-light").ui["on-fill"] == "#002B36"
+
+
+def test_mc_classic_editor_comments_and_strings_use_syntax_file_colours_that_pass() -> None:
+    syntax = _theme("mc-classic").syntax
+    assert (syntax["comment"], syntax["string"]) == ("#00AA00", "#55FF55")

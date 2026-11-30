@@ -1,6 +1,8 @@
-"""The shipped themes hold exactly the expected contrast findings (ACT11 empties the temporary list)."""
+"""The shipped themes hold exactly the expected contrast findings, all of them accepted exceptions (DEC-40, DEC-45)."""
 
 from __future__ import annotations
+
+import re
 
 import pytest
 
@@ -30,9 +32,15 @@ def test_expected_findings_are_not_stale(name: str) -> None:
     assert stale == [], f"{name}: expected findings that no longer occur (delete them):\n" + "\n".join(stale)
 
 
-def test_every_expected_entry_names_a_known_status_and_reason() -> None:
+def test_every_expected_entry_is_accepted_with_a_reason_and_ratio() -> None:
     for name, entries in EXPECTED.items():
         assert name in SHIPPED_ORDER
         for pair_id, expected in entries.items():
-            assert expected.status in {"temporary", "accepted"}, (name, pair_id)
+            assert expected.status == "accepted", (name, pair_id)
             assert expected.reason.strip(), (name, pair_id)
+            assert re.search(r"\d+\.\d\d", expected.reason), (name, pair_id, "the reason names the ratio")
+
+
+def test_no_temporary_entries() -> None:
+    temporary = sorted(f"{name}: {pair_id}" for name, entries in EXPECTED.items() for pair_id, expected in entries.items() if expected.status == "temporary")
+    assert temporary == []

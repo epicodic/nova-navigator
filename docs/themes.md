@@ -209,6 +209,52 @@ Shipped themes do not get this warning; the test suite checks them instead.
 The check does not cover colors outside the theme, such as literals in your `filetypes.toml`, colors that programs running in the terminal choose, or the 256-color and truecolor samples.
 It also does not cover hover, focus and other transient states that are not in the table.
 
+### Accepted exceptions
+
+The shipped themes are checked by `tests/nova_navigator/themes/test_contrast_shipped.py` against `tests/nova_navigator/themes/contrast_expected.py`.
+Nova dark and Nova light have no findings.
+Every finding of Nord, Solarized dark, Solarized light and MC classic is listed there with the status `accepted`, a reason and the ratio; there is no other status.
+The owner accepts such an exception under one rule (DEC-40, DEC-45):
+
+- The colors are the best the scheme's published palette allows for that role (DEC-36).
+  A role-valid color is one the scheme itself uses for that element (table below).
+  A finding is accepted only when no role-valid color clears it; a role-valid color that clears it without creating another finding is applied to the theme instead.
+  A color that would clear it but is shared with other pairs (for example the one `error` color of MC classic, drawn on blue panes and on the light gray dialogs) is named in the reason together with the findings it would create.
+  A swap across roles (a red error drawn blue, the MC dialog fill drawn black) is never role-valid.
+- Rows of hidden files keep `text-style: dim` and are accepted by their own rule (DEC-40 rule 1): the dim blend fails the dim threshold for most accents.
+- The 16 ANSI colors follow the scheme's published terminal palette, so `terminal.ansi.*` findings are accepted.
+
+The reason of an entry starts with the kind, ratio, threshold and the two colors, then names the role keys and the best role-valid ratio.
+The list may only shrink: a new finding fails `test_no_unexpected_contrast_findings`, an entry that no longer occurs fails `test_expected_findings_are_not_stale`, an entry without status `accepted`, reason or ratio fails `test_every_expected_entry_is_accepted_with_a_reason_and_ratio`, and a `temporary` entry fails `test_no_temporary_entries`.
+Changing a threshold or the pair table is a change of requirements, not an exception.
+
+The role-valid colors are data in `tests/nova_navigator/themes/contrast_roles.py` (`ROLE_CANDIDATES`: theme key to published colors with their source); `test_contrast_roles.py` checks that every entry is a published palette color of a real theme key.
+A key that is not listed has no alternative: the grounds (`background`, `surface`, `panel`, `cursor`, `dialog`, the editor cursor line) and the ANSI colors are fixed by the scheme.
+
+| Theme | Role | Role-valid colors |
+|-------|------|-------------------|
+| Nord | text (`foreground`) | Snow Storm nord4, nord5, nord6 |
+| Nord | `primary`, `secondary`, `accent`, borders | Frost nord7 to nord10 (borders also Snow Storm) |
+| Nord | `error`, broken symlink | nord11 only |
+| Nord | `warning`, `success` | nord13 and nord12; nord14 |
+| Nord | file types, tokens | Frost, Aurora and Snow Storm; comments nord3 bright and nord9 |
+| Solarized | text (`foreground`) | dark: base0, base1, base2, base3; light: base00, base01, base02, base03 |
+| Solarized | text on fills (`on-fill`) | base3, base2, base03, base02 |
+| Solarized | `primary`, `secondary`, `accent`, file types, tokens | the eight accents |
+| Solarized | `error`, `warning`, `success` | red; yellow and orange; green |
+| Solarized | comments | dark: base01, base00; light: base1, base0 |
+| MC classic | text, frames (`foreground`, `border-blurred`) | lightgray (skin `core`), white; black (skin `dialog`) |
+| MC classic | `primary`, `accent` | cyan (skin `selected`, `menu`), yellow (`header`, `menuhot`); blue and black (skin `dialog`: `dtitle`, `dhotnormal`, `dhotfocus`) |
+| MC classic | `error`, `warning`, `success` | brightred (`stalelink`) and red (`diffviewer` error); yellow and brown (`doc`); brightgreen (`executable`) and green (`media`) |
+| MC classic | `on-fill` | black, white (skin `menu`) |
+| MC classic | file types | the `filehighlight` class color: media green, graph brightcyan, source cyan, archive brightmagenta, doc brown, executable brightgreen, stalelink brightred, default lightgray |
+| MC classic | editor tokens | the colors of the mc syntax files: comments brown, green, brightgreen, gray; strings green, brightgreen; marker brightblue (skin `editwhitespace`) |
+
+Some MC classic findings have no palette cause but a shared key.
+The button, input, select and checkbox edges and the dialog borders and titles are drawn in `border-blurred`, `primary`, `accent` or `error`, which MC classic sets for the blue panes.
+On the light gray dialog fill the skin would draw them black or blue, but one key serves both surfaces, so the colors that fit the dialog would break the panes.
+A dialog-specific edge variable would remove them; until then they are accepted with the conflict named in their reason.
+
 ## File-type colors
 
 `color` and `background_color` in `filetypes.toml` accept `$<key>` with one of the 13 file-type keys.
@@ -300,6 +346,14 @@ A user theme with `base = "gruvbox"` is reported as `unknown base 'gruvbox'` and
 `nova-dark` mirrors the look of the application before themes existed.
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
 Its `accent` is a purple (`#6A3FA0`), distinct from the brown `warning` (`#9A5B00`).
+
+Nord uses the published Nord palette (nord0 to nord15, plus nord3 bright for comments): Polar Night grounds, Snow Storm text, Frost for `primary`, `secondary` and `accent`, Aurora for the semantic colors and most file types.
+Solarized dark and Solarized light use the published Solarized palette; the light theme uses the official light terminal mapping (swapped `black`, `white` and the bright pair).
+They differ from Solarized's published guidance in these keys: the foreground is base1 (dark) and base02 (light) instead of base0 and base00, which leaves room for the 70 to 75 percent muted and disabled variants (base00 is 4.13 on base3); Solarized light uses base01 and base02 for the chrome fills (`primary`, `secondary`, `accent`) because no accent reaches 4.5 on base3, with base03 as the text on fills (`on-fill`).
+MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`), `filehighlight.ini` and the syntax files in the 16-color VGA palette.
+It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
+Every value of these three themes is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
+The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions).
 
 Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
 

@@ -14,7 +14,7 @@ panel = "#FDF6E3"
 border-blurred = "#586E75"
 cursor = "#EEE8D5"
 selected = "#93A1A1"
-on-fill = "#073642"
+on-fill = "#002B36"
 
 [filetype]
 default = "#586E75"
