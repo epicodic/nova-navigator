@@ -1,4 +1,4 @@
-"""Role-valid palette colours per theme key for the three palette themes (DEC-45).
+"""Role-valid palette colours per theme key for the four palette themes (DEC-45).
 
 DEC-40 rule 3 accepts a finding only when the colours are the best the scheme's published palette allows *for that role*.
 This table names, per theme key, the published colours that are valid for the key's role:
@@ -224,7 +224,19 @@ def _breeze() -> Candidates:
         "syntax.type": teal,
         "syntax.builtin-type": teal,
     }
-    _spread(table, ["syntax.keyword", "syntax.keyword-flow", "syntax.tag", "syntax.heading", "syntax.function", "syntax.property", "syntax.link"], blue)
+    _spread(
+        table,
+        [
+            "syntax.keyword",
+            "syntax.keyword-flow",
+            "syntax.tag",
+            "syntax.heading",
+            "syntax.function",
+            "syntax.property",
+            "syntax.link",
+        ],
+        blue,
+    )
     return table
 
 

@@ -281,10 +281,10 @@ A key that is not listed has no alternative: the grounds (`background`, `surface
 | MC classic | file types | the `filehighlight` class color: media green, graph brightcyan, source cyan, archive brightmagenta, doc brown, executable brightgreen, stalelink brightred, default lightgray |
 | MC classic | editor tokens | the colors of the mc syntax files: comments brown, green, brightgreen, gray; strings green, brightgreen; marker brightblue (skin `editwhitespace`) |
 | Breeze Dark | text (`foreground`) | Breeze ForegroundNormal, ForegroundInactive and ColorEffects:Inactive; Konsole ForegroundFaint and Color7Intense |
-| Breeze Dark | `primary`, `secondary`, borders, audio, C++ | Breeze DecorationFocus and ForegroundLink; Konsole Color4Faint |
+| Breeze Dark | `primary`, `secondary`, audio, C++ | Breeze DecorationFocus and ForegroundLink; Konsole Color4Faint |
 | Breeze Dark | `accent`, archive, constant | Selection ForegroundLink, Breeze ForegroundNeutral and ForegroundVisited; Konsole Color5Intense |
 | Breeze Dark | `error`, broken symlink | Breeze ForegroundNegative and the Selection variant; Konsole Color1, Color1Intense and Color1Faint |
-| Breeze Dark | `warning`, PDF, deb, number | Breeze ForegroundNeutral and its Selection variant; Konsole Color3, Color3Intense and Color3Faint |
+| Breeze Dark | `warning`, PDF, deb, number | Breeze ForegroundNeutral and its Selection variant; Konsole Color3Intense and Color3Faint |
 | Breeze Dark | `success`, Python, executable, string | Breeze ForegroundPositive and its Selection variant; Konsole Color2, Color2Intense and Color2Faint |
 | Breeze Dark | video, image, class and type tokens | Konsole Color6, Color6Intense, Color2Intense and Color6Faint |
 
@@ -388,7 +388,7 @@ Solarized dark and Solarized light use the published Solarized palette; the ligh
 They differ from Solarized's published guidance in these keys: the foreground is base1 (dark) and base02 (light) instead of base0 and base00, which leaves room for the 70 to 75 percent muted and disabled variants (base00 is 4.13 on base3); Solarized light uses base01 and base02 for the chrome fills (`primary`, `secondary`, `accent`) because no accent reaches 4.5 on base3, with base03 as the text on fills (`on-fill`).
 MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`), `filehighlight.ini` and the syntax files in the 16-color VGA palette.
 It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
-Every value of these three themes is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
+Every value of these four palette themes, Breeze Dark included, is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
 The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions).
 
 Breeze Dark uses the published KDE Breeze Dark colors. Its `ui` and `filetype` values come from the `BreezeDark.colors` scheme of the `kde-style-breeze` package, version 6.8.2 (the Window, View, Button, Header, Selection and focus roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13). `syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file. Some roles borrow a value from another role of the scheme: `cursor` is the Button background, `accent` is the Selection link color, `on-fill` is Konsole's intense background (black), and `constant` and `bracket-match-background` borrow values in the same way.
