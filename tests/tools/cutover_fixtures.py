@@ -121,11 +121,13 @@ def make_disposable(tmp_path: Path, main_settings: str | None = None) -> Disposa
     }
     container = root / "nova-navigator"
     worktrees = root / "nova-navigator.worktrees"
-    uv_stub = root / "bin" / "uv"
+    # The source repository and the uv stub live outside the sandbox root, so the root holds only what the cutover writes.
+    scaffold = tmp_path / "scaffold"
+    uv_stub = scaffold / "bin" / "uv"
     d = Disposable(root=root, container=container, worktrees=worktrees, projects=root / "claude" / "projects", uv_stub=uv_stub, env=env)
 
-    source = root / "source"
-    source.mkdir()
+    source = scaffold / "source"
+    source.mkdir(parents=True)
     git(source, "init", "-q", "-b", "main", env=env)
     (source / "README.md").write_text("# fixture\n", encoding="utf-8")
     (source / "src.txt").write_text("x\n", encoding="utf-8")

@@ -591,6 +591,29 @@ def _venv_recipe(uv: str, checkout: Path, *, check: bool) -> tuple[str, ...]:
     )
 
 
+def _roll_forward_recipe(cfg: Config, backup_dir: Path, rels: list[Path]) -> tuple[str, ...]:
+    """Return the roll-forward block of step 7, which has no undo: it finishes what steps 8 to 10 would have done."""
+    q = shlex.quote
+    container = cfg.container
+    aside = backup_dir / "aside" / "main"
+    carried = [rel for rel in rels if rel != SETTINGS_REL]
+    parents = sorted({str(container / rel.parent) for rel in carried if rel.parent != Path()})
+    lines = [
+        "# roll forward, do not undo: the container is already a normal checkout of main",
+        f"$ git -C {q(str(container))} reset -q --hard HEAD",
+        *(f"$ mkdir -p -- {q(parent)}" for parent in parents),
+        *(f"$ mv -- {q(str(aside / rel))} {q(str(container / rel))}" for rel in carried),
+    ]
+    settings_in_main = (cfg.main / SETTINGS_REL).is_file()
+    if settings_in_main and (container / SETTINGS_REL).is_file():
+        lines.append(f"# settings: merge {aside / SETTINGS_REL} into {container / SETTINGS_REL} by hand, as step 10 does")
+    elif settings_in_main:
+        lines.append(f"$ mkdir -p -- {q(str(container / SETTINGS_REL.parent))}")
+        lines.append(f"$ mv -- {q(str(aside / SETTINGS_REL))} {q(str(container / SETTINGS_REL))}")
+    lines.append("# not run here, do by hand: sessions (step 12), venvs (steps 13 to 16), verification (step 17)")
+    return tuple(lines)
+
+
 def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str, ...]]:
     """Return the undo block of each plan line. Every path is absolute and shell-quoted."""
     q = shlex.quote
@@ -619,7 +642,7 @@ def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str
         4: ("# caches are not restored: uv sync and the test tools recreate them",),
         5: (f"$ git -C {q(container)} worktree add {q(str(main_dir))} main",),
         6: (f"$ cp -- {q(str(backup_dir / 'git-config'))} {q(str(cfg.container / '.git' / 'config'))}",),
-        7: ("# symbolic-ref HEAD was already refs/heads/main: nothing to undo",),
+        7: _roll_forward_recipe(cfg, backup_dir, rels),
         8: (
             "# reset wrote the tracked files of main into the container root: remove them before running step 6 undo",
             f"# the names are listed by: git -C {q(container)} ls-tree --name-only main",
@@ -644,8 +667,10 @@ def _recover_text(lines: list[tuple[str, str]], recipes: dict[int, tuple[str, ..
     parts = [
         f"Cutover backup: {backup_dir}",
         "",
-        "To undo a partial run: take the last DONE line of journal.txt, run its block, then run the block of each",
-        "earlier step down to step 1. A step that is not in journal.txt did not complete and needs no undo.",
+        "To undo a partial run: take the last DONE line of journal.txt, run the blocks of that step and of each earlier",
+        "step, last to first, down to step 1. A step that is not in journal.txt did not complete and needs no undo.",
+        "Exception: step 7 has no undo. If the last DONE line is 7, run only the block of step 7; it rolls the container",
+        "forward to a normal checkout of main instead, and the blocks of the earlier steps must not be run.",
         "Commands start with '$ '; lines starting with '#' are notes.",
         "",
     ]

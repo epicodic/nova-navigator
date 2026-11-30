@@ -500,6 +500,111 @@ def _target(d: Disposable) -> Path:
     return d.worktrees / "activity-X-1"
 
 
+def _recover_blocks(text: str) -> dict[int, list[str]]:
+    """Return the ``$ `` commands of each ``== step <n> ==`` block of RECOVER.txt, without the ``$ `` prefix."""
+    blocks: dict[int, list[str]] = {}
+    current: list[str] | None = None
+    for line in text.splitlines():
+        header = re.fullmatch(r"== step (\d+) ==", line)
+        if header is not None:
+            current = blocks.setdefault(int(header.group(1)), [])
+        elif line == "":
+            current = None
+        elif current is not None and line.startswith("$ "):
+            current.append(line[2:])
+    return blocks
+
+
+def _recover_block_lines(text: str, number: int) -> list[str]:
+    """Return every line of the ``== step <n> ==`` block, the header line excluded, up to the blank line that ends it."""
+    lines = text.splitlines()
+    start = lines.index(f"== step {number} ==") + 1
+    end = start
+    while end < len(lines) and lines[end] != "":
+        end += 1
+    return lines[start:end]
+
+
+def _run_recovery(d: Disposable, commands: list[str]) -> None:
+    """Run recovery commands in order with ``sh -c`` from the sandbox root, failing on the first non-zero exit."""
+    for command in commands:
+        result = subprocess.run(["sh", "-c", command], cwd=d.root, env=d.env, capture_output=True, text=True, check=False, timeout=60)
+        assert result.returncode == 0, f"{command}\n{result.stderr}"
+
+
+@pytest.mark.parametrize("step", [4, 5, 6, 7])
+def test_fail_after_step_is_reported(tmp_path: Path, step: int) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", str(step))
+    output = result.stdout + result.stderr
+    assert result.returncode == 3, output
+    backup = _backup_dir(d)
+    assert f"cutover failed at step {step} (" in output
+    assert str(backup / "journal.txt") in output
+    assert f"== step {step} ==" in output
+    recover = (backup / "RECOVER.txt").read_text(encoding="utf-8")
+    for line in _recover_block_lines(recover, step)[1:]:
+        assert line in output, line
+    journal = (backup / "journal.txt").read_text(encoding="utf-8").splitlines()
+    assert journal[-1] == f"DONE {step}"
+
+
+@pytest.mark.parametrize("fail_after", [5, 6, 7])
+def test_recover_txt_written_and_recipes_work(tmp_path: Path, fail_after: int) -> None:
+    d = make_disposable(tmp_path)
+    main = d.container / "main"
+    main_head = git(main, "rev-parse", "HEAD", env=d.env)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", str(fail_after))
+    assert result.returncode == 3, result.stdout + result.stderr
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    assert set(blocks) == set(range(1, 18))
+    if fail_after == 7:
+        # Step 7 has no undo: its block rolls the container forward to a normal checkout of main.
+        _run_recovery(d, blocks[7])
+        assert git(d.container, "rev-parse", "--is-bare-repository", env=d.env) == "false"
+        assert git(d.container, "branch", "--show-current", env=d.env) == "main"
+        assert git(d.container, "rev-parse", "HEAD", env=d.env) == main_head
+        restored = d.container
+    else:
+        # Undo runs the block of the last DONE step and then each earlier block, last to first.
+        _run_recovery(d, [command for number in range(fail_after, 0, -1) for command in blocks[number]])
+        assert git(d.container, "rev-parse", "--is-bare-repository", env=d.env) == "true"
+        listing = git(d.container, "worktree", "list", "--porcelain", env=d.env)
+        assert f"worktree {main}\nHEAD {main_head}\n" in listing
+        restored = main
+    assert (restored / ".serena" / "memories" / "m.md").read_text(encoding="utf-8") == "memory\n"
+    assert (restored / ".agents" / "skills" / "x.md").is_file()
+    assert git(d.container, "worktree", "prune", "--dry-run", env=d.env) == ""
+    git(d.container, "fsck", "--no-dangling", env=d.env)
+
+
+def test_rerun_after_recovery_succeeds_for_step_5(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    failed = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "5")
+    assert failed.returncode == 3, failed.stdout + failed.stderr
+    stale = _backup_dir(d)
+    blocks = _recover_blocks((stale / "RECOVER.txt").read_text(encoding="utf-8"))
+    _run_recovery(d, [command for number in range(5, 0, -1) for command in blocks[number]])
+    rerun = run_cutover(d, "--yes", "--skip-venv")
+    assert rerun.returncode == 0, rerun.stdout + rerun.stderr
+    backups = sorted((d.root / "nova-navigator.cutover-backup").iterdir())
+    assert len(backups) == 2
+    assert stale in backups
+    assert (stale / "journal.txt").is_file()
+
+
+def test_no_writes_outside_passed_paths(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    home = d.root / "home"
+    private = d.root / "private"
+    before = snapshot(home, private)
+    result = run_cutover(d, "--yes", extra_env={"HOME": str(home)})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert snapshot(home, private) == before
+    top_level = {path.name for path in d.root.iterdir()}
+    assert top_level == {"nova-navigator", "nova-navigator.worktrees", "nova-navigator.cutover-backup", "claude", "home", "private"}
+
+
 def test_sessions_moved_and_memory_kept(converted: Converted) -> None:
     d = converted.d
     container_dir = project_dir(d, d.container)
