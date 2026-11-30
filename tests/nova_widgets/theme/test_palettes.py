@@ -16,7 +16,11 @@ SOLARIZED = {
     "#002B36", "#073642", "#586E75", "#657B83", "#839496", "#93A1A1", "#EEE8D5", "#FDF6E3",
     "#B58900", "#CB4B16", "#DC322F", "#D33682", "#6C71C4", "#268BD2", "#2AA198", "#859900",
 }  # fmt: skip
-PALETTES = {"nord": NORD, "solarized-dark": SOLARIZED, "solarized-light": SOLARIZED}
+VGA = {
+    "#000000", "#0000AA", "#00AA00", "#00AAAA", "#AA0000", "#AA00AA", "#AA5500", "#AAAAAA",
+    "#555555", "#5555FF", "#55FF55", "#55FFFF", "#FF5555", "#FF55FF", "#FFFF55", "#FFFFFF",
+}  # fmt: skip
+PALETTES = {"nord": NORD, "solarized-dark": SOLARIZED, "solarized-light": SOLARIZED, "mc-classic": VGA}
 
 
 def _theme(name: str) -> ResolvedTheme:
@@ -58,3 +62,8 @@ def test_solarized_light_uses_the_official_light_terminal_mapping() -> None:
         "#FDF6E3",
         "#002B36",
     )
+
+
+def test_mc_classic_dialogs_are_black_on_lightgray_and_menus_black_on_cyan() -> None:
+    ui = _theme("mc-classic").ui
+    assert (ui["dialog"], ui["on-fill"], ui["primary"]) == ("#AAAAAA", "#000000", "#00AAAA")
