@@ -51,7 +51,7 @@ def _rgb(hex_value: str) -> tuple[int, int, int]:
     return (int(hex_value[1:3], 16), int(hex_value[3:5], 16), int(hex_value[5:7], 16))
 
 
-# Only the Breeze and Oxygen themes: the older palette themes have 'no role' DIM rows and wider stated-vs-computed gaps.
+# Breeze and Oxygen only: the older themes have role-less DIM rows and wider stated-vs-computed gaps.
 @pytest.mark.parametrize("name", ["breeze-dark", "breeze-classic", "oxygen", "oxygen-dark"])
 def test_accepted_findings_are_capped_by_their_role_candidates(name: str) -> None:
     """Each accepted finding of a palette theme names a role that is in the table.
