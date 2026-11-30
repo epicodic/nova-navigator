@@ -117,7 +117,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "button.error.hover.edge": Expected(
             "accepted",
             (
-                "GRAPHIC 2.36 < 3.00, #B03030 on #002B36: role ui.error, ui.foreground, ui.on-fill; best role-valid ratio 2.36; the colour is the derived hover shade "
+                "GRAPHIC 2.36 < 3.00, #B03030 on #002B36: role ui.error, ui.foreground, ui.on-fill; best role-valid ratio 2.36 (the foreground and on-fill candidates "
+                "leave this edge at 2.36, they are text tones); the colour is the derived hover shade "
                 "of the role colour (DEC-41 ruling 1); the key is shared with other pairs: ui.on-fill=#002B36 (base03) passes this pair but creates 29 other findings, "
                 "e.g. bookmarks.edit, button.error.hover; ui.on-fill=#073642 (base02) passes this pair but creates 29 other findings, e.g. bookmarks.edit, "
                 "button.error.hover (DEC-36, DEC-40 rule 3)"
@@ -276,8 +277,16 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.image.focused": Expected("accepted", ("TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role filetype.image, ui.foreground; best role-valid ratio 4.13 (DEC-36, DEC-40 rule 3)")),
         "pane.row.image.hidden.blurred": Expected("accepted", "DIM 2.36 < 3.00, #9D9ECE on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.image.hidden.focused": Expected("accepted", "DIM 2.33 < 3.00, #9B9CCD on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.model.blurred": Expected("accepted", ("TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: role colours fixed by the scheme (grounds); best role-valid ratio 4.05 (DEC-36, DEC-40 rule 3)")),
-        "pane.row.model.focused": Expected("accepted", "TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role ui.foreground; best role-valid ratio 3.94 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.model.blurred": Expected(
+            "accepted",
+            "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: role filetype.model; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3); "
+            "a file-type colour is an accent in the Solarized guide, so base03 as text is not role-valid here (it is a content tone)",
+        ),
+        "pane.row.model.focused": Expected(
+            "accepted",
+            "TEXT 3.91 < 4.50, #6C71C4 on #F8F2DF: role filetype.model, ui.foreground; best role-valid ratio 4.13 (DEC-36, DEC-40 rule 3); "
+            "ui.foreground only tints the ground here, the text is an accent, and base03 as text is not role-valid for a file type (it is a content tone)",
+        ),
         "pane.row.model.hidden.blurred": Expected("accepted", "DIM 2.36 < 3.00, #9D9ECE on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.hidden.focused": Expected("accepted", "DIM 2.33 < 3.00, #9B9CCD on #F8F2DF: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.blurred": Expected("accepted", "TEXT 4.28 < 4.50, #DC322F on #FDF6E3: role filetype.pdf; best role-valid ratio 4.28 (DEC-36, DEC-40 rule 3)"),

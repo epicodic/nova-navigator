@@ -350,6 +350,32 @@ async def test_response_dialog_switch(make_app: _AppFactory) -> None:
         dark_border = dialog_box.styles.border_top[1]
         await _assert_switch_clean(app, pilot, probe_name="response dialog", reference=reference)
         assert dialog_box.styles.border_top[1] != dark_border, "response dialog keeps its nova-dark accent border"
+        _assert_dialog_follows_active_theme(app, dialog_box)
+
+
+def _assert_dialog_follows_active_theme(app: NovaNavigator, dialog_box: Widget) -> None:
+    """The dialog box draws its fill and text in the active theme's ``$dialog`` and ``$on-dialog``."""
+    variables = app.get_css_variables()
+    assert dialog_box.styles.background.rgb == Color.parse(variables["dialog"]).rgb, "dialog fill is not the theme's $dialog"
+    assert dialog_box.styles.background.a == Color.parse(variables["dialog"]).a, "dialog fill alpha is not the theme's $dialog"
+    assert dialog_box.styles.color.rgb == Color.parse(variables["on-dialog"]).rgb, "dialog text is not the theme's $on-dialog"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("target", ["nova-light", "mc-classic", "nord", "solarized-light"])
+async def test_response_dialog_follows_theme(make_app: _AppFactory, target: str) -> None:
+    app = make_app("nova-dark")
+    async with app.run_test(size=_PROBE_SIZE) as pilot:
+        await pilot.pause()
+        app.push_screen(ResponseDialog(ResponseRequest(title="Confirm", expected_responses=[Response.YES, Response.NO], message="Are you sure?")))
+        await pilot.pause()
+        app.theme = target
+        await pilot.pause()
+        dialog_box = app.screen.query_one("#dialog_box")
+        _assert_dialog_follows_active_theme(app, dialog_box)
+        if target == "mc-classic":
+            # MC classic has a dialog fill (lightgray); the check is only meaningful when the fill is opaque.
+            assert dialog_box.styles.background.a == 1.0, "MC classic dialog fill should be opaque"
 
 
 @pytest.mark.asyncio

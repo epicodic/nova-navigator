@@ -88,7 +88,8 @@ The other themes leave the keys unset: Nord, Solarized and the Nova themes name 
 
 #### Derived variables
 
-Every theme gets these variables, computed from its own `[ui]` colors; CSS uses them instead of Textual's automatic-contrast `$text*` colors and lighten/darken shades.
+Every theme gets these variables, computed from its own `[ui]` colors; CSS uses them instead of Textual's automatic-contrast `$text*` colors.
+The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three deliberate uses: `$panel-lighten-2` for the jobs dialog separator (decorative, see `tests/nova_navigator/themes/contrast_ignore.py`), `$warning-darken-1` for the editor's read-only cursor fallback (`nova_editor/widget/_text_area.py`), and `$panel-lighten-1` in the `widget_tester` dev tool.
 
 | Variable | Meaning |
 |---|---|
@@ -305,7 +306,7 @@ They let any `App` consumer, such as the editor, rebuild the text-area theme fro
 
 No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`, except the exceptions on the allow-list in `tests/test_no_hardcoded_colors.py`.
 Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent) and the rgb format template in `icon.py` (permanent).
-Use theme variables (`$accent`, `$error-darken-2`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
+Use theme variables (`$accent`, `$on-dialog`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
 A color that a widget needs in Python comes from a component class, read at render time with `get_component_rich_style(name, partial=True)`.
 Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
 Because the style is read at render time, a theme switch needs no refresh call for these.

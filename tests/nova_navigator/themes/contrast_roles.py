@@ -86,7 +86,7 @@ def _solarized(dark: bool) -> Candidates:
         "syntax.marker": content,
     }
     _spread(table, _UI_ACCENT_KEYS, accents)
-    _spread(table, [f"filetype.{name}" for name in _FILETYPES], accents)
+    _spread(table, [f"filetype.{name}" for name in (*_FILETYPES, "default", "text", "model")], accents)
     _spread(table, [f"syntax.{name}" for name in _TOKENS], accents)
     return table
 
