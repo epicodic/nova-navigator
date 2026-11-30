@@ -7,9 +7,6 @@ _TEXT_AREA_FALLBACK = "fallback rules superseded by the TextAreaTheme built from
 IGNORED: dict[str, str] = {
     "*|border*|none": "no edge is drawn",
     "*|NovaTextArea.-textual-compact|border|none !important": "no edge is drawn",
-    "nn.tcss|QuitScreen|*": "dead selector, removed in ACT11",
-    "nn.tcss|#dialog*": "dead selector, removed in ACT11",
-    "nn.tcss|DirectoryBrowser:focus .cursor|color|$block-cursor-foreground": "overridden with the shipped filetype config by the row's file-type colour (directory_browser.py:950,1051-1052)",
     "nova_editor/widget/_text_area.py:NovaTextArea|NovaTextArea .text-area--cursor-gutter|background|$boost": _TEXT_AREA_FALLBACK,
     "nova_editor/widget/_text_area.py:NovaTextArea|NovaTextArea .text-area--cursor-gutter|color|$foreground 60%": _TEXT_AREA_FALLBACK,
     "nova_editor/widget/_text_area.py:NovaTextArea|NovaTextArea .text-area--cursor-line|background|$boost": _TEXT_AREA_FALLBACK,
@@ -36,7 +33,7 @@ IGNORED: dict[str, str] = {
     "*|EditRemotesDialog .form_label|border|inner transparent": "transparent, no edge is drawn",
     "*|BookmarksDialog Tree|background|transparent": "transparent, the dialog background shows through",
     "*|HexView:ansi .hex-view--selection|background|transparent": "transparent, the hex view background shows through",
-    "*|Separator|color|$text-disabled": "decorative, carries no information",
+    "*|Separator|color|$foreground 70%": "decorative, carries no information",
     "*|CopyMoveFilesDialog Rule.-separator|color|$foreground 30%": "decorative, carries no information",
     "*|JobListView .job-list--separator|color|$panel-lighten-2": "decorative, carries no information",
     "*|JobListView .job-list--bar-muted|color|$primary 20%": "decorative, carries no information (progress track fill)",

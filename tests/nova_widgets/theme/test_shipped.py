@@ -3,6 +3,7 @@ from textual.app import App, ComposeResult
 from textual.color import Color
 from textual.widgets import Static
 
+from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_widgets.theme import (
     FILETYPE_KEYS,
     ResolvedTheme,
@@ -13,8 +14,9 @@ from nova_widgets.theme import (
     theme_variables,
     variable_defaults,
 )
+from nova_widgets.theme.contrast import check_theme
 
-EXPECTED = {"nova-dark", "nova-light", "mc-classic", "nord", "gruvbox", "solarized-dark", "solarized-light"}
+EXPECTED = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +26,7 @@ def themes() -> dict[str, ResolvedTheme]:
     return result.themes
 
 
-def test_shipped_files_are_the_seven_themes() -> None:
+def test_shipped_files_are_the_six_themes() -> None:
     names = sorted(entry.name for entry in shipped_themes_dir().iterdir() if entry.name.endswith(".toml"))
     assert names == sorted(f"{name}.toml" for name in EXPECTED)
 
@@ -47,11 +49,12 @@ def test_dark_flags(themes: dict[str, ResolvedTheme]) -> None:
 
 def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None:
     theme = themes["nova-dark"]
-    # Textual "textual-dark" (textual/theme.py:71-80) plus derived background/surface
+    # Textual "textual-dark" (textual/theme.py:71-80) plus derived background/surface.
+    # ACT11 retune: primary, error and the new cursor key differ from textual-dark so that the contrast check passes.
     assert theme.ui == {
-        "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
+        "primary": "#2A95EC", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#F58AA0",
         "success": "#4EBF71", "foreground": "#E0E0E0", "background": "#121212", "surface": "#1E1E1E",
-        "border-blurred": "#808080",
+        "border-blurred": "#8A8A8A", "cursor": "#42301A", "panel": "#242F38",
     }  # fmt: skip
     # nn.tcss:46 and :53; every other file type equals the foreground (no section colors today)
     assert theme.filetype["executable"] == "#88FF88"
@@ -72,7 +75,7 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
         "selection-background", "bracket-match-background",
     )  # fmt: skip
     assert [syntax[k] for k in chrome_keys] == [
-        "#E0E0E0", "#1E1E1E", "#6B6B6B", "#121212", "#E0E0E0", "#262626", "#27496F", "#585858",
+        "#E0E0E0", "#1E1E1E", "#8E8E8E", "#121212", "#E0E0E0", "#262626", "#27496F", "#585858",
     ]  # fmt: skip
     assert syntax["comment"] == "#6A9955"
     assert syntax["keyword"] == "#C586C0"
@@ -113,3 +116,10 @@ def test_themes_are_package_data() -> None:
     import nova_widgets.theme as package
 
     assert package.shipped_themes_dir().is_dir()
+
+
+@pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
+def test_nova_themes_pass_the_contrast_check_without_exceptions(themes: dict[str, ResolvedTheme], name: str) -> None:
+    report = check_theme(themes[name], PAIRS)
+    assert report.errors == ()
+    assert [finding.pair_id for finding in report.findings] == []

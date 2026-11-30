@@ -20,8 +20,9 @@ Package layout of `src/nova_widgets/theme/`:
 | `model.py` | `ResolvedTheme`, `ThemeError`, `ThemeLoadResult` |
 | `loader.py` | TOML parsing, `base` resolution, `load_themes`, `shipped_themes_dir` |
 | `build.py` | Textual builders and CSS variable helpers |
-| `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME` |
-| `themes/*.toml` | The seven shipped themes |
+| `install.py` | Textual glue shared by the navigator and `nova_edit`: `install_themes`, `ordered_theme_names`, `SHIPPED_ORDER`, `FALLBACK_THEME`, `textual_widgets_css` |
+| `textual_widgets.tcss` | Rules for Textual-owned widgets (`Toast`, `Tab`) that the navigator and `ned` both load |
+| `themes/*.toml` | The six shipped themes |
 
 ## File format
 
@@ -39,11 +40,69 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel` and `border-blurred`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected`, `dialog` and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
-`border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane.
-When absent, Textual derives it from the other colors (nova-dark used to show `#191919` this way); when present, the given value is used in every view.
+`border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
+When absent it is derived: the first blend of `foreground` over `surface` that has a contrast of at least 4.6 against `surface`, `background` and the error tint.
+
+The remaining optional keys override variables that `nova_widgets/theme/derive.py` computes from the other colors:
+
+| Key | Overrides | Default when absent |
+|---|---|---|
+| `on-fill` | adds a third candidate for text on role-colored fills (`$on-primary`, `$on-accent`, ...) | only `foreground` and `background` are candidates |
+| `cursor` | `$cursor`, the fill of the focused cursor row | `surface` blended 30 % toward `accent` |
+| `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane | `surface` blended 50 % toward `cursor` |
+| `selected` | `$selected`, the fill of selected rows and marked bytes | `surface` blended 35 % toward `primary` |
+| `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
+
+#### Dialog-scoped keys
+
+These keys colour only what is drawn on the dialog fill (the frame and title of a dialog and the edges of buttons, inputs, selects, checkboxes and lists inside it), so a theme whose dialog fill differs from its panes can give the dialog its own colors.
+Every key is optional; when it is absent the variable equals the color the dialog used before the key existed, so a theme without the keys renders exactly as before.
+The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rules and the `#dialog_box` block of `textual_widgets.tcss`, so `ned` gets them too.
+
+| Key | Variable | Meaning | Default when absent |
+|---|---|---|---|
+| `dialog-border` | `$dialog-border` | frame of the dialog box | `accent` |
+| `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | `accent` |
+| `dialog-edge` | `$dialog-edge` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog` | `$border-blurred` |
+| `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
+| `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
+
+When a key is given, its `-hover` variable is the given color itself (the edge does not change on hover); when it is absent the hover edge is the role's derived hover shade, as before.
+
+Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`):
+
+| Key | Value | Skin source |
+|---|---|---|
+| `dialog-border` | black `#000000` | `[dialog]` `_default_`, foreground black |
+| `dialog-title` | blue `#0000AA` | `[dialog]` `dtitle = blue;lightgray` |
+| `dialog-edge` | black `#000000` | `[dialog]` `_default_`, foreground black |
+| `dialog-primary` | blue `#0000AA` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
+| `dialog-error` | red `#AA0000` | `[error]` `_default_ = white;red`, the red of the error dialog |
+| `dialog-warning` | brown `#AA5500` | no skin entry; the best published warning color on lightgray (yellow is 2.17) |
+| `dialog-success` | brightgreen `#55FF55` | no skin entry; the best published success color on lightgray (green is 1.33) |
+
+The other themes leave the keys unset: Nord, Solarized and the Nova themes name no dialog role in their published guidance.
+
+#### Derived variables
+
+Every theme gets these variables, computed from its own `[ui]` colors; CSS uses them instead of Textual's automatic-contrast `$text*` colors.
+The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three deliberate uses: `$panel-lighten-2` for the jobs dialog separator (decorative, see `tests/nova_navigator/themes/contrast_ignore.py`), `$warning-darken-1` for the editor's read-only cursor fallback (`nova_editor/widget/_text_area.py`), and `$panel-lighten-1` in the `widget_tester` dev tool.
+
+| Variable | Meaning |
+|---|---|
+| `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on that fill |
+| `$primary-hover`, ... | the fill moved 20 % toward whichever of `foreground` and `background` is farther from its `$on-*` text, so the label contrast does not drop on hover; the move is shortened (in 1 % steps, down to none) only where the fill reaches 3.00 against `surface` or `background`, until the shade does too, so a hovered edge never falls below a passing base colour |
+| `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them |
+| `$selected`, `$on-selected` | selected row fill and text |
+| `$primary-tint`, `$secondary-tint`, `$success-tint`, `$warning-tint`, `$error-tint` | the role color blended 12 % into `background`, a fill that keeps `foreground` readable |
+| `$success-strong` | `success` blended 25 % toward `foreground`, the border of the focused pane in sync mode |
+| `$border-blurred`, `$scrollbar`, `$scrollbar-hover`, `$scrollbar-background` | frame and scrollbar colors |
+| `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
+| `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
+| `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names, replaced so lists, trees, tables, inputs and hex views use `$selected` / `$on-selected` / `$on-primary` |
 
 ### `[filetype]`
 
@@ -135,7 +194,7 @@ It then tests a fixed list of element pairs: text on its background, borders and
 | graphic | 3.0 | borders, focus frames, button and input edges, scrollbars, the 16 terminal colors |
 
 The ratio is the WCAG 2 contrast ratio between the two colors of a pair.
-The ANSI `black` and `bright-black` colors are not checked in a dark theme, and `white` and `bright-white` are not checked in a light one, because they act as the background tone there.
+The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5 (the swapped ANSI block of solarized-light has a light `black` and `bright-black`).
 Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
 
 ```sh
@@ -181,6 +240,50 @@ Shipped themes do not get this warning; the test suite checks them instead.
 The check does not cover colors outside the theme, such as literals in your `filetypes.toml`, colors that programs running in the terminal choose, or the 256-color and truecolor samples.
 It also does not cover hover, focus and other transient states that are not in the table.
 
+### Accepted exceptions
+
+The shipped themes are checked by `tests/nova_navigator/themes/test_contrast_shipped.py` against `tests/nova_navigator/themes/contrast_expected.py`.
+Nova dark and Nova light have no findings.
+Every finding of Nord, Solarized dark, Solarized light and MC classic is listed there with the status `accepted`, a reason and the ratio; there is no other status.
+The owner accepts such an exception under one rule (DEC-40, DEC-45):
+
+- The colors are the best the scheme's published palette allows for that role (DEC-36).
+  A role-valid color is one the scheme itself uses for that element (table below).
+  A finding is accepted only when no role-valid color clears it; a role-valid color that clears it without creating another finding is applied to the theme instead.
+  A color that would clear it but is shared with other pairs (for example the one `error` color of MC classic, drawn on blue panes and on the light gray dialogs) is named in the reason together with the findings it would create.
+  A swap across roles (a red error drawn blue, the MC dialog fill drawn black) is never role-valid.
+- Rows of hidden files keep `text-style: dim` and are accepted by their own rule (DEC-40 rule 1): the dim blend fails the dim threshold for most accents.
+- The 16 ANSI colors follow the scheme's published terminal palette, so `terminal.ansi.*` findings are accepted.
+
+The reason of an entry starts with the kind, ratio, threshold and the two colors, then names the role keys and the best role-valid ratio.
+The list may only shrink: a new finding fails `test_no_unexpected_contrast_findings`, an entry that no longer occurs fails `test_expected_findings_are_not_stale`, an entry without status `accepted`, reason or ratio fails `test_every_expected_entry_is_accepted_with_a_reason_and_ratio`, and a `temporary` entry fails `test_no_temporary_entries`.
+Changing a threshold or the pair table is a change of requirements, not an exception.
+
+The role-valid colors are data in `tests/nova_navigator/themes/contrast_roles.py` (`ROLE_CANDIDATES`: theme key to published colors with their source); `test_contrast_roles.py` checks that every entry is a published palette color of a real theme key.
+A key that is not listed has no alternative: the grounds (`background`, `surface`, `panel`, `cursor`, `dialog`, the editor cursor line) and the ANSI colors are fixed by the scheme.
+
+| Theme | Role | Role-valid colors |
+|-------|------|-------------------|
+| Nord | text (`foreground`) | Snow Storm nord4, nord5, nord6 |
+| Nord | `primary`, `secondary`, `accent`, borders | Frost nord7 to nord10 (borders also Snow Storm) |
+| Nord | `error`, broken symlink | nord11 only |
+| Nord | `warning`, `success` | nord13 and nord12; nord14 |
+| Nord | file types, tokens | Frost, Aurora and Snow Storm; comments nord3 bright and nord9 |
+| Solarized | text (`foreground`) | dark: base0, base1, base2, base3; light: base00, base01, base02, base03 |
+| Solarized | text on fills (`on-fill`) | base3, base2, base03, base02 |
+| Solarized | `primary`, `secondary`, `accent`, file types, tokens | the eight accents |
+| Solarized | `error`, `warning`, `success` | red; yellow and orange; green |
+| Solarized | comments | dark: base01, base00; light: base1, base0 |
+| MC classic | text, frames (`foreground`, `border-blurred`) | lightgray (skin `core`), white; black (skin `dialog`) |
+| MC classic | `primary`, `accent` | cyan (skin `selected`, `menu`), yellow (`header`, `menuhot`); blue and black (skin `dialog`: `dtitle`, `dhotnormal`, `dhotfocus`) |
+| MC classic | `error`, `warning`, `success` | brightred (`stalelink`) and red (`diffviewer` error); yellow and brown (`doc`); brightgreen (`executable`) and green (`media`) |
+| MC classic | `on-fill` | black, white (skin `menu`) |
+| MC classic | file types | the `filehighlight` class color: media green, graph brightcyan, source cyan, archive brightmagenta, doc brown, executable brightgreen, stalelink brightred, default lightgray |
+| MC classic | editor tokens | the colors of the mc syntax files: comments brown, green, brightgreen, gray; strings green, brightgreen; marker brightblue (skin `editwhitespace`) |
+
+The message-box and response-dialog colors of MC classic on the lightgray dialog (success, warning and error frames and titles, and the matching focused buttons) are limited by the palette: the semantic colors reach 1.75, 2.25 and 3.33 there, which the reasons name.
+The skin itself draws error dialogs with a red fill, which is a different surface than the `dialog` fill.
+
 ## File-type colors
 
 `color` and `background_color` in `filetypes.toml` accept `$<key>` with one of the 13 file-type keys.
@@ -203,16 +306,20 @@ They let any `App` consumer, such as the editor, rebuild the text-area theme fro
 
 No color literal may appear in `nova_navigator`, `nova_widgets` or `nova_editor`, except the exceptions on the allow-list in `tests/test_no_hardcoded_colors.py`.
 Each exception is a `*`, `#*` or specific-literal entry with an owner and a reason: the crash-report renderer in `debug_analytics.py` (permanent) and the rgb format template in `icon.py` (permanent).
-Use theme variables (`$accent`, `$error-darken-2`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
+Use theme variables (`$accent`, `$on-dialog`, `$ft-executable`, ...) in `nn.tcss` and in `DEFAULT_CSS`.
 A color that a widget needs in Python comes from a component class, read at render time with `get_component_rich_style(name, partial=True)`.
 Component classes are declared in `COMPONENT_CLASSES` and styled in CSS, for example `hint-bar--chord`, `keybindings-dialog--key-badge` and `highlight-left-only` / `highlight-right-only` / `highlight-different`.
 Because the style is read at render time, a theme switch needs no refresh call for these.
+
+Text that sits on the dialog fill uses `$on-dialog`; the fill itself is `$dialog`.
+The colour-literal allow-list `ALLOWED` in `tests/test_no_hardcoded_colors.py` holds only the contrast engine's and the theme package's computed colours; widgets and `derive.py` use theme variables and `with_alpha`, never `Color(*rgb)` blends.
+Rules for Textual-owned widgets that the editor also shows (`Toast`, `Tab`) live in `src/nova_widgets/theme/textual_widgets.tcss`, which `NovaNavigator`, `NovaEditApp` and the dialog tester apps load through `textual_widgets_css()`.
 
 Key badges (`keybindings-dialog--key-badge`, the key chips of the keybindings dialog) set their text color to `$foreground`, not `$text`.
 `$text` is Textual's automatic-contrast color, which resolved to white on the light badge surface of a light theme, so the badge text was white on white.
 `$foreground` is the theme's own text color, dark in `nova-light` and light in `nova-dark`, so a badge stays readable in every shipped theme.
 `test_keybindings_dialog_badge_switch` guards this by checking that the badge text and background differ in every shipped theme.
-The badge background is `$surface-lighten-1` (not `-2`), and the test floor for badge contrast is 3.0 (WCAG non-text threshold): solarized-dark measures 3.23 with `-1` (2.45 with `-2`), and the published Solarized palette bounds it, so 4.5 is not reachable.
+The badge background is `$panel`; the contrast check holds the pair `keybindings.badge` to TEXT 4.5, and the switch test checks the same 4.5 floor at runtime (`_MIN_BADGE_CONTRAST`).
 New key badges use `$foreground` for their text.
 
 Two Python caches hold colors across renders and need an explicit refresh on theme change:
@@ -262,10 +369,20 @@ def parse_color(value: object) -> str  # raises ColorError
 
 ## Shipped themes
 
-The seven shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `gruvbox`, `nord`, `solarized-dark` and `solarized-light`.
+The six shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `nord`, `solarized-dark` and `solarized-light`.
+`gruvbox` was removed in ACT11.
+A user theme with `base = "gruvbox"` is reported as `unknown base 'gruvbox'` and the built-in fallback applies; copy the old values into the user theme file to keep them.
 `nova-dark` mirrors the look of the application before themes existed.
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
 Its `accent` is a purple (`#6A3FA0`), distinct from the brown `warning` (`#9A5B00`).
+
+Nord uses the published Nord palette (nord0 to nord15, plus nord3 bright for comments): Polar Night grounds, Snow Storm text, Frost for `primary`, `secondary` and `accent`, Aurora for the semantic colors and most file types.
+Solarized dark and Solarized light use the published Solarized palette; the light theme uses the official light terminal mapping (swapped `black`, `white` and the bright pair).
+They differ from Solarized's published guidance in these keys: the foreground is base1 (dark) and base02 (light) instead of base0 and base00, which leaves room for the 70 to 75 percent muted and disabled variants (base00 is 4.13 on base3); Solarized light uses base01 and base02 for the chrome fills (`primary`, `secondary`, `accent`) because no accent reaches 4.5 on base3, with base03 as the text on fills (`on-fill`).
+MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`), `filehighlight.ini` and the syntax files in the 16-color VGA palette.
+It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
+Every value of these three themes is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
+The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions).
 
 Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
 
@@ -310,7 +427,7 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 7 themes x 5 views).
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 6 themes x 5 views).
 The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
 Every view renders at a fixed 120x40 terminal size.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.

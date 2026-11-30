@@ -91,7 +91,7 @@ from nova_widgets.actions_support import ActionsSupport
 from nova_widgets.keymap import HintBar, HintsChanged, KeymapRegistry
 from nova_widgets.menu import Action, Menu, MenuBar
 from nova_widgets.menu import constructor as mc
-from nova_widgets.theme import variable_defaults
+from nova_widgets.theme import textual_widgets_css, variable_defaults
 
 logging.basicConfig(
     level="INFO",
@@ -1239,7 +1239,7 @@ class _EditorSession:
 class NovaNavigator(NovaNavigatorCore, App[None]):
     """Nova Navigator App."""
 
-    CSS_PATH = "nn.tcss"
+    CSS_PATH: ClassVar[list[str | PurePath]] = ["nn.tcss", textual_widgets_css()]
     ENABLE_COMMAND_PALETTE = False
     _main_screen: MainScreen
 

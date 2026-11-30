@@ -9,6 +9,7 @@ from textual.color import Color
 
 from nova_widgets.theme.build import build_textual_theme, variable_defaults
 from nova_widgets.theme.contrast.model import Layer
+from nova_widgets.theme.derive import FILL_ROLES
 from nova_widgets.theme.model import ResolvedTheme
 from nova_widgets.theme.schema import UI_REQUIRED_KEYS
 
@@ -25,17 +26,11 @@ _FIXED: dict[str, tuple[str, ...]] = {
     "foreground-muted": ("ui.foreground",),
     "foreground-disabled": ("ui.foreground",),
     "border": ("ui.primary",),
-    "scrollbar": ("ui.background", "ui.primary"),
-    "scrollbar-hover": ("ui.background", "ui.primary"),
     "scrollbar-active": ("ui.primary",),
     "scrollbar-background": ("ui.background",),
-    "footer-key-foreground": ("ui.accent",),
     "footer-description-foreground": ("ui.foreground",),
     "input-cursor-background": ("ui.foreground",),
     "input-cursor-foreground": ("ui.background",),
-    "input-selection-background": ("ui.primary",),
-    "input-selection-foreground": ("ui.foreground",),
-    "block-cursor-foreground": (),
 }
 
 
@@ -97,6 +92,60 @@ def effective_background(layers: Sequence[Layer], variables: Mapping[str, str]) 
     return result
 
 
+def _optional(theme: ResolvedTheme, key: str, fallback: tuple[str, ...]) -> tuple[str, ...]:
+    return (f"ui.{key}",) if key in theme.ui else fallback
+
+
+def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
+    """Theme keys behind a variable computed by ``nova_widgets.theme.derive``; ``None`` when ``name`` is not one."""
+    texts = ("ui.foreground", "ui.background", *(("ui.on-fill",) if "on-fill" in theme.ui else ()))
+    role = name.removeprefix("on-").removesuffix("-hover")
+    if role in FILL_ROLES and (name.startswith("on-") or name.endswith("-hover")):
+        return (f"ui.{role}", *texts)
+    dialog = _optional(theme, "dialog", ("ui.background",))
+    cursor = _optional(theme, "cursor", ("ui.surface", "ui.accent"))
+    selected = _optional(theme, "selected", ("ui.surface", "ui.primary"))
+    blurred = _optional(theme, "cursor-blurred", (*cursor, "ui.surface"))
+    tint = name.removesuffix("-tint")
+    if tint in ("primary", "secondary", "success", "warning", "error") and name.endswith("-tint"):
+        return (f"ui.{tint}", "ui.background")
+    if name == "success-strong":
+        return ("ui.success", "ui.foreground")
+    border = _optional(theme, "border-blurred", ("ui.surface", "ui.background", "ui.error", "ui.foreground"))
+    if name.startswith("dialog-") and name != "dialog-":
+        role = name.removeprefix("dialog-").removesuffix("-hover")
+        if role in ("border", "title"):
+            return _optional(theme, name, ("ui.accent",))
+        if role == "edge":
+            return _optional(theme, name, border)
+        if role in ("primary", "success", "warning", "error"):
+            if f"dialog-{role}" in theme.ui:
+                return (f"ui.dialog-{role}",)
+            return (f"ui.{role}", *texts) if name.endswith("-hover") else (f"ui.{role}",)
+    table = {
+        "cursor": cursor,
+        "cursor-blurred": blurred,
+        "on-cursor": (*cursor, *texts),
+        "on-cursor-blurred": (*blurred, *texts),
+        "selected": selected,
+        "on-selected": (*selected, *texts),
+        "input-selection-background": selected,
+        "input-selection-foreground": (*selected, *texts),
+        "block-cursor-foreground": ("ui.primary", *texts),
+        "block-cursor-background": ("ui.primary",),
+        "block-cursor-blurred-background": selected,
+        "block-cursor-blurred-foreground": (*selected, *texts),
+        "block-hover-background": ("ui.background", "ui.foreground"),
+        "border-blurred": border,
+        "scrollbar": border,
+        "scrollbar-hover": ("ui.surface", "ui.background", "ui.foreground"),
+        "footer-key-foreground": ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",))),
+        "dialog": dialog,
+        "on-dialog": (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",),
+    }
+    return table.get(name)
+
+
 def theme_keys(variable: str, theme: ResolvedTheme) -> tuple[str, ...]:
     """Return the theme keys (``section.key``) a CSS variable derives from; ``KeyError`` when unmapped."""
     name = variable.removeprefix("$")
@@ -108,8 +157,9 @@ def theme_keys(variable: str, theme: ResolvedTheme) -> tuple[str, ...]:
         return (f"ui.{name}",)
     if name in ("panel", "footer-background"):
         return ("ui.panel",) if "panel" in theme.ui else ("ui.surface", "ui.primary")
-    if name == "border-blurred":
-        return ("ui.border-blurred",) if "border-blurred" in theme.ui else ("ui.surface",)
+    derived = _derived_keys(name, theme)
+    if derived is not None:
+        return derived
     if name in _FIXED:
         return _FIXED[name]
     if name.startswith("text-") and name[5:] in _COLORS:

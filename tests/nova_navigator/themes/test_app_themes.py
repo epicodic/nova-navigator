@@ -8,7 +8,7 @@ from textual.color import Color
 from nova_navigator.nova_navigator import NovaNavigator
 from tests.nova_navigator.themes.support import INVALID, MY_BLUE, ThemeEnv
 
-SHIPPED = ["nova-dark", "nova-light", "mc-classic", "nord", "gruvbox", "solarized-dark", "solarized-light"]
+SHIPPED = ["nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"]
 NORD_BACKGROUND = "#2E3440"
 
 

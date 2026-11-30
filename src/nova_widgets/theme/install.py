@@ -1,6 +1,7 @@
 """Textual glue: make the Nova themes the only themes of an App and activate one."""
 
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 from textual.app import App
@@ -14,7 +15,6 @@ SHIPPED_ORDER: tuple[str, ...] = (
     "nova-light",
     "mc-classic",
     "nord",
-    "gruvbox",
     "solarized-dark",
     "solarized-light",
 )
@@ -50,3 +50,8 @@ def install_themes(app: App[Any], themes: Mapping[str, ResolvedTheme], initial: 
     for theme in themes.values():
         app.register_theme(build_textual_theme(theme))
     app.theme = initial
+
+
+def textual_widgets_css() -> Path:
+    """Return the stylesheet with the rules for Textual-owned widgets (``Toast``, ``Tab``) that every Nova app loads."""
+    return Path(__file__).with_name("textual_widgets.tcss")

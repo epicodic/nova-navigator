@@ -19,13 +19,13 @@ class MenuBarItem(Static):
         width: auto;
 
         &:hover {
-            background: $panel-lighten-2;
-            color: $text;
+            background: $secondary;
+            color: $on-secondary;
         }
 
         &.-active {
             background: $primary;
-            color: $text;
+            color: $on-primary;
         }
     }
     """

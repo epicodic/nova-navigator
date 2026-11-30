@@ -60,7 +60,7 @@ class ModelEditor(Widget):
         .me-comment {
             width: 1fr;
             padding-top: 1;
-            color: $text-muted;
+            color: $on-dialog 75%;
         }
     }
     """

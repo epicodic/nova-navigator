@@ -7,6 +7,7 @@ import pytest
 
 from nova_navigator.config import loader
 from nova_navigator.config.filetypes import FileTypeConfig, Section
+from nova_widgets.theme import SHIPPED_ORDER
 from nova_widgets.theme.build import filetype_variable
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 
@@ -102,7 +103,8 @@ def test_every_default_name_exists_in_every_shipped_theme() -> None:
     sections = [s for s in FileTypeConfig.default_items() if isinstance(s, Section)]
     names = {spec[1:] for s in sections for spec in (s.color, s.background_color) if spec}
     themes = load_themes([shipped_themes_dir()]).themes
-    assert len(themes) >= 7
+    assert len(themes) == 6
+    assert set(themes) == set(SHIPPED_ORDER)
     for theme in themes.values():
         defined = {filetype_variable(key) for key in theme.filetype}
         for name in names:

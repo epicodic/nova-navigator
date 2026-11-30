@@ -22,8 +22,8 @@ class AnimatedIcon(Static):
         padding: 0 1;
 
         &:hover {
-            background: $panel-lighten-2;
-            color: $text;
+            background: $secondary;
+            color: $on-secondary;
         }
     }
     """

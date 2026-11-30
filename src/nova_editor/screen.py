@@ -100,7 +100,7 @@ class EditorScreen(Screen[None]):
         width: 100%;
         height: 1;
         background: $panel;
-        color: $text;
+        color: $foreground;
     }
 
     """

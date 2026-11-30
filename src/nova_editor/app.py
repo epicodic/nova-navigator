@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import ClassVar
 
 from textual import events
@@ -24,6 +24,7 @@ from nova_widgets.theme import (
     load_themes,
     ordered_theme_names,
     shipped_themes_dir,
+    textual_widgets_css,
     variable_defaults,
 )
 from nova_widgets.theme_picker import ThemePicker
@@ -42,6 +43,8 @@ class NovaEditApp(App[None]):
     """A thin host app for the Nova Editor using EditorScreen."""
 
     TITLE: ClassVar[str] = "nova_edit"
+
+    CSS_PATH: ClassVar[list[str | PurePath]] = [textual_widgets_css()]
 
     POLL_SECONDS: float = 2.0
     """Interval of the check for a change of the file on disk."""

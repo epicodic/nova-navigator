@@ -25,6 +25,7 @@ from nova_widgets.theme import (
     text_area_theme_from_variables,
     theme_variables,
 )
+from nova_widgets.theme.derive import derived_variables
 
 
 @pytest.fixture
@@ -52,10 +53,12 @@ def test_variable_names() -> None:
 
 def test_theme_variables(theme: ResolvedTheme) -> None:
     variables = theme_variables(theme)
-    assert len(variables) == len(FILETYPE_KEYS) + len(TERMINAL_KEYS)
     assert variables["ft-archive"] == "#AA0000"
     assert variables["term-red"] == "#102030"
-    assert all(key.startswith(("ft-", "term-")) for key in variables)
+    derived = derived_variables(theme.ui)
+    expected = {filetype_variable(key) for key in FILETYPE_KEYS} | {terminal_variable(key) for key in TERMINAL_KEYS} | set(derived)
+    assert set(variables) == expected
+    assert variables["on-dialog"] == derived["on-dialog"]
 
 
 def test_build_textual_theme(theme: ResolvedTheme) -> None:
@@ -154,9 +157,9 @@ def test_text_area_theme_from_variables_returns_none_when_a_key_is_missing(theme
     assert text_area_theme_from_variables("t", {}) is None
 
 
-def test_build_textual_theme_omits_border_blurred_when_absent(theme: ResolvedTheme) -> None:
+def test_build_textual_theme_derives_border_blurred_when_absent(theme: ResolvedTheme) -> None:
     assert "border-blurred" not in theme.ui
-    assert "border-blurred" not in build_textual_theme(theme).variables
+    assert build_textual_theme(theme).variables["border-blurred"] == derived_variables(theme.ui)["border-blurred"]
 
 
 def test_build_textual_theme_overrides_border_blurred_when_given(theme: ResolvedTheme) -> None:

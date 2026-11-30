@@ -9,6 +9,8 @@ TEXT_MIN = 4.5
 DIM_MIN = 3.0
 GRAPHIC_MIN = 3.0
 DIM_BLEND = 0.66
+BG_TONE_MAX = 1.5
+"""A swatch within this ratio of its ground is the ground tone itself (e.g. ANSI black on a dark terminal) and is skipped."""
 
 
 class Kind(Enum):
@@ -50,6 +52,7 @@ class Pair:
     dim: bool = False
     tag: str = ""
     skip_when: str = ""
+    bg_tone: bool = False
 
 
 @dataclass(frozen=True)

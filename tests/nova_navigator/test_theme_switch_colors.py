@@ -45,10 +45,10 @@ from nova_widgets.theme.model import ResolvedTheme
 
 _SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
 _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
-_SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "gruvbox", "nord", "solarized-dark", "solarized-light"}
-# WCAG non-text/large-text contrast floor for key badges. solarized-dark measures 3.23 with `$surface-lighten-1`; the
-# published Solarized palette bounds it, so 4.5 is not reachable.
-_MIN_BADGE_CONTRAST = 3.0
+_SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
+# The contrast check (pair `keybindings.badge`, TEXT 4.5) covers the same colours; this floor only guards the regression
+# that the badge text was `$text` (auto contrast) and rendered white on a white surface.
+_MIN_BADGE_CONTRAST = 4.5
 _PROBE_SIZE = (120, 40)
 _FROZEN_PULSE_INTERVAL = 3600.0  # seconds; longer than any test, so a pulsing icon never advances its frame
 
@@ -347,11 +347,35 @@ async def test_response_dialog_switch(make_app: _AppFactory) -> None:
         await pilot.pause()
         await show_dialog(app, pilot)
         dialog_box = app.screen.query_one("#dialog_box")
-        dark_background = dialog_box.styles.background
         dark_border = dialog_box.styles.border_top[1]
         await _assert_switch_clean(app, pilot, probe_name="response dialog", reference=reference)
-        assert dialog_box.styles.background != dark_background, "response dialog keeps its nova-dark background"
         assert dialog_box.styles.border_top[1] != dark_border, "response dialog keeps its nova-dark accent border"
+        _assert_dialog_follows_active_theme(app, dialog_box)
+
+
+def _assert_dialog_follows_active_theme(app: NovaNavigator, dialog_box: Widget) -> None:
+    """The dialog box draws its fill and text in the active theme's ``$dialog`` and ``$on-dialog``."""
+    variables = app.get_css_variables()
+    assert dialog_box.styles.background.rgb == Color.parse(variables["dialog"]).rgb, "dialog fill is not the theme's $dialog"
+    assert dialog_box.styles.background.a == Color.parse(variables["dialog"]).a, "dialog fill alpha is not the theme's $dialog"
+    assert dialog_box.styles.color.rgb == Color.parse(variables["on-dialog"]).rgb, "dialog text is not the theme's $on-dialog"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("target", ["nova-light", "mc-classic", "nord", "solarized-light"])
+async def test_response_dialog_follows_theme(make_app: _AppFactory, target: str) -> None:
+    app = make_app("nova-dark")
+    async with app.run_test(size=_PROBE_SIZE) as pilot:
+        await pilot.pause()
+        app.push_screen(ResponseDialog(ResponseRequest(title="Confirm", expected_responses=[Response.YES, Response.NO], message="Are you sure?")))
+        await pilot.pause()
+        app.theme = target
+        await pilot.pause()
+        dialog_box = app.screen.query_one("#dialog_box")
+        _assert_dialog_follows_active_theme(app, dialog_box)
+        if target == "mc-classic":
+            # MC classic has a dialog fill (lightgray); the check is only meaningful when the fill is opaque.
+            assert dialog_box.styles.background.a == 1.0, "MC classic dialog fill should be opaque"
 
 
 @pytest.mark.asyncio
@@ -639,7 +663,7 @@ async def test_key_capture_dialog_badge_contrast(make_app: _AppFactory) -> None:
 async def test_every_shipped_theme_exposes_nova_variables_and_border_blurred_override(make_app: _AppFactory) -> None:
     """Every shipped theme resolves the Nova variables, and an explicit ``[ui] border-blurred`` wins over Textual's.
 
-    Textual always derives ``$border-blurred``, so presence alone proves nothing. The nova-dark override (#808080) is
+    Textual always derives ``$border-blurred``, so presence alone proves nothing. The nova-dark override (#8A8A8A) is
     what the directory browser and editor borders draw, so its resolved value is compared, not just its existence.
     """
     app = make_app("nova-dark")
@@ -657,7 +681,7 @@ async def test_every_shipped_theme_exposes_nova_variables_and_border_blurred_ove
                 assert variables["border-blurred"].lower() == declared.lower(), f"{name}: border-blurred override not applied"
         app.theme = "nova-dark"
         await pilot.pause()
-        assert app.get_css_variables()["border-blurred"].lower() == "#808080"
+        assert app.get_css_variables()["border-blurred"].lower() == "#8a8a8a"
 
 
 # A nova-dark-only color (asserted below), hard-coded on purpose: a widget that ignores the theme keeps it on switch.

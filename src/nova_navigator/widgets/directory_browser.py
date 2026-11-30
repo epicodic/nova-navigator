@@ -1025,9 +1025,12 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
 
         style = self.rich_style
         force_bgcolor: Color | None = None
+        cursor_color: Color | None = None
         if row == self.cursor_row:
-            style += self.get_component_rich_style("cursor", partial=True)
+            cursor_style = self.get_component_rich_style("cursor", partial=True)
+            style += cursor_style
             force_bgcolor = style.bgcolor
+            cursor_color = cursor_style.color
 
         if y == 0:
             style += Style.from_meta({"row": -1})
@@ -1050,6 +1053,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             styles = self._highlight_style(item)
             if styles:
                 style += Style.combine(styles)
+            if cursor_color is not None and item.name not in self._item_colors:
+                # The cursor row uses one text color so that it is legible on the cursor fill whatever the file type.
+                style += Style(color=cursor_color)
 
         if force_bgcolor:
             style += Style(bgcolor=force_bgcolor)

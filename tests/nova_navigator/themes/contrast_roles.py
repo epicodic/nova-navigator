@@ -1,0 +1,149 @@
+"""Role-valid palette colours per theme key for the three palette themes (DEC-45).
+
+DEC-40 rule 3 accepts a finding only when the colours are the best the scheme's published palette allows *for that role*.
+This table names, per theme key, the published colours that are valid for the key's role:
+- Nord: the colour group the Nord guide assigns (Polar Night grounds, Snow Storm text, Frost accents, Aurora per semantic).
+- Solarized: the content tones for text, the accent named for the semantic, any accent for decorative roles.
+- MC classic: the colours the mc 4.8.30 default skin (``skins/default.ini``), ``filehighlight.ini`` and the syntax files use
+  for that element.
+A key that is absent has no alternative (grounds fixed by the scheme, ANSI colours fixed by the published terminal palette).
+A finding may be accepted only when no candidate of one of its keys clears it without creating another finding.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+
+class Role(NamedTuple):
+    """A published palette colour and where the scheme uses it."""
+
+    hex: str
+    source: str
+
+
+Candidates = dict[str, tuple[Role, ...]]
+
+_SKIN = "mc skins/default.ini"
+_SYN = "mc syntax"
+
+
+def _roles(*entries: tuple[str, str]) -> tuple[Role, ...]:
+    return tuple(Role(hex_value, source) for hex_value, source in entries)
+
+
+def _spread(table: Candidates, keys: list[str], roles: tuple[Role, ...]) -> None:
+    for key in keys:
+        table[key] = roles
+
+
+_UI_ACCENT_KEYS = ["ui.primary", "ui.secondary", "ui.accent"]
+_TOKENS = ["keyword", "keyword-flow", "number", "constant", "function", "class", "type", "builtin-type", "tag", "property", "operator", "link", "heading"]
+_FILETYPES = ["video", "image", "python", "archive", "pdf", "deb", "audio", "cpp", "executable"]
+
+
+def _nord() -> Candidates:
+    snow = _roles(("#D8DEE9", "nord4"), ("#E5E9F0", "nord5"), ("#ECEFF4", "nord6"))
+    frost = _roles(("#8FBCBB", "nord7"), ("#88C0D0", "nord8"), ("#81A1C1", "nord9"), ("#5E81AC", "nord10"))
+    aurora = _roles(("#D08770", "nord12"), ("#EBCB8B", "nord13"), ("#A3BE8C", "nord14"), ("#B48EAD", "nord15"))
+    table: Candidates = {
+        "ui.foreground": snow,
+        "ui.error": _roles(("#BF616A", "nord11")),
+        "ui.warning": _roles(("#EBCB8B", "nord13"), ("#D08770", "nord12")),
+        "ui.success": _roles(("#A3BE8C", "nord14")),
+        "ui.on-fill": _roles(("#2E3440", "nord0"), ("#ECEFF4", "nord6")),
+        "ui.border-blurred": frost + snow,
+        "filetype.broken-symlink": _roles(("#BF616A", "nord11")),
+        "syntax.comment": _roles(("#616E88", "nord3 bright"), ("#81A1C1", "nord9")),
+        "syntax.marker": frost,
+    }
+    _spread(table, _UI_ACCENT_KEYS, frost)
+    _spread(table, [f"filetype.{name}" for name in _FILETYPES], frost + aurora + snow)
+    _spread(table, [f"syntax.{name}" for name in _TOKENS], frost + aurora + snow)
+    _spread(table, ["syntax.string"], _roles(("#A3BE8C", "nord14")))
+    return table
+
+
+def _solarized(dark: bool) -> Candidates:
+    content = (
+        _roles(("#839496", "base0"), ("#93A1A1", "base1"), ("#EEE8D5", "base2"), ("#FDF6E3", "base3"))
+        if dark
+        else _roles(("#657B83", "base00"), ("#586E75", "base01"), ("#073642", "base02"), ("#002B36", "base03"))
+    )
+    accents = _roles(
+        ("#B58900", "yellow"), ("#CB4B16", "orange"), ("#DC322F", "red"), ("#D33682", "magenta"),
+        ("#6C71C4", "violet"), ("#268BD2", "blue"), ("#2AA198", "cyan"), ("#859900", "green"),
+    )  # fmt: skip
+    table: Candidates = {
+        "ui.foreground": content,
+        "ui.error": _roles(("#DC322F", "red")),
+        "ui.warning": _roles(("#B58900", "yellow"), ("#CB4B16", "orange")),
+        "ui.success": _roles(("#859900", "green")),
+        "ui.on-fill": _roles(("#FDF6E3", "base3"), ("#EEE8D5", "base2"), ("#002B36", "base03"), ("#073642", "base02")),
+        "filetype.broken-symlink": _roles(("#DC322F", "red")),
+        "syntax.comment": _roles(("#586E75", "base01"), ("#657B83", "base00")) if dark else _roles(("#93A1A1", "base1"), ("#839496", "base0")),
+        "syntax.string": _roles(("#2AA198", "cyan")),
+        "syntax.marker": content,
+    }
+    _spread(table, _UI_ACCENT_KEYS, accents)
+    _spread(table, [f"filetype.{name}" for name in (*_FILETYPES, "default", "text", "model")], accents)
+    _spread(table, [f"syntax.{name}" for name in _TOKENS], accents)
+    return table
+
+
+def _mc() -> Candidates:
+    lightgray = ("#AAAAAA", f"lightgray, {_SKIN}:28")
+    yellow = ("#FFFF55", f"yellow, {_SKIN}:39,78")
+    blue = ("#0000AA", f"blue, {_SKIN}:47,49")
+    black = ("#000000", f"black, {_SKIN}:45")
+    cyan = ("#00AAAA", f"cyan, {_SKIN}:29,76")
+    table: Candidates = {
+        "ui.foreground": _roles(lightgray, ("#FFFFFF", f"white, {_SKIN}:59"), black),
+        "ui.primary": _roles(cyan, blue, black),
+        "ui.secondary": _roles(lightgray, black),
+        "ui.accent": _roles(yellow, blue, black),
+        "ui.warning": _roles(yellow, ("#AA5500", f"brown, {_SKIN}:69")),
+        "ui.error": _roles(("#FF5555", f"brightred, {_SKIN}:63"), ("#AA0000", f"red, {_SKIN}:126")),
+        "ui.success": _roles(("#55FF55", f"brightgreen, {_SKIN}:60"), ("#00AA00", f"green, {_SKIN}:71")),
+        "ui.on-fill": _roles(black, ("#FFFFFF", f"white, {_SKIN}:76")),
+        "ui.border-blurred": _roles(lightgray, black),
+        "ui.dialog-border": _roles(black, blue),
+        "ui.dialog-title": _roles(blue, black),
+        "ui.dialog-edge": _roles(black, blue),
+        "ui.dialog-primary": _roles(blue, black),
+        "ui.dialog-warning": _roles(("#AA5500", f"brown, {_SKIN}:69"), yellow),
+        "ui.dialog-error": _roles(("#AA0000", f"red, {_SKIN}:126"), ("#FF5555", f"brightred, {_SKIN}:63")),
+        "ui.dialog-success": _roles(("#00AA00", f"green, {_SKIN}:71"), ("#55FF55", f"brightgreen, {_SKIN}:60")),
+        "filetype.default": _roles(lightgray),
+        "filetype.model": _roles(lightgray),
+        "filetype.text": _roles(("#AA5500", f"brown, {_SKIN}:69")),
+        "filetype.pdf": _roles(("#AA5500", f"brown, {_SKIN}:69")),
+        "filetype.video": _roles(("#00AA00", f"green, {_SKIN}:71")),
+        "filetype.audio": _roles(("#00AA00", f"green, {_SKIN}:71")),
+        "filetype.image": _roles(("#55FFFF", f"brightcyan, {_SKIN}:72")),
+        "filetype.python": _roles(("#00AAAA", f"cyan, {_SKIN}:70")),
+        "filetype.cpp": _roles(("#00AAAA", f"cyan, {_SKIN}:70")),
+        "filetype.archive": _roles(("#FF55FF", f"brightmagenta, {_SKIN}:68")),
+        "filetype.deb": _roles(("#FF55FF", f"brightmagenta, {_SKIN}:68")),
+        "filetype.executable": _roles(("#55FF55", f"brightgreen, {_SKIN}:60")),
+        "filetype.broken-symlink": _roles(("#FF5555", f"brightred, {_SKIN}:63")),
+        "syntax.comment": _roles(
+            ("#AA5500", f"brown, {_SYN}/python.syntax:245"),
+            ("#00AA00", f"green, {_SYN}/b.syntax:376"),
+            ("#55FF55", f"brightgreen, {_SYN}/pascal.syntax:129"),
+            ("#555555", f"gray, {_SYN}/kotlin.syntax:151"),
+        ),
+        "syntax.string": _roles(("#00AA00", f"green, {_SYN}/python.syntax:251"), ("#55FF55", f"brightgreen, {_SYN}/toml.syntax:22")),
+        "syntax.marker": _roles(("#5555FF", f"brightblue, {_SKIN}:106")),
+    }
+    tokens = _roles(yellow, ("#55FFFF", f"brightcyan, {_SYN}/c.syntax"), cyan, ("#FFFFFF", f"white, {_SYN}/python.syntax"), lightgray)
+    _spread(table, [f"syntax.{name}" for name in _TOKENS], tokens)
+    return table
+
+
+ROLE_CANDIDATES: dict[str, Candidates] = {
+    "nord": _nord(),
+    "solarized-dark": _solarized(dark=True),
+    "solarized-light": _solarized(dark=False),
+    "mc-classic": _mc(),
+}

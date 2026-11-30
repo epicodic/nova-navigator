@@ -9,7 +9,7 @@ from textual.containers import Vertical
 from textual.screen import ModalScreen
 from textual.widget import Widget
 
-from nova_widgets import ButtonBox, Response
+from nova_widgets import Button, ButtonBox, Response
 
 from ..format_utils import format_size
 from ..scheduler import ResponseRequest
@@ -34,9 +34,10 @@ class ResponseDialog(ModalScreen[Response]):
         align: center middle;
 
         #dialog_box {
-            border: round $accent;
-            background: $error-darken-2;
-            color: $text;
+            border: round $dialog-error;
+            border-title-color: $dialog-error;
+            background: $dialog;
+            color: $on-dialog;
             width: 50%;
             height: auto;
             padding: 1 1 0 1;
@@ -76,7 +77,7 @@ class ResponseDialog(ModalScreen[Response]):
             text = expected_response.tr
             _logger.warning(text)
             variant = "success" if expected_response.is_accepted else "error"
-            btn = widgets.Button(text, id=expected_response.name, variant=variant, flat=True)
+            btn = Button(text, id=expected_response.name, variant=variant)
             if expected_response.is_to_all:
                 to_all_buttons.append(btn)
             else:
@@ -124,7 +125,7 @@ class OverwriteResponseDialog(ResponseDialog):
         + """
     OverwriteResponseDialog {
         #file_info {
-            color: $text;
+            color: $on-dialog;
             padding: 0 1;
             margin: 1 0;
         }

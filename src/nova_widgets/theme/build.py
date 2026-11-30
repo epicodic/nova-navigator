@@ -7,6 +7,7 @@ from rich.style import Style
 from textual.theme import Theme
 from textual.widgets.text_area import TextAreaTheme
 
+from nova_widgets.theme.derive import derived_variables
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme
 from nova_widgets.theme.schema import FIXED_TOKEN_STYLES, SYNTAX_KEYS, SYNTAX_TOKENS
@@ -26,6 +27,7 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
     """Return the extra Textual variables (file-type colors and terminal palette) of a theme."""
     variables = {filetype_variable(key): value for key, value in theme.filetype.items()}
     variables.update({terminal_variable(key): value for key, value in theme.terminal.items()})
+    variables.update(derived_variables(theme.ui))
     return variables
 
 
@@ -43,9 +45,6 @@ def build_textual_theme(theme: ResolvedTheme) -> Theme:
     """Build the Textual ``Theme`` for a resolved theme."""
     ui = theme.ui
     variables = {**theme_variables(theme), **syntax_variables(theme)}
-    if "border-blurred" in ui:
-        # Overrides Textual's derived $border-blurred; absent means the derived value.
-        variables["border-blurred"] = ui["border-blurred"]
     return Theme(
         name=theme.name,
         primary=ui["primary"],

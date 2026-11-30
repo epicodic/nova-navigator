@@ -21,15 +21,18 @@ class MessageBox(Dialog):
     DEFAULT_CSS = """
     MessageBox {
         #dialog_box.-success {
-            background: $success-darken-3;
+            border: round $dialog-success;
+            border-title-color: $dialog-success;
         }
 
         #dialog_box.-warning {
-            background: $warning-darken-3;
+            border: round $dialog-warning;
+            border-title-color: $dialog-warning;
         }
 
         #dialog_box.-error {
-            background: $error-darken-3;
+            border: round $dialog-error;
+            border-title-color: $dialog-error;
         }
     }
     """

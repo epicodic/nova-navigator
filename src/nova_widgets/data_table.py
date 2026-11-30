@@ -33,6 +33,20 @@ class DataTable(_TextualDataTable[Any]):
             super().__init__()
             self.row = row
 
+    DEFAULT_CSS = """
+    DataTable > .datatable--fixed {
+        background: $secondary-tint;
+    }
+    DataTable > .datatable--header-cursor {
+        background: $accent;
+        color: $on-accent;
+    }
+    DataTable > .datatable--header-hover {
+        background: $secondary;
+        color: $on-secondary;
+    }
+    """
+
     _expand_column: int | None
     _hovered_row: int | None
 
