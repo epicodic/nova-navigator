@@ -16,6 +16,8 @@ compare-left-only = "#FD971F"
 compare-right-only = "#58D1EB"
 compare-different = "#F4005F"
 response-background = "#8B0000"
+# What 732fa39 drew: Textual's `auto 87%` text on the cursor fill; Rich dropped the alpha, so the drawn text is pure white.
+on-cursor = "#FFFFFF"
 
 [filetype]
 default = "#E0E0E0"

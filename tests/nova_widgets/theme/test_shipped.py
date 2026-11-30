@@ -70,6 +70,8 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
         "border-blurred": "#808080", "panel": "#242F38",
         "compare-left-only": "#FD971F", "compare-right-only": "#58D1EB", "compare-different": "#F4005F",
         "response-background": "#8B0000",
+        # what 732fa39 drew (Textual's auto 87% over the cursor fill, alpha dropped by Rich: pure white)
+        "on-cursor": "#FFFFFF",
     }  # fmt: skip
     # nn.tcss:46 and :53; every other file type equals the foreground (no section colors today)
     assert theme.filetype["executable"] == "#88FF88"

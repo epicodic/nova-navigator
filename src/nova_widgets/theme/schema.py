@@ -7,6 +7,7 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "on-fill",
     "cursor",
     "cursor-blurred",
+    "on-cursor",
     "selected",
     "dialog",
     "dialog-border",

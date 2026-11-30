@@ -3,7 +3,7 @@ from nova_widgets.theme import schema
 
 def test_key_counts() -> None:
     assert len(schema.UI_REQUIRED_KEYS) == 9
-    base = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "selected", "dialog")
+    base = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "on-cursor", "selected", "dialog")
     scoped = ("dialog-border", "dialog-title", "dialog-edge", "dialog-primary", "dialog-success", "dialog-warning", "dialog-error")
     compare = ("compare-left-only", "compare-right-only", "compare-different")
     assert (*base, *scoped, *compare, "response-background") == schema.UI_OPTIONAL_KEYS

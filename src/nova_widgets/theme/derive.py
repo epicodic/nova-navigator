@@ -1,6 +1,6 @@
 """Contrast-aware variables derived from a theme's ``[ui]`` colors (see ``docs/themes.md``, "Derived variables").
 
-Every value is computed from the theme's own colors; the optional keys ``on-fill``, ``cursor``, ``cursor-blurred``,
+Every value is computed from the theme's own colors; the optional keys ``on-fill``, ``cursor``, ``cursor-blurred``, ``on-cursor``,
 ``selected``, ``dialog``, ``response-background`` and ``compare-*`` override the derivation.
 Absent keys follow Textual's own formulas (``textual-dark`` is what the app looked like before themes existed): text on a fill
 is ``auto 87%``, ``<role>-hover`` is ``<role>-lighten-2``, ``cursor`` is ``accent-darken-3``, ``cursor-blurred`` is
@@ -120,7 +120,7 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
     out = {
         "cursor": _opaque(cursor),
         "cursor-blurred": _opaque(blurred),
-        "on-cursor": _best(texts, [cursor]) if "cursor" in ui else _auto(cursor),
+        "on-cursor": parse(ui["on-cursor"]) if "on-cursor" in ui else _best(texts, [cursor]) if "cursor" in ui else _auto(cursor),
         "on-cursor-blurred": _best(texts, [blurred]) if "cursor-blurred" in ui else foreground,
         "selected": _opaque(selected),
         "on-selected": _best(texts, [selected]) if "selected" in ui else _shade(primary, 3),

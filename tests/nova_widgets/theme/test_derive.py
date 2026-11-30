@@ -122,6 +122,14 @@ def test_given_cursor_family_wins() -> None:
     assert (variables["cursor"].lower(), variables["cursor-blurred"].lower(), variables["selected"].lower()) == ("#42301a", "#101010", "#303030")
 
 
+def test_on_cursor_key_is_used_as_given_and_absent_key_keeps_the_derived_text() -> None:
+    derived = derived_variables(NOVA_DARK)
+    assert derived["on-cursor"].lower() == _auto(derived["cursor"])
+    given = derived_variables({**NOVA_DARK, "on-cursor": "#FFFFFF"})
+    assert given["on-cursor"].lower() == "#ffffff"
+    assert given["cursor"].lower() == derived["cursor"].lower()
+
+
 def test_given_family_gets_a_readable_text_colour() -> None:
     variables = derived_variables(MC_CLASSIC)
     for fill, text in (("cursor", "on-cursor"), ("cursor-blurred", "on-cursor-blurred"), ("selected", "on-selected")):

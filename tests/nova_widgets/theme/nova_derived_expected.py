@@ -37,7 +37,8 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "input-selection-background": "#368AE966",
         "input-selection-foreground": "#E0E0E0",
         "on-accent": "#211505",
-        "on-cursor": "#F5EBDD",
+        # what 732fa39 drew (Textual's auto 87%, alpha dropped by Rich: pure white); pinned in nova-dark.toml [ui]
+        "on-cursor": "#FFFFFF",
         "on-cursor-blurred": "#E0E0E0",
         "on-dialog": "#E0E0E0",
         "on-error": "#F5E5E9",
