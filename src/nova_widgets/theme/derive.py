@@ -20,8 +20,10 @@ FILL_ROLES: tuple[str, ...] = ("primary", "secondary", "accent", "success", "war
 """Colors that the UI uses as a fill under text (menus, active items, focused buttons)."""
 
 _HOVER_SHIFT = 0.2
+_HOVER_STEP = 0.01
 _BORDER_MIN = 4.6
 _TEXT_MIN = 4.5
+_GRAPHIC_MIN = 3.0
 _CURSOR_MIX = 0.30
 _BLURRED_MIX = 0.5
 _SELECTED_MIX = 0.35
@@ -47,6 +49,20 @@ def _best(candidates: Sequence[Color], grounds: Sequence[Color]) -> Color:
 
 def _opaque(color: Color) -> Color:
     return color.with_alpha(1.0)
+
+
+def _hover(fill: Color, away: Color, grounds: Sequence[Color]) -> Color:
+    """Return the fill moved toward ``away``, shortening the move until it keeps its contrast on every ground.
+
+    A hover shade may not fall below the lesser of the fill's own contrast and the graphic threshold on any ground, so the
+    edge of a hovered control stays as visible as the base colour when that colour passes. The move never goes below 0.
+    """
+    steps = round(_HOVER_SHIFT / _HOVER_STEP)
+    for step in range(steps, -1, -1):
+        candidate = _opaque(fill.blend(away, step * _HOVER_STEP))
+        if all(_ratio(candidate, ground) >= min(_ratio(fill, ground), _GRAPHIC_MIN) for ground in grounds):
+            return candidate
+    return _opaque(fill)
 
 
 def _dialog_scoped(ui: Mapping[str, str], accent: Color, border: Color, out: Mapping[str, Color]) -> dict[str, Color]:
@@ -80,7 +96,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
         out[f"on-{role}"] = text
         # Hover moves the fill away from its text: toward whichever of foreground/background is farther from the text.
         away = _best([foreground, background], [text])
-        out[f"{role}-hover"] = _opaque(fill.blend(away, _HOVER_SHIFT))
+        out[f"{role}-hover"] = _hover(fill, away, (surface, background))
 
     cursor = parse(ui["cursor"]) if "cursor" in ui else _opaque(surface.blend(parse(ui["accent"]), _CURSOR_MIX))
     cursor_blurred = parse(ui["cursor-blurred"]) if "cursor-blurred" in ui else _opaque(surface.blend(cursor, _BLURRED_MIX))

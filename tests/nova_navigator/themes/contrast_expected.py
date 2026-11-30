@@ -114,16 +114,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
     },
     "solarized-dark": {
         "button.error.focus": Expected("accepted", ("TEXT 4.31 < 4.50, #FDF6E3 on #DB322F: role ui.error, ui.foreground, ui.on-fill; best role-valid ratio 4.31 (DEC-36, DEC-40 rule 3)")),
-        "button.error.hover.edge": Expected(
-            "accepted",
-            (
-                "GRAPHIC 2.36 < 3.00, #B03030 on #002B36: role ui.error, ui.foreground, ui.on-fill; best role-valid ratio 2.36 (the foreground and on-fill candidates "
-                "leave this edge at 2.36, they are text tones); the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1); the key is shared with other pairs: ui.on-fill=#002B36 (base03) passes this pair but creates 29 other findings, "
-                "e.g. bookmarks.edit, button.error.hover; ui.on-fill=#073642 (base02) passes this pair but creates 29 other findings, e.g. bookmarks.edit, "
-                "button.error.hover (DEC-36, DEC-40 rule 3)"
-            ),
-        ),
         "dialog.error.title": Expected("accepted", "TEXT 3.24 < 4.50, #DC322F on #002B36: role ui.error; best role-valid ratio 3.24 (DEC-36, DEC-40 rule 3)"),
         "dialog.response.title": Expected("accepted", "TEXT 3.24 < 4.50, #DC322F on #002B36: role ui.error; best role-valid ratio 3.24 (DEC-36, DEC-40 rule 3)"),
         "editor.token.builtin-type.cursor-line": Expected("accepted", ("TEXT 4.05 < 4.50, #B58900 on #073642: role syntax.builtin-type; best role-valid ratio 4.11 (DEC-36, DEC-40 rule 3)")),
@@ -186,8 +176,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "button.success.hover.edge": Expected(
             "accepted",
             (
-                "GRAPHIC 2.34 < 3.00, #9DAB2D on #FDF6E3: role ui.success, ui.foreground, ui.on-fill; best role-valid ratio 2.34; the colour is the derived hover shade "
-                "of the role colour (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
+                "GRAPHIC 2.97 < 3.00, #859900 on #FDF6E3: role ui.success, ui.foreground, ui.on-fill; best role-valid ratio 2.97; the derived hover shade cannot "
+                "fall below the base colour's 2.97 on this ground, so the hover is the role colour itself (DEC-41 ruling 1) (DEC-36, DEC-40 rule 3)"
             ),
         ),
         "button.warning.focus": Expected(

@@ -17,7 +17,13 @@ MC_CLASSIC = {
     "success": "#55FF55", "foreground": "#AAAAAA", "background": "#0000AA", "surface": "#0000AA", "on-fill": "#000000",
     "cursor": "#00AAAA", "cursor-blurred": "#000000", "selected": "#000000",
 }  # fmt: skip
+SOLARIZED_DARK = {
+    "primary": "#2AA198", "secondary": "#586E75", "accent": "#B58900", "warning": "#B58900", "error": "#DC322F",
+    "success": "#859900", "foreground": "#93A1A1", "background": "#002B36", "surface": "#002B36", "on-fill": "#FDF6E3",
+}  # fmt: skip
 THEMES = {"nova-dark": NOVA_DARK, "mc-classic": MC_CLASSIC}
+HOVER_THEMES = {**THEMES, "solarized-dark": SOLARIZED_DARK}
+GRAPHIC_MIN = 3.0
 TEXT_MIN = 4.5
 
 
@@ -47,6 +53,21 @@ def test_hover_keeps_at_least_the_contrast_of_the_fill() -> None:
     variables = derived_variables(NOVA_DARK)
     for role in FILL_ROLES:
         assert _ratio(variables[f"{role}-hover"], variables[f"on-{role}"]) >= _ratio(NOVA_DARK[role], variables[f"on-{role}"])
+
+
+@pytest.mark.parametrize("name", HOVER_THEMES)
+@pytest.mark.parametrize("role", FILL_ROLES)
+def test_hover_keeps_the_fill_contrast_on_dark_grounds_up_to_the_graphic_threshold(name: str, role: str) -> None:
+    ui = HOVER_THEMES[name]
+    variables = derived_variables(ui)
+    for ground in (ui["surface"], ui["background"]):
+        base = _ratio(ui[role], ground)
+        assert _ratio(variables[f"{role}-hover"], ground) >= min(base, GRAPHIC_MIN), (name, role, ground)
+
+
+def test_error_hover_on_solarized_dark_stays_visible_on_the_background() -> None:
+    hover = derived_variables(SOLARIZED_DARK)["error-hover"]
+    assert _ratio(hover, SOLARIZED_DARK["background"]) >= GRAPHIC_MIN
 
 
 def test_absent_cursor_family_uses_the_documented_blends() -> None:
