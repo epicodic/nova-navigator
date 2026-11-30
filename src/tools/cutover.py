@@ -49,19 +49,23 @@ After the run:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+type JsonValue = dict[str, JsonValue] | list[JsonValue] | str | int | float | bool | None
+
 CARRY_TOP = (".agents", ".devkit", ".serena")
+CARRY_NAMES = (*CARRY_TOP, ".claude")
 DELETE_NAMES = (".cache", ".hypothesis", ".pytest_cache", ".venv")
 DROPPABLE = (".ruff_cache", "__pycache__")
 MAX_PROJECT_DIR_NAME = 200
@@ -69,6 +73,7 @@ MAX_PROJECT_DIR_NAME = 200
 MAIN_REF = "refs/heads/main"
 CONTAINER_EXTRA_ENTRIES = (".claude", ".git")
 IN_PROGRESS_MARKERS = ("index.lock", "MERGE_HEAD", "rebase-merge", "rebase-apply", "BISECT_LOG")
+SETTINGS_REL = Path(".claude", "settings.local.json")
 
 
 @dataclass(frozen=True)
@@ -120,6 +125,10 @@ class Step:
     kind: str
     text: str
     run: Callable[[], None]
+
+
+def _noop() -> None:
+    """Placeholder run for a planned step; replaced in later tasks."""
 
 
 def project_dir_name(path: Path) -> str:
@@ -314,17 +323,215 @@ def _name_length_problems(cfg: Config) -> list[Problem]:
     return problems
 
 
+def _pointer_part(key: str) -> str:
+    """Escape one object key for use in a JSON pointer."""
+    return key.replace("~", "~0").replace("/", "~1")
+
+
+def merge_settings(a: JsonValue, b: JsonValue, pointer: str = "") -> tuple[JsonValue, list[str]]:
+    """Merge the main settings ``b`` into the container settings ``a``.
+
+    Dicts merge key by key over the union of keys, ``a``'s keys first. Lists are ``a`` followed by the items of
+    ``b`` not already in ``a``. Equal scalars are kept. Anything else is a conflict: the merged value keeps ``a``
+    and the returned message names the JSON pointer.
+    """
+    if isinstance(a, dict) and isinstance(b, dict):
+        merged: dict[str, JsonValue] = {}
+        conflicts: list[str] = []
+        for key in a:
+            if key in b:
+                value, sub = merge_settings(a[key], b[key], f"{pointer}/{_pointer_part(key)}")
+                merged[key] = value
+                conflicts.extend(sub)
+            else:
+                merged[key] = a[key]
+        for key in b:
+            if key not in a:
+                merged[key] = b[key]
+        return merged, conflicts
+    if isinstance(a, list) and isinstance(b, list):
+        return a + [item for item in b if item not in a], []
+    if type(a) is type(b) and a == b:
+        return a, []
+    return a, [f"{pointer or '/'}: container={a!r} main={b!r}"]
+
+
+def _exists(path: Path) -> bool:
+    """Return True when ``path`` exists, including a broken symlink."""
+    return path.exists() or path.is_symlink()
+
+
+def _unknown_ignored_problems(cfg: Config) -> list[Problem]:
+    """Check 4: every ignored item of main is carried, deleted, dropped as a cache, or discarded.
+
+    Items are discarded only when ``--discard-unlisted`` is given.
+    """
+    if cfg.discard_unlisted:
+        return []
+    result = _git(cfg.main, "status", "--ignored", "--porcelain", "-z", "--untracked-files=all")
+    if result.returncode != 0:
+        return [Problem("REQ-11", f"git status failed in {cfg.main}: {result.stderr.strip()}")]
+    unknown: set[str] = set()
+    for entry in result.stdout.split("\0"):
+        if not entry.startswith("!! "):
+            continue
+        parts = PurePosixPath(entry[3:]).parts
+        if parts[0] in CARRY_NAMES or parts[0] in DELETE_NAMES or any(part in DROPPABLE for part in parts):
+            continue
+        unknown.add(parts[0])
+    return [Problem("REQ-11", f"unknown ignored item {name} would be lost") for name in sorted(unknown)]
+
+
+def _carry_paths(main: Path) -> list[Path]:
+    """Return the paths relative to the container that move from main into the container."""
+    paths = [Path(name) for name in CARRY_TOP]
+    claude = main / ".claude"
+    if claude.is_dir():
+        entries = sorted(claude.iterdir())
+        paths.extend(Path(".claude", entry.name) for entry in entries if entry.name != SETTINGS_REL.name)
+    return paths
+
+
+def _same_entry(a: Path, b: Path) -> bool:
+    """Return True when two entries are symlinks to the same target or regular files with identical bytes."""
+    if a.is_symlink() or b.is_symlink():
+        return a.is_symlink() and b.is_symlink() and os.readlink(a) == os.readlink(b)
+    if a.is_file() and b.is_file():
+        return a.read_bytes() == b.read_bytes()
+    return False
+
+
+def _carry_conflict_problems(cfg: Config) -> list[Problem]:
+    """Check 5 (entries): a carried entry must not exist in the container with different content."""
+    problems: list[Problem] = []
+    for rel in _carry_paths(cfg.main):
+        src = cfg.main / rel
+        dst = cfg.container / rel
+        if _exists(src) and _exists(dst) and not _same_entry(src, dst):
+            problems.append(Problem("REQ-5", f"{dst} already exists in the container and differs from {src}"))
+    return problems
+
+
+def _settings_problems(cfg: Config) -> list[Problem]:
+    """Check 5 (settings): the container and main settings must merge without conflict."""
+    dst = cfg.container / SETTINGS_REL
+    src = cfg.main / SETTINGS_REL
+    if not (dst.is_file() and src.is_file()):
+        return []
+    try:
+        container_settings: JsonValue = json.loads(dst.read_text(encoding="utf-8"))
+        main_settings: JsonValue = json.loads(src.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [Problem("REQ-5", f"cannot merge the settings: {dst} or {src} is not readable JSON ({exc})")]
+    _, conflicts = merge_settings(container_settings, main_settings)
+    return [Problem("REQ-5", f"settings conflict between {dst} and {src}: {conflict}") for conflict in conflicts]
+
+
+def _session_clash_problems(cfg: Config) -> list[Problem]:
+    """Check 6: no session file of main or focus may already exist under its destination project directory."""
+    moves = [(cfg.main, cfg.container)]
+    branch = focus_branch(cfg)
+    if branch is not None:
+        moves.append((cfg.focus, focus_target_for(cfg, branch)))
+    problems: list[Problem] = []
+    for source, destination in moves:
+        src_dir = cfg.claude_projects / project_dir_name(source)
+        if not src_dir.is_dir():
+            continue
+        dst_dir = cfg.claude_projects / project_dir_name(destination)
+        for entry in sorted(src_dir.iterdir()):
+            clash = dst_dir / entry.name
+            if _exists(clash):
+                problems.append(Problem("REQ-10", f"session data {entry} clashes with {clash}"))
+    return problems
+
+
 def run_checks(cfg: Config) -> list[Problem]:
     """Run every pre-flight check and return the problems found. An empty list means the run may proceed."""
     problems = _process_problems(cfg)
     if (cfg.container / ".git").is_dir():
         problems.extend(_dirty_problems(cfg))
         problems.extend(_layout_problems(cfg))
+        if cfg.main.is_dir():
+            problems.extend(_unknown_ignored_problems(cfg))
+        problems.extend(_carry_conflict_problems(cfg))
+        problems.extend(_settings_problems(cfg))
+        problems.extend(_session_clash_problems(cfg))
     else:
         problems.append(Problem("REQ-1", f"{cfg.container} is not a bare container: the .git directory is missing"))
     problems.extend(_tool_problems(cfg))
     problems.extend(_name_length_problems(cfg))
     return problems
+
+
+def _session_rewrite_summary(cfg: Config) -> tuple[int, int]:
+    """Return (files, bytes) of the session files that mention the old main or focus path.
+
+    Only the main and focus project directories are searched.
+    """
+    old_paths = (str(cfg.main).encode(), str(cfg.focus).encode())
+    files = 0
+    size = 0
+    for source in (cfg.main, cfg.focus):
+        root = cfg.claude_projects / project_dir_name(source)
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.jsonl")):
+            data = path.read_bytes()
+            if any(old in data for old in old_paths):
+                files += 1
+                size += len(data)
+    return files, size
+
+
+def build_plan(cfg: Config, backup_dir: Path) -> list[Step]:
+    """Return the numbered plan for steps 3 to 12. Nothing is changed.
+
+    Only the session files are read, to size the cwd rewrite summary. Raises ``ValueError`` when the focus
+    worktree has no branch; the checks reject that case before a plan is built.
+    """
+    branch = focus_branch(cfg)
+    if branch is None:
+        raise ValueError(f"{cfg.focus} has no branch; run the checks first")
+    target = focus_target_for(cfg, branch)
+    container = str(cfg.container)
+    main = str(cfg.main)
+    focus = str(cfg.focus)
+    target_text = str(target)
+    aside = backup_dir / "aside" / "main"
+    carry_text = ", ".join((*CARRY_TOP, ".claude/*"))
+    cache_text = ", ".join(DELETE_NAMES)
+    files, size = _session_rewrite_summary(cfg)
+    sessions = f"move Claude sessions of {main} and {focus} to {container} and {target_text}"
+    rewrite = f"rewrite cwd in {files} files ({size} bytes)"
+    uv = cfg.uv
+    skip = "skipped (--skip-venv): " if cfg.skip_venv else ""
+    lines: list[tuple[str, str]] = [
+        ("backup", f"backup {backup_dir}"),
+        ("git", f"git -C {container} worktree move {focus} {target_text}"),
+        ("mv", f"set aside {carry_text} from {main} into {aside}"),
+        ("rm", f"delete caches {cache_text} in {main}"),
+        ("git", f"git -C {container} worktree remove {main}"),
+        ("git", f"git -C {container} config core.bare false"),
+        ("git", f"git -C {container} symbolic-ref HEAD {MAIN_REF}"),
+        ("git", f"git -C {container} reset -q --hard HEAD"),
+        ("mv", f"carry {carry_text} from {aside} back into {container}"),
+        ("merge", f"merge {main}/.claude/settings.local.json into {container}/.claude/settings.local.json"),
+        ("rm", f"delete caches {cache_text} in {target_text}"),
+        ("session", f"{sessions}; {rewrite}"),
+        ("uv", f"{skip}{uv} sync --frozen --project {container}"),
+        ("uv", f"{skip}{uv} sync --frozen --check --project {container}"),
+        ("uv", f"{skip}{uv} sync --frozen --project {target_text}"),
+        ("uv", f"{skip}{uv} sync --frozen --check --project {target_text}"),
+        ("git", f"git -C {container} worktree list --porcelain; report the result"),
+    ]
+    return [Step(number, kind, text, _noop) for number, (kind, text) in enumerate(lines, start=1)]
+
+
+def print_plan(steps: list[Step]) -> None:
+    """Print each step as ``N. <kind>: <text>``."""
+    for step in steps:
+        print(f"{step.number}. {step.kind}: {step.text}")
 
 
 def _default_claude_projects() -> Path:
@@ -385,11 +592,25 @@ def main(argv: list[str] | None = None) -> int:
         for problem in problems:
             print(f"CHECK FAILED [{problem.req}] {problem.message}", file=sys.stderr)
         return 2
+    steps = build_plan(cfg, cfg.backup_root)
     if cfg.dry_run:
         print("all checks passed; dry run, nothing changed")
+        print_plan(steps)
         return 0
+    print_plan(steps)
+    if not cfg.yes and not _confirmed():
+        print("cutover cancelled; nothing changed", file=sys.stderr)
+        return 1
     print("all checks passed, but the cutover steps are not implemented in this build; nothing changed", file=sys.stderr)
     return 3
+
+
+def _confirmed() -> bool:
+    """Ask the owner to type ``cutover``. Any other answer, or a closed input, means no."""
+    try:
+        return input('type "cutover" to proceed: ').strip() == "cutover"
+    except EOFError:
+        return False
 
 
 if __name__ == "__main__":

@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from tests.tools.cutover_fixtures import SCRIPT, Disposable, git, make_disposable, run_cutover, snapshot
+from tests.tools.cutover_fixtures import SCRIPT, Disposable, git, make_disposable, project_dir, run_cutover, snapshot
 from tools import cutover
 
 FORBIDDEN_IN_HELP = ("devkit", ".agents", "/home/", "story", "ACT3", "DEC-", "REQ-")
+DRY_RUN_ORDER = ("backup", "worktree move", "worktree remove", "core.bare false", "reset", "uv sync")
 
 
 def _config(d: Disposable, *, skip_venv: bool = True) -> cutover.Config:
@@ -138,3 +140,136 @@ def test_focus_target_derived_from_branch(tmp_path: Path) -> None:
     assert branch == "activity/X-1"
     assert cutover.focus_target_for(cfg, branch) == d.worktrees / "activity-X-1"
     assert cutover.focus_target_for(cfg, "feature/other-2") == d.worktrees / "feature-other-2"
+
+
+def _failure_lines(result: subprocess.CompletedProcess[str]) -> list[str]:
+    output = result.stdout + result.stderr
+    return sorted(line for line in output.splitlines() if line.startswith("CHECK FAILED"))
+
+
+def _write_settings_conflict(d: Disposable) -> None:
+    (d.container / ".claude" / "settings.local.json").write_text('{"mode": "plan"}\n', encoding="utf-8")
+    (d.container / "main" / ".claude" / "settings.local.json").write_text('{"mode": "edit"}\n', encoding="utf-8")
+
+
+def _ignore(d: Disposable, pattern: str) -> None:
+    exclude = d.container / ".git" / "info" / "exclude"
+    exclude.write_text(exclude.read_text(encoding="utf-8") + f"{pattern}\n", encoding="utf-8")
+
+
+def test_dry_run_lists_all_steps_in_order(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--dry-run")
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines = [line for line in result.stdout.splitlines() if re.match(r"^\d+\. ", line)]
+    numbers = [int(line.split(".", 1)[0]) for line in lines]
+    assert numbers == list(range(1, len(lines) + 1))
+    position = 0
+    for needle in DRY_RUN_ORDER:
+        matches = [i for i in range(position, len(lines)) if needle in lines[i]]
+        assert matches, f"{needle!r} missing or out of order after line {position}"
+        position = matches[0] + 1
+    for line in lines:
+        assert str(d.root) in line, line
+
+
+def test_dry_run_leaves_everything_unchanged(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    pycache = SCRIPT.parent / "__pycache__"
+    pycache_before = sorted(pycache.glob("*")) if pycache.exists() else []
+    before = snapshot(d.container, d.worktrees, d.projects, d.root / "private")
+    result = run_cutover(d, "--dry-run")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert snapshot(d.container, d.worktrees, d.projects, d.root / "private") == before
+    assert not (d.root / "nova-navigator.cutover-backup").exists()
+    pycache_after = sorted(pycache.glob("*")) if pycache.exists() else []
+    assert pycache_after == pycache_before
+
+
+def test_dry_run_reports_same_failures_as_real_run(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    (d.container / "main" / "README.md").write_text("changed\n", encoding="utf-8")
+    dry = run_cutover(d, "--dry-run")
+    real = run_cutover(d, "--yes")
+    assert dry.returncode == 2, dry.stdout + dry.stderr
+    assert real.returncode == 2, real.stdout + real.stderr
+    assert _failure_lines(dry)
+    assert _failure_lines(dry) == _failure_lines(real)
+
+
+def test_aborted_run_writes_no_backup(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    _write_settings_conflict(d)
+    result = run_cutover(d, "--yes")
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert not (d.root / "nova-navigator.cutover-backup").exists()
+
+
+def test_settings_scalar_conflict_aborts_and_dry_run_names_it(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    _write_settings_conflict(d)
+    result = run_cutover(d, "--dry-run")
+    assert result.returncode == 2, result.stdout + result.stderr
+    lines = [line for line in (result.stdout + result.stderr).splitlines() if "[REQ-5]" in line]
+    assert any("/mode" in line for line in lines), lines
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "expected", "pointers"),
+    [
+        ({"a": 1}, {"b": 2}, {"a": 1, "b": 2}, []),
+        ({"allow": ["a", "b"]}, {"allow": ["b", "c"]}, {"allow": ["a", "b", "c"]}, []),
+        ({"mode": "x"}, {"mode": "x"}, {"mode": "x"}, []),
+        ({"mode": "plan"}, {"mode": "edit"}, {"mode": "plan"}, ["/mode"]),
+        ({"env": {"K": "1"}}, {"env": {"K": "2"}}, {"env": {"K": "1"}}, ["/env/K"]),
+        ({"mode": "plan"}, {"mode": ["x"]}, {"mode": "plan"}, ["/mode"]),
+    ],
+)
+def test_settings_merge_cases(
+    a: dict[str, cutover.JsonValue],
+    b: dict[str, cutover.JsonValue],
+    expected: dict[str, cutover.JsonValue],
+    pointers: list[str],
+) -> None:
+    merged, conflicts = cutover.merge_settings(a, b)
+    assert merged == expected
+    assert len(conflicts) == len(pointers)
+    for conflict, pointer in zip(conflicts, pointers, strict=True):
+        assert conflict.startswith(f"{pointer}: ")
+
+
+def test_session_clash_aborts_and_dry_run_names_it(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    destination_dir = project_dir(d, d.container)
+    (destination_dir / "s1.jsonl").write_text('{"cwd":"x"}\n', encoding="utf-8")
+    source = project_dir(d, d.container / "main") / "s1.jsonl"
+    result = run_cutover(d, "--dry-run")
+    assert result.returncode == 2, result.stdout + result.stderr
+    lines = [line for line in (result.stdout + result.stderr).splitlines() if "[REQ-10]" in line]
+    assert lines, result.stdout + result.stderr
+    assert str(source) in lines[0]
+    assert str(destination_dir / "s1.jsonl") in lines[0]
+
+
+def test_unknown_ignored_item_aborts_unless_discard(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    _ignore(d, ".mystery")
+    (d.container / "main" / ".mystery").mkdir()
+    (d.container / "main" / ".mystery" / "data.bin").write_text("x\n", encoding="utf-8")
+    result = run_cutover(d, "--dry-run")
+    assert result.returncode == 2, result.stdout + result.stderr
+    lines = [line for line in (result.stdout + result.stderr).splitlines() if "[REQ-11]" in line]
+    assert any(".mystery" in line for line in lines), lines
+    discarded = run_cutover(d, "--discard-unlisted", "--dry-run")
+    assert discarded.returncode == 0, discarded.stdout + discarded.stderr
+
+
+def test_pycache_and_ruff_cache_droppable(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    _ignore(d, ".ruff_cache")
+    (d.container / "main" / ".ruff_cache").mkdir()
+    (d.container / "main" / ".ruff_cache" / "x").write_text("x\n", encoding="utf-8")
+    (d.container / "main" / "pkg" / "__pycache__").mkdir(parents=True)
+    (d.container / "main" / "pkg" / "__pycache__" / "x").write_text("x\n", encoding="utf-8")
+    result = run_cutover(d, "--dry-run")
+    assert result.returncode == 0, result.stdout + result.stderr
