@@ -48,8 +48,7 @@ _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
 _SHIPPED_THEME_NAMES = {"nova-dark", "nova-light", "mc-classic", "nord", "solarized-dark", "solarized-light"}
 # The contrast check (pair `keybindings.badge`, TEXT 4.5) covers the same colours; this floor only guards the regression
 # that the badge text was `$text` (auto contrast) and rendered white on a white surface.
-# solarized-dark measures 3.29 with its present colours; the floor rises to 4.5 with the Solarized values (ACT11 Task 5).
-_MIN_BADGE_CONTRAST = 3.0
+_MIN_BADGE_CONTRAST = 4.5
 _PROBE_SIZE = (120, 40)
 _FROZEN_PULSE_INTERVAL = 3600.0  # seconds; longer than any test, so a pulsing icon never advances its frame
 
