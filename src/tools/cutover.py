@@ -24,6 +24,10 @@ Usage:
 
     Add ``--yes`` to skip the confirmation prompt.
 
+    Only the Claude session data, for a repeated run or before the git steps::
+
+        python3 -B cutover.py --container PATH --sessions-only
+
 Exit codes:
     0  success, or a dry run that passed every check
     1  the confirmation prompt was declined
@@ -76,9 +80,10 @@ MAX_PROJECT_DIR_NAME = 200
 
 MAIN_REF = "refs/heads/main"
 JOURNAL_NAME = "journal.txt"
+SESSIONS_NAME = "sessions.json"
+CLAUDE_UNTRACKED = "?? .claude/"
 RECOVER_NAME = "RECOVER.txt"
 STOP_THROUGH_STEP = 10
-NOT_IMPLEMENTED_RECIPE = ("# not implemented in this build: nothing to undo",)
 CONTAINER_EXTRA_ENTRIES = (".claude", ".git")
 IN_PROGRESS_MARKERS = ("index.lock", "MERGE_HEAD", "rebase-merge", "rebase-apply", "BISECT_LOG")
 SETTINGS_REL = Path(".claude", "settings.local.json")
@@ -134,10 +139,6 @@ class Step:
     text: str
     run: Callable[[], None]
     recipe: tuple[str, ...] = ()
-
-
-def _noop() -> None:
-    """Placeholder run for a planned step that is not implemented yet."""
 
 
 def project_dir_name(path: Path) -> str:
@@ -528,11 +529,11 @@ def build_plan(cfg: Config, backup_dir: Path) -> list[Step]:
         ("merge", f"merge {main}/.claude/settings.local.json into {container}/.claude/settings.local.json"),
         ("rm", f"delete caches {cache_text} in {target_text}"),
         ("session", f"{sessions}; {rewrite}"),
-        ("uv", f"{skip}{uv} sync --frozen --project {container}"),
-        ("uv", f"{skip}{uv} sync --frozen --check --project {container}"),
-        ("uv", f"{skip}{uv} sync --frozen --project {target_text}"),
-        ("uv", f"{skip}{uv} sync --frozen --check --project {target_text}"),
-        ("git", f"git -C {container} worktree list --porcelain; report the result"),
+        ("uv", f"{skip}{uv} sync --frozen in {container}"),
+        ("uv", f"{skip}{uv} sync --frozen --check in {container}"),
+        ("uv", f"{skip}{uv} sync --frozen in {target_text}"),
+        ("uv", f"{skip}{uv} sync --frozen --check in {target_text}"),
+        ("verify", f"check git state and layout against {backup_dir}; print next steps"),
     ]
     plan_text = "".join(f"{number}. {kind}: {text}\n" for number, (kind, text) in enumerate(lines, start=1))
     recipes = _recipes(cfg, backup_dir, target)
@@ -548,12 +549,14 @@ def build_plan(cfg: Config, backup_dir: Path) -> list[Step]:
         partial(_carry_aside, cfg.container, aside),
         partial(_merge_settings_file, cfg.container, aside / SETTINGS_REL),
         partial(_remove_caches, target),
+        partial(move_sessions, cfg, backup_dir, target),
+        partial(_venv_step, cfg, cfg.container, False),
+        partial(_venv_step, cfg, cfg.container, True),
+        partial(_venv_step, cfg, target, False),
+        partial(_venv_step, cfg, target, True),
+        partial(_verify, cfg, backup_dir, target),
     ]
-    steps: list[Step] = []
-    for number, (kind, text) in enumerate(lines, start=1):
-        run = runs[number - 1] if number <= len(runs) else _noop
-        steps.append(Step(number, kind, text, run, recipes.get(number, NOT_IMPLEMENTED_RECIPE)))
-    return steps
+    return [Step(number, kind, text, run, recipes[number]) for number, ((kind, text), run) in enumerate(zip(lines, runs, strict=True), start=1)]
 
 
 def _new_backup_dir(root: Path) -> Path:
@@ -577,6 +580,15 @@ def _aside_paths(root: Path) -> list[Path]:
     if claude.is_dir() and not claude.is_symlink():
         paths.extend(Path(".claude", entry.name) for entry in sorted(claude.iterdir()))
     return paths
+
+
+def _venv_recipe(uv: str, checkout: Path, *, check: bool) -> tuple[str, ...]:
+    """Return the undo block of a virtual environment step: nothing is restored, the re-run command is printed."""
+    flags = " --check" if check else ""
+    return (
+        "# nothing to undo: the virtual environment is rebuilt, not restored",
+        f"# re-run: cd {shlex.quote(str(checkout))} && {shlex.quote(uv)} sync --frozen{flags}",
+    )
 
 
 def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str, ...]]:
@@ -615,6 +627,15 @@ def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str
         9: tuple(f"$ mv -- {q(str(cfg.container / rel))} {q(str(aside / rel))}" for rel in carried) or ("# nothing to undo: nothing was carried",),
         10: (settings_undo,),
         11: ("# caches are not restored: uv sync and the test tools recreate them",),
+        12: (
+            "# reverse each record of this file, from the last to the first: mv -- <to> <from>",
+            f"# manifest: {q(str(backup_dir / SESSIONS_NAME))}",
+        ),
+        13: _venv_recipe(cfg.uv, cfg.container, check=False),
+        14: _venv_recipe(cfg.uv, cfg.container, check=True),
+        15: _venv_recipe(cfg.uv, target, check=False),
+        16: _venv_recipe(cfg.uv, target, check=True),
+        17: ("# nothing to undo: verification changes nothing",),
     }
 
 
@@ -631,7 +652,7 @@ def _recover_text(lines: list[tuple[str, str]], recipes: dict[int, tuple[str, ..
     for number, (kind, text) in enumerate(lines, start=1):
         parts.append(f"== step {number} ==")
         parts.append(f"{kind}: {text}")
-        parts.extend(recipes.get(number, NOT_IMPLEMENTED_RECIPE))
+        parts.extend(recipes[number])
         parts.append("")
     return "\n".join(parts) + "\n"
 
@@ -744,6 +765,286 @@ def _merge_settings_file(container: Path, aside_settings: Path) -> None:
     os.replace(temp, dst)
 
 
+def _session_moves(cfg: Config, focus_target: Path | None) -> list[tuple[Path, Path]]:
+    """Return (old checkout path, new checkout path) for each project directory that moves."""
+    moves = [(cfg.main, cfg.container)]
+    if focus_target is not None:
+        moves.append((cfg.focus, focus_target))
+    return moves
+
+
+def _session_files(root: Path) -> list[Path]:
+    """Return every regular ``*.jsonl`` file below ``root``. Directory symlinks are not followed."""
+    found: list[Path] = []
+    for dirpath, _, filenames in os.walk(root):
+        for name in filenames:
+            path = Path(dirpath) / name
+            if name.endswith(".jsonl") and not path.is_symlink():
+                found.append(path)
+    return sorted(found)
+
+
+def rewrite_cwd_in_file(path: Path, old: str, new: str) -> bool:
+    """Replace ``"cwd":"<old>"`` and ``"cwd":"<old>/`` with the new path in one session file. Returns True when it changed.
+
+    The bytes are replaced exactly, nothing is re-serialised. The result is streamed to ``<file>.tmp`` in the same
+    directory, flushed to disk and renamed over the original. A file without a matching pattern is not rewritten.
+    """
+    prefix = b'"cwd":"'
+    old_bytes = os.fsencode(old)
+    new_bytes = os.fsencode(new)
+    replacements = (
+        (prefix + old_bytes + b'"', prefix + new_bytes + b'"'),
+        (prefix + old_bytes + b"/", prefix + new_bytes + b"/"),
+    )
+    temp = path.with_name(f"{path.name}.tmp")
+    changed = False
+    with path.open("rb") as source, temp.open("wb") as target:
+        for line in source:
+            rewritten = line
+            for pattern, replacement in replacements:
+                rewritten = rewritten.replace(pattern, replacement)
+            changed = changed or rewritten != line
+            target.write(rewritten)
+        target.flush()
+        os.fsync(target.fileno())
+    if not changed:
+        temp.unlink()
+        return False
+    os.replace(temp, path)
+    return True
+
+
+def _session_record(source: Path, moved: Path, rewritten: bool) -> dict[str, JsonValue]:
+    """Return one manifest record for a moved entry or session file."""
+    return {"from": str(source), "to": str(moved), "rewritten": rewritten}
+
+
+def _moved_records(source: Path, moved: Path, old: str, new: str) -> list[dict[str, JsonValue]]:
+    """Rewrite the session files of one moved entry and return its manifest records, the entry first."""
+    if moved.is_dir() and not moved.is_symlink():
+        records: list[dict[str, JsonValue]] = []
+        any_rewritten = False
+        for path in _session_files(moved):
+            changed = rewrite_cwd_in_file(path, old, new)
+            any_rewritten = any_rewritten or changed
+            records.append(_session_record(source / path.relative_to(moved), path, changed))
+        return [_session_record(source, moved, any_rewritten), *records]
+    changed = moved.suffix == ".jsonl" and moved.is_file() and not moved.is_symlink() and rewrite_cwd_in_file(moved, old, new)
+    return [_session_record(source, moved, changed)]
+
+
+def _write_manifest(backup_dir: Path, records: list[dict[str, JsonValue]]) -> None:
+    """Append the records to ``backup_dir/sessions.json``, keeping the records that an earlier run wrote."""
+    manifest = backup_dir / SESSIONS_NAME
+    existing: list[JsonValue] = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else []
+    manifest.write_text(json.dumps([*existing, *records], indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def move_sessions(cfg: Config, backup_dir: Path, focus_target: Path | None) -> None:
+    """Step 12: move the Claude session data of main and focus and rewrite their ``cwd`` values.
+
+    The source names come from the old paths, which no longer exist after the git steps. A source entry that already
+    moved is not listed any more, so a repeated run only does what is left. A destination entry that already exists
+    stops the move. ``focus_target`` is None when the focus worktree has no branch, so its sessions are not moved.
+    The manifest is written even when the move fails.
+    """
+    records: list[dict[str, JsonValue]] = []
+    try:
+        for old, new in _session_moves(cfg, focus_target):
+            source_dir = cfg.claude_projects / project_dir_name(old)
+            if not source_dir.is_dir():
+                continue
+            destination_dir = cfg.claude_projects / project_dir_name(new)
+            destination_dir.mkdir(parents=True, exist_ok=True)
+            for entry in sorted(source_dir.iterdir()):
+                moved = destination_dir / entry.name
+                if _exists(moved):
+                    raise RuntimeError(f"session data {moved} already exists; {entry} was not moved")
+                _move(entry, moved)
+                records.extend(_moved_records(source_dir / entry.name, moved, str(old), str(new)))
+            if not any(source_dir.iterdir()):
+                source_dir.rmdir()
+    finally:
+        _write_manifest(backup_dir, records)
+
+
+def _uv_sync(uv: str, checkout: Path, flags: tuple[str, ...], extra: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
+    """Run ``uv sync --frozen`` with the given flags in ``checkout`` and return the finished process."""
+    return subprocess.run([uv, "sync", "--frozen", *flags, *extra], cwd=checkout, capture_output=True, text=True, check=False)
+
+
+def _rebuild_venv(cfg_uv: str, checkout: Path, extra: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
+    """Rebuild the virtual environment of ``checkout`` with ``uv sync --frozen``. ``extra`` is appended to the arguments."""
+    return _uv_sync(cfg_uv, checkout, (), extra)
+
+
+def _check_venv(cfg_uv: str, checkout: Path, extra: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
+    """Check the virtual environment of ``checkout`` with ``uv sync --frozen --check``. ``extra`` is appended."""
+    return _uv_sync(cfg_uv, checkout, ("--check",), extra)
+
+
+def _venv_step(cfg: Config, checkout: Path, check: bool) -> None:
+    """Steps 13 to 16: rebuild, or check, the virtual environment of one checkout. Does nothing with ``--skip-venv``."""
+    if cfg.skip_venv:
+        return
+    result = _check_venv(cfg.uv, checkout) if check else _rebuild_venv(cfg.uv, checkout)
+    if result.returncode != 0:
+        flags = " --check" if check else ""
+        rerun = f"cd {shlex.quote(str(checkout))} && {shlex.quote(cfg.uv)} sync --frozen{flags}"
+        raise RuntimeError(f"venv step failed in {checkout}: uv sync --frozen{flags} exited {result.returncode}: {result.stderr.strip()}; re-run: {rerun}")
+
+
+def _relocated(path: Path, cfg: Config, target: Path) -> Path:
+    """Return where a worktree from the backup lives now: main is the container, focus is the focus target."""
+    if path == cfg.main.resolve():
+        return cfg.container
+    if path == cfg.focus.resolve():
+        return target
+    return path
+
+
+NEXT_STEPS = (
+    "Next steps:",
+    "  - Re-allow the environment loader for the new checkout in the container (for example direnv allow).",
+    "  - Reinstall the launchers if you use them.",
+    "  - Reopen your shells and IDE at the new paths.",
+    "  - In both checkouts, run the import check and claude --resume.",
+    "  - Keep the backup until you are satisfied with the result.",
+)
+
+
+def _head_problems(cfg: Config, heads: dict[str, str], target: Path) -> list[str]:
+    """Return the worktrees whose HEAD differs from the backup, after relocating main and focus."""
+    problems: list[str] = []
+    for path_text, expected in heads.items():
+        if not expected:
+            continue
+        where = _relocated(Path(path_text), cfg, target)
+        actual = _git(where, "rev-parse", "HEAD").stdout.strip()
+        if actual != expected:
+            problems.append(f"{where} HEAD is {actual or 'missing'}, expected {expected}")
+    return problems
+
+
+def _status_problems(cfg: Config) -> tuple[list[str], bool]:
+    """Return the problems of the container status, and True when the status is non-empty only because of ``.claude/``."""
+    status = _git(cfg.container, "status", "--porcelain")
+    if status.returncode != 0:
+        return [f"git status failed: {status.stderr.strip()}"], False
+    lines = [line for line in status.stdout.splitlines() if line]
+    unexpected = [line for line in lines if line != CLAUDE_UNTRACKED]
+    if unexpected:
+        return [f"unexpected changes: {'; '.join(unexpected[:5])}"], False
+    return [], bool(lines)
+
+
+def _verify_worktree_problems(cfg: Config, recorded: dict[Path, dict[str, str]], target: Path) -> list[str]:
+    """Return the worktrees whose branch or HEAD differs from the backup, after relocating main and focus."""
+    current = _worktree_entries(cfg)
+    problems: list[str] = []
+    for path, entry in recorded.items():
+        if "bare" in entry:
+            continue
+        where = _relocated(path, cfg, target)
+        now = current.get(where.resolve())
+        if now is None:
+            problems.append(f"{where} is not a worktree any more")
+        elif now.get("branch") != entry.get("branch") or now.get("HEAD") != entry.get("HEAD"):
+            problems.append(f"{where} has branch or HEAD that differs from the backup")
+    return problems
+
+
+def _verify(cfg: Config, backup_dir: Path, target: Path) -> None:
+    """Step 17: check the result against the backup, print one line per check and then the next steps.
+
+    A failed check raises ``RuntimeError``. A status that is only the ``.claude/`` directory is a warning, not a failure.
+    """
+    recorded = _parse_worktrees((backup_dir / "worktrees.porcelain").read_text(encoding="utf-8"))
+    heads: dict[str, str] = json.loads((backup_dir / "heads.json").read_text(encoding="utf-8"))
+    refs_before = (backup_dir / "refs.txt").read_text(encoding="utf-8")
+    bare = _git(cfg.container, "rev-parse", "--is-bare-repository").stdout.strip()
+    head = _git(cfg.container, "symbolic-ref", "-q", "HEAD").stdout.strip()
+    refs_now = _git(cfg.container, "for-each-ref")
+    status_problems, claude_only = _status_problems(cfg)
+    results: list[tuple[str, list[str]]] = [
+        ("bare repository", [] if bare == "false" else [f"is-bare-repository is {bare or 'unknown'}"]),
+        ("main branch", [] if head == MAIN_REF else [f"HEAD is {head or 'detached'}, expected {MAIN_REF}"]),
+        ("HEAD commits", _head_problems(cfg, heads, target)),
+        ("refs", [] if refs_now.returncode == 0 and refs_now.stdout == refs_before else ["refs differ from refs.txt"]),
+        ("clean status", status_problems),
+        ("worktrees", _verify_worktree_problems(cfg, recorded, target)),
+    ]
+    failures: list[str] = []
+    for name, problems in results:
+        if problems:
+            print(f"verify {name}: FAILED", file=sys.stderr)
+            for problem in problems:
+                print(f"  {problem}", file=sys.stderr)
+            failures.extend(f"{name}: {problem}" for problem in problems)
+        else:
+            print(f"verify {name}: ok")
+    if claude_only:
+        print("WARNING: the container status is non-empty only because of .claude/; add .claude/ to your user-level git ignore")
+    for line in NEXT_STEPS:
+        print(line)
+    if failures:
+        raise RuntimeError(f"verification failed: {'; '.join(failures)}")
+
+
+def _focus_target_or_none(cfg: Config) -> Path | None:
+    """Return the focus target for the branch of the focus worktree, or None when the worktree is gone or has no branch."""
+    branch = focus_branch(cfg)
+    return None if branch is None else focus_target_for(cfg, branch)
+
+
+def _session_only_problems(cfg: Config) -> list[Problem]:
+    """Check 6 for ``--sessions-only``: the session clash check, and a focus session directory that cannot be placed."""
+    problems = _session_clash_problems(cfg)
+    focus_dir = cfg.claude_projects / project_dir_name(cfg.focus)
+    if _focus_target_or_none(cfg) is None and focus_dir.is_dir():
+        problems.append(Problem("REQ-10", f"session data {focus_dir} exists but the focus worktree has no branch, so its target is unknown"))
+    return problems
+
+
+def _sessions_backup_dir(root: Path) -> Path:
+    """Return the newest backup directory below ``root``, or create a new one when there is none."""
+    if root.is_dir():
+        dirs = sorted(path for path in root.iterdir() if path.is_dir())
+        if dirs:
+            return dirs[-1]
+    created = _new_backup_dir(root)
+    created.mkdir(parents=True)
+    return created
+
+
+def _sessions_only(cfg: Config) -> int:
+    """Run ``--sessions-only``: check 6, then the session move. Returns the process exit code."""
+    problems = _session_only_problems(cfg)
+    if problems:
+        for problem in problems:
+            print(f"CHECK FAILED [{problem.req}] {problem.message}", file=sys.stderr)
+        return 2
+    focus_target = _focus_target_or_none(cfg)
+    for old, new in _session_moves(cfg, focus_target):
+        print(f"sessions: move Claude sessions of {old} to {new}")
+    if cfg.dry_run:
+        print("all checks passed; dry run, nothing changed")
+        return 0
+    if not cfg.yes and not _confirmed():
+        print("cutover cancelled; nothing changed", file=sys.stderr)
+        return 1
+    backup_dir = _sessions_backup_dir(cfg.backup_root)
+    try:
+        move_sessions(cfg, backup_dir, focus_target)
+    except (OSError, RuntimeError, ValueError, shutil.Error) as exc:
+        print(f"session move failed: {exc}", file=sys.stderr)
+        print(f"manifest: {backup_dir / SESSIONS_NAME}", file=sys.stderr)
+        return 3
+    print(f"sessions moved; backup kept in {backup_dir}")
+    return 0
+
+
 def _append_journal(journal: Path, line: str) -> None:
     """Append one line to the journal and flush it to disk."""
     with journal.open("a", encoding="utf-8") as handle:
@@ -765,14 +1066,11 @@ def execute(cfg: Config, steps: list[Step], backup_dir: Path) -> int:
     """Run the steps in order and journal each one as ``DONE <n>``. Returns the process exit code.
 
     A failure in a step up to ``STOP_THROUGH_STEP`` stops the run. A later failure is reported and the run continues.
+    The exit code is 0 only when every step ran without a failure.
     """
     journal = backup_dir / JOURNAL_NAME
     failed = False
-    unfinished: list[int] = []
     for step in steps:
-        if step.run is _noop:
-            unfinished.append(step.number)
-            continue
         try:
             step.run()
             _append_journal(journal, f"DONE {step.number}")
@@ -786,13 +1084,7 @@ def execute(cfg: Config, steps: list[Step], backup_dir: Path) -> int:
     if failed:
         print(f"cutover finished with failures; backup kept in {backup_dir}", file=sys.stderr)
         return 3
-    if unfinished:
-        print(
-            f"steps {unfinished[0]} to {unfinished[-1]} are not implemented in this build and were not run; backup kept in {backup_dir}",
-            file=sys.stderr,
-        )
-    else:
-        print(f"cutover finished; backup kept in {backup_dir}")
+    print(f"cutover finished; backup kept in {backup_dir}")
     return 0
 
 
@@ -855,6 +1147,8 @@ def main(argv: list[str] | None = None) -> int:
     """Run the checks, then stop after a dry run. Returns the process exit code."""
     args = build_parser().parse_args(argv)
     cfg = _config_from_args(args)
+    if cfg.sessions_only:
+        return _sessions_only(cfg)
     problems = run_checks(cfg)
     if problems:
         for problem in problems:

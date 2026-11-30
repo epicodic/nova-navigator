@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -447,7 +448,7 @@ def test_backup_contains_config_and_worktree_list(converted: Converted) -> None:
     assert (backup / "worktrees.porcelain").read_text(encoding="utf-8").strip() == converted.before.worktree_list.strip()
     assert (backup / "RECOVER.txt").is_file()
     journal = (backup / "journal.txt").read_text(encoding="utf-8").splitlines()
-    assert journal[-1] == "DONE 11"
+    assert journal[-1] == "DONE 17"
 
 
 def test_backup_is_sibling_dir(converted: Converted) -> None:
@@ -489,3 +490,147 @@ def test_fail_after_stops_at_step_and_journals(tmp_path: Path) -> None:
     backup = next((d.root / "nova-navigator.cutover-backup").iterdir())
     assert str(backup / "journal.txt") in output
     assert (backup / "journal.txt").read_text(encoding="utf-8").splitlines() == ["DONE 1", "DONE 2", "DONE 3"]
+
+
+def _backup_dir(d: Disposable) -> Path:
+    return next((d.root / "nova-navigator.cutover-backup").iterdir())
+
+
+def _target(d: Disposable) -> Path:
+    return d.worktrees / "activity-X-1"
+
+
+def test_sessions_moved_and_memory_kept(converted: Converted) -> None:
+    d = converted.d
+    container_dir = project_dir(d, d.container)
+    assert (container_dir / "s1.jsonl").is_file()
+    assert (container_dir / "s1" / "subagents" / "a.jsonl").is_file()
+    assert (container_dir / "memory" / "note.md").read_bytes() == b"note\n"
+    assert (project_dir(d, _target(d)) / "f1.jsonl").is_file()
+    assert not project_dir(d, d.container / "main").exists()
+    assert not project_dir(d, d.container / "focus").exists()
+
+
+def test_cwd_rewritten_byte_exact(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    main_dir = project_dir(d, d.container / "main")
+    old = str(d.container / "main")
+    new = str(d.container)
+    original = (main_dir / "s1.jsonl").read_bytes()
+    plain = main_dir / "plain.jsonl"
+    plain.write_bytes(b'{"type":"user"}\n')
+    fixed_ns = 1_000_000_000_000_000_000
+    os.utime(plain, ns=(fixed_ns, fixed_ns))
+    result = run_cutover(d, "--yes", "--skip-venv")
+    assert result.returncode == 0, result.stdout + result.stderr
+    destination = project_dir(d, d.container)
+    expected = original.replace(f'"cwd":"{old}"'.encode(), f'"cwd":"{new}"'.encode())
+    expected = expected.replace(f'"cwd":"{old}/'.encode(), f'"cwd":"{new}/'.encode())
+    assert (destination / "s1.jsonl").read_bytes() == expected
+    assert (destination / "plain.jsonl").read_bytes() == b'{"type":"user"}\n'
+    assert (destination / "plain.jsonl").stat().st_mtime_ns == fixed_ns
+
+
+def test_sessions_manifest_written(converted: Converted) -> None:
+    d = converted.d
+    manifest = json.loads((_backup_dir(d) / "sessions.json").read_text(encoding="utf-8"))
+    assert isinstance(manifest, list)
+    moved = {(entry["from"], entry["to"]) for entry in manifest}
+    main_dir = project_dir(d, d.container / "main")
+    focus_dir = project_dir(d, d.container / "focus")
+    container_dir = project_dir(d, d.container)
+    target_dir = project_dir(d, _target(d))
+    assert (str(main_dir / "s1.jsonl"), str(container_dir / "s1.jsonl")) in moved
+    assert (str(main_dir / "s1"), str(container_dir / "s1")) in moved
+    assert (str(focus_dir / "f1.jsonl"), str(target_dir / "f1.jsonl")) in moved
+    for entry in manifest:
+        assert isinstance(entry["rewritten"], bool)
+        assert d.root in Path(entry["from"]).parents
+        assert d.root in Path(entry["to"]).parents
+
+
+def test_sessions_only_is_reentrant(converted: Converted) -> None:
+    d = converted.d
+    before = snapshot(d.projects)
+    result = run_cutover(d, "--sessions-only", "--yes")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert snapshot(d.projects) == before
+
+
+def test_sessions_only_on_fresh_layout_moves_sessions_only(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    worktrees_before = git(d.container, "worktree", "list", "--porcelain", env=d.env)
+    result = run_cutover(d, "--sessions-only", "--yes")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (project_dir(d, d.container) / "s1.jsonl").is_file()
+    assert (project_dir(d, _target(d)) / "f1.jsonl").is_file()
+    assert git(d.container, "rev-parse", "--is-bare-repository", env=d.env) == "true"
+    assert git(d.container, "worktree", "list", "--porcelain", env=d.env) == worktrees_before
+    assert (d.container / "main").is_dir()
+    assert (d.container / "focus").is_dir()
+
+
+def test_venv_rebuilt_in_both_checkouts_stub(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes")
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert "not implemented" not in output
+    log_lines = d.uv_stub.with_name(d.uv_stub.name + ".log").read_text(encoding="utf-8").splitlines()
+    container = d.container.resolve()
+    target = _target(d).resolve()
+    assert log_lines == [
+        f"{container} sync --frozen",
+        f"{container} sync --frozen --check",
+        f"{target} sync --frozen",
+        f"{target} sync --frozen --check",
+    ]
+    journal = (_backup_dir(d) / "journal.txt").read_text(encoding="utf-8").splitlines()
+    assert journal.index("DONE 12") < journal.index("DONE 13")
+
+
+def test_no_venv_file_refers_to_old_paths(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes")
+    assert result.returncode == 0, result.stdout + result.stderr
+    old_paths = (f"{d.container}/main".encode(), f"{d.container}/focus".encode())
+    for checkout in (d.container, _target(d)):
+        venv = checkout / ".venv"
+        assert venv.is_dir()
+        for dirpath, _, filenames in os.walk(venv):
+            for name in filenames:
+                data = (Path(dirpath) / name).read_bytes()
+                for old in old_paths:
+                    assert old not in data, f"{Path(dirpath) / name} refers to {old!r}"
+
+
+def test_venv_check_failure_is_reported(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", extra_env={"STUB_UV_CHECK_FAIL": "1"})
+    output = result.stdout + result.stderr
+    assert result.returncode == 3, output
+    assert "venv" in output
+    assert "sync --frozen --check" in output
+    assert (project_dir(d, d.container) / "s1.jsonl").is_file()
+    assert git(d.container, "rev-parse", "--is-bare-repository", env=d.env) == "false"
+    assert git(d.container, "branch", "--show-current", env=d.env) == "main"
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
+def test_real_uv_offline_sync_and_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "pyproject.toml").write_text(
+        '[project]\nname = "t"\nversion = "0"\nrequires-python = ">=3.12"\ndependencies = []\n\n[tool.uv]\npackage = false\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("UV_CACHE_DIR", str(tmp_path / "uvcache"))
+    monkeypatch.setenv("UV_PYTHON_DOWNLOADS", "never")
+    lock = subprocess.run(["uv", "lock", "--offline"], cwd=proj, capture_output=True, text=True, check=False, timeout=120)
+    if lock.returncode != 0:
+        pytest.skip(f"uv lock --offline cannot run here: {lock.stderr.strip()}")
+    rebuilt = cutover._rebuild_venv("uv", proj, ("--offline",))
+    assert rebuilt.returncode == 0, rebuilt.stderr
+    checked = cutover._check_venv("uv", proj, ("--offline",))
+    assert checked.returncode == 0, checked.stderr
+    assert (proj / ".venv" / "pyvenv.cfg").is_file()
