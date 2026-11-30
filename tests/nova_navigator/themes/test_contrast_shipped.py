@@ -17,15 +17,11 @@ _THEMES = load_themes([shipped_themes_dir()]).themes
 
 # Nova dark at the 732fa39 values still reports these until their cause is removed; each is listed with its owner.
 # A theme value is never changed for the check (DEC-58): the button hover labels are the current flat Button CSS (ACT14 task 5
-# restores Textual's Button), the editor pairs are the original gutter and marker colours measured against TEXT 4.5
-# (calibration open: needs the Story Lead's decision). The still-occur test makes this set shrink, never grow, silently.
+# restores Textual's Button). The still-occur test makes this set shrink, never grow, silently.
 _PENDING_NOVA_DARK: frozenset[str] = frozenset({
     "button.default.hover",
     "button.error.hover",
     "button.primary.hover",
-    "editor.gutter.cursor-line",
-    "editor.token.marker.base",
-    "editor.token.marker.cursor-line",
 })  # fmt: skip
 
 

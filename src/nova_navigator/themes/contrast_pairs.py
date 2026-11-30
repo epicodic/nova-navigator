@@ -548,7 +548,8 @@ def _reclassify(pair: Pair) -> Pair | None:
 
     - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours.
     - ``MARK``: ``pane.row.selected``, ``editor.hex.mark``.
-    - ``FAINT``: ``menu.shortcut`` and hidden rows on the cursor fill.
+    - ``FAINT``: ``menu.shortcut``, hidden rows on the cursor fill, the editor line-number gutter (``editor.gutter``,
+      ``editor.gutter.cursor-line``) and the editor marker tokens (``editor.token.marker.*``): decorations the original draws faint.
     - ``SEMANTIC``: the six error-status ids in ``_SEMANTIC_IDS``.
     - ``INACTIVE``: scrollbar thumbs, ``menu.disabled``.
     - ``FIELD``: every ``tag="boundary"`` edge.
@@ -564,6 +565,8 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_MARK)
     if pair.id in _SEMANTIC_IDS:
         return replace(pair, kind=_SEMANTIC)
+    if pair.id in ("editor.gutter", "editor.gutter.cursor-line") or pair.id.startswith("editor.token.marker."):
+        return replace(pair, kind=_FAINT)
     if pair.kind is _D and (pair.id == "menu.shortcut" or pair.id.endswith(("hidden.cursor-focused", "hidden.cursor-blurred"))):
         return replace(pair, kind=_FAINT)
     if pair.kind is _T and (pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg != "$on-dialog")):

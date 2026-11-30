@@ -195,12 +195,16 @@ It then tests a fixed list of element pairs: text on its background, borders and
 | Kind | Minimum ratio | Used for |
 |------|---------------|----------|
 | text | 4.5 | normal text, button labels, key badges, editor text |
-| dim | 3.0 | secondary text: shortcuts, disabled items, placeholders, comments, line numbers, dimmed hidden files |
+| dim | 3.0 | secondary text: shortcuts, disabled items, placeholders, comments, dimmed hidden files |
 | graphic | 3.0 | borders, focus frames, button and input edges, scrollbars, the 16 terminal colors |
 
 The ratio is the WCAG 2 contrast ratio between the two colors of a pair.
 The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5 (the swapped ANSI block of solarized-light has a light `black` and `bright-black`).
 Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
+
+The editor's line numbers (`editor.gutter`, and the current line's number) and its marker tokens (`syntax.marker`) are checked as faint decorations, with a minimum of 2.0 instead of the text (4.5) or dim (3.0) minimum.
+The original Nova dark (commit `732fa39`) draws the current-line number at 2.84 and the marker tokens at 3.29 to 3.63 against their backgrounds, and DEC-58 forbids changing the theme to meet a stricter minimum.
+`tests/nova_navigator/themes/originals_fixture.py` records these original pairs, and a test keeps every threshold below the weakest original of its kind.
 
 ```sh
 uv run nn --check-themes                 # every available theme, shipped and yours

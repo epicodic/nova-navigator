@@ -17,7 +17,7 @@ LABEL_MIN = 3.0
 MARK_MIN = 2.5
 """Marked rows (bold underlined selection text); Nova dark @732fa39 measures 2.62."""
 FAINT_MIN = 2.0
-"""Dimmed or muted text on state fills and shortcut columns; Nova dark @732fa39 measures 2.34 and 2.57."""
+"""Dimmed or muted text on state fills, shortcut columns, and the editor line-number gutter and marker tokens; Nova dark @732fa39 measures 2.34, 2.57, and 2.84 to 3.63 for the gutter and markers."""
 SEMANTIC_MIN = 2.4
 """Status colour (error) used as text or edge on a panel; Nova dark @732fa39 measures 2.46 to 2.51."""
 INACTIVE_MIN = 1.5

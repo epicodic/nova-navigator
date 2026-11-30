@@ -20,7 +20,7 @@ from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_KEYS, TERMINAL_KEYS
 
 _THEMES = load_themes([shipped_themes_dir()]).themes
 _DIM_VARIABLES = frozenset({"text-muted", "text-disabled", "foreground-muted", "foreground-disabled"})
-_DIM_BY_RULING = frozenset({"editor.gutter", "editor.token.comment.base", "editor.token.comment.cursor-line"})
+_DIM_BY_RULING = frozenset({"editor.token.comment.base", "editor.token.comment.cursor-line"})
 _ALPHA = re.compile(r"^(?:\$[\w-]+|auto)\s+(\d+(?:\.\d+)?)%$")
 
 
@@ -105,8 +105,10 @@ def test_dim_classification_is_consistent() -> None:
         ("input.focus.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
         ("editor.token.comment.base", Kind.DIM),  # ruling 4
         ("editor.token.string.base", Kind.TEXT),
-        ("editor.gutter", Kind.DIM),
-        ("editor.gutter.cursor-line", Kind.TEXT),
+        ("editor.gutter", Kind.FAINT),  # ACT14 Step 0: faint decoration (original gutter 2.84 to 3.63 at 732fa39)
+        ("editor.gutter.cursor-line", Kind.FAINT),
+        ("editor.token.marker.base", Kind.FAINT),
+        ("editor.token.marker.cursor-line", Kind.FAINT),
         ("editor.selection", Kind.TEXT),
     ],
 )

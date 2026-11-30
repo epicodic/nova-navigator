@@ -49,7 +49,6 @@ def test_threshold_is_just_below_weakest_original(kind: str) -> None:
     assert weakest - threshold <= margin, f"{kind}: threshold {threshold} is far below the weakest original {weakest:.2f}"
 
 
-@pytest.mark.xfail(strict=True, reason="ACT14: the original editor gutter and marker colours fall below TEXT 4.5; calibration decision open")
 def test_nova_dark_at_732_has_no_findings(monkeypatch: pytest.MonkeyPatch) -> None:
     report = _nova_dark_732_report(monkeypatch, ())
     assert [f.pair_id for f in report.findings] == []
