@@ -593,6 +593,49 @@ def test_rerun_after_recovery_succeeds_for_step_5(tmp_path: Path) -> None:
     assert (stale / "journal.txt").is_file()
 
 
+@pytest.mark.parametrize("fail_after", [8, 9])
+def test_recover_txt_after_step_7_rolls_forward(tmp_path: Path, fail_after: int) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", str(fail_after))
+    assert result.returncode == 3, result.stdout + result.stderr
+    recover = (_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8")
+    preamble = " ".join(recover.split("== step 1 ==")[0].split())
+    assert "roll forward" in preamble
+    assert "do not run the blocks of steps 1 to 6" in preamble
+    blocks = _recover_blocks(recover)
+    # Steps 8 to 10 have no undo chain of their own: each block is a note that points to step 7.
+    for number in range(8, 11):
+        assert blocks[number] == [], number
+        assert f"== step {number} ==" in recover
+    # The chain for a last DONE step of 7 or higher is the roll-forward block of step 7 only.
+    chain = blocks[7]
+    assert not any("worktree add" in command for command in chain)
+    assert not any(command in blocks[6] or command in blocks[5] for command in chain)
+
+
+def test_recover_txt_roll_forward_block_completes_after_step_8(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    main_head = git(d.container / "main", "rev-parse", "HEAD", env=d.env)
+    result = run_cutover(d, "--yes", "--skip-venv", "--fail-after", "8")
+    assert result.returncode == 3, result.stdout + result.stderr
+    blocks = _recover_blocks((_backup_dir(d) / "RECOVER.txt").read_text(encoding="utf-8"))
+    _run_recovery(d, blocks[7])
+    assert git(d.container, "rev-parse", "--is-bare-repository", env=d.env) == "false"
+    assert git(d.container, "branch", "--show-current", env=d.env) == "main"
+    assert git(d.container, "rev-parse", "HEAD", env=d.env) == main_head
+    assert (d.container / ".serena" / "memories" / "m.md").read_text(encoding="utf-8") == "memory\n"
+
+
+def test_skip_venv_prints_warning_and_exits_zero(tmp_path: Path) -> None:
+    d = make_disposable(tmp_path)
+    result = run_cutover(d, "--yes", "--skip-venv")
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    warnings = [line for line in output.splitlines() if line.startswith("WARNING: --skip-venv")]
+    assert len(warnings) == 1, output
+    assert f"in {d.container.resolve()} and {_target(d).resolve()}" in warnings[0]
+
+
 def test_no_writes_outside_passed_paths(tmp_path: Path) -> None:
     d = make_disposable(tmp_path)
     home = d.root / "home"

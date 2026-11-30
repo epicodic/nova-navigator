@@ -622,16 +622,8 @@ def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str
     focus = str(cfg.focus)
     aside = backup_dir / "aside" / "main"
     rels = _aside_paths(main_dir)
-    carried = [rel for rel in rels if rel != SETTINGS_REL]
     parents = sorted({str(main_dir / rel.parent) for rel in rels if rel.parent != Path()})
-    settings_in_container = (cfg.container / SETTINGS_REL).is_file()
-    settings_in_main = (main_dir / SETTINGS_REL).is_file()
-    if settings_in_container and settings_in_main:
-        settings_undo = f"$ cp -- {q(str(backup_dir / 'container-settings.local.json'))} {q(str(cfg.container / SETTINGS_REL))}"
-    elif settings_in_main:
-        settings_undo = f"$ mv -- {q(str(cfg.container / SETTINGS_REL))} {q(str(aside / SETTINGS_REL))}"
-    else:
-        settings_undo = "# nothing to undo: no settings file was changed"
+    roll_forward = "# roll forward, do not undo: the layout is final; the block of step 7 completes this step"
     return {
         1: ("# nothing to undo: this step only writes the backup directory",),
         2: (f"$ git -C {q(container)} worktree move {q(str(target))} {q(focus)}",),
@@ -643,12 +635,9 @@ def _recipes(cfg: Config, backup_dir: Path, target: Path) -> dict[int, tuple[str
         5: (f"$ git -C {q(container)} worktree add {q(str(main_dir))} main",),
         6: (f"$ cp -- {q(str(backup_dir / 'git-config'))} {q(str(cfg.container / '.git' / 'config'))}",),
         7: _roll_forward_recipe(cfg, backup_dir, rels),
-        8: (
-            "# reset wrote the tracked files of main into the container root: remove them before running step 6 undo",
-            f"# the names are listed by: git -C {q(container)} ls-tree --name-only main",
-        ),
-        9: tuple(f"$ mv -- {q(str(cfg.container / rel))} {q(str(aside / rel))}" for rel in carried) or ("# nothing to undo: nothing was carried",),
-        10: (settings_undo,),
+        8: (roll_forward,),
+        9: (roll_forward,),
+        10: (roll_forward,),
         11: ("# caches are not restored: uv sync and the test tools recreate them",),
         12: (
             "# reverse each record of this file, from the last to the first: mv -- <to> <from>",
@@ -667,10 +656,11 @@ def _recover_text(lines: list[tuple[str, str]], recipes: dict[int, tuple[str, ..
     parts = [
         f"Cutover backup: {backup_dir}",
         "",
-        "To undo a partial run: take the last DONE line of journal.txt, run the blocks of that step and of each earlier",
-        "step, last to first, down to step 1. A step that is not in journal.txt did not complete and needs no undo.",
-        "Exception: step 7 has no undo. If the last DONE line is 7, run only the block of step 7; it rolls the container",
-        "forward to a normal checkout of main instead, and the blocks of the earlier steps must not be run.",
+        "To undo a partial run: take the last DONE line of journal.txt. If it is 6 or lower, run the blocks of that step",
+        "and of each earlier step, last to first, down to step 1. A step that is not in journal.txt did not complete and",
+        "needs no undo.",
+        "If the last DONE line is 7 or higher, the layout is final and the recipe is to roll forward, not to undo: do not",
+        "run the blocks of steps 1 to 6. Run only the block of step 7, then do the remaining steps by hand, as their notes say.",
         "Commands start with '$ '; lines starting with '#' are notes.",
         "",
     ]
@@ -1113,6 +1103,11 @@ def execute(cfg: Config, steps: list[Step], backup_dir: Path) -> int:
     return 0
 
 
+def _skip_venv_warning(container: Path, target: Path) -> str:
+    """Return the warning printed after a ``--skip-venv`` run: the venvs of both checkouts still need ``uv sync``."""
+    return f"WARNING: --skip-venv: no .venv was built; run uv sync --frozen in {container} and {target}"
+
+
 def print_plan(steps: list[Step]) -> None:
     """Print each step as ``N. <kind>: <text>``."""
     for step in steps:
@@ -1189,7 +1184,14 @@ def main(argv: list[str] | None = None) -> int:
     if not cfg.yes and not _confirmed():
         print("cutover cancelled; nothing changed", file=sys.stderr)
         return 1
-    return execute(cfg, steps, backup_dir)
+    # The focus worktree moves during the run, so its target is read now, before anything changes.
+    branch = focus_branch(cfg)
+    if branch is None:
+        raise ValueError(f"{cfg.focus} has no branch; run the checks first")
+    code = execute(cfg, steps, backup_dir)
+    if code == 0 and cfg.skip_venv:
+        print(_skip_venv_warning(cfg.container, focus_target_for(cfg, branch)), file=sys.stderr)
+    return code
 
 
 def _confirmed() -> bool:
