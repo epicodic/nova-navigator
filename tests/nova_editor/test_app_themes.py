@@ -41,7 +41,7 @@ async def _open_picker(app: NovaEditApp, pilot: Pilot[None]) -> ThemePicker:
 
 
 @pytest.mark.asyncio
-async def test_default_is_nova_dark_with_only_the_six_shipped_themes(tmp_path: Path) -> None:
+async def test_default_is_nova_dark_with_only_the_seven_shipped_themes(tmp_path: Path) -> None:
     app = _app(tmp_path)
     assert app.theme == "nova-dark"  # set in __init__, before any frame
     assert sorted(app.available_themes) == sorted(SHIPPED_ORDER)

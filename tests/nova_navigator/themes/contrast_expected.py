@@ -17,6 +17,21 @@ class Expected(NamedTuple):
 
 
 EXPECTED: dict[str, dict[str, Expected]] = {
+    "breeze-dark": {
+        "dialog.error.title": Expected("accepted", "TEXT 3.70 < 4.50, #DA4453 on #202326: role ui.error; best role-valid ratio 3.71 (DEC-36, DEC-40 rule 3)"),
+        "dialog.response.title": Expected("accepted", "TEXT 3.70 < 4.50, #DA4453 on #202326: role ui.error; best role-valid ratio 3.71 (DEC-36, DEC-40 rule 3)"),
+        "jobs.row.failed.error": Expected("accepted", "TEXT 3.16 < 4.50, #D94453 on #312D31: role ui.error; best role-valid ratio 3.18 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 4.26 < 4.50, #DA4453 on #141618: role filetype.broken-symlink; best role-valid ratio 4.26 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.broken-symlink.focused": Expected("accepted", "TEXT 4.09 < 4.50, #DA4453 on #181A1C: role filetype.broken-symlink; best role-valid ratio 4.10 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.46 < 3.00, #96343E on #141618: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.42 < 3.00, #983540 on #181A1C: role filetype.broken-symlink; hidden row drawn dim, kept by DEC-40 rule 1"),
+        "pane.row.compare.different.blurred": Expected("accepted", "TEXT 4.23 < 4.50, #D94453 on #141618: role ui.error; best role-valid ratio 4.26 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.compare.different.cursor-blurred": Expected("accepted", "TEXT 3.77 < 4.50, #D94453 on #1E2124: role ui.error; best role-valid ratio 3.80 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.compare.different.cursor-focused": Expected("accepted", "TEXT 3.27 < 4.50, #D94453 on #292C30: role ui.error; best role-valid ratio 3.29 (DEC-36, DEC-40 rule 3)"),
+        "pane.row.compare.different.focused": Expected("accepted", "TEXT 4.07 < 4.50, #D94453 on #181A1C: role ui.error; best role-valid ratio 4.10 (DEC-36, DEC-40 rule 3)"),
+        "popup.message.error": Expected("accepted", "TEXT 3.27 < 4.50, #D94453 on #292C30: role ui.error; best role-valid ratio 3.29 (DEC-36, DEC-40 rule 3)"),
+        "toast.title.error": Expected("accepted", "TEXT 3.27 < 4.50, #D94453 on #292C30: role ui.error; best role-valid ratio 3.29 (DEC-36, DEC-40 rule 3)"),
+    },
     "mc-classic": {
         "button.success.focus.edge": Expected("accepted", ("GRAPHIC 1.75 < 3.00, #55FF55 on #AAAAAA: role ui.dialog-success; best role-valid ratio 1.75 (DEC-36, DEC-40 rule 3)")),
         "button.success.hover.edge": Expected(
