@@ -88,6 +88,24 @@ def test_build_text_area_theme_chrome(theme: ResolvedTheme) -> None:
     assert built.bracket_matching_style is not None
 
 
+def test_current_line_number_is_the_foreground_at_60_percent_over_the_cursor_line(theme: ResolvedTheme) -> None:
+    """Textual's `text-area--cursor-gutter` (`$foreground 60%`), as 732fa39 drew it: #959595 for Nova dark's #E0E0E0 on #262626."""
+    syntax = theme.syntax
+    built = build_text_area_theme(theme)
+    assert built.cursor_line_gutter_style is not None
+    expected = Color.parse(syntax["cursor-line-background"]).blend(Color.parse(syntax["foreground"]), 0.6).hex
+    assert _hex(built.cursor_line_gutter_style) == expected.upper()
+    assert built.gutter_style is not None
+    assert _hex(built.gutter_style) == syntax["gutter-foreground"].upper()  # other lines keep the key
+
+
+def test_nova_dark_current_line_number_equals_732fa39() -> None:
+    nova_dark = load_themes([shipped_themes_dir()]).themes["nova-dark"]
+    style = build_text_area_theme(nova_dark).cursor_line_gutter_style
+    assert style is not None
+    assert _hex(style) == "#959595"
+
+
 def test_build_text_area_theme_syntax(theme: ResolvedTheme) -> None:
     styles = build_text_area_theme(theme).syntax_styles
     for entries in SYNTAX_TOKENS.values():

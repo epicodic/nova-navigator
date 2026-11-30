@@ -12,7 +12,6 @@ class SideBarButton(Widget):
 
         &:hover {
             background: $accent;
-            color: $on-accent;
         }
     }
     """
@@ -32,7 +31,7 @@ class SideBar(Widget):
     SideBar {
         dock: left;
         height: 100%;
-        background: $surface;
+        background: $background-lighten-2;
         width: 2;
     }
     """

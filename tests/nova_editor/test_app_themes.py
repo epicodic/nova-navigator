@@ -127,3 +127,14 @@ async def test_unknown_saved_theme_falls_back_and_keeps_the_file(tmp_path: Path)
 def test_build_app_reads_the_saved_theme_from_config_dir(tmp_path: Path) -> None:
     EditSettings(tmp_path).save_theme("nord")
     assert build_app(["--config-dir", str(tmp_path)]).theme == "nord"
+
+
+@pytest.mark.asyncio
+async def test_status_line_text_is_textual_text_over_the_panel(tmp_path: Path) -> None:
+    """Nova dark = 732fa39: `$text` (`auto 87%`) over the panel is #E2E3E5, not the plain foreground #E0E0E0."""
+    app = _app(tmp_path)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        status = app.screen.query_one("#status_line")
+        assert status.rich_style.color is not None
+        assert status.rich_style.color.get_truecolor().hex.upper() == "#E2E3E5"

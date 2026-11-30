@@ -69,11 +69,13 @@ The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rul
 
 | Key | Variable | Meaning | Default when absent |
 |---|---|---|---|
-| `dialog-border` | `$dialog-border` | frame of the dialog box | `accent` |
-| `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | `accent` |
-| `dialog-edge` | `$dialog-edge` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog` | `$border-blurred` |
+| `dialog-border` | `$dialog-border` | frame of the dialog box | Textual's `$accent` |
+| `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | Textual's `$accent` |
+| `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
 | `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
 | `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
+
+Textual's `$accent`, `$primary` and the other role variables pass the theme's color through `lighten(0)`, which can move a channel by one (`#FFA62B` is `#FEA62B`); an absent key draws that value, as `732fa39` did, not the raw `[ui]` color.
 
 When a key is given, its `-hover` variable is the given color itself (the edge does not change on hover); when it is absent the hover edge is the role's derived hover shade, as before.
 
@@ -107,6 +109,8 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | `$border-blurred` | frame color of unfocused panes and fields; the scrollbar colors are Textual's own |
 | `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
+| `$on-menu` | text of an open menu: `foreground` (the inherited text colour of `732fa39`) when it reaches 3.0 on `primary`, else `$on-primary` |
+| `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
 | `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
 ### `[filetype]`
@@ -122,6 +126,8 @@ All 18 keys are required: `foreground`, `background`, `black`, `red`, `green`, `
 All 24 keys are required: 8 chrome keys and 16 token groups.
 
 Chrome keys: `foreground`, `background`, `gutter-foreground`, `cursor-foreground`, `cursor-background`, `cursor-line-background`, `selection-background`, `bracket-match-background`.
+
+`gutter-foreground` colours the line numbers; the number of the line the cursor is on is not a key but `foreground` at 60 % over `cursor-line-background`, Textual's own `text-area--cursor-gutter`.
 
 Token groups (the keys of `SYNTAX_TOKENS`): `comment`, `string`, `keyword`, `keyword-flow`, `number`, `constant`, `function`, `class`, `type`, `builtin-type`, `tag`, `property`, `operator`, `link`, `heading`, `marker`.
 Each group sets the color of one or more tree-sitter tokens.

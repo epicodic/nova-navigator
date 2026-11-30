@@ -13,7 +13,7 @@ TEXT_MIN = 4.5
 DIM_MIN = 3.0
 GRAPHIC_MIN = 3.0
 LABEL_MIN = 3.0
-"""Text on a state fill (cursor, focus, hover, menu highlight) and pane titles; Nova dark @732fa39 measures 3.46 to 4.47."""
+"""Text on a state fill (cursor, focus, hover, menu highlight) and pane titles; Nova dark @732fa39 measures 3.43 (menu label) to 4.47."""
 MARK_MIN = 2.5
 """Marked rows (bold underlined selection text); Nova dark @732fa39 measures 2.62."""
 FAINT_MIN = 2.0

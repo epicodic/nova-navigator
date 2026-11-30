@@ -119,6 +119,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     if name.startswith("dialog-frame-"):
         role = name.removeprefix("dialog-frame-")
         return (f"ui.dialog-{role}",) if f"dialog-{role}" in theme.ui else ("ui.accent",)
+    if name.startswith("dialog-edge-"):
+        return _optional(theme, "dialog-edge", (f"ui.{name.removeprefix('dialog-edge-')}", "ui.background"))
     if name.startswith("dialog-") and name != "dialog-":
         role = name.removeprefix("dialog-").removesuffix("-hover")
         if role in ("border", "title"):
@@ -134,6 +136,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "compare-right-only": _optional(theme, "compare-right-only", ("ui.accent",)),
         "compare-different": _optional(theme, "compare-different", ("ui.error",)),
         "response-background": _optional(theme, "response-background", ("ui.error",)),
+        "on-menu": ("ui.foreground", "ui.primary", *(("ui.on-fill",) if "on-fill" in theme.ui else ())),
+        "on-response-background": (*_optional(theme, "response-background", ("ui.error",)), *texts),
         "cursor": cursor,
         "cursor-blurred": blurred,
         "on-cursor": (*cursor, *texts) if "cursor" in theme.ui else cursor,

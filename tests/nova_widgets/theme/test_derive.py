@@ -59,6 +59,16 @@ def test_text_on_a_fill_is_textual_auto_87_percent_without_on_fill(role: str) ->
     assert derived_variables(NOVA_DARK)[f"on-{role}"].lower() == _auto(NOVA_DARK[role])
 
 
+def test_menu_text_is_the_foreground_when_it_reads_on_the_primary_fill_else_the_text_on_primary() -> None:
+    """732fa39 drew the menu in the inherited foreground (3.43 on `$primary`); a theme where that does not read keeps `$on-primary`."""
+    nova = derived_variables(NOVA_DARK)
+    assert nova["on-menu"].lower() == NOVA_DARK["foreground"].lower()
+    assert nova["on-menu"] != nova["on-primary"]
+    mc = derived_variables(MC_CLASSIC)
+    assert _ratio(MC_CLASSIC["foreground"], MC_CLASSIC["primary"]) < 3.0
+    assert mc["on-menu"] == mc["on-primary"]
+
+
 def test_on_fill_key_adds_a_text_candidate() -> None:
     with_key = derived_variables(MC_CLASSIC)
     without_key = derived_variables({k: v for k, v in MC_CLASSIC.items() if k != "on-fill"})
@@ -168,13 +178,33 @@ DIALOG_SCOPED = {
 def test_absent_dialog_scoped_keys_fall_back_to_the_previous_colours(name: str) -> None:
     ui = THEMES[name]
     variables = derived_variables(ui)
+    textual = _textual(ui)  # the dialog used `$accent` etc., which Textual passes through lighten(0): 732fa39 drew #FEA62B, not #FFA62B
     for variable, source in DIALOG_SCOPED.items():
-        assert variables[variable].lower() == Color.parse(ui[source]).hex.lower(), variable
+        assert variables[variable].lower() == textual[source].lower(), variable
     assert variables["dialog-edge"].lower() == Color.parse(ui["surface"]).hex.lower()  # pre-ACT11 fields had no frame
     for role in ("primary", "success", "warning", "error"):
         assert variables[f"dialog-{role}-hover"] == variables[f"{role}-hover"]
     for role in ("success", "warning", "error"):
-        assert variables[f"dialog-frame-{role}"].lower() == Color.parse(ui["accent"]).hex.lower()  # 732fa39 frame, DEC-46 key absent
+        assert variables[f"dialog-frame-{role}"].lower() == textual["accent"].lower()  # 732fa39 frame, DEC-46 key absent
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_absent_dialog_edge_gives_each_role_button_its_muted_fill_as_edge(name: str) -> None:
+    """732fa39: a flat role button's block border is `$<role>-muted`, the colour of its fill; only the default button used `$surface`."""
+    ui = THEMES[name]
+    variables = derived_variables(ui)
+    textual = _textual(ui)
+    for role in ("primary", "success", "warning", "error"):
+        assert variables[f"dialog-edge-{role}"].lower() == textual[f"{role}-muted"].lower(), role
+    assert derived_variables({**ui, "dialog-edge": "#123456"})["dialog-edge-error"].lower() == "#123456"
+
+
+def test_text_on_the_response_background_is_readable_and_the_foreground_when_it_is() -> None:
+    """732fa39 drew the response dialog text in the inherited foreground (`darkred` carries #E0E0E0 at 6.4)."""
+    variables = derived_variables({**NOVA_DARK, "response-background": "#8B0000"})
+    assert variables["on-response-background"].lower() == NOVA_DARK["foreground"].lower()
+    light = {**NOVA_DARK, "foreground": "#232627", "background": "#FCFCFC", "surface": "#EFF0F1"}
+    assert _ratio(derived_variables(light)["on-response-background"], derived_variables(light)["response-background"]) >= TEXT_MIN
 
 
 @pytest.mark.parametrize("name", THEMES)

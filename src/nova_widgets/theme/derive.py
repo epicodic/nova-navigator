@@ -8,6 +8,9 @@ is ``auto 87%``, ``<role>-hover`` is ``<role>-lighten-2``, ``cursor`` is ``accen
 The dialog-scoped keys (``dialog-border``, ``dialog-title``, ``dialog-edge``, ``dialog-primary``, ``dialog-success``,
 ``dialog-warning``, ``dialog-error``) colour only what is drawn on the dialog fill; absent, each variable equals the
 colour the dialog used before the key existed.
+A dialog-scoped fallback is Textual's own role variable (``$accent`` passes through ``lighten(0)``, so ``#FFA62B`` is ``#FEA62B``);
+``dialog-edge-<role>`` is the unfocused edge of a flat role button, which Textual draws in the button's own ``<role>-muted`` fill.
+``on-menu`` and ``on-response-background`` are the foreground when it reads on the menu or response fill, as the original drew them.
 The result feeds ``Theme.variables``, so a derived variable can also replace a Textual variable of the same name.
 """
 
@@ -24,6 +27,7 @@ FILL_ROLES: tuple[str, ...] = ("primary", "secondary", "accent", "success", "war
 
 _BORDER_MIN = 4.6
 _TEXT_MIN = 4.5
+_LABEL_MIN = 3.0  # nova_widgets.theme.contrast.model.LABEL_MIN: text on a state fill; Nova dark's menu text measures 3.43
 _SHADE_STEP = 0.075  # Textual: one shade step is luminosity_spread (0.15) / 2
 _STEPS = 50
 _TINT = 0.12
@@ -63,9 +67,20 @@ def _auto(fill: Color) -> Color:
     return Color(*(fill + fill.get_contrast_text(0.87)).rgb)
 
 
-def _dialog_scoped(ui: Mapping[str, str], accent: Color, surface: Color, out: Mapping[str, Color]) -> dict[str, Color]:
+def _role(ui: Mapping[str, str], role: str) -> Color:
+    """Return Textual's ``$<role>``: the theme's color through ``lighten(0)``, which can move a channel by one (#FFA62B is #FEA62B)."""
+    return Color.parse(ui[role]).lighten(0)
+
+
+def _muted(ui: Mapping[str, str], role: str) -> Color:
+    """Return Textual's ``$<role>-muted``, the fill of a flat role button: the role blended 70% toward the background."""
+    return Color.parse(ui[role]).blend(Color.parse(ui["background"]), 0.7)
+
+
+def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Color]) -> dict[str, Color]:
     """Return the dialog-scoped variables; each falls back to the color the dialog used before its key existed."""
     parse = Color.parse
+    accent = _role(ui, "accent")
     scoped = {
         "dialog-border": parse(ui["dialog-border"]) if "dialog-border" in ui else accent,
         "dialog-title": parse(ui["dialog-title"]) if "dialog-title" in ui else accent,
@@ -73,13 +88,16 @@ def _dialog_scoped(ui: Mapping[str, str], accent: Color, surface: Color, out: Ma
     }
     for role in ("primary", "success", "warning", "error"):
         key = f"dialog-{role}"
-        scoped[key] = parse(ui[key]) if key in ui else parse(ui[role])
+        scoped[key] = parse(ui[key]) if key in ui else _role(ui, role)
         # A given edge color stays as it is on hover; absent, the edge follows the role's derived hover shade.
         scoped[f"{key}-hover"] = scoped[key] if key in ui else out[f"{role}-hover"]
     for role in ("success", "warning", "error"):
         # A message box frame and title: the key when given (DEC-46), else the 732fa39 frame (round $accent).
         key = f"dialog-{role}"
         scoped[f"dialog-frame-{role}"] = parse(ui[key]) if key in ui else scoped["dialog-border"]
+    for role in ("primary", "success", "warning", "error"):
+        # The unfocused edge of a flat role button: the key when given, else the button's own fill (732fa39: `block $<role>-muted`).
+        scoped[f"dialog-edge-{role}"] = scoped["dialog-edge"] if "dialog-edge" in ui else _muted(ui, role)
     return scoped
 
 
@@ -135,6 +153,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
         out[f"{role}-hover"] = _opaque(_shade(fill, 2))
 
     out.update(_cursor_family(ui, texts))
+    # The open menu's text: the inherited foreground as 732fa39 drew it, when that reads on `$primary`; else the text on primary.
+    out["on-menu"] = foreground if _ratio(foreground, parse(ui["primary"])) >= _LABEL_MIN else out["on-primary"]
 
     for role in ("primary", "secondary", "success", "warning", "error"):
         out[f"{role}-tint"] = _opaque(background.blend(parse(ui[role]), _TINT))
@@ -160,8 +180,11 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out["dialog"] = dialog
     out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
 
-    out.update(_dialog_scoped(ui, accent, surface, out))
-    out["response-background"] = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
+    out.update(_dialog_scoped(ui, surface, out))
+    response = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
+    out["response-background"] = response
+    # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill, else Textual's `$text`.
+    out["on-response-background"] = foreground if _ratio(foreground, response) >= _TEXT_MIN else _auto(response)
     out.update(_compare_colors(ui, accent))
 
     out["block-cursor-foreground"] = out["on-primary"]

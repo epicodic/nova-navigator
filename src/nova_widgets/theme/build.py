@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from functools import cache
 
 from rich.style import Style
+from textual.color import Color
 from textual.design import ColorSystem
 from textual.theme import Theme
 from textual.widgets.text_area import TextAreaTheme
@@ -87,6 +88,8 @@ def _token_style(color: str, flags: str) -> Style:
 def _build_text_area_theme(name: str, syntax: Mapping[str, str]) -> TextAreaTheme:
     foreground, background = syntax["foreground"], syntax["background"]
     cursor_line = syntax["cursor-line-background"]
+    # Textual's `text-area--cursor-gutter` is `$foreground 60%` over the cursor line; `gutter-foreground` colours the other lines.
+    cursor_number = Color.parse(cursor_line).blend(Color.parse(foreground), 0.6).hex
     syntax_styles: dict[str, Style] = {}
     for group, entries in SYNTAX_TOKENS.items():
         for token, flags in entries:
@@ -99,7 +102,7 @@ def _build_text_area_theme(name: str, syntax: Mapping[str, str]) -> TextAreaThem
         gutter_style=Style(color=syntax["gutter-foreground"], bgcolor=background),
         cursor_style=Style(color=syntax["cursor-foreground"], bgcolor=syntax["cursor-background"]),
         cursor_line_style=Style(bgcolor=cursor_line),
-        cursor_line_gutter_style=Style(color=syntax["gutter-foreground"], bgcolor=cursor_line, bold=True),
+        cursor_line_gutter_style=Style(color=cursor_number, bgcolor=cursor_line, bold=True),
         bracket_matching_style=Style(color=foreground, bgcolor=syntax["bracket-match-background"]),
         selection_style=Style(color=foreground, bgcolor=syntax["selection-background"]),
         syntax_styles=syntax_styles,

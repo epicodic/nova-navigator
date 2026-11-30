@@ -22,7 +22,7 @@ _FAINT = Kind.FAINT
 _SEMANTIC = Kind.SEMANTIC
 _INACTIVE = Kind.INACTIVE
 _FIELD = Kind.FIELD
-_FOCUSED = (Layer("$surface"), Layer("$foreground 2%", tint=True))
+_FOCUSED = (Layer("$surface"), Layer("$foreground 5%", tint=True))
 _BLURRED = (Layer("$surface"),)
 _CURSOR_FOCUSED = (Layer("$cursor"),)
 _CURSOR_BLURRED = (Layer("$cursor-blurred"),)
@@ -92,7 +92,7 @@ def _pane() -> Iterator[Pair]:
         ("blurred", "$border-blurred", _BLURRED, "nova_navigator/nn.tcss:161-171; directory_browser.py:396"),
         ("focused", "$accent", _FOCUSED, "nova_navigator/nn.tcss:166,175"),
         ("sync", "$success", _BLURRED, "nova_navigator/nn.tcss:179-186"),
-        ("sync-focused", "$success-strong", _FOCUSED, "nova_navigator/nn.tcss:179-186"),
+        ("sync-focused", "$success-lighten-2", _FOCUSED, "nova_navigator/nn.tcss:96-103"),
     )
     for name, colour, bg, source in borders:
         yield Pair(f"pane.border.{name}", f"pane border, {name}", colour, bg, _G, source)
@@ -114,30 +114,28 @@ def _pane() -> Iterator[Pair]:
             "textual/design.py:424-440",
             tag="scrollbar",
         )
-    filt = "nova_navigator/nn.tcss:58-71"
-    yield Pair("pane.filter.label", "filter bar: label", "$foreground", _layers("$error-tint"), _T, filt)
-    input_bg = (Layer("$surface"), Layer("$foreground 5%", tint=True))  # Textual Input:focus background-tint, verified by rendering
-    yield Pair("pane.filter.input", "filter bar: input text", "$foreground", input_bg, _T, filt)
-    yield Pair("pane.filter.placeholder", "filter bar: placeholder", "$foreground 70%", input_bg, _D, filt)
-    yield Pair("pane.filter.button", "filter bar: button", "auto 90%", _layers("$error-tint"), _T, filt)
-    yield Pair("pane.filter.input-edge", "filter bar: input edge", "$border-blurred", _layers("$error-tint"), _G, "textual/widgets/_input.py:191", tag="boundary")
-    yield Pair("pane.filter.input-edge-focus", "filter bar: focused input edge", "$border", _layers("$error-tint"), _G, "textual/widgets/_input.py:207", tag="boundary")
-    side = "nova_navigator/widgets/side_bar.py:7-17,30-36"
-    yield Pair("sidebar.item", "side bar icon", "$foreground", _layers("$surface"), _T, side)
-    yield Pair("sidebar.item.hover", "side bar icon, hovered", "$on-accent", _layers("$accent"), _T, side)
+    filt = "nova_navigator/nn.tcss:59-74"
+    yield Pair("pane.filter.label", "filter bar: label", "$foreground", _layers("$error-darken-2"), _T, filt)
+    input_bg = (Layer("$error"), Layer("$foreground 5%", tint=True))  # Textual Input:focus background-tint, verified by rendering
+    yield Pair("pane.filter.input", "filter bar: input text", "$foreground", input_bg, _LABEL, filt)
+    yield Pair("pane.filter.button", "filter bar: button", "auto 90%", _layers("$error-darken-2"), _T, filt)
+    yield Pair("pane.filter.input-edge", "filter bar: input edge", "$border-blurred", _layers("$error"), _G, "textual/widgets/_input.py:191", tag="boundary")
+    yield Pair("pane.filter.input-edge-focus", "filter bar: focused input edge", "$border", _layers("$error"), _G, "textual/widgets/_input.py:207", tag="boundary")
+    side = "nova_navigator/widgets/side_bar.py:8-18,31-37"
+    yield Pair("sidebar.item", "side bar icon", "$foreground", _layers("$background-lighten-2"), _T, side)
 
 
 def _menus() -> Iterator[Pair]:
     menu = "nova_widgets/menu/_menu.py"
-    yield Pair("menu.label", "open menu: item label", "$on-primary", _layers("$primary"), _T, f"{menu}:52,360")
-    yield Pair("menu.shortcut", "open menu: shortcut column", "$on-primary 80%", _layers("$primary"), _D, f"{menu}:63-64,391-392")
-    yield Pair("menu.disabled", "open menu: disabled item", "$on-primary 72%", _layers("$primary"), _D, f"{menu}:59-62,361-362")
+    yield Pair("menu.label", "open menu: item label", "$on-menu", _layers("$primary"), _T, f"{menu}:52,360")
+    yield Pair("menu.shortcut", "open menu: shortcut column", "$text-muted", _layers("$primary"), _D, f"{menu}:63-64,391-392")
+    yield Pair("menu.disabled", "open menu: disabled item", "$text-disabled", _layers("$primary"), _D, f"{menu}:59-62,361-362")
     yield Pair("menu.highlight", "open menu: highlighted item", "$on-accent", _layers("$accent"), _T, f"{menu}:54-56,363-364")
     yield Pair("menu.highlight.shortcut", "open menu: highlighted shortcut", "$on-accent", _layers("$accent"), _T, f"{menu}:63-64")
-    yield Pair("menu.border", "open menu: border glyphs", "$on-primary", _layers("$primary"), _G, f"{menu}:339-346")
+    yield Pair("menu.border", "open menu: border glyphs", "$on-menu", _layers("$primary"), _G, f"{menu}:339-346")
     bar = "nova_widgets/menu/_menu_bar.py"
     yield Pair("menubar.item", "menu bar item", "$foreground", _layers("$panel"), _T, f"{bar}:73-80")
-    yield Pair("menubar.item.hover", "menu bar item, hovered", "$on-secondary", _layers("$secondary"), _T, f"{bar}:21-24")
+    yield Pair("menubar.item.hover", "menu bar item, hovered", "$text", _layers("$panel-lighten-2"), _T, f"{bar}:21-24")
     yield Pair("menubar.item.active", "menu bar item, active (also the logo glyph)", "$on-primary", _layers("$primary"), _T, f"{bar}:26-29")
     yield Pair("icon.hover", "animated icon, hovered", "$on-secondary", _layers("$secondary"), _T, "nova_widgets/animated_icon.py:19-27")
 
@@ -157,7 +155,7 @@ def _buttons() -> Iterator[Pair]:
     for name, normal_bg, role in _BUTTONS:
         normal_fg = "auto 90%" if name == "default" else f"$text-{role}"
         states = (
-            ("normal", normal_fg, normal_bg, _T, textual, "$dialog-edge"),
+            ("normal", normal_fg, normal_bg, _T, textual, "$dialog-edge" if name == "default" else f"$dialog-edge-{role}"),
             ("focus", "$text", f"${role}", _T, flat, f"$dialog-{role}"),
             ("hover", "$text", f"${role}-lighten-2", _T, flat, f"$dialog-{role}-hover"),
         )
@@ -204,7 +202,7 @@ def _dialogs() -> Iterator[Pair]:
         yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", f"$dialog-frame-{variant}", fill, _T, source)
     response = "nova_navigator/dialogs/response_dialog.py:34-44"
     fill = _layers("$response-background")
-    yield Pair("dialog.response.body", "response dialog: body", "$text", fill, _T, response)
+    yield Pair("dialog.response.body", "response dialog: body", "$on-response-background", fill, _T, response)
     yield Pair("dialog.response.border", "response dialog: border", "$accent", fill, _G, response)
     yield Pair("dialog.response.title", "response dialog: title", "$accent", fill, _T, response)
     popup = "nova_widgets/popup_widget.py:32-34"
@@ -264,13 +262,13 @@ def _editor() -> Iterator[Pair]:
         yield Pair(f"editor.token.{group}.base", f"editor token {group}", f"$syntax-{group}", base, kind, widget)
         yield Pair(f"editor.token.{group}.cursor-line", f"editor token {group}, current line", f"$syntax-{group}", cursor_line, kind, widget)
     yield Pair("editor.gutter", "editor: line numbers", "$syntax-gutter-foreground", base, _D, widget)
-    yield Pair("editor.gutter.cursor-line", "editor: current line number", "$syntax-gutter-foreground", cursor_line, _T, widget)
+    yield Pair("editor.gutter.cursor-line", "editor: current line number", "$syntax-foreground 60%", cursor_line, _T, widget)
     yield Pair("editor.selection", "editor: selected text", "$syntax-foreground", _layers("$syntax-background", "$syntax-selection-background"), _T, widget)
     yield Pair("editor.cursor", "editor: cursor", "$syntax-cursor-foreground", _layers("$syntax-cursor-background"), _T, widget)
     yield Pair("editor.bracket", "editor: matching bracket", "$syntax-foreground", _layers("$syntax-background", "$syntax-bracket-match-background"), _T, widget)
     yield Pair("editor.border", "editor: frame", "$border-blurred", _layers("$surface"), _G, "nova_editor/widget/_text_area.py:375")
     yield Pair("editor.border.focus", "editor: frame, focused", "$border", _layers("$surface"), _G, "nova_editor/widget/_text_area.py:418")
-    yield Pair("editor.status", "editor: status line", "$foreground", _PANEL, _T, "nova_editor/screen.py:99-103")
+    yield Pair("editor.status", "editor: status line", "$text", _PANEL, _T, "nova_editor/screen.py:99-103")
     hexv = "nova_editor/widget/hex_view.py:81-121 (background taken from the design, confirm)"
     yield Pair("editor.hex.offset", "hex view: offsets", "$foreground 75%", _layers("$surface"), _D, hexv)
     yield Pair("editor.hex.separator", "hex view: separators", "$foreground 70%", _layers("$surface"), _D, hexv)
@@ -313,7 +311,7 @@ def _extra() -> Iterator[Pair]:
 
 COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.default.blurred": ("nn.tcss|DirectoryBrowser|background|$surface", "nn.tcss|DirectoryBrowser|color|$foreground"),
-    "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$foreground 2%",),
+    "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$foreground 5%",),
     "pane.row.default.cursor-focused": ("nn.tcss|DirectoryBrowser:focus .cursor|background|$cursor", "nn.tcss|DirectoryBrowser:focus .cursor|color|$on-cursor"),
     "pane.row.default.cursor-blurred": ("nn.tcss|DirectoryBrowser .cursor|background|$cursor-blurred", "nn.tcss|DirectoryBrowser .cursor|color|$on-cursor-blurred"),
     "pane.row.default.hidden.focused": ("nn.tcss|DirectoryBrowser .highlight-hidden|text-style|dim",),
@@ -326,17 +324,17 @@ COVERS: dict[str, tuple[str, ...]] = {
     "pane.border.blurred": ("*|DirectoryBrowser|border|round $border-blurred", "nn.tcss|#pane-*|border|round $border-blurred"),
     "pane.border.focused": ("nn.tcss|#pane-*|border|round $accent",),
     "pane.border.sync": ("nn.tcss|#pane-*|border|round $success",),
-    "pane.border.sync-focused": ("nn.tcss|#pane-*|border|round $success-strong",),
-    "pane.filter.label": ("nn.tcss|FilterWidget Static|background|$error-tint",),
-    "pane.filter.button": ("nn.tcss|FilterWidget Button|background|$error-tint",),
-    "sidebar.item": ("*|SideBar|background|$surface",),
-    "sidebar.item.hover": ("*SideBarButton*|*hover|background|$accent", "*SideBarButton*|*hover|color|$on-accent"),
-    "menu.label": ("*|Menu|background|$primary", "*|Menu|color|$on-primary"),
+    "pane.border.sync-focused": ("nn.tcss|#pane-*|border|round $success-lighten-2",),
+    "pane.filter.input": ("nn.tcss|FilterWidget Input|background|$error",),
+    "pane.filter.label": ("nn.tcss|FilterWidget Static|background|$error-darken-2",),
+    "pane.filter.button": ("nn.tcss|FilterWidget Button|background|$error-darken-2",),
+    "sidebar.item": ("*|SideBar|background|$background-lighten-2",),
+    "menu.label": ("*|Menu|background|$primary", "*|Menu|color|$on-menu"),
     "menu.highlight": ("*|Menu .highlight|background|$accent", "*|Menu .highlight|color|$on-accent"),
-    "menu.disabled": ("*|Menu .disabled|color|$on-primary 72%",),
-    "menu.shortcut": ("*|Menu .shortcut|color|$on-primary 80%",),
+    "menu.disabled": ("*|Menu .disabled|color|$text-disabled",),
+    "menu.shortcut": ("*|Menu .shortcut|color|$text-muted",),
     "menubar.item": ("*|MenuBar|background|$panel", "*|MenuBar|color|$foreground"),
-    "menubar.item.hover": ("*|MenuBarItem:hover|background|$secondary", "*|MenuBarItem:hover|color|$on-secondary"),
+    "menubar.item.hover": ("*|MenuBarItem:hover|background|$panel-lighten-2", "*|MenuBarItem:hover|color|$text"),
     "menubar.item.active": ("*|MenuBarItem.-active|background|$primary", "*|MenuBarItem.-active|color|$on-primary"),
     "icon.hover": ("*|AnimatedIcon:hover|background|$secondary", "*|AnimatedIcon:hover|color|$on-secondary"),
     "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary", "*|IconPickerDialog .icon-cell.-selected|color|$on-primary"),
@@ -374,8 +372,8 @@ COVERS: dict[str, tuple[str, ...]] = {
     "dialog.warning.title": ("*|MessageBox #dialog_box.-warning|border-title-color|$dialog-frame-warning",),
     "dialog.response.body": (
         "*|ResponseDialog #dialog_box|background|$response-background",
-        "*|ResponseDialog #dialog_box|color|$text",
-        "*|OverwriteResponseDialog #file_info|color|$text",
+        "*|ResponseDialog #dialog_box|color|$on-response-background",
+        "*|OverwriteResponseDialog #file_info|color|$on-response-background",
     ),
     "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $accent",),
     "dialog.response.title": (),
@@ -419,7 +417,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "hintbar.text": ("*|HintBar|background|$panel", "*|HintBar|color|$foreground"),
     "hintbar.chord": ("*|HintBar .hint-bar--chord|color|$warning",),
     "terminal.default": ("*|Terminal|background|$term-background", "*|Terminal|color|$term-foreground"),
-    "editor.status": ("*|#status_line|background|$panel", "*|#status_line|color|$foreground"),
+    "editor.status": ("*|#status_line|background|$panel", "*|#status_line|color|$text"),
     "editor.border": ("*|NovaTextArea|border|tall $border-blurred",),
     "editor.border.focus": ("*|NovaTextArea:focus|border|tall $border",),
     "editor.hex.text": ("*|HexView|background|$surface", "*|HexView|color|$foreground"),
@@ -447,7 +445,8 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
         ("error", "error", "Button.-style-flat.-error"),
     ):
         covers[f"button.{variant}.normal"] = ()  # Textual's flat rules: no nn rule
-        covers[f"button.{variant}.normal.edge"] = (f"*|#dialog_box {base}|border|block $dialog-edge",)
+        edge = "$dialog-edge" if variant == "default" else f"$dialog-edge-{variant}"
+        covers[f"button.{variant}.normal.edge"] = (f"*|#dialog_box {base}|border|block {edge}",)
         covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$text", f"*|{base}:focus|background|${role}")
         covers[f"button.{variant}.focus.edge"] = (f"*|{base}:focus|border|block ${role}", f"*|#dialog_box {base}:focus|border|block $dialog-{role}")
         covers[f"button.{variant}.hover"] = (f"*|{base}:hover|color|$text", f"*|{base}:hover|background|${role}-lighten-2")
@@ -475,7 +474,6 @@ COVERS.update(
 )
 COVERS.update(
     {
-        "pane.filter.placeholder": ("nn.tcss|FilterWidget Input>.input--placeholder|color|$foreground 70%",),
         "input.placeholder": (),
         "input.invalid.edge": ("*|#dialog_box Input.-invalid|border|inner $dialog-error",),
         "input.invalid.focus.edge": ("*|#dialog_box Input.-invalid:focus|border|inner $dialog-error",),
@@ -558,7 +556,7 @@ def _reclassify(pair: Pair) -> Pair | None:
 
     Kinds follow what Nova dark @732fa39 draws (thresholds in ``nova_widgets.theme.contrast.model``):
 
-    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours, button focus and hover labels and the jobs row action hover (text on a fill).
+    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours, button focus and hover labels, and the jobs row action hover (text on a fill).
     - ``MARK``: ``pane.row.selected``, ``editor.hex.mark``.
     - ``FAINT``: ``menu.shortcut``, hidden rows on the cursor fill, the editor line-number gutter (``editor.gutter``,
       ``editor.gutter.cursor-line``) and the editor marker tokens (``editor.token.marker.*``): decorations the original draws faint.
@@ -584,7 +582,9 @@ def _reclassify(pair: Pair) -> Pair | None:
     if pair.kind is _D and (pair.id == "menu.shortcut" or pair.id.endswith(("hidden.cursor-focused", "hidden.cursor-blurred"))):
         return replace(pair, kind=_FAINT)
     label_on_fill = (pair.id.startswith("button.") and pair.id.split(".")[2] in ("focus", "hover")) or pair.id == "jobs.row.action.hover"
-    if pair.kind is _T and (label_on_fill or pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg != "$on-dialog")):
+    if pair.kind is _T and (
+        label_on_fill or pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background"))
+    ):
         return replace(pair, kind=_LABEL)
     return pair
 

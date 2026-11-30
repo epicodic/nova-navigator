@@ -72,6 +72,11 @@ MOUSE_BUTTON_LEFT = 1
 MOUSE_BUTTON_RIGHT = 3
 MOUSE_DOUBLE_CLICK = 2
 
+# The cursor row text colour (DEC-40 (2), DEC-60 R1): False draws the cursor row in one text colour, as the
+# owner chose in DEC-40; True keeps the file-type colour on the cursor row, the pre-ACT11 look (Nova dark = 732fa39).
+# Changing the default is the owner's decision (R1 is open).
+CURSOR_ROW_KEEPS_ITEM_COLOUR: bool = False
+
 
 def _ljust(s: str, width: int) -> str:
     if unicode.wcswidth(s) > width:
@@ -1053,8 +1058,8 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             styles = self._highlight_style(item)
             if styles:
                 style += Style.combine(styles)
-            if cursor_color is not None and item.name not in self._item_colors:
-                # The cursor row uses one text color so that it is legible on the cursor fill whatever the file type.
+            if cursor_color is not None and not CURSOR_ROW_KEEPS_ITEM_COLOUR and item.name not in self._item_colors:
+                # One text colour on the cursor row, legible on the cursor fill whatever the file type (DEC-40 (2)).
                 style += Style(color=cursor_color)
 
         if force_bgcolor:

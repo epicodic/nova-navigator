@@ -361,15 +361,19 @@ async def test_response_dialog_switch(make_app: _AppFactory) -> None:
         dark_border = dialog_box.styles.border_top[1]
         await _assert_switch_clean(app, pilot, probe_name="response dialog", reference=reference)
         assert dialog_box.styles.border_top[1] != dark_border, "response dialog keeps its nova-dark accent border"
-        _assert_dialog_follows_active_theme(app, dialog_box)
+        _assert_dialog_follows_active_theme(app, dialog_box, "response-background", "on-response-background")
 
 
-def _assert_dialog_follows_active_theme(app: NovaNavigator, dialog_box: Widget) -> None:
-    """The dialog box draws its fill and text in the active theme's ``$dialog`` and ``$on-dialog``."""
+def _assert_dialog_follows_active_theme(app: NovaNavigator, dialog_box: Widget, fill: str = "dialog", text: str = "on-dialog") -> None:
+    """The dialog box draws its fill and text in the active theme's ``$<fill>`` and ``$<text>``.
+
+    A message box uses ``$dialog`` and ``$on-dialog``; the response dialog is dark red in every theme and uses
+    ``$response-background`` and ``$on-response-background`` (732fa39: ``darkred``).
+    """
     variables = app.get_css_variables()
-    assert dialog_box.styles.background.rgb == Color.parse(variables["dialog"]).rgb, "dialog fill is not the theme's $dialog"
-    assert dialog_box.styles.background.a == Color.parse(variables["dialog"]).a, "dialog fill alpha is not the theme's $dialog"
-    assert dialog_box.styles.color.rgb == Color.parse(variables["on-dialog"]).rgb, "dialog text is not the theme's $on-dialog"
+    assert dialog_box.styles.background.rgb == Color.parse(variables[fill]).rgb, f"dialog fill is not the theme's ${fill}"
+    assert dialog_box.styles.background.a == Color.parse(variables[fill]).a, f"dialog fill alpha is not the theme's ${fill}"
+    assert dialog_box.styles.color.rgb == Color.parse(variables[text]).rgb, f"dialog text is not the theme's ${text}"
 
 
 @pytest.mark.asyncio
@@ -383,10 +387,8 @@ async def test_response_dialog_follows_theme(make_app: _AppFactory, target: str)
         app.theme = target
         await pilot.pause()
         dialog_box = app.screen.query_one("#dialog_box")
-        _assert_dialog_follows_active_theme(app, dialog_box)
-        if target == "mc-classic":
-            # MC classic has a dialog fill (lightgray); the check is only meaningful when the fill is opaque.
-            assert dialog_box.styles.background.a == 1.0, "MC classic dialog fill should be opaque"
+        _assert_dialog_follows_active_theme(app, dialog_box, "response-background", "on-response-background")
+        assert dialog_box.styles.background.a == 1.0, "the response dialog fill is opaque in every theme"
 
 
 @pytest.mark.asyncio
