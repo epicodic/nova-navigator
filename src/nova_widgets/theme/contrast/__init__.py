@@ -28,6 +28,7 @@ from nova_widgets.theme.contrast.resolve import (
     resolve_variables,
     theme_keys,
 )
+from nova_widgets.theme.contrast.state import StateFinding, StatePair, Tier, check_states, delta_e2000
 from nova_widgets.theme.contrast.wcag import contrast_ratio, format_ratio, relative_luminance
 
 __all__ = [
@@ -44,9 +45,14 @@ __all__ = [
     "Kind",
     "Layer",
     "Pair",
+    "StateFinding",
+    "StatePair",
     "ThemeReport",
+    "Tier",
+    "check_states",
     "check_theme",
     "contrast_ratio",
+    "delta_e2000",
     "effective_background",
     "evaluate",
     "expression_variables",

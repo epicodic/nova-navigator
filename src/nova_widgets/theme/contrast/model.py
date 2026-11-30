@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from nova_widgets.theme.contrast.state import StateFinding
 
 TEXT_MIN = 4.5
 DIM_MIN = 3.0
@@ -109,8 +113,9 @@ class ThemeReport:
     checked: int
     findings: tuple[Finding, ...]
     errors: tuple[str, ...] = ()
+    state_findings: tuple[StateFinding, ...] = ()
 
     @property
     def ok(self) -> bool:
-        """True when nothing is below its threshold and no pair failed to evaluate."""
-        return not self.findings and not self.errors
+        """True when no pair or state is below its threshold and nothing failed to evaluate."""
+        return not self.findings and not self.errors and not self.state_findings

@@ -7,6 +7,7 @@ import re
 import pytest
 
 from nova_navigator.themes.contrast_pairs import PAIRS
+from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.contrast import check_theme
 from tests.nova_navigator.themes.contrast_expected import EXPECTED
@@ -14,10 +15,22 @@ from tests.nova_navigator.themes.contrast_expected import EXPECTED
 _THEMES = load_themes([shipped_themes_dir()]).themes
 
 
+# A finding that is known to occur until a later ACT14 task fixes the cause; removed by that task (with its xfail test).
+_PENDING_TASK4: dict[str, frozenset[str]] = {"nova-dark": frozenset({"state.list.hover"})}
+
+
 def _found(name: str) -> set[str]:
-    report = check_theme(_THEMES[name], PAIRS)
+    report = check_theme(_THEMES[name], PAIRS, STATE_PAIRS)
     assert report.errors == ()
-    return {finding.pair_id for finding in report.findings}
+    found = {finding.pair_id for finding in report.findings}
+    found |= {state.pair_id for state in report.state_findings}
+    return found - _PENDING_TASK4.get(name, frozenset())
+
+
+def test_pending_findings_still_occur() -> None:
+    for name, pending in _PENDING_TASK4.items():
+        report = check_theme(_THEMES[name], PAIRS, STATE_PAIRS)
+        assert pending <= {state.pair_id for state in report.state_findings}, name
 
 
 @pytest.mark.parametrize("name", SHIPPED_ORDER)
