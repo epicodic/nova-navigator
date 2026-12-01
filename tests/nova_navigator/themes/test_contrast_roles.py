@@ -119,7 +119,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "dialog-error": "#ED1515",
         "border-focused": "#FCFCFC",
         "footer-key": "#232627",
-        "on-footer-key": "#FCFCFC",
+        "on-footer-key": "#FFFFFF",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "nord": {
