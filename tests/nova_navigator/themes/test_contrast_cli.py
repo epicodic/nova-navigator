@@ -27,7 +27,8 @@ from nova_widgets.theme.contrast import (
 )
 from tests.nova_navigator.themes.support import INVALID, MY_BLUE
 
-PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.GRAPHIC, "t"),)
+# FRAME: mc classic draws white on the Breeze blue (2.96, DEC-58), which a GRAPHIC pair would report; this pair only has to pass.
+PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.FRAME, "t"),)
 FAILING = (Pair("t.bad", "background on itself", "$background", (Layer("$background"),), Kind.TEXT, "t.py:1"),)
 
 
