@@ -402,6 +402,14 @@ def _oxygen() -> Candidates:
         ("#54FFFF", f"{_KB} [Color6Intense]"),
         ("#8EE0E0", f"{_KB} [Color6Faint]"),
     )
+    bright_yellow = _roles(
+        ("#FFFF54", f"{_KB} [Color3Intense]"),
+        ("#B26818", f"{_KB} [Color3]"),
+    )
+    bright_magenta = _roles(
+        ("#FF54FF", f"{_KB} [Color5Intense]"),
+        ("#B218B2", f"{_KB} [Color5]"),
+    )
     table: Candidates = {
         "ui.foreground": text,
         "ui.error": error,
@@ -437,6 +445,8 @@ def _oxygen() -> Candidates:
         "terminal.bright-green": green,
         "terminal.cyan": cyan,
         "terminal.bright-cyan": cyan,
+        "terminal.bright-yellow": bright_yellow,
+        "terminal.bright-magenta": bright_magenta,
     }
     _spread(
         table,

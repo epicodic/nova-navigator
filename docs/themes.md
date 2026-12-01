@@ -433,12 +433,12 @@ The table counts both, and every row is `accepted`.
 | `mc-classic` | 178 | 88 | 26 | 1 | 63 | 0 |
 | `nord` | 19 | 8 | 2 | 0 | 9 | 0 |
 | `breeze-dark` | 26 | 2 | 15 | 0 | 9 | 0 |
-| `breeze-classic` | 51 | 6 | 23 | 0 | 22 | 0 |
-| `oxygen` | 34 | 9 | 13 | 1 | 11 | 0 |
-| `oxygen-dark` | 27 | 10 | 2 | 0 | 15 | 0 |
+| `breeze-classic` | 51 | 5 | 23 | 0 | 23 | 0 |
+| `oxygen` | 36 | 10 | 13 | 1 | 12 | 0 |
+| `oxygen-dark` | 27 | 7 | 2 | 0 | 18 | 0 |
 | `solarized-dark` | 78 | 8 | 22 | 1 | 47 | 0 |
-| `solarized-light` | 158 | 48 | 26 | 1 | 83 | 0 |
-| Total | 586 | 179 | 129 | 4 | 274 | 0 |
+| `solarized-light` | 158 | 46 | 26 | 1 | 85 | 0 |
+| Total | 588 | 174 | 129 | 4 | 281 | 0 |
 
 The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
 
@@ -723,7 +723,7 @@ Where a check finding falls on an original, the check is corrected or the findin
 
 The terminal of each theme follows its Konsole scheme, with these substitutions.
 Breeze Dark, Breeze Classic and Oxygen Dark use the normal red and magenta (`#ED1515`, `#9B59B6`) for bright red and bright magenta, because the Intense values fail the ANSI contrast pairs.
-Oxygen uses the normal green, yellow, magenta and cyan for their bright variants (`#18B218`, `#B26818`, `#B218B2`, `#18B2B2`), because the Intense values are too pale on white; it keeps the Intense red and blue.
+Oxygen uses the Intense green, yellow, magenta and cyan for their bright variants (`#54FF54`, `#FFFF54`, `#FF54FF`, `#54FFFF`), as the scheme does; they are pale on white, and the check accepts them as the original's own values (DEC-58).
 
 ### Role tables
 
