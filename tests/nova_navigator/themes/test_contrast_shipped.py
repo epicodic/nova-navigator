@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 
 import pytest
 
@@ -11,7 +12,10 @@ from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.contrast import Finding, StateFinding, check_theme, format_ratio
 from tests.nova_navigator.themes.contrast_expected import EXPECTED
+from tests.nova_navigator.themes.contrast_roles import ROLE_CANDIDATES
+from tests.nova_widgets.theme.test_original_roles import ORIGINAL_ROLES
 
+_THEMES_DIR = shipped_themes_dir()
 _THEMES = load_themes([shipped_themes_dir()]).themes
 
 
@@ -113,3 +117,42 @@ def test_expected_ratio_and_colour_match_the_findings(name: str) -> None:
         if pair_id in actual and _head(expected.reason) != actual[pair_id]
     ]
     assert drift == [], f"{name}: expected reasons drifted from the findings (regenerate them):\n" + "\n".join(drift)
+
+
+_ORIGINAL_RENDERS = ": original renders it so (DEC-58)"
+_HEAD_COLOURS = re.compile(r"(#[0-9A-Fa-f]{6}) on (#[0-9A-Fa-f]{6})")
+
+
+def _rgb(hex_value: str) -> tuple[int, int, int]:
+    value = hex_value.removeprefix("#")
+    return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
+
+
+def _original_pool(name: str, pair_id: str) -> set[tuple[int, int, int]]:
+    """The colours the original of `name` gives for a pair: its role values, its role candidates and, for the
+    Oxygen terminal only, the pinned terminal values of the theme (the Konsole BlackOnWhite scheme)."""
+    hexes = set(ORIGINAL_ROLES.get(name, {}).values())
+    hexes |= {role.hex for roles in ROLE_CANDIDATES[name].values() for role in roles}
+    if name == "oxygen" and pair_id.startswith("terminal."):
+        hexes |= set(tomllib.loads((_THEMES_DIR / f"{name}.toml").read_text())["terminal"].values())
+    return {_rgb(hex_value) for hex_value in hexes}
+
+
+def _within_round_trip(colour: str, pool: set[tuple[int, int, int]]) -> bool:
+    """Textual's ColorSystem round trip moves a channel by at most one step (DEC-58)."""
+    rgb = _rgb(colour)
+    return any(all(abs(a - b) <= 1 for a, b in zip(rgb, original, strict=True)) for original in pool)
+
+
+@pytest.mark.parametrize("name", SHIPPED_ORDER)
+def test_original_renders_it_so_colours_are_the_originals_own_values(name: str) -> None:
+    """An entry may cite "original renders it so" only when both of its colours are values of that original."""
+    wrong: list[str] = []
+    for pair_id, expected in EXPECTED.get(name, {}).items():
+        if expected.status != "accepted" or _ORIGINAL_RENDERS not in expected.reason:
+            continue
+        match = _HEAD_COLOURS.search(expected.reason)
+        assert match is not None, (name, pair_id, "the reason names the two colours")
+        pool = _original_pool(name, pair_id)
+        wrong.extend(f"{pair_id}: {colour} is not an original value of {name}" for colour in match.groups() if not _within_round_trip(colour, pool))
+    assert wrong == [], f"{name}: 'original renders it so' cites colours the original does not give:\n" + "\n".join(wrong)
