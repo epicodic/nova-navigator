@@ -320,6 +320,11 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill,
     # else Textual's `$text`.
     out["on-response-background"] = foreground if _ratio(foreground, response) >= _TEXT_MIN else _auto(response)
+    # The error message box (`MessageBox(variant="error")`): its fill is `error-darken-3` and its text the dialog's own
+    # text colour when the keys are absent, as before the keys existed.
+    out["error-box"] = parse(ui["error-box"]) if "error-box" in ui else _shade(parse(ui["error"]), -3)
+    out["on-error-box"] = parse(ui["on-error-box"]) if "on-error-box" in ui else out["on-dialog"]
+    out["dialog-error-frame"] = parse(ui["dialog-error-frame"]) if "dialog-error-frame" in ui else out["dialog-frame-error"]
     out.update(_compare_colors(ui, accent))
 
     out["block-cursor-foreground"] = out["on-primary"]

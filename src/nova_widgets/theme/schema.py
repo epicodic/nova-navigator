@@ -46,6 +46,9 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "list-cursor-blurred",
     "focus-ring",
     "pane-focus-tint",
+    "error-box",
+    "on-error-box",
+    "dialog-error-frame",
 )
 UI_PERCENT_KEYS: tuple[str, ...] = ("pane-focus-tint",)  # optional [ui] keys that hold a percentage 0..100, not a color
 

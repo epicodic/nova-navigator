@@ -49,6 +49,9 @@ hintbar-key = "#232627"  # [buttonbar] hotkey white;black: the key cell fill
 on-hintbar-key = "#FFFFFF"  # [buttonbar] hotkey white (default.ini:88 white = Color7Intense)
 list-cursor-blurred = "#1ABC9C"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+error-box = "#ED1515"  # [error] _default_ white;red: the red is Konsole Color1 (as response-background)
+dialog-error-frame = "#FFFFFF"  # [error] _default_ white;red: the frame is drawn in the box text colour (the title, errdtitle yellow, is drawn in the frame colour: named gap)
+on-error-box = "#FFFFFF"  # [error] _default_ white (default.ini:88 white = Color7Intense)
 
 [filetype]
 default = "#FCFCFC"

@@ -25,6 +25,7 @@ on-menu = "#221F1E"
 menu-shortcut = "#221F1E"
 menu-disabled = "#898887"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+on-error-box = "#FFFFFF"  # analogy (DEC-60): surface / on-cursor, the light text of the theme (on-fill is black), on the unchanged dark red fill
 
 [filetype]
 default = "#1F1C1B"

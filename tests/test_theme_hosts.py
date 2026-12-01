@@ -74,6 +74,9 @@ DERIVED = {
     "dialog-frame-success",
     "dialog-frame-warning",
     "dialog-frame-error",
+    "error-box",
+    "on-error-box",
+    "dialog-error-frame",
 } | DIALOG_SCOPED
 
 

@@ -49,6 +49,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "datatable.even-row": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #31A2F9: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.header": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "datatable.header-hover": Expected("accepted", "TEXT 2.27 < 4.50, #FCFCFC on #5DBC83: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
+        "dialog.error.body": Expected("accepted", "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): both colours are values of the original's role table"),
         "dialog.response.body": Expected("accepted", "TEXT 3.57 < 4.50, #FCE0E0 on #ED1515: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.success.border": Expected("accepted", "FAINT 1.98 < 2.00, #1CDC9A on #009C60: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.success.title": Expected("accepted", "FAINT 1.98 < 2.00, #1CDC9A on #009C60: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),

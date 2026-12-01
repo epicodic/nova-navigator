@@ -10,9 +10,23 @@ def test_key_counts() -> None:
         "border-focused", "pane-header", "on-selected", "menu", "on-menu", "menu-frame", "menu-shortcut", "menu-disabled",
         "menu-highlight", "on-menu-highlight", "menu-highlight-frame", "on-menubar", "menubar", "menubar-active", "on-menubar-active",
     )  # fmt: skip
-    control = ("input", "on-input", "footer-key", "on-footer-key", "hintbar-label", "hintbar-key", "on-hintbar-key", "list-cursor-blurred", "focus-ring", "pane-focus-tint")
+    control = (
+        "input",
+        "on-input",
+        "footer-key",
+        "on-footer-key",
+        "hintbar-label",
+        "hintbar-key",
+        "on-hintbar-key",
+        "list-cursor-blurred",
+        "focus-ring",
+        "pane-focus-tint",
+        "error-box",
+        "on-error-box",
+        "dialog-error-frame",
+    )
     assert (*base, *scoped, *compare, "response-background", *menu, *control) == schema.UI_OPTIONAL_KEYS
-    assert len(schema.UI_OPTIONAL_KEYS) == 44
+    assert len(schema.UI_OPTIONAL_KEYS) == 47
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24

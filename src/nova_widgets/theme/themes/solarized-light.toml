@@ -27,6 +27,7 @@ on-menubar-active = "#6C6C6C"
 input = "#DDD6C1"
 on-input = "#586E75"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+on-error-box = "#FDF6E3"  # analogy (DEC-60): background (base3), the light text of the theme (on-fill is dark), on the unchanged dark red fill
 
 [filetype]
 default = "#657B83"

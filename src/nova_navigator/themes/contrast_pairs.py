@@ -200,9 +200,10 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("dialog.title", "dialog: title", "$dialog-title", _DLG, _T, "nova_widgets/dialog.py:45-50")
     for variant in _VARIANTS:
         source = "nova_widgets/message_box.py:21-38"
-        fill = _layers(f"${variant}-darken-3")
-        yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", f"$dialog-frame-{variant}", fill, _G, source)
-        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", f"$dialog-frame-{variant}", fill, _T, source)
+        fill = _layers("$error-box" if variant == "error" else f"${variant}-darken-3")
+        yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", "$dialog-error-frame" if variant == "error" else f"$dialog-frame-{variant}", fill, _G, source)
+        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", "$dialog-error-frame" if variant == "error" else f"$dialog-frame-{variant}", fill, _T, source)
+    yield Pair("dialog.error.body", "error message box: body text", "$on-error-box", _layers("$error-box"), _T, "nova_widgets/message_box.py:34-39")
     response = "nova_navigator/dialogs/response_dialog.py:34-44"
     fill = _layers("$response-background")
     yield Pair("dialog.response.body", "response dialog: body", "$on-response-background", fill, _T, response)
@@ -379,8 +380,9 @@ COVERS: dict[str, tuple[str, ...]] = {
     "dialog.body": ("*|Dialog #dialog_box|background|$dialog", "*|Dialog #dialog_box|color|$on-dialog"),
     "dialog.border": ("*|Dialog #dialog_box|border|round $dialog-border",),
     "dialog.title": ("*|Dialog #dialog_box|border-title-color|$dialog-title",),
-    "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-frame-error", "*|MessageBox #dialog_box.-error|background|$error-darken-3"),
-    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$dialog-frame-error",),
+    "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-error-frame", "*|MessageBox #dialog_box.-error|background|$error-box"),
+    "dialog.error.body": ("*|MessageBox #dialog_box.-error|background|$error-box", "*|MessageBox #dialog_box.-error|color|$on-error-box"),
+    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$dialog-error-frame",),
     "dialog.success.border": ("*|MessageBox #dialog_box.-success|border|round $dialog-frame-success", "*|MessageBox #dialog_box.-success|background|$success-darken-3"),
     "dialog.success.title": ("*|MessageBox #dialog_box.-success|border-title-color|$dialog-frame-success",),
     "dialog.warning.border": ("*|MessageBox #dialog_box.-warning|border|round $dialog-frame-warning", "*|MessageBox #dialog_box.-warning|background|$warning-darken-3"),
@@ -614,7 +616,7 @@ def _reclassify(pair: Pair) -> Pair | None:
         label_on_fill
         or pair.id.startswith("pane.title.")
         or ".compare." in pair.id
-        or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background", "$on-input"))
+        or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background", "$on-error-box", "$on-input"))
     ):
         return replace(pair, kind=_LABEL)
     return pair

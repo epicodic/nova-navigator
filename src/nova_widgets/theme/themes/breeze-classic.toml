@@ -32,6 +32,7 @@ menubar = "#EFF0F1"
 focus-ring = "#3DAEE9"
 cursor-blurred = "#C2E0F5"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+on-error-box = "#FCFCFC"  # analogy (DEC-60): on-fill, the light text of the theme, on the unchanged dark red fill
 
 [filetype]
 default = "#232627"

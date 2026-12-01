@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 44 keys: the 19 that were there before, 24 added with the menu, input, footer, hint bar, pane-header and focus keys, and `pane-focus-tint`.
+The optional set has 47 keys: the 19 that were there before, 24 added with the menu, input, footer, hint bar, pane-header and focus keys, `pane-focus-tint`, and the three error-box keys.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -62,6 +62,9 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `selected` | `$selected`, the fill of selected rows and marked bytes; `$on-selected` is then the best readable candidate, and the selection colours of inputs and blurred block cursors follow it | `primary-darken-1`; `$on-selected` is `primary-lighten-3`; the selection colours are Textual's own |
 | `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
 | `response-background` | `$response-background`, the fill of the response dialog | `error-darken-2` |
+| `error-box` | `$error-box`, the fill of the error message box (`MessageBox(variant="error")`) | `error-darken-3` |
+| `on-error-box` | `$on-error-box`, the text of the error message box, used as given | `$on-dialog`, the dialog's own text colour |
+| `dialog-error-frame` | `$dialog-error-frame`, the frame and title of the error message box (only this box; the response dialog and the invalid input keep `dialog-error`) | `$dialog-frame-error` (the `dialog-error` key, else the 732fa39 frame) |
 | `compare-left-only`, `compare-right-only`, `compare-different` | `$compare-left-only`, `$compare-right-only`, `$compare-different`, the text colors of a compared file that exists on one side only or differs | `warning`, `accent`, `error` |
 | `menu` | `$menu`, the fill of an open menu | `primary` |
 | `on-menu` | `$on-menu`, the text of an open menu, used as given | the foreground when it reads on the menu fill, else the text on the fill |
@@ -142,6 +145,7 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | `$hintbar-label`, `$hintbar-key`, `$on-hintbar-key` | the hint bar's label text, key fill and key text; with none of the keys set they are `foreground`, `foreground` and `panel`, and the bar draws its keys as bold reverse video as it always did |
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
 | `$on-menu` | text of an open menu: `foreground` (the inherited text colour of `732fa39`) when it reaches 3.0 on `primary`, else `$on-primary` |
+| `$error-box`, `$on-error-box`, `$dialog-error-frame` | fill, text and frame of the error message box; with none of the keys set they are `error-darken-3`, `$on-dialog` and `$dialog-frame-error`, which is what the box drew before the keys existed |
 | `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
 | `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
@@ -301,7 +305,7 @@ With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fil
 A text field in a dialog that is a plain Textual `Input` (the name and user-menu input dialogs, class `dialog-field`) takes the same `$input` fill and `$on-input` text, and its focus tint is `$input-focus-tint`: the 5 % of `foreground` Textual draws, or none when the theme sets `focus-ring`.
 `mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
 Named gap: `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
-A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`.
+A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box` and its text `$on-error-box`.
 
 ### Running the check
 
@@ -439,7 +443,7 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
-| `mc-classic` | 175 | 100 | 26 | 1 | 48 | 0 |
+| `mc-classic` | 176 | 101 | 26 | 1 | 48 | 0 |
 | `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
 | `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
 | `breeze-classic` | 42 | 5 | 19 | 0 | 18 | 0 |
@@ -447,7 +451,7 @@ The table counts both, and every row is `accepted`.
 | `oxygen-dark` | 26 | 8 | 2 | 0 | 16 | 0 |
 | `solarized-dark` | 69 | 9 | 22 | 1 | 37 | 0 |
 | `solarized-light` | 156 | 56 | 26 | 1 | 73 | 0 |
-| Total | 564 | 200 | 125 | 4 | 235 | 0 |
+| Total | 565 | 201 | 125 | 4 | 235 | 0 |
 
 The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
 
@@ -737,6 +741,8 @@ Its 15 findings are all "no original" (see the reasons below).
 The menu bar and the open menu are cyan with white text, and the highlighted row is black.
 The panes are blue with white frames, and the button bar is black on cyan with white hotkeys.
 `hintbar-label` `#232627` on the cyan `panel`, `hintbar-key` `#232627` and `on-hintbar-key` `#FFFFFF` draw it (mc `[buttonbar]`: `button black;cyan`, `hotkey white;black`); the main footer is the hint bar, which `footer-key` does not colour.
+`error-box` `#ED1515`, `on-error-box` `#FFFFFF` and `dialog-error-frame` `#FFFFFF` draw the error message box as mc's `[error]` dialog (`_default_ = white;red`, red is Konsole Color1, white is Color7Intense); the frame is drawn in the text colour, and the title (`errdtitle`, yellow) follows the frame: a named gap.
+White on that red is 4.45, accepted as `dialog.error.body` ("original renders it so", DEC-58).
 `focus-ring` is the skin's cyan, so a focused input keeps mc's colour.
 `list-cursor-blurred` is the cyan that mc's list box always draws, and `cursor-blurred` is the pane blue, because mc does not draw a blurred row.
 Dialogs use the skin's colours: a white fill, a black frame and a blue title.
@@ -754,6 +760,19 @@ The open menu body is `#1C1F22` (the window and view colours mixed), its frame `
 The menu bar is the window colour `#202326`; the focus ring of inputs and selects is `#3DAEE9`.
 The blurred cursor is `#1B4155`: the inactive selection is the window colour tinted 40 percent toward the selection colour, computed from the scheme (see the blurred cursor paragraph above).
 Named gaps: the highlight frame is drawn only on the row's left and right cells, not around the whole row; Buttons and Checkboxes keep their focus fill, with no focus ring; the blurred row has no text key of its own, so its text is the best readable colour.
+
+**Error message box text (analogy, DEC-60).** Five themes drew the error box's text in a dark `$on-dialog` on the dark `error-darken-3` fill, which could not be read; they keep the fill (no `error-box`) and set only `on-error-box`, a colour already in their own palette, the light role nearest to the on-fill text (no original draws this box: "no original", REQ-21).
+The ratio is against the fill the theme draws (`error-darken-3`); `nova-dark`, `nord`, `breeze-dark` and `oxygen-dark` read already (8.70, 6.97, 8.97 and 9.85) and set nothing.
+
+| Theme | `on-error-box` | Source palette colour | Basis | Fill | Ratio |
+|-------|----------------|-----------------------|-------|------|-------|
+| `nova-light` | `#F5F5F5` | `surface` | analogy (DEC-60) | `#650008` | 12.37 (was 1.24) |
+| `breeze-classic` | `#FCFCFC` | `on-fill` | analogy (DEC-60) | `#940021` | 8.97 (was 1.66) |
+| `oxygen` | `#FFFFFF` | `surface` and `on-cursor` (`on-fill` is black) | analogy (DEC-60) | `#790000` | 11.58 (was 1.81) |
+| `solarized-dark` | `#FDF6E3` | `on-fill` (base3) | analogy (DEC-60) | `#940000` | 8.62 (was 2.94) |
+| `solarized-light` | `#FDF6E3` | `background` (base3; `on-fill` is dark) | analogy (DEC-60) | `#940000` | 8.62 (was 2.09) |
+
+Every shipped error box reads at 3.0 or better (`tests/nova_widgets/test_error_box_colours.py`); the lowest is mc-classic's 4.45.
 
 **breeze-classic.** KDE Breeze light, on the same mechanism as breeze-dark.
 The open menu body is `#F3F4F4`, its frame `#C6C8C9`, and the highlighted row `#BCDFF1` with outline `#399ACC`; the menu bar is `#EFF0F1`.

@@ -95,6 +95,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#FCFCFC",
         "focus-ring": "#3DAEE9",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "on-error-box": "#FCFCFC",  # analogy (DEC-60): on-fill, light text on the unchanged dark red fill
     },
     "breeze-dark": {
         "primary": "#3DAEE9",
@@ -131,12 +132,13 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#2E3440",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
-    "nova-light": {},  # a Nova theme: every key is a Nova value, none outside the reference rows
+    "nova-light": {"on-error-box": "#F5F5F5"},  # analogy (DEC-60): surface; the error box key is no row of the project's own bc7cffc table
     "oxygen": {
         "primary": "#3AA7DD",
         "on-fill": "#000000",
         "focus-ring": "#3AA7DD",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "on-error-box": "#FFFFFF",  # analogy (DEC-60): surface / on-cursor, light text on the unchanged dark red fill
     },
     "oxygen-dark": {
         "primary": "#F79F52",
@@ -154,6 +156,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "border-blurred": "#839496",
         "on-fill": "#FDF6E3",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "on-error-box": "#FDF6E3",  # analogy (DEC-60): on-fill, light text on the unchanged dark red fill
     },
     "solarized-light": {
         "secondary": "#073642",
@@ -163,6 +166,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "background": "#FDF6E3",
         "on-fill": "#002B36",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "on-error-box": "#FDF6E3",  # analogy (DEC-60): background, light text on the unchanged dark red fill
     },
 }
 

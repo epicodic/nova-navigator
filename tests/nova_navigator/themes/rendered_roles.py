@@ -124,6 +124,8 @@ ROLE_CELLS: dict[str, RoleCell] = {
     "btn-f-t": RoleCell("dialog", _text("Yes"), "fg"),
     "err": RoleCell("response", _blank("Do you want to proceed", 30), "bg"),
     "err-fr": RoleCell("error", _text("╭─ Error"), "fg"),
+    "errbox": RoleCell("error", _blank("The folder could not be created.", 4), "bg"),
+    "errbox-t": RoleCell("error", _text("The folder"), "fg"),
     "foot": RoleCell("main", _at(39, 118), "bg"),
     "foot-t": RoleCell("main", _text("User", (0, 30), FOOTER_LINE), "fg"),
     "foot-k": RoleCell("main", _text("F2", (0, 20), FOOTER_LINE), "fg"),
