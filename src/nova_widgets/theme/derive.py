@@ -27,7 +27,9 @@ FILL_ROLES: tuple[str, ...] = ("primary", "secondary", "accent", "success", "war
 
 _BORDER_MIN = 4.6
 _TEXT_MIN = 4.5
-_LABEL_MIN = 3.0  # nova_widgets.theme.contrast.model.LABEL_MIN: text on a state fill; Nova dark's menu text measures 3.43
+# Text on a state fill; Nova dark's menu text measures 3.43. Stays at the pre-ACT15 3.0 of model.LABEL_MIN (now 2.30),
+# so the derived colours do not change.
+_LABEL_MIN = 3.0
 _SHADE_STEP = 0.075  # Textual: one shade step is luminosity_spread (0.15) / 2
 _STEPS = 50
 _TINT = 0.12

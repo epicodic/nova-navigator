@@ -106,17 +106,17 @@ Textual's `$accent`, `$primary` and the other role variables pass the theme's co
 
 When a key is given, its `-hover` variable is the given color itself (the edge does not change on hover); when it is absent the hover edge is the role's derived hover shade, as before.
 
-Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`):
+Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`), with the colour names resolved in the Konsole Breeze palette in which mc is drawn (the dialog fill is white `#FCFCFC`, the skin's lightgray):
 
 | Key | Value | Skin source |
 |---|---|---|
-| `dialog-border` | black `#000000` | `[dialog]` `_default_`, foreground black |
-| `dialog-title` | blue `#0000AA` | `[dialog]` `dtitle = blue;lightgray` |
-| `dialog-edge` | black `#000000` | `[dialog]` `_default_`, foreground black |
-| `dialog-primary` | blue `#0000AA` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
-| `dialog-error` | red `#AA0000` | `[error]` `_default_ = white;red`, the red of the error dialog |
-| `dialog-warning` | brown `#AA5500` | no skin entry; the best published warning color on lightgray (yellow is 2.17) |
-| `dialog-success` | brightgreen `#55FF55` | no skin entry; the best published success color on lightgray (green is 1.33) |
+| `dialog-border` | black `#232627` | `[dialog]` `_default_`, foreground black |
+| `dialog-title` | blue `#1D99F3` | `[dialog]` `dtitle = blue;lightgray` |
+| `dialog-edge` | black `#232627` | `[dialog]` `_default_`, foreground black |
+| `dialog-primary` | blue `#1D99F3` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
+| `dialog-error` | red `#ED1515` | `[error]` `_default_ = white;red`, the red of the error dialog |
+| `dialog-warning` | yellow `#FDBC4B` | no skin entry (mc has no warning box); the skin's yellow (`[core]` `header`), contrast 1.64 on the dialog fill |
+| `dialog-success` | green `#1CDC9A` | no skin entry (mc has no success box); the skin's brightgreen, contrast 1.74 on the dialog fill |
 
 The other themes leave the keys unset: Nord, Solarized, Breeze Dark and the Nova themes name no dialog role in their published guidance.
 
@@ -244,9 +244,9 @@ Each minimum sits just below the weakest original of its kind, so every original
 | TEXT | 4.5 | none below 4.5 (WCAG AA) | normal text, status text on panels, editor text, key badges |
 | DIM | 3.0 | none below 3.0 (WCAG large text) | secondary text, dimmed hidden files |
 | GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | focus frames, scrollbars, the 16 terminal colors, edges that are not frames of a menu, dialog, pane or editor |
-| FRAME | 1.45 | 1.47, Breeze Classic window frame `#C6C8C9` on `#EFF0F1` (Breeze Dark menu frame 1.98, mc menu frame 2.35) | frames and borders of menus, dialogs, panes and the editor (ids containing `.border`) |
+| FRAME | 1.45 | 1.47, Breeze Classic window frame `#C6C8C9` on `#EFF0F1` (Breeze Dark menu frame 1.98, mc menu frame `#FCFCFC` on `#1ABC9C` 2.35) | frames and borders of menus, dialogs, panes and the editor (ids containing `.border`) |
 | BODY | 4.10 | 4.11, Solarized dark body text `#839496` on the cursor line `#073642` (Solarized light `#657B83` on `#FDF6E3` 4.13) | pane and editor body text on its own ground (default file colour, header row, editor text) |
-| LABEL | 2.30 | 2.35, mc menu label white `#FCFCFC` on cyan `#1ABC9C` (Breeze selection label 2.43) | text on a state fill: focused cursor row, focused button, menu highlight, pane titles, compare colours |
+| LABEL | 2.30 | 2.35 (2.348), mc menu label Konsole white `#FCFCFC` on cyan `#1ABC9C` (Breeze selection label `#FCFCFC` on `#3DAEE9` 2.43; the theme's pure white `#FFFFFF` on cyan measures 2.41) | text on a state fill: focused cursor row, focused button, menu highlight, pane titles, compare colours |
 | MARK | 2.5 | 2.62, selected row text | marked rows, bold underlined selection |
 | FAINT | 2.0 | 2.09, message box frame on the warning fill | faint decoration: shortcut column, editor line numbers and marker tokens, frames on variant fills |
 | SEMANTIC | 2.4 | 2.51, error text on a panel | status colour used as text or edge on a panel |
@@ -417,7 +417,7 @@ A key that is not listed has no alternative: the grounds (`background`, `surface
 Every accepted finding carries one of four reasons, and the reason of its entry names the family:
 
 - `original renders it so`: both colours are values of the original's own role table, so the original has this contrast; the threshold, not the theme, is what must be corrected.
-- `no original`: the element or state has no counterpart in the original, either a Nova-only widget or a theme without an external original (nova-light).
+- `no original`: the element or state has no counterpart in the original: a Nova-only widget or state (including the focus tint of the active pane), or a theme without an external original (nova-light).
 - `mechanism gap`: the original draws the element in a way the terminal cannot reproduce; the named gaps are listed below.
 - hidden row drawn dim: a row of a hidden file keeps the dim style of the file list, which fails the dim threshold for most accents.
 
@@ -430,15 +430,15 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
-| `mc-classic` | 178 | 88 | 26 | 1 | 63 | 0 |
-| `nord` | 19 | 7 | 2 | 0 | 10 | 0 |
-| `breeze-dark` | 26 | 1 | 15 | 0 | 10 | 0 |
-| `breeze-classic` | 51 | 6 | 23 | 0 | 22 | 0 |
-| `oxygen` | 34 | 5 | 13 | 1 | 15 | 0 |
-| `oxygen-dark` | 27 | 9 | 2 | 0 | 16 | 0 |
-| `solarized-dark` | 78 | 6 | 22 | 1 | 49 | 0 |
-| `solarized-light` | 158 | 32 | 26 | 1 | 99 | 0 |
-| Total | 586 | 154 | 129 | 4 | 299 | 0 |
+| `mc-classic` | 178 | 102 | 26 | 1 | 49 | 0 |
+| `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
+| `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
+| `breeze-classic` | 51 | 7 | 23 | 0 | 21 | 0 |
+| `oxygen` | 34 | 9 | 13 | 1 | 11 | 0 |
+| `oxygen-dark` | 27 | 11 | 2 | 0 | 14 | 0 |
+| `solarized-dark` | 78 | 9 | 22 | 1 | 46 | 0 |
+| `solarized-light` | 158 | 59 | 26 | 1 | 72 | 0 |
+| Total | 586 | 209 | 129 | 4 | 244 | 0 |
 
 The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
 
@@ -459,7 +459,8 @@ The analogies kept where the original has no role for the key are these: `nord` 
 #### Group B by widget group
 
 Group B is the `no original` family.
-Each pair is a Nova-only widget or state, or a row of a theme without an external original; the list names the themes that have the pair.
+Each pair is a Nova-only widget or state, the focus tint of the active pane (the original draws no tint and its own pair passes), or a row of a theme without an external original; the list names the themes that have the pair.
+The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's: the original draws them, so they are `original renders it so`.
 
 **Buttons and checkboxes** (22 entries)
 
@@ -497,43 +498,27 @@ Each pair is a Nova-only widget or state, or a row of a theme without an externa
 - `select.overlay.edge`: nova-light
 - `select.placeholder`: mc-classic, solarized-light
 
-**File pane rows, headers, titles and scrollbars** (84 entries)
+**File pane rows, headers, titles and scrollbars** (39 entries)
 
-- `pane.header.focused`: mc-classic, solarized-light
-- `pane.row.archive.blurred`: solarized-light
-- `pane.row.archive.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
-- `pane.row.audio.blurred`: solarized-light
-- `pane.row.audio.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.broken-symlink.blurred`: nord, breeze-dark, oxygen-dark, solarized-dark, solarized-light
-- `pane.row.broken-symlink.focused`: mc-classic, nord, breeze-dark, oxygen-dark, solarized-dark, solarized-light
+- `pane.header.focused`: solarized-light
+- `pane.row.archive.focused`: breeze-classic, solarized-dark
+- `pane.row.audio.focused`: solarized-dark
 - `pane.row.compare.different.cursor-blurred`: nord, oxygen-dark
 - `pane.row.compare.different.focused`: mc-classic, oxygen-dark
 - `pane.row.compare.left-only.cursor-blurred`: breeze-classic, oxygen
 - `pane.row.compare.left-only.focused`: mc-classic
 - `pane.row.compare.right-only.cursor-blurred`: breeze-classic, oxygen
 - `pane.row.compare.right-only.focused`: mc-classic, breeze-classic
-- `pane.row.cpp.blurred`: solarized-light
-- `pane.row.cpp.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.deb.blurred`: solarized-light
-- `pane.row.deb.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
-- `pane.row.default.focused`: mc-classic
-- `pane.row.executable.blurred`: solarized-light
-- `pane.row.executable.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.image.blurred`: solarized-light
-- `pane.row.image.focused`: mc-classic, solarized-light
-- `pane.row.model.blurred`: solarized-light
-- `pane.row.model.focused`: mc-classic, solarized-light
-- `pane.row.pdf.blurred`: solarized-light
-- `pane.row.pdf.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
-- `pane.row.python.blurred`: solarized-light
-- `pane.row.python.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.text.focused`: mc-classic, solarized-dark
-- `pane.row.video.blurred`: solarized-light
-- `pane.row.video.focused`: mc-classic, solarized-dark, solarized-light
+- `pane.row.cpp.focused`: solarized-dark
+- `pane.row.deb.focused`: breeze-classic, solarized-dark
+- `pane.row.executable.focused`: solarized-dark
+- `pane.row.pdf.focused`: breeze-classic, solarized-dark
+- `pane.row.python.focused`: solarized-dark
+- `pane.row.text.focused`: solarized-dark
+- `pane.row.video.focused`: solarized-dark
 - `pane.scrollbar.active`: mc-classic, breeze-classic, oxygen, solarized-light
 - `pane.scrollbar.hover`: mc-classic, breeze-classic, oxygen, solarized-light
 - `pane.scrollbar.thumb`: mc-classic, breeze-classic, oxygen, solarized-light
-- `pane.title.focused`: breeze-classic
 - `pane.title.sync-focused`: mc-classic, breeze-classic, solarized-light
 
 **Lists, trees, tables and collapsibles** (26 entries)
@@ -620,16 +605,6 @@ Each pair is a Nova-only widget or state, or a row of a theme without an externa
 - `toast.title.error`: mc-classic
 - `toast.title.information`: mc-classic, oxygen-dark
 - `toast.title.warning`: mc-classic, oxygen-dark
-
-**Terminal ANSI colours** (10 entries)
-
-- `terminal.ansi.bright-cyan`: oxygen
-- `terminal.ansi.bright-green`: oxygen, solarized-dark, solarized-light
-- `terminal.ansi.bright-yellow`: solarized-light
-- `terminal.ansi.cyan`: oxygen, solarized-light
-- `terminal.ansi.green`: oxygen, solarized-light
-- `terminal.ansi.yellow`: solarized-light
-
 
 ## File-type colors
 
