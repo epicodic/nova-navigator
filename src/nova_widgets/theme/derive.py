@@ -309,7 +309,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     # another); 5 % when the key is absent, as `background-tint: $foreground 5%` drew it.
     variables["pane-focus-tint"] = f"{foreground.hex} {ui.get('pane-focus-tint', _FOCUS_TINT_DEFAULT)}%"
     # The tint of a focused dialog text field (`Input.dialog-field`): Textual's own `background-tint: $foreground 5%`;
-    # a theme with a `focus-ring` draws no tint, its field keeps the fill it has unfocused (as `$focus-fill` does).
+    # a theme with a `focus-ring` draws no tint, its field keeps the fill it has unfocused (the ring replaces the focus look,
+    # as for the pane fields via `$focus-fill`). Without a ring the dialog field looks as it did with Textual's own Input.
     variables["input-focus-tint"] = f"{foreground.hex} {0 if 'focus-ring' in ui else _FOCUS_TINT_DEFAULT}%"
     variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
     return variables

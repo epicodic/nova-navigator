@@ -1,6 +1,6 @@
 """The reference colour of each rendered role, per theme (DEC-69.3), from the originals in evidence/originals/.
 
-Generated from the role tables of the compare sheets; each value is the original's colour (or, for nova-light, the
+Taken from the role tables of the compare sheets (maintained by hand); each value is the original's colour (or, for nova-light, the
 project's own at bc7cffc) with the source it was read from. A role with the value GRADIENT is drawn as a gradient
 in the original and has no flat reference. No import from src.
 """

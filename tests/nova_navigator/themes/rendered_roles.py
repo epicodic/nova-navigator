@@ -141,7 +141,7 @@ ROLE_CELLS: dict[str, RoleCell] = {
 }
 
 # Roles of the compare sheets that no shipped view draws as a cell of their own (their variable is shared or only
-# derived), with the reason; the sheets and docs/themes.md list them.
+# derived), with the reason; the compare sheets import this table (evidence/act15-compare/index.md lists it).
 UNRENDERED: dict[str, str] = {
     "menu-dis": "no shipped menu has a disabled item",
     "scroll": "the scrollbar thumb is not on the sample screens (its colour is derived)",

@@ -11,7 +11,7 @@ import pytest
 from nova_widgets.theme import load_themes, shipped_themes_dir, theme_variables
 from nova_widgets.theme.model import ResolvedTheme
 
-_KONSOLE_BREEZE: dict[str, str] = {  # evidence/originals/raw/Konsole-Breeze.colorscheme, the terminal palette of the three Breeze-based themes
+_KONSOLE_BREEZE: dict[str, str] = {  # evidence/originals/raw/Konsole-Breeze.colorscheme, the terminal palette of breeze-dark, breeze-classic and oxygen-dark (mc-classic pins its own rows)
     "term-foreground": "#FCFCFC",  # [Foreground]
     "term-background": "#232627",  # [Background]
     "term-black": "#232627",  # [Color0]
