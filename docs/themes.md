@@ -240,8 +240,10 @@ Each minimum sits just below the weakest original of its kind, so every original
 |------|---------|--------------------------------|----------|
 | TEXT | 4.5 | none below 4.5 (WCAG AA) | normal text, status text on panels, editor text, key badges |
 | DIM | 3.0 | none below 3.0 (WCAG large text) | secondary text, dimmed hidden files |
-| GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | borders, focus frames, scrollbars, the 16 terminal colors |
-| LABEL | 3.0 | 3.10, compare-different text on the blurred cursor row | text on a state fill: focused cursor row, focused button, menu highlight, pane titles |
+| GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | focus frames, scrollbars, the 16 terminal colors, edges that are not frames of a menu, dialog, pane or editor |
+| FRAME | 1.45 | 1.47, Breeze Classic window frame `#C6C8C9` on `#EFF0F1` (Breeze Dark menu frame 1.98, mc menu frame 2.35) | frames and borders of menus, dialogs, panes and the editor (ids containing `.border`) |
+| BODY | 4.10 | 4.11, Solarized dark body text `#839496` on the cursor line `#073642` (Solarized light `#657B83` on `#FDF6E3` 4.13) | pane and editor body text on its own ground (default file colour, header row, editor text) |
+| LABEL | 2.30 | 2.35, mc menu label white `#FCFCFC` on cyan `#1ABC9C` (Breeze selection label 2.43) | text on a state fill: focused cursor row, focused button, menu highlight, pane titles, compare colours |
 | MARK | 2.5 | 2.62, selected row text | marked rows, bold underlined selection |
 | FAINT | 2.0 | 2.09, message box frame on the warning fill | faint decoration: shortcut column, editor line numbers and marker tokens, frames on variant fills |
 | SEMANTIC | 2.4 | 2.51, error text on a panel | status colour used as text or edge on a panel |

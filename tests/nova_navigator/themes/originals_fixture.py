@@ -53,6 +53,14 @@ class KnownBadState:
 
 
 KIND_SAMPLES: tuple[KindSample, ...] = (
+    KindSample("FRAME", "Breeze Dark menu frame on the menu body", "#4C4E51", "#1C1F22", "breezehelper.cpp:142-145,200-203 frame mix(Window, WindowText, 0.2) on body mix(Window, View, 0.3), 1.98"),
+    KindSample("FRAME", "Breeze Classic menu frame on the menu body", "#C6C8C9", "#F3F4F4", "same formulas on BreezeClassic.colors, 1.52"),
+    KindSample("FRAME", "Breeze Classic frame on the window", "#C6C8C9", "#EFF0F1", "frame on [Colors:Window] #EFF0F1 of BreezeClassic.colors, 1.47 (weakest FRAME)"),
+    KindSample("FRAME", "mc menu frame, white on cyan", "#FCFCFC", "#1ABC9C", "default.ini [menu] _default_ white;cyan, Konsole white #FCFCFC, 2.35"),
+    KindSample("BODY", "Solarized dark body text on the cursor line", "#839496", "#073642", "solarized-dark-color-theme.json editor.foreground on editor.lineHighlightBackground, 4.11 (weakest BODY)"),
+    KindSample("BODY", "Solarized light body text on the editor ground", "#657B83", "#FDF6E3", "solarized-light-color-theme.json editor.foreground on editor.background, 4.13"),
+    KindSample("LABEL", "mc menu item label, white on cyan", "#FCFCFC", "#1ABC9C", "default.ini [menu] white;cyan, menu text 2.35 (weakest LABEL)"),
+    KindSample("LABEL", "white on the Breeze selection fill", "#FCFCFC", "#3DAEE9", "BreezeDark.colors [Colors:Selection] #3DAEE9 with #FCFCFC text, 2.43"),
     KindSample("LABEL", "text on $primary fill", "#DDEDF9", "#0178D4", "auto 87% on $primary (menu/menubar/button focus), original 3.78"),
     KindSample("LABEL", "cursor row text on focused cursor", "#F5EBDD", "#B86B00", "nn.tcss:25-28 @732 block-cursor-foreground auto 87%, 3.46"),
     KindSample("LABEL", "text on $error fill", "#F5E5E9", "#B93C5B", "auto 87% on $error (button error focus), 4.47"),

@@ -12,7 +12,7 @@ from tests.nova_navigator.themes.originals_fixture import (
 )
 
 _HEX = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
-_KINDS = {"LABEL", "MARK", "FAINT", "SEMANTIC", "INACTIVE", "FIELD"}
+_KINDS = {"LABEL", "MARK", "FAINT", "SEMANTIC", "INACTIVE", "FIELD", "FRAME", "BODY"}
 
 
 def test_kind_samples_cover_every_new_kind() -> None:

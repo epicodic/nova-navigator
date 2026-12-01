@@ -23,6 +23,8 @@ _FAINT = Kind.FAINT
 _SEMANTIC = Kind.SEMANTIC
 _INACTIVE = Kind.INACTIVE
 _FIELD = Kind.FIELD
+_FRAME = Kind.FRAME
+_BODY = Kind.BODY
 _FOCUSED = FOCUSED_ROW
 _BLURRED = SURFACE
 _CURSOR_FOCUSED = (Layer("$cursor"),)
@@ -542,6 +544,11 @@ _SEMANTIC_IDS = frozenset({
     "popup.message.error",
 })  # fmt: skip
 _MARK_IDS = frozenset({"pane.row.selected", "editor.hex.mark"})
+# Pane and editor body text (the default file-type colour, the header row and the editor foreground) on its ground.
+_BODY_IDS = frozenset({
+    "pane.row.default.focused", "pane.row.default.blurred", "pane.header.focused", "pane.header.blurred",
+    "editor.text", "editor.hex.text",
+})  # fmt: skip
 
 
 _RULED_KINDS: dict[str, Kind] = {
@@ -571,6 +578,8 @@ def _reclassify(pair: Pair) -> Pair | None:
     - ``SEMANTIC``: the six error-status ids in ``_SEMANTIC_IDS``.
     - ``INACTIVE``: scrollbar thumbs and every disabled control (``*.disabled``, dimmed text).
     - ``FIELD``: every ``tag="boundary"`` edge.
+    - ``FRAME`` (ACT15 C1): frames and borders of menus, dialogs, panes and the editor (ids containing ``.border``).
+    - ``BODY`` (ACT15 C2): pane and editor body text on its ground (``_BODY_IDS``).
     - dropped: ``compare.*.cursor-focused`` (the original draws the item colour there unreadably).
     """
     if ".compare." in pair.id and pair.id.endswith(".cursor-focused"):
@@ -579,6 +588,10 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_RULED_KINDS[pair.id])
     if pair.tag == "boundary":
         return replace(pair, kind=_FIELD)
+    if pair.kind is _G and ".border" in pair.id:
+        return replace(pair, kind=_FRAME)
+    if pair.id in _BODY_IDS:
+        return replace(pair, kind=_BODY)
     if pair.id in ("pane.scrollbar.thumb", "pane.scrollbar.hover") or (pair.kind is _D and pair.id.endswith(".disabled")):
         return replace(pair, kind=_INACTIVE)
     if pair.id in _MARK_IDS:
