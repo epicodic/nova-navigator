@@ -459,7 +459,7 @@ These are the places where the theme draws the original's role in a different wa
 - Rounded corners and drop shadows of the originals' frames: a terminal draws square cells, so they are not reproduced.
 - Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
 
-The analogies kept where the original has no role for the key are these: `nord` `selected` and `border-blurred`, the menu shortcut and disabled text of `nord` and `solarized-dark` (Textual's defaults), and the editor selection colour that `solarized-light` uses for the pane selection.
+The analogies kept where the original has no role for the key are these: `nord` `selected`, the menu shortcut and disabled text of `nord` and `solarized-dark` (Textual's defaults), and the editor selection colour that `solarized-light` uses for the pane selection.
 
 #### Group B by widget group
 
@@ -741,7 +741,8 @@ The Nova-only warning box (yellow `#FDBC4B`) and the table's fixed columns (blac
 **nord.** The Nord palette.
 The open menu body is `#3B4252`, its frame is the body colour, and the highlighted row is `#88C0D0` with `#2E3440` text (contrast 5.03 against the body).
 The input is `#3B4252` with `#D8DEE9` text.
-Kept, named analogies (no original role): `selected` `#4C566A` and `border-blurred` `#81A1C1`; the menu shortcut and disabled text use Textual's defaults; there is no focus ring.
+The pane borders are the port's own values: `border-blurred` `#3B4252` (`panel.border`, also `focusBorder`) and `border-focused` `#88C0D0` (`button.background`, `#88C0D0EE` with its alpha dropped).
+Kept, named analogy (no original role): `selected` `#4C566A`, the port has no marked-row role; the menu shortcut and disabled text use Textual's defaults; there is no focus ring.
 
 **breeze-dark.** KDE Breeze Dark, as the Breeze menu draws it.
 The open menu body is `#1C1F22` (the window and view colours mixed), its frame `#4C4E51`, and the highlighted row fill `#264A5E` with outline `#5ABAEC`.

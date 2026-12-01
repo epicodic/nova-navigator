@@ -221,7 +221,8 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "on-cursor": "#2E3440",
         "cursor-blurred": "#434C5E",  # list.inactiveSelectionBackground
         "selected": "#4C566A",  # kept, named, analogy (Q4): marked rows have no port role
-        "border-blurred": "#81A1C1",  # kept, named, analogy (Q4): panel.border #3B4252 is 1.2 on the ground
+        "border-blurred": "#3B4252",  # panel.border (= focusBorder); pane border, blurred
+        "border-focused": "#88C0D0",  # button.background #88C0D0EE (the rendered reference row "brd-f")
         "panel": "#3B4252",  # statusBar.background
         "secondary": "#88C0D0",  # textLink.foreground
         "menu": "#3B4252",  # dropdown.background (analogy)

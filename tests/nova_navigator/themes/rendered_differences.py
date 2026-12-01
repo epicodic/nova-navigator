@@ -21,9 +21,7 @@ DIFFERENCES: dict[str, dict[str, tuple[str, str]]] = {
         "foot-k-bg": ("#FCFCFC", _HINT_BAR),
     },
     "nord": {
-        "sel": ("#4C566A", "analogy kept (DEC-65 Q4): the port has no marked-row role; nord3 stays, the nearest role is #434C5E"),
-        "brd-b": ("#81A1C1", "port value #3B4252 is nearly invisible on #2E3440 (1.2); nord9 kept (DEC-65 Q4)"),
-        "brd-f": ("#8FBCBB", "the port has no focused-pane border (focusBorder is #3B4252); accent nord7 kept (DEC-65 Q4)"),
+        "sel": ("#4C566A", "analogy, port has no marked-row role (DEC-65 Q4): nord3 kept; the nearest port role, list.inactiveSelectionBackground #434C5E, is already the blurred cursor"),
     },
     "oxygen": {
         "bar-a": ("#3AA7DD", _GRADIENT),
