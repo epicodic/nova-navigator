@@ -36,6 +36,12 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "menubar",
     "menubar-active",
     "on-menubar-active",
+    "input",
+    "on-input",
+    "footer-key",
+    "on-footer-key",
+    "list-cursor-blurred",
+    "focus-ring",
 )
 
 FILETYPE_KEYS: tuple[str, ...] = (

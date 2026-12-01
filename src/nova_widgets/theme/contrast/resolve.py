@@ -138,7 +138,16 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     menu_frame = _optional(theme, "menu-frame", on_menu)
     menu_highlight = _optional(theme, "menu-highlight", ("ui.accent",))
     menubar_active = _optional(theme, "menubar-active", ("ui.primary",))
+    field = _optional(theme, "input", ("ui.surface",))
+    ring = _optional(theme, "focus-ring", ("ui.primary",))
     table = {
+        "input": field,
+        "on-input": _optional(theme, "on-input", ("ui.foreground", *field)),
+        "footer-key-background": _optional(theme, "footer-key", ("ui.background",)),
+        "list-cursor-blurred": _optional(theme, "list-cursor-blurred", selected),
+        "focus-fill": (*field, "ui.primary"),
+        "focus-edge": ring,
+        "focus-frame": ring,
         "menu": menu_fill,
         "on-menu": on_menu,
         "menu-frame": menu_frame,
@@ -168,11 +177,11 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "input-selection-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
         "block-cursor-foreground": ("ui.primary", *texts) if "on-fill" in theme.ui else ("ui.primary",),
         "block-cursor-background": ("ui.primary",),
-        "block-cursor-blurred-background": selected if "selected" in theme.ui else ("ui.primary",),
+        "block-cursor-blurred-background": _optional(theme, "list-cursor-blurred", selected),
         "block-cursor-blurred-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
         "block-hover-background": ("ui.background", "ui.foreground"),
         "border-blurred": border,
-        "footer-key-foreground": ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",))),
+        "footer-key-foreground": _optional(theme, "on-footer-key", ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",)))),
         "dialog": dialog,
         "on-dialog": (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",),
     }

@@ -68,6 +68,12 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `menu-disabled` | `$menu-disabled`, disabled items of an open menu | `auto 38%` (Textual's `$text-disabled`) |
 | `menu-highlight` | `$menu-highlight`, the fill of the highlighted row of an open menu | `accent` |
 | `on-menu-highlight` | `$on-menu-highlight`, the text of the highlighted row | `on-accent` |
+| `input` | `$input`, the fill of a text field (`Input`) | `surface` |
+| `on-input` | `$on-input`, the text of a text field, used as given | `foreground` |
+| `footer-key` | `$footer-key-background`, the fill of a footer key cell | transparent (Textual's own default) |
+| `on-footer-key` | `$footer-key-foreground`, the text of a footer key cell, used as given | the footer key derivation: `accent` when it reads on the panel, else `foreground` |
+| `list-cursor-blurred` | `$list-cursor-blurred`, the blurred cursor row of lists and trees (`$block-cursor-blurred-background`), decoupled from `selected` | `selected` when it is set, else `primary` at 30% |
+| `focus-ring` | `$focus-edge`, the border colour of a focused `Input` or `Select` (drawn as the edge, the fill stays as unfocused); `$focus-frame` is what the state check measures | absent: the focus fill `primary` at 25% (`$focus-fill`) and edge the same |
 | `menu-highlight-frame` | `$menu-highlight-frame`, the side borders of the highlighted row | `menu-frame` |
 | `menubar` | `$menubar`, the fill of the menu bar | the `panel` key; without it Textual's generated panel |
 | `on-menubar` | `$on-menubar`, the text of the menu bar titles | the foreground |
@@ -279,6 +285,8 @@ Nova dark has no entry.
 ### Control look
 
 The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$text` label when focused or hovered (`$<role>-lighten-2`).
+With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fill and draws its edge in the ring colour (`$focus-fill` and `$focus-edge`).
+Named gap (DEC-67(3)): `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
 A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it (DEC-46), otherwise the 732fa39 frame `round $accent`.
 
 ### Running the check

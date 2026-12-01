@@ -169,11 +169,11 @@ def _buttons() -> Iterator[Pair]:
 def _inputs() -> Iterator[Pair]:
     flat = "nova_widgets/flat_widgets.py:166-175"
     textual = "textual/widgets/_input.py:185-230"
-    focus = (Layer("$primary 25%"),)
-    yield Pair("input.text", "input: text", "$foreground", _layers("$surface"), _T, f"{textual}; {flat}")
-    yield Pair("input.focus.text", "input, focused: text", "$foreground", focus, _T, flat)
-    yield Pair("input.placeholder", "input: placeholder", "$foreground 70%", _layers("$surface"), _D, flat)
-    yield Pair("input.focus.placeholder", "input, focused: placeholder", "$foreground 70%", focus, _D, flat)
+    focus = (Layer("$focus-fill"),)
+    yield Pair("input.text", "input: text", "$on-input", _layers("$input"), _T, f"{textual}; {flat}")
+    yield Pair("input.focus.text", "input, focused: text", "$on-input", focus, _T, flat)
+    yield Pair("input.placeholder", "input: placeholder", "$on-input 70%", _layers("$input"), _D, flat)
+    yield Pair("input.focus.placeholder", "input, focused: placeholder", "$on-input 70%", focus, _D, flat)
     yield Pair("input.edge", "input: frame against the dialog", "$dialog-edge", _DLG, _G, flat, tag="boundary")
     yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("input.invalid.edge", "input, invalid: frame", "$dialog-error", _DLG, _G, flat)
@@ -249,7 +249,7 @@ def _bars() -> Iterator[Pair]:
     yield Pair("hintbar.chord", "hint bar: chord prefix", "$warning", _PANEL, _T, hint)
     yield Pair("hintbar.hint-dim", "hint bar: dim '[Esc] cancel'", "$foreground", _PANEL, _D, hint, dim=True)
     footer = "textual/widgets/_footer.py:35-65,145-200; textual/design.py:455-468"
-    yield Pair("footer.key", "footer: key", "$footer-key-foreground", _layers("$footer-background"), _T, footer)
+    yield Pair("footer.key", "footer: key", "$footer-key-foreground", _layers("$footer-background", "$footer-key-background"), _T, footer)
     yield Pair("footer.description", "footer: description", "$footer-description-foreground", _layers("$footer-background"), _T, footer)
 
 
@@ -341,18 +341,23 @@ COVERS: dict[str, tuple[str, ...]] = {
     "icon.hover": ("*|AnimatedIcon:hover|background|$secondary", "*|AnimatedIcon:hover|color|$on-secondary"),
     "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary", "*|IconPickerDialog .icon-cell.-selected|color|$on-primary"),
     "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$accent 15%",),
-    "input.text": ("*|CopyMoveFilesDialog #destination|background|$surface", "*|CopyMoveFilesDialog #filter_pattern|background|$surface"),
-    "input.focus.text": ("*|Input:focus|background|$primary 25%",),
+    "input.text": (
+        "*|Input|background|$input",
+        "*|Input|color|$on-input",
+        "*|CopyMoveFilesDialog #destination|background|$surface",
+        "*|CopyMoveFilesDialog #filter_pattern|background|$surface",
+    ),
+    "input.focus.text": ("*|Input:focus|background|$focus-fill",),
     "input.edge": (
         "*|Input|border|inner $surface",
         "*|#dialog_box Input|border|inner $dialog-edge",
         "*|CopyMoveFilesDialog #destination|border|inner $dialog-edge",
         "*|CopyMoveFilesDialog #filter_pattern|border|inner $dialog-edge",
     ),
-    "input.focus.edge": ("*|Input:focus|border|inner $primary 25%", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
-    "select.focus": ("*|Select:focus > SelectCurrent|background|$primary 25%",),
+    "input.focus.edge": ("*|Input:focus|border|inner $focus-edge", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
+    "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
     "select.edge": ("*|Select > SelectCurrent|border|inner $surface", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
-    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $primary 25%", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
+    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
     "checkbox.focus": ("*|Checkbox:focus|background|$primary 25%",),
     "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%", "*|#dialog_box Checkbox:focus|border|inner $dialog-primary"),
     "listing.edge": (
@@ -558,7 +563,8 @@ def _reclassify(pair: Pair) -> Pair | None:
 
     Kinds follow what Nova dark @732fa39 draws (thresholds in ``nova_widgets.theme.contrast.model``):
 
-    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours, button focus and hover labels, and the jobs row action hover (text on a fill).
+    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``, not the ``$on-input`` body text of a field: a field
+      is TEXT), ``pane.title.*``, compare colours, button focus and hover labels, and the jobs row action hover (text on a fill).
     - ``MARK``: ``pane.row.selected``, ``editor.hex.mark``.
     - ``FAINT``: ``menu.shortcut``, hidden rows on the cursor fill, the editor line-number gutter (``editor.gutter``,
       ``editor.gutter.cursor-line``) and the editor marker tokens (``editor.token.marker.*``): decorations the original draws faint.
@@ -585,7 +591,10 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_FAINT)
     label_on_fill = (pair.id.startswith("button.") and pair.id.split(".")[2] in ("focus", "hover")) or pair.id == "jobs.row.action.hover"
     if pair.kind is _T and (
-        label_on_fill or pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background"))
+        label_on_fill
+        or pair.id.startswith("pane.title.")
+        or ".compare." in pair.id
+        or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background", "$on-input"))
     ):
         return replace(pair, kind=_LABEL)
     return pair

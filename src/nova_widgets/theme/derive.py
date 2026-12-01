@@ -146,7 +146,9 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
     cursor = parse(ui["cursor"]) if "cursor" in ui else _shade(parse(ui["accent"]), -3)
     blurred = parse(ui["cursor-blurred"]) if "cursor-blurred" in ui else _shade(background, 2)
     selected = parse(ui["selected"]) if "selected" in ui else _shade(primary, -1)
+    list_blurred = parse(ui["list-cursor-blurred"]) if "list-cursor-blurred" in ui else _opaque(selected) if "selected" in ui else primary.with_alpha(0.3)
     out = {
+        "list-cursor-blurred": list_blurred,
         "cursor": _opaque(cursor),
         "cursor-blurred": _opaque(blurred),
         "on-cursor": parse(ui["on-cursor"]) if "on-cursor" in ui else _best(texts, [cursor]) if "cursor" in ui else _auto(cursor),
@@ -157,14 +159,32 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
     if "selected" in ui:
         out["input-selection-background"] = selected
         out["input-selection-foreground"] = out["on-selected"]
-        out["block-cursor-blurred-background"] = selected
         out["block-cursor-blurred-foreground"] = out["on-selected"]
     else:
         out["input-selection-background"] = _shade(primary, 1).with_alpha(0.4)
         out["input-selection-foreground"] = foreground
-        out["block-cursor-blurred-background"] = primary.with_alpha(0.3)
         out["block-cursor-blurred-foreground"] = foreground
+    out["block-cursor-blurred-background"] = list_blurred
     return out
+
+
+def _control_colors(ui: Mapping[str, str], surface: Color, foreground: Color) -> dict[str, Color]:
+    """Return the input, footer-key and focus-ring variables; an absent key keeps the look the control drew before it existed."""
+    parse = Color.parse
+    field = parse(ui["input"]) if "input" in ui else _opaque(surface)
+    on_field = parse(ui["on-input"]) if "on-input" in ui else foreground  # Textual's Input draws `$foreground`; the pair check reports a weak one
+    # Textual's `$primary 25%`; 64/255 is the nearest 8-bit alpha (0.25 truncates to 3F, which the check then reads as a different fill)
+    primary_quarter = _role(ui, "primary").with_alpha(64 / 255)
+    ring = parse(ui["focus-ring"]) if "focus-ring" in ui else None
+    # The ring replaces the focus edge and leaves the fill as it is unfocused; the focus frame is what the state check measures.
+    return {
+        "input": field,
+        "on-input": on_field,
+        "footer-key-background": parse(ui["footer-key"]) if "footer-key" in ui else TRANSPARENT,
+        "focus-fill": field if ring is not None else primary_quarter,
+        "focus-edge": ring if ring is not None else primary_quarter,
+        "focus-frame": ring if ring is not None else _role(ui, "primary"),
+    }
 
 
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
@@ -210,7 +230,9 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
 
     panel = parse(ui["panel"]) if "panel" in ui else surface
     accent = parse(ui["accent"])
-    out["footer-key-foreground"] = accent if _ratio(accent, panel) >= _TEXT_MIN else foreground
+    footer_key_default = accent if _ratio(accent, panel) >= _TEXT_MIN else foreground
+    out["footer-key-foreground"] = parse(ui["on-footer-key"]) if "on-footer-key" in ui else footer_key_default
+    out.update(_control_colors(ui, surface, foreground))
 
     dialog = parse(ui["dialog"]) if "dialog" in ui else TRANSPARENT
     out["dialog"] = dialog

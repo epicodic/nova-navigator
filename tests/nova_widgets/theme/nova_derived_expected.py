@@ -9,6 +9,13 @@ from __future__ import annotations
 
 NOVA_DERIVED: dict[str, dict[str, str]] = {
     "nova-dark": {
+        "focus-edge": "#0178D440",
+        "focus-fill": "#0178D440",
+        "focus-frame": "#0178D4",
+        "footer-key-background": "#00000000",
+        "input": "#1E1E1E",
+        "list-cursor-blurred": "#0178D44C",
+        "on-input": "#E0E0E0",
         "accent-hover": "#FFCF56",
         "block-cursor-blurred-background": "#0178D44C",
         "block-cursor-blurred-foreground": "#E0E0E0",
@@ -81,6 +88,13 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "warning-tint": "#2E2315",
     },
     "nova-light": {
+        "focus-edge": "#00457840",
+        "focus-fill": "#00457840",
+        "focus-frame": "#004578",
+        "footer-key-background": "#00000000",
+        "input": "#F5F5F5",
+        "list-cursor-blurred": "#0045784C",
+        "on-input": "#1E1E1E",
         "accent-hover": "#9263C9",
         "block-cursor-blurred-background": "#0045784C",
         "block-cursor-blurred-foreground": "#1E1E1E",

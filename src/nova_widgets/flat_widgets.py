@@ -165,11 +165,13 @@ class Input(_Input):
 
     DEFAULT_CSS = """
     Input {
+        background: $input;
+        color: $on-input;
         border: inner $surface;
 
         &:focus {
-            background: $primary 25%;
-            border: inner $primary 25%;
+            background: $focus-fill;
+            border: inner $focus-edge;
         }
     }
     """
@@ -183,8 +185,8 @@ class Select(_Select[object]):
         border: inner $surface;
     }
     Select:focus > SelectCurrent {
-        background: $primary 25%;
-        border: inner $primary 25%;
+        background: $focus-fill;
+        border: inner $focus-edge;
     }
     """
 
