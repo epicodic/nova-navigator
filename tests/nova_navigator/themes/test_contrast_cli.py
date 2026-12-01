@@ -220,7 +220,7 @@ def test_named_invalid_user_theme_reports_its_load_error_not_unknown(tmp_path: P
     assert "primary" in err
 
 
-SAME_ACCENT = 'base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\naccent = "#010203"\n'
+SAME_ACCENT = 'base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\naccent = "#010203"\nmenu = "#010203"\nmenu-highlight = "#010203"\n'
 
 
 def test_state_finding_makes_the_check_fail_and_is_reported(tmp_path: Path) -> None:

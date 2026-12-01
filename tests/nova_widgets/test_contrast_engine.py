@@ -231,14 +231,14 @@ def test_theme_keys_optional_ui_keys_follow_the_theme() -> None:
     assert theme_keys("panel", withkeys) == ("ui.panel",)
     assert theme_keys("border-blurred", withkeys) == ("ui.border-blurred",)
     assert theme_keys("dialog", withkeys) == ("ui.dialog",)
-    assert theme_keys("on-dialog", withkeys) == ("ui.dialog", "ui.foreground", "ui.background")
+    assert theme_keys("on-dialog", withkeys) == ("ui.dialog", "ui.foreground", "ui.background", "ui.on-fill")  # nord has on-fill (button.foreground)
 
 
 def test_on_cursor_provenance_is_the_ui_key_when_the_theme_sets_it() -> None:
     nova = _themes()["nova-dark"]
     assert "on-cursor" in nova.ui
     assert theme_keys("on-cursor", nova) == ("ui.on-cursor",)
-    nord = _themes()["nord"]
+    nord = dataclasses.replace(_themes()["nord"], ui={k: v for k, v in _themes()["nord"].ui.items() if k != "on-cursor"})
     assert "on-cursor" not in nord.ui
     assert "ui.on-cursor" not in theme_keys("on-cursor", nord)
 

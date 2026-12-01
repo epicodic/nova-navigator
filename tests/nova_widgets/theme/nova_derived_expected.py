@@ -2,7 +2,7 @@
 
 nova-dark: the 732fa39 values (App.theme was Textual's textual-dark; ``BUILTIN_THEMES["textual-dark"].to_color_system().generate()``;
 text on a fill is ``auto 87%`` evaluated over the fill, as Textual's ``$text``); compare colours are Textual's dark ANSI theme.
-nova-light: recomputed in ACT14 task 4 with the same Textual formulas (no on-fill, selected, cursor-blurred key).
+nova-light: recomputed in ACT14 task 4 with the same Textual formulas (no on-fill, selected key; cursor-blurred #E3E3E3 set in ACT15).
 """
 
 from __future__ import annotations
@@ -105,7 +105,7 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "compare-left-only": "#7A4A00",
         "compare-right-only": "#6A3FA0",
         "cursor": "#DAD0E9",
-        "cursor-blurred": "#FFFFFF",
+        "cursor-blurred": "#E3E3E3",
         "dialog": "#00000000",
         "dialog-border": "#6A3FA0",
         "dialog-edge": "#F5F5F5",

@@ -39,6 +39,7 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "dialog-border": "#232627",
         "dialog-title": "#1D99F3",  # [dialog] dtitle blue;lightgray
         "input": "#1ABC9C",  # [core] input black;cyan
+        "focus-ring": "#1ABC9C",  # a focused field keeps the input cyan instead of the primary tint (DEC-58)
         "on-input": "#232627",
         "footer-key-background": "#232627",  # [buttonbar] hotkey white;black
         "footer-key-foreground": "#FCFCFC",
@@ -169,6 +170,91 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "warning": "#B08000",
         "error": "#BF0303",
         "success": "#006E28",
+    },
+    # nordtheme/visual-studio-code @ 8ead098; the port has no menu.* keys, so menu roles follow dropdown.* and list.* (DEC-60 Q1, analogy)
+    "nord": {
+        "surface": "#2E3440",
+        "foreground": "#D8DEE9",
+        "cursor": "#88C0D0",  # list.activeSelectionBackground
+        "on-cursor": "#2E3440",
+        "cursor-blurred": "#434C5E",  # list.inactiveSelectionBackground
+        "selected": "#4C566A",  # kept, named, analogy (Q4): marked rows have no port role
+        "border-blurred": "#81A1C1",  # kept, named, analogy (Q4): panel.border #3B4252 is 1.2 on the ground
+        "panel": "#3B4252",  # statusBar.background
+        "secondary": "#88C0D0",  # textLink.foreground
+        "menu": "#3B4252",  # dropdown.background (analogy)
+        "on-menu": "#D8DEE9",
+        "menu-frame": "#3B4252",  # dropdown.border = body
+        "menu-highlight": "#88C0D0",  # list.activeSelectionBackground (analogy)
+        "on-menu-highlight": "#2E3440",
+        "menubar-active": "#88C0D0",
+        "on-menubar-active": "#2E3440",
+        "input": "#3B4252",  # input.background
+        "on-input": "#D8DEE9",  # input.foreground
+    },
+    # microsoft/vscode @ ffa69f5 solarized-dark-color-theme.json (evidence/originals/solarized-dark.md)
+    "solarized-dark": {
+        "surface": "#002B36",
+        "foreground": "#839496",  # editor.foreground
+        "cursor": "#005A6F",
+        "on-cursor": "#FFFFFF",  # R1: list.activeSelectionForeground is unset, VS Code draws white
+        "cursor-blurred": "#003846",  # list.inactiveSelectionBackground #00445488 over the editor ground
+        "selected": "#274642",  # editor.selectionBackground (analogy)
+        "panel": "#00212B",  # statusBar.background
+        "menu": "#00212B",  # dropdown.background (analogy)
+        "on-menu": "#839496",
+        "menu-frame": "#196E6C",  # dropdown.border
+        "menu-highlight": "#005A6F",
+        "on-menu-highlight": "#FFFFFF",
+        "menubar-active": "#005A6F",
+        "on-menubar-active": "#FFFFFF",
+        "input": "#003847",  # input.background
+        "on-input": "#93A1A1",  # input.foreground
+        "accent": "#2AA198",  # focusBorder
+    },
+    # microsoft/vscode @ ffa69f5 solarized-light-color-theme.json (evidence/originals/solarized-light.md)
+    "solarized-light": {
+        "surface": "#FDF6E3",
+        "foreground": "#657B83",
+        "cursor": "#DFCA88",
+        "on-cursor": "#6C6C6C",
+        "cursor-blurred": "#D1CBB8",
+        "selected": "#EEE8D5",
+        "border-blurred": "#DDD6C1",  # panel.border
+        "panel": "#EEE8D5",
+        "primary": "#AC9D57",  # button.background
+        "accent": "#B49471",  # focusBorder
+        "menu": "#EEE8D5",
+        "on-menu": "#657B83",
+        "menu-frame": "#D3AF86",  # dropdown.border
+        "menu-highlight": "#DFCA88",
+        "on-menu-highlight": "#6C6C6C",
+        "menubar-active": "#DFCA88",
+        "on-menubar-active": "#6C6C6C",
+        "input": "#DDD6C1",
+        "on-input": "#586E75",
+    },
+    # no external original: the shipped palette is the reference, pinned so a drift shows; only cursor-blurred moved (ACT15)
+    "nova-light": {
+        "surface": "#F5F5F5",
+        "foreground": "#1E1E1E",
+        "background": "#EFEFEF",
+        "cursor": "#DAD0E9",
+        "on-cursor": "#1E1E1E",
+        "cursor-blurred": "#E3E3E3",
+        "selected": "#003465",
+        "on-selected": "#507BB3",
+        "border-blurred": "#5A5A5A",
+        "menu": "#004578",
+        "on-menu": "#DDE6ED",
+        "menu-highlight": "#6A3FA0",
+        "on-menu-highlight": "#EBE6F2",
+        "primary": "#004578",
+        "secondary": "#0A63AD",
+        "accent": "#6A3FA0",
+        "warning": "#7A4A00",
+        "error": "#A81C3A",
+        "success": "#17692F",
     },
 }
 

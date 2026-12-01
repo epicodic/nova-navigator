@@ -71,6 +71,27 @@ DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
     "oxygen": {"#77CDFF": "inactive selection: tint(#D6D2D0, #43ACE8, 0.4) then the inactive colour effect"},
     "oxygen-dark": {"#5E3900": "inactive selection: tint(#262423, #F79F52, 0.4) then the inactive colour effect"},
 }
+# Values the VS Code ports set outside the palette (microsoft/vscode @ ffa69f5 solarized-*-color-theme.json; evidence/originals)
+PORT_VALUES: dict[str, dict[str, str]] = {
+    "solarized-dark": {
+        "#00212B": "dropdown.background, statusBar.background",
+        "#005A6F": "list.activeSelectionBackground",
+        "#003846": "list.inactiveSelectionBackground #00445488 over the editor background",
+        "#003847": "input.background",
+        "#274642": "editor.selectionBackground",
+        "#196E6C": "dropdown.border #2AA19899 over the dropdown background",
+        "#FFFFFF": "R1: list.activeSelectionForeground unset, VS Code draws white",
+    },
+    "solarized-light": {
+        "#DFCA88": "list.activeSelectionBackground",
+        "#6C6C6C": "list.activeSelectionForeground",
+        "#D1CBB8": "list.inactiveSelectionBackground",
+        "#DDD6C1": "input.background, panel.border",
+        "#D3AF86": "dropdown.border",
+        "#B49471": "focusBorder",
+        "#AC9D57": "button.background",
+    },
+}
 PALETTES = {
     "nord": NORD,
     "solarized-dark": SOLARIZED,
@@ -99,7 +120,7 @@ def test_every_value_is_a_published_palette_entry(name: str) -> None:
             ("syntax", theme.syntax),
         )
         for key, value in values.items()
-        if value.upper() not in PALETTES[name] | set(DERIVED_BY_FORMULA.get(name, {}))
+        if value.upper() not in PALETTES[name] | set(DERIVED_BY_FORMULA.get(name, {})) | set(PORT_VALUES.get(name, {}))
     }
     assert stray == {}
 
@@ -170,8 +191,8 @@ def test_oxygen_terminal_follows_konsole_blackonwhite() -> None:
 
 
 def test_solarized_foreground_is_base1_on_dark_and_base02_on_light() -> None:
-    assert _theme("solarized-dark").ui["foreground"] == "#93A1A1"
-    assert _theme("solarized-light").ui["foreground"] == "#073642"
+    assert _theme("solarized-dark").ui["foreground"] == "#839496"
+    assert _theme("solarized-light").ui["foreground"] == "#657B83"
 
 
 def test_solarized_light_uses_the_official_light_terminal_mapping() -> None:

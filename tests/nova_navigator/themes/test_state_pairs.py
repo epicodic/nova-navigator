@@ -46,3 +46,9 @@ def test_tree_cursor_is_measured_against_the_fill_the_tree_sits_on(theme_with_eq
 )
 def test_state_fills_match_the_drawn_css(pair_id: str, state: tuple[Layer, ...], base: tuple[Layer, ...]) -> None:
     assert _pair(pair_id) == (state, base)
+
+
+def test_nova_light_has_no_state_findings() -> None:
+    theme = load_themes([shipped_themes_dir()]).themes["nova-light"]
+    report = check_theme(theme, [], STATE_PAIRS)
+    assert report.state_findings == ()
