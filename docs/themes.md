@@ -430,15 +430,15 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
-| `mc-classic` | 178 | 102 | 26 | 1 | 49 | 0 |
-| `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
-| `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
-| `breeze-classic` | 51 | 7 | 23 | 0 | 21 | 0 |
+| `mc-classic` | 178 | 88 | 26 | 1 | 63 | 0 |
+| `nord` | 19 | 8 | 2 | 0 | 9 | 0 |
+| `breeze-dark` | 26 | 2 | 15 | 0 | 9 | 0 |
+| `breeze-classic` | 51 | 6 | 23 | 0 | 22 | 0 |
 | `oxygen` | 34 | 9 | 13 | 1 | 11 | 0 |
-| `oxygen-dark` | 27 | 11 | 2 | 0 | 14 | 0 |
-| `solarized-dark` | 78 | 9 | 22 | 1 | 46 | 0 |
-| `solarized-light` | 158 | 59 | 26 | 1 | 72 | 0 |
-| Total | 586 | 209 | 129 | 4 | 244 | 0 |
+| `oxygen-dark` | 27 | 10 | 2 | 0 | 15 | 0 |
+| `solarized-dark` | 78 | 8 | 22 | 1 | 47 | 0 |
+| `solarized-light` | 158 | 48 | 26 | 1 | 83 | 0 |
+| Total | 586 | 179 | 129 | 4 | 274 | 0 |
 
 The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
 
@@ -459,8 +459,8 @@ The analogies kept where the original has no role for the key are these: `nord` 
 #### Group B by widget group
 
 Group B is the `no original` family.
-Each pair is a Nova-only widget or state, the focus tint of the active pane (the original draws no tint and its own pair passes), or a row of a theme without an external original; the list names the themes that have the pair.
-The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's: the original draws them, so they are `original renders it so`.
+Each pair is a Nova-only widget or state, a row or header of the active pane drawn on the 5% focus tint (the original draws no tint), or a row of a theme without an external original; the list names the themes that have the pair.
+The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's own values (the focus tint is not one): the original draws them, so they are `original renders it so`.
 
 **Buttons and checkboxes** (22 entries)
 
@@ -498,27 +498,32 @@ The rows and headers of the file pane and the terminal palette are not in Group 
 - `select.overlay.edge`: nova-light
 - `select.placeholder`: mc-classic, solarized-light
 
-**File pane rows, headers, titles and scrollbars** (39 entries)
+**File pane rows, headers, titles and scrollbars** (69 entries)
 
-- `pane.header.focused`: solarized-light
-- `pane.row.archive.focused`: breeze-classic, solarized-dark
-- `pane.row.audio.focused`: solarized-dark
+- `pane.header.focused`: mc-classic, solarized-light
+- `pane.row.archive.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
+- `pane.row.audio.focused`: mc-classic, solarized-dark, solarized-light
+- `pane.row.broken-symlink.focused`: mc-classic, nord, breeze-dark, oxygen-dark, solarized-dark, solarized-light
 - `pane.row.compare.different.cursor-blurred`: nord, oxygen-dark
 - `pane.row.compare.different.focused`: mc-classic, oxygen-dark
 - `pane.row.compare.left-only.cursor-blurred`: breeze-classic, oxygen
 - `pane.row.compare.left-only.focused`: mc-classic
 - `pane.row.compare.right-only.cursor-blurred`: breeze-classic, oxygen
 - `pane.row.compare.right-only.focused`: mc-classic, breeze-classic
-- `pane.row.cpp.focused`: solarized-dark
-- `pane.row.deb.focused`: breeze-classic, solarized-dark
-- `pane.row.executable.focused`: solarized-dark
-- `pane.row.pdf.focused`: breeze-classic, solarized-dark
-- `pane.row.python.focused`: solarized-dark
-- `pane.row.text.focused`: solarized-dark
-- `pane.row.video.focused`: solarized-dark
+- `pane.row.cpp.focused`: mc-classic, solarized-dark, solarized-light
+- `pane.row.deb.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
+- `pane.row.default.focused`: mc-classic
+- `pane.row.executable.focused`: mc-classic, solarized-dark, solarized-light
+- `pane.row.image.focused`: mc-classic, solarized-light
+- `pane.row.model.focused`: mc-classic, solarized-light
+- `pane.row.pdf.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
+- `pane.row.python.focused`: mc-classic, solarized-dark, solarized-light
+- `pane.row.text.focused`: mc-classic, solarized-dark
+- `pane.row.video.focused`: mc-classic, solarized-dark, solarized-light
 - `pane.scrollbar.active`: mc-classic, breeze-classic, oxygen, solarized-light
 - `pane.scrollbar.hover`: mc-classic, breeze-classic, oxygen, solarized-light
 - `pane.scrollbar.thumb`: mc-classic, breeze-classic, oxygen, solarized-light
+- `pane.title.focused`: breeze-classic
 - `pane.title.sync-focused`: mc-classic, breeze-classic, solarized-light
 
 **Lists, trees, tables and collapsibles** (26 entries)

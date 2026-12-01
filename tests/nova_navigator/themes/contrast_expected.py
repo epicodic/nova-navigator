@@ -124,24 +124,18 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "optionlist.hover": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #33A3F4: no original (REQ-21): Nova-only widget or Nova-composed fill: optionlist"),
         "optionlist.text": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.header.blurred": Expected("accepted", "BODY 1.80 < 4.10, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.header.focused": Expected(
-            "accepted", "BODY 1.73 < 4.10, #FDBC4B on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.header.focused": Expected("accepted", "BODY 1.73 < 4.10, #FDBC4B on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.archive.blurred": Expected("accepted", "TEXT 1.92 < 4.50, #8E44AD on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.archive.focused": Expected(
-            "accepted", "TEXT 2.01 < 4.50, #8E44AD on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.archive.focused": Expected("accepted", "TEXT 2.01 < 4.50, #8E44AD on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 1.70 < 3.00, #6760C4 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.focused": Expected("accepted", "DIM 1.72 < 3.00, #6B62C4 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.blurred": Expected("accepted", "TEXT 1.47 < 4.50, #11D116 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.audio.focused": Expected(
-            "accepted", "TEXT 1.40 < 4.50, #11D116 on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.audio.focused": Expected("accepted", "TEXT 1.40 < 4.50, #11D116 on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.audio.hidden.blurred": Expected("accepted", "DIM 1.22 < 3.00, #15BD61 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.hidden.focused": Expected("accepted", "DIM 1.20 < 3.00, #18BF61 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 1.78 < 4.50, #C0392B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.row.broken-symlink.focused": Expected(
-            "accepted", "TEXT 1.86 < 4.50, #C0392B on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
+            "accepted", "TEXT 1.86 < 4.50, #C0392B on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 1.86 < 3.00, #88596F on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 1.87 < 3.00, #8C5B6F on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -161,64 +155,44 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         ),
         "pane.row.compare.right-only.focused": Expected("accepted", "LABEL 1.73 < 2.30, #FDBC4B on #289DF3: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.row.cpp.blurred": Expected("accepted", "TEXT 1.26 < 4.50, #1ABC9C on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.cpp.focused": Expected(
-            "accepted", "TEXT 1.20 < 4.50, #1ABC9C on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.cpp.focused": Expected("accepted", "TEXT 1.20 < 4.50, #1ABC9C on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.cpp.hidden.blurred": Expected("accepted", "DIM 1.15 < 3.00, #1BB0B9 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.cpp.hidden.focused": Expected("accepted", "DIM 1.11 < 3.00, #1EB1B9 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.blurred": Expected("accepted", "TEXT 1.92 < 4.50, #8E44AD on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.deb.focused": Expected(
-            "accepted", "TEXT 2.01 < 4.50, #8E44AD on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.deb.focused": Expected("accepted", "TEXT 2.01 < 4.50, #8E44AD on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.deb.hidden.blurred": Expected("accepted", "DIM 1.70 < 3.00, #6760C4 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.hidden.focused": Expected("accepted", "DIM 1.72 < 3.00, #6B62C4 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.default.blurred": Expected("accepted", "BODY 2.96 < 4.10, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.default.focused": Expected(
-            "accepted", "BODY 2.84 < 4.10, #FCFCFC on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.default.focused": Expected("accepted", "BODY 2.84 < 4.10, #FCFCFC on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.default.hidden.blurred": Expected("accepted", "DIM 2.06 < 3.00, #B0DAF8 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.default.hidden.focused": Expected("accepted", "DIM 1.99 < 3.00, #B3DBF8 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.executable.blurred": Expected("accepted", "TEXT 1.70 < 4.50, #1CDC9A on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.executable.focused": Expected(
-            "accepted", "TEXT 1.63 < 4.50, #1CDC9A on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.executable.focused": Expected("accepted", "TEXT 1.63 < 4.50, #1CDC9A on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.executable.hidden.blurred": Expected("accepted", "DIM 1.40 < 3.00, #1CC5B8 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.executable.hidden.focused": Expected("accepted", "DIM 1.36 < 3.00, #20C6B8 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.image.blurred": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.image.focused": Expected(
-            "accepted", "TEXT 1.12 < 4.50, #16A085 on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.image.focused": Expected("accepted", "TEXT 1.12 < 4.50, #16A085 on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.image.hidden.blurred": Expected("accepted", "DIM 1.07 < 3.00, #189DAA on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.image.hidden.focused": Expected("accepted", "DIM 1.10 < 3.00, #1C9EAA on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.blurred": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.model.focused": Expected(
-            "accepted", "TEXT 2.84 < 4.50, #FCFCFC on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.model.focused": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.model.hidden.blurred": Expected("accepted", "DIM 2.06 < 3.00, #B0DAF8 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.hidden.focused": Expected("accepted", "DIM 1.99 < 3.00, #B3DBF8 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.blurred": Expected("accepted", "TEXT 1.07 < 4.50, #F67400 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.pdf.focused": Expected(
-            "accepted", "TEXT 1.02 < 4.50, #F67400 on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.pdf.focused": Expected("accepted", "TEXT 1.02 < 4.50, #F67400 on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.pdf.hidden.blurred": Expected("accepted", "DIM 1.15 < 3.00, #AC8052 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.hidden.focused": Expected("accepted", "DIM 1.18 < 3.00, #AF8152 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.python.blurred": Expected("accepted", "TEXT 1.26 < 4.50, #1ABC9C on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.python.focused": Expected(
-            "accepted", "TEXT 1.20 < 4.50, #1ABC9C on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.python.focused": Expected("accepted", "TEXT 1.20 < 4.50, #1ABC9C on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.python.hidden.blurred": Expected("accepted", "DIM 1.15 < 3.00, #1BB0B9 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.python.hidden.focused": Expected("accepted", "DIM 1.11 < 3.00, #1EB1B9 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.selected": Expected("accepted", "MARK 1.80 < 2.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.row.text.blurred": Expected("accepted", "TEXT 1.07 < 4.50, #F67400 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.text.focused": Expected(
-            "accepted", "TEXT 1.02 < 4.50, #F67400 on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.text.focused": Expected("accepted", "TEXT 1.02 < 4.50, #F67400 on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.text.hidden.blurred": Expected("accepted", "DIM 1.15 < 3.00, #AC8052 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.text.hidden.focused": Expected("accepted", "DIM 1.18 < 3.00, #AF8152 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.blurred": Expected("accepted", "TEXT 1.47 < 4.50, #11D116 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.row.video.focused": Expected(
-            "accepted", "TEXT 1.40 < 4.50, #11D116 on #289DF3: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.video.focused": Expected("accepted", "TEXT 1.40 < 4.50, #11D116 on #289DF3: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 1.22 < 3.00, #15BD61 on #1D99F3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 1.20 < 3.00, #18BF61 on #289DF3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.scrollbar.active": Expected("accepted", "GRAPHIC 1.61 < 3.00, #1ABC9C on #0085DD: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
@@ -265,7 +239,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "menu.border": Expected("accepted", "FRAME 1.00 < 1.45, #3B4252 on #3B4252: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 3.05 < 4.50, #BF616A on #2E3440: original renders it so (DEC-58): both colours are values of the original's own palette"),
         "pane.row.broken-symlink.focused": Expected(
-            "accepted", "TEXT 2.70 < 4.50, #BF616A on #363C48: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
+            "accepted", "TEXT 2.70 < 4.50, #BF616A on #363C48: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.05 < 3.00, #8D515B on #2E3440: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 1.90 < 3.00, #90545E on #363C48: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -286,7 +260,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.audio.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 4.26 < 4.50, #DA4453 on #141618: original renders it so (DEC-58): both colours are values of the original's own palette"),
         "pane.row.broken-symlink.focused": Expected(
-            "accepted", "TEXT 3.79 < 4.50, #DA4453 on #1F2123: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
+            "accepted", "TEXT 3.79 < 4.50, #DA4453 on #1F2123: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.46 < 3.00, #96343E on #141618: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -315,9 +289,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "jobs.row.completed.skipped": Expected("accepted", "TEXT 2.06 < 4.50, #F57400 on #C7E2D4: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
         "jobs.row.running.bar-fill": Expected("accepted", "GRAPHIC 2.18 < 3.00, #3DAEE9 on #EFF0F1: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.filter.label": Expected("accepted", "TEXT 2.05 < 4.50, #232627 on #AB0D31: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "pane.row.archive.focused": Expected(
-            "accepted", "TEXT 4.28 < 4.50, #B65619 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.archive.focused": Expected("accepted", "TEXT 4.28 < 4.50, #B65619 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.focused": Expected("accepted", "DIM 2.53 < 3.00, #CA8A62 on #F1F1F1: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -330,9 +302,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.compare.right-only.focused": Expected("accepted", "LABEL 2.20 < 2.30, #3DAEE9 on #F1F1F1: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.row.cpp.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.cpp.hidden.focused": Expected("accepted", "DIM 2.87 < 3.00, #6395B0 on #F1F1F1: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.deb.focused": Expected(
-            "accepted", "TEXT 4.28 < 4.50, #B65619 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.deb.focused": Expected("accepted", "TEXT 4.28 < 4.50, #B65619 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.deb.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.hidden.focused": Expected("accepted", "DIM 2.53 < 3.00, #CA8A62 on #F1F1F1: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -341,9 +311,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.image.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.image.hidden.focused": Expected("accepted", "DIM 2.87 < 3.00, #619991 on #F1F1F1: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.pdf.focused": Expected(
-            "accepted", "TEXT 4.28 < 4.50, #B65619 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.pdf.focused": Expected("accepted", "TEXT 4.28 < 4.50, #B65619 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.pdf.hidden.blurred": Expected("accepted", "DIM 2.67 < 3.00, #CD8E66 on #FCFCFC: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.hidden.focused": Expected("accepted", "DIM 2.53 < 3.00, #CA8A62 on #F1F1F1: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -354,9 +322,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.hover": Expected("accepted", "INACTIVE 1.35 < 1.50, #8BC4E2 on #D9DADB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.28 < 1.50, #9AC8E0 on #D9DADB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.blurred": Expected("accepted", "LABEL 1.63 < 2.30, #C6C8C9 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "pane.title.focused": Expected(
-            "accepted", "LABEL 2.20 < 2.30, #3DAEE9 on #F1F1F1: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.title.focused": Expected("accepted", "LABEL 2.20 < 2.30, #3DAEE9 on #F1F1F1: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.title.sync-focused": Expected("accepted", "LABEL 1.60 < 2.30, #5AD886 on #F1F1F1: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "state.input.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FCFCFC on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "state.select.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FCFCFC on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -417,7 +383,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "listing.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 3.77 < 4.50, #ED1515 on #1E1D1D: original renders it so (DEC-58): both colours are values of the original's own palette"),
         "pane.row.broken-symlink.focused": Expected(
-            "accepted", "TEXT 3.34 < 4.50, #ED1515 on #292726: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
+            "accepted", "TEXT 3.34 < 4.50, #ED1515 on #292726: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.20 < 3.00, #A61717 on #1E1D1D: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.03 < 3.00, #AA1B1A on #292726: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -468,57 +434,39 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "optionlist.hover": Expected("accepted", "TEXT 3.59 < 4.50, #839496 on #193F49: no original (REQ-21): Nova-only widget or Nova-composed fill: optionlist"),
         "pane.filter.input": Expected("accepted", "LABEL 1.49 < 2.30, #839496 on #D63634: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.filter.label": Expected("accepted", "TEXT 2.42 < 4.50, #839496 on #AB000D: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "pane.row.archive.focused": Expected(
-            "accepted", "TEXT 4.38 < 4.50, #B58900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.archive.focused": Expected("accepted", "TEXT 4.38 < 4.50, #B58900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 2.72 < 3.00, #776912 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.focused": Expected("accepted", "DIM 2.60 < 3.00, #796A13 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.audio.focused": Expected(
-            "accepted", "TEXT 4.39 < 4.50, #859900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.audio.focused": Expected("accepted", "TEXT 4.39 < 4.50, #859900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.audio.hidden.blurred": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.hidden.focused": Expected("accepted", "DIM 2.66 < 3.00, #597513 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 3.24 < 4.50, #DC322F on #002B36: original renders it so (DEC-58): both colours are values of the original's own palette"),
         "pane.row.broken-symlink.focused": Expected(
-            "accepted", "TEXT 3.04 < 4.50, #DC322F on #06303A: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
+            "accepted", "TEXT 3.04 < 4.50, #DC322F on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 1.89 < 3.00, #912F31 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 1.82 < 3.00, #933132 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.cpp.focused": Expected(
-            "accepted", "TEXT 4.45 < 4.50, #2AA198 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.cpp.focused": Expected("accepted", "TEXT 4.45 < 4.50, #2AA198 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.cpp.hidden.blurred": Expected("accepted", "DIM 2.85 < 3.00, #1B7876 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.cpp.hidden.focused": Expected("accepted", "DIM 2.75 < 3.00, #1D7A78 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.deb.focused": Expected(
-            "accepted", "TEXT 4.38 < 4.50, #B58900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.deb.focused": Expected("accepted", "TEXT 4.38 < 4.50, #B58900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.deb.hidden.blurred": Expected("accepted", "DIM 2.72 < 3.00, #776912 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.hidden.focused": Expected("accepted", "DIM 2.60 < 3.00, #796A13 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.default.hidden.blurred": Expected("accepted", "DIM 2.83 < 3.00, #567075 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.default.hidden.focused": Expected("accepted", "DIM 2.73 < 3.00, #587276 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.executable.focused": Expected(
-            "accepted", "TEXT 4.39 < 4.50, #859900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.executable.focused": Expected("accepted", "TEXT 4.39 < 4.50, #859900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.executable.hidden.blurred": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.executable.hidden.focused": Expected("accepted", "DIM 2.66 < 3.00, #597513 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.pdf.focused": Expected(
-            "accepted", "TEXT 4.38 < 4.50, #B58900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.pdf.focused": Expected("accepted", "TEXT 4.38 < 4.50, #B58900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.pdf.hidden.blurred": Expected("accepted", "DIM 2.72 < 3.00, #776912 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.hidden.focused": Expected("accepted", "DIM 2.60 < 3.00, #796A13 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.python.focused": Expected(
-            "accepted", "TEXT 4.45 < 4.50, #2AA198 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.python.focused": Expected("accepted", "TEXT 4.45 < 4.50, #2AA198 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.python.hidden.blurred": Expected("accepted", "DIM 2.85 < 3.00, #1B7876 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.python.hidden.focused": Expected("accepted", "DIM 2.75 < 3.00, #1D7A78 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.text.focused": Expected(
-            "accepted", "TEXT 4.45 < 4.50, #839496 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.text.focused": Expected("accepted", "TEXT 4.45 < 4.50, #839496 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.text.hidden.blurred": Expected("accepted", "DIM 2.83 < 3.00, #567075 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.text.hidden.focused": Expected("accepted", "DIM 2.73 < 3.00, #587276 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "pane.row.video.focused": Expected(
-            "accepted", "TEXT 4.39 < 4.50, #859900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.row.video.focused": Expected("accepted", "TEXT 4.39 < 4.50, #859900 on #06303A: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.66 < 3.00, #597513 on #06303A: hidden row drawn dim, kept by DEC-40 rule 1"),
         "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -615,24 +563,18 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.border.blurred": Expected("accepted", "FRAME 1.34 < 1.45, #DDD6C1 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.filter.input": Expected("accepted", "LABEL 1.07 < 2.30, #657B83 on #D53533: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.filter.label": Expected("accepted", "TEXT 1.72 < 4.50, #657B83 on #AB000D: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "pane.header.focused": Expected(
-            "accepted", "BODY 3.87 < 4.10, #657B83 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint and its own pair passes)"
-        ),
+        "pane.header.focused": Expected("accepted", "BODY 3.87 < 4.10, #657B83 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.archive.blurred": Expected("accepted", "TEXT 4.27 < 4.50, #CB4B16 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.archive.focused": Expected(
-            "accepted", "TEXT 4.01 < 4.50, #CB4B16 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.archive.focused": Expected("accepted", "TEXT 4.01 < 4.50, #CB4B16 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.archive.hidden.blurred": Expected("accepted", "DIM 2.57 < 3.00, #DC855B on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.archive.hidden.focused": Expected("accepted", "DIM 2.50 < 3.00, #D9825A on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.blurred": Expected("accepted", "TEXT 2.92 < 4.50, #2AA198 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.audio.focused": Expected(
-            "accepted", "TEXT 2.74 < 4.50, #2AA198 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.audio.focused": Expected("accepted", "TEXT 2.74 < 4.50, #2AA198 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.audio.hidden.blurred": Expected("accepted", "DIM 2.02 < 3.00, #71BDB1 on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.audio.hidden.focused": Expected("accepted", "DIM 1.94 < 3.00, #6FBBAF on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.blurred": Expected("accepted", "TEXT 4.28 < 4.50, #DC322F on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
         "pane.row.broken-symlink.focused": Expected(
-            "accepted", "TEXT 4.02 < 4.50, #DC322F on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
+            "accepted", "TEXT 4.02 < 4.50, #DC322F on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"
         ),
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.73 < 3.00, #E7746C on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.64 < 3.00, #E4726A on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
@@ -640,55 +582,39 @@ EXPECTED: dict[str, dict[str, Expected]] = {
             "accepted", "LABEL 1.74 < 2.30, #B49471 on #D1CBB8: original renders it so (DEC-58): both colours are values of the original's role table"
         ),
         "pane.row.cpp.blurred": Expected("accepted", "TEXT 3.41 < 4.50, #268BD2 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.cpp.focused": Expected(
-            "accepted", "TEXT 3.20 < 4.50, #268BD2 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.cpp.focused": Expected("accepted", "TEXT 3.20 < 4.50, #268BD2 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.cpp.hidden.blurred": Expected("accepted", "DIM 2.21 < 3.00, #6FAFD7 on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.cpp.hidden.focused": Expected("accepted", "DIM 2.12 < 3.00, #6CADD6 on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.blurred": Expected("accepted", "TEXT 2.97 < 4.50, #B58900 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.deb.focused": Expected(
-            "accepted", "TEXT 2.79 < 4.50, #B58900 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.deb.focused": Expected("accepted", "TEXT 2.79 < 4.50, #B58900 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.deb.hidden.blurred": Expected("accepted", "DIM 1.99 < 3.00, #CDAE4D on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.deb.hidden.focused": Expected("accepted", "DIM 1.93 < 3.00, #CAAB4B on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.default.hidden.blurred": Expected("accepted", "DIM 2.62 < 3.00, #909C9A on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.default.hidden.focused": Expected("accepted", "DIM 2.55 < 3.00, #8D9998 on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.executable.blurred": Expected("accepted", "TEXT 2.97 < 4.50, #859900 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.executable.focused": Expected(
-            "accepted", "TEXT 2.78 < 4.50, #859900 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.executable.focused": Expected("accepted", "TEXT 2.78 < 4.50, #859900 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.executable.hidden.blurred": Expected("accepted", "DIM 1.99 < 3.00, #ADB84D on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.executable.hidden.focused": Expected("accepted", "DIM 1.91 < 3.00, #ABB64B on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.image.blurred": Expected("accepted", "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.image.focused": Expected(
-            "accepted", "TEXT 3.81 < 4.50, #6C71C4 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.image.focused": Expected("accepted", "TEXT 3.81 < 4.50, #6C71C4 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.image.hidden.blurred": Expected("accepted", "DIM 2.36 < 3.00, #9D9ECE on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.image.hidden.focused": Expected("accepted", "DIM 2.30 < 3.00, #9A9BCC on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.blurred": Expected("accepted", "TEXT 4.05 < 4.50, #6C71C4 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.model.focused": Expected(
-            "accepted", "TEXT 3.81 < 4.50, #6C71C4 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.model.focused": Expected("accepted", "TEXT 3.81 < 4.50, #6C71C4 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.model.hidden.blurred": Expected("accepted", "DIM 2.36 < 3.00, #9D9ECE on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.model.hidden.focused": Expected("accepted", "DIM 2.30 < 3.00, #9A9BCC on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.blurred": Expected("accepted", "TEXT 4.28 < 4.50, #DC322F on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.pdf.focused": Expected(
-            "accepted", "TEXT 4.02 < 4.50, #DC322F on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.pdf.focused": Expected("accepted", "TEXT 4.02 < 4.50, #DC322F on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.pdf.hidden.blurred": Expected("accepted", "DIM 2.73 < 3.00, #E7746C on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.pdf.hidden.focused": Expected("accepted", "DIM 2.64 < 3.00, #E4726A on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.python.blurred": Expected("accepted", "TEXT 2.97 < 4.50, #859900 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.python.focused": Expected(
-            "accepted", "TEXT 2.78 < 4.50, #859900 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.python.focused": Expected("accepted", "TEXT 2.78 < 4.50, #859900 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.python.hidden.blurred": Expected("accepted", "DIM 1.99 < 3.00, #ADB84D on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.python.hidden.focused": Expected("accepted", "DIM 1.91 < 3.00, #ABB64B on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.text.hidden.blurred": Expected("accepted", "DIM 2.62 < 3.00, #909C9A on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.text.hidden.focused": Expected("accepted", "DIM 2.55 < 3.00, #8D9998 on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.blurred": Expected("accepted", "TEXT 4.21 < 4.50, #D33682 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's own palette"),
-        "pane.row.video.focused": Expected(
-            "accepted", "TEXT 3.95 < 4.50, #D33682 on #F5EFDE: original renders it so (DEC-58): the original's own pair, only the 5% focus tint of the active pane is Nova's"
-        ),
+        "pane.row.video.focused": Expected("accepted", "TEXT 3.95 < 4.50, #D33682 on #F5EFDE: no original (REQ-21): the 5% focus tint of the active pane is Nova's (the original draws no tint)"),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 2.64 < 3.00, #E177A2 on #FDF6E3: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.56 < 3.00, #DE74A1 on #F5EFDE: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.scrollbar.active": Expected("accepted", "GRAPHIC 2.06 < 3.00, #AC9D57 on #E7E0CD: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),

@@ -2,7 +2,7 @@ dark = true
 
 [ui]
 primary = "#1ABC9C"
-secondary = "#232627"  # Nova-only key (table fixed columns; no original role, mc draws none): the mc palette black
+secondary = "#232627"  # Nova-only key (table fixed columns; no original role, mc draws none): mc black, Konsole palette Color0 (35,38,39)
 accent = "#FDBC4B"
 warning = "#FDBC4B"
 error = "#C0392B"
