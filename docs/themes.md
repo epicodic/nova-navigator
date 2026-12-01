@@ -41,8 +41,8 @@ Top-level keys:
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
 Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
-The keys from `menu` to `focus-ring` in the table below are optional too.
-The optional set has 40 keys: the 19 that were there before, and 21 added with the menu, input, footer, pane-header and focus keys.
+The keys from `menu` to `pane-focus-tint` in the table below are optional too.
+The optional set has 41 keys: the 19 that were there before, 21 added with the menu, input, footer, pane-header and focus keys, and `pane-focus-tint`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -76,6 +76,7 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `on-footer-key` | `$footer-key-foreground`, the text of a footer key cell, used as given | the footer key derivation: `accent` when it reads on the panel, else `foreground` |
 | `list-cursor-blurred` | `$list-cursor-blurred`, the blurred cursor row of lists and trees (`$block-cursor-blurred-background`), decoupled from `selected` | `selected` when it is set, else `primary` at 30% |
 | `focus-ring` | `$focus-edge`, the border colour of a focused `Input` or `Select` (drawn as the edge, the fill stays as unfocused); `$focus-frame` is what the state check measures | absent: the focus fill `primary` at 25% (`$focus-fill`) and edge the same |
+| `pane-focus-tint` | `$pane-focus-tint`, the `background-tint` of the focused file pane (`DirectoryBrowser:focus` in `nn.tcss`); the value is a number from 0 to 100, the percentage of `foreground` laid over the pane, not a color (booleans, strings and values outside 0..100 are rejected); `0` draws no tint | absent: 5, the tint Nova dark draws. Nine shipped themes set `0` (the original draws no tint): `mc-classic`, `nord`, `solarized-dark`, `solarized-light`, `breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`, and `nova-light` |
 | `menu-highlight-frame` | `$menu-highlight-frame`, the side borders of the highlighted row | `menu-frame` |
 | `menubar` | `$menubar`, the fill of the menu bar | the `panel` key; without it Textual's generated panel |
 | `on-menubar` | `$on-menubar`, the text of the menu bar titles | the foreground |
@@ -417,7 +418,7 @@ A key that is not listed has no alternative: the grounds (`background`, `surface
 Every accepted finding carries one of four reasons, and the reason of its entry names the family:
 
 - `original renders it so`: both colours are values of the original's own role table, so the original has this contrast; the threshold, not the theme, is what must be corrected.
-- `no original`: the element or state has no counterpart in the original: a Nova-only widget or state (including the focus tint of the active pane), or a theme without an external original (nova-light).
+- `no original`: the element or state has no counterpart in the original: a Nova-only widget or state, or a theme without an external original (nova-light).
 - `mechanism gap`: the original draws the element in a way the terminal cannot reproduce; the named gaps are listed below.
 - hidden row drawn dim: a row of a hidden file keeps the dim style of the file list, which fails the dim threshold for most accents.
 
@@ -430,15 +431,15 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
-| `mc-classic` | 178 | 88 | 26 | 1 | 63 | 0 |
-| `nord` | 19 | 8 | 2 | 0 | 9 | 0 |
-| `breeze-dark` | 26 | 2 | 15 | 0 | 9 | 0 |
-| `breeze-classic` | 51 | 5 | 23 | 0 | 23 | 0 |
+| `mc-classic` | 177 | 102 | 26 | 1 | 48 | 0 |
+| `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
+| `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
+| `breeze-classic` | 42 | 5 | 19 | 0 | 18 | 0 |
 | `oxygen` | 36 | 10 | 13 | 1 | 12 | 0 |
-| `oxygen-dark` | 27 | 7 | 2 | 0 | 18 | 0 |
-| `solarized-dark` | 78 | 8 | 22 | 1 | 47 | 0 |
-| `solarized-light` | 158 | 46 | 26 | 1 | 85 | 0 |
-| Total | 588 | 174 | 129 | 4 | 281 | 0 |
+| `oxygen-dark` | 26 | 8 | 2 | 0 | 16 | 0 |
+| `solarized-dark` | 69 | 9 | 22 | 1 | 37 | 0 |
+| `solarized-light` | 157 | 57 | 26 | 1 | 73 | 0 |
+| Total | 567 | 203 | 125 | 4 | 235 | 0 |
 
 The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
 
@@ -459,8 +460,8 @@ The analogies kept where the original has no role for the key are these: `nord` 
 #### Group B by widget group
 
 Group B is the `no original` family.
-Each pair is a Nova-only widget or state, a row or header of the active pane drawn on the 5% focus tint (the original draws no tint), or a row of a theme without an external original; the list names the themes that have the pair.
-The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's own values (the focus tint is not one): the original draws them, so they are `original renders it so`.
+Each pair is a Nova-only widget or state, or a row of a theme without an external original; the list names the themes that have the pair.
+The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's own values: the original draws them (the focused pane draws no tint in these themes, `pane-focus-tint = 0`), so they are `original renders it so`.
 
 **Buttons and checkboxes** (22 entries)
 
@@ -484,9 +485,11 @@ The rows and headers of the file pane and the terminal palette are not in Group 
 - `dialog.warning.title`: nord, breeze-dark
 - `popup.message`: mc-classic, solarized-light
 
-**Inputs, selects and the filter bar** (22 entries)
+**Inputs, selects and the filter bar** (24 entries)
 
 - `input.edge`: nova-light
+- `input.invalid.edge`: oxygen-dark
+- `input.invalid.focus.edge`: oxygen-dark
 - `input.focus.placeholder`: solarized-dark, solarized-light
 - `input.focus.text`: solarized-dark, solarized-light
 - `input.placeholder`: solarized-light
@@ -498,33 +501,18 @@ The rows and headers of the file pane and the terminal palette are not in Group 
 - `select.overlay.edge`: nova-light
 - `select.placeholder`: mc-classic, solarized-light
 
-**File pane rows, headers, titles and scrollbars** (69 entries)
+**File pane rows, headers, titles and scrollbars** (23 entries)
 
-- `pane.header.focused`: mc-classic, solarized-light
-- `pane.row.archive.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
-- `pane.row.audio.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.broken-symlink.focused`: mc-classic, nord, breeze-dark, oxygen-dark, solarized-dark, solarized-light
 - `pane.row.compare.different.cursor-blurred`: nord, oxygen-dark
-- `pane.row.compare.different.focused`: mc-classic, oxygen-dark
+- `pane.row.compare.different.focused`: mc-classic
 - `pane.row.compare.left-only.cursor-blurred`: breeze-classic, oxygen
 - `pane.row.compare.left-only.focused`: mc-classic
 - `pane.row.compare.right-only.cursor-blurred`: breeze-classic, oxygen
-- `pane.row.compare.right-only.focused`: mc-classic, breeze-classic
-- `pane.row.cpp.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.deb.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
-- `pane.row.default.focused`: mc-classic
-- `pane.row.executable.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.image.focused`: mc-classic, solarized-light
-- `pane.row.model.focused`: mc-classic, solarized-light
-- `pane.row.pdf.focused`: mc-classic, breeze-classic, solarized-dark, solarized-light
-- `pane.row.python.focused`: mc-classic, solarized-dark, solarized-light
-- `pane.row.text.focused`: mc-classic, solarized-dark
-- `pane.row.video.focused`: mc-classic, solarized-dark, solarized-light
+- `pane.row.compare.right-only.focused`: mc-classic
 - `pane.scrollbar.active`: mc-classic, breeze-classic, oxygen, solarized-light
 - `pane.scrollbar.hover`: mc-classic, breeze-classic, oxygen, solarized-light
 - `pane.scrollbar.thumb`: mc-classic, breeze-classic, oxygen, solarized-light
-- `pane.title.focused`: breeze-classic
-- `pane.title.sync-focused`: mc-classic, breeze-classic, solarized-light
+- `pane.title.sync-focused`: breeze-classic, solarized-light
 
 **Lists, trees, tables and collapsibles** (26 entries)
 
@@ -585,23 +573,24 @@ The rows and headers of the file pane and the terminal palette are not in Group 
 - `editor.token.type.cursor-line`: solarized-dark, solarized-light
 - `modeleditor.comment`: solarized-light
 
-**Hint bar, footer and keybindings** (5 entries)
+**Hint bar, footer and keybindings** (8 entries)
 
-- `hintbar.chord`: mc-classic, solarized-light
+- `hintbar.chord`: mc-classic, breeze-classic, oxygen, oxygen-dark, solarized-light
 - `hintbar.hint-dim`: mc-classic, solarized-light
 - `keybindings.label`: solarized-light
 
-**Jobs, toasts, local copies and icons** (46 entries)
+**Jobs, toasts, local copies and icons** (48 entries)
 
 - `icon.cell.hover`: mc-classic, solarized-dark, solarized-light
 - `jobs.row.action`: mc-classic, nord, solarized-dark, solarized-light
-- `jobs.row.action.hover`: nova-light, oxygen-dark
+- `jobs.row.action.hover`: nova-light, oxygen-dark, solarized-light
 - `jobs.row.canceled.text`: mc-classic, solarized-light
 - `jobs.row.completed.bar-complete`: mc-classic, breeze-classic, oxygen-dark, solarized-light
 - `jobs.row.completed.skipped`: nova-light, mc-classic, breeze-dark, breeze-classic, oxygen, oxygen-dark, solarized-dark, solarized-light
 - `jobs.row.completed.text`: mc-classic, solarized-dark, solarized-light
 - `jobs.row.failed.error`: mc-classic, oxygen-dark
 - `jobs.row.failed.muted`: mc-classic
+- `jobs.row.running.bar-fill`: solarized-light
 - `jobs.row.failed.text`: mc-classic, solarized-light
 - `localcopies.empty`: solarized-light
 - `toast.body`: mc-classic, solarized-dark, solarized-light
