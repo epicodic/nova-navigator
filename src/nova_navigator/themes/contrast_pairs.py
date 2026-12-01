@@ -159,7 +159,7 @@ def _buttons() -> Iterator[Pair]:
         normal_fg = "auto 90%" if name == "default" else f"$text-{role}"
         states = (
             ("normal", normal_fg, normal_bg, _T, textual, "$dialog-edge" if name == "default" else f"$dialog-edge-{role}"),
-            ("focus", "$text", f"${role}", _T, flat, f"$dialog-{role}"),
+            ("focus", f"$on-{role}", f"${role}", _T, flat, f"$dialog-{role}"),
             ("hover", "$text", f"${role}-lighten-2", _T, flat, f"$dialog-{role}-hover"),
         )
         for state, fg, bg, kind, source, edge in states:
@@ -346,10 +346,16 @@ COVERS: dict[str, tuple[str, ...]] = {
     "input.text": (
         "*|Input|background|$input",
         "*|Input|color|$on-input",
+        "*|#dialog_box Input.dialog-field|background|$input",
+        "*|#dialog_box Input.dialog-field|color|$on-input",
         "*|CopyMoveFilesDialog #destination|background|$surface",
         "*|CopyMoveFilesDialog #filter_pattern|background|$surface",
     ),
-    "input.focus.text": ("*|Input:focus|background|$focus-fill",),
+    "input.focus.text": (
+        "*|Input:focus|background|$focus-fill",
+        "*|#dialog_box Input.dialog-field:focus|background|$input",
+        "*|#dialog_box Input.dialog-field:focus|background-tint|$input-focus-tint",
+    ),
     "input.edge": (
         "*|Input|border|inner $surface",
         "*|#dialog_box Input|border|inner $dialog-edge",
@@ -456,7 +462,7 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
         covers[f"button.{variant}.normal"] = ()  # Textual's flat rules: no nn rule
         edge = "$dialog-edge" if variant == "default" else f"$dialog-edge-{variant}"
         covers[f"button.{variant}.normal.edge"] = (f"*|#dialog_box {base}|border|block {edge}",)
-        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$text", f"*|{base}:focus|background|${role}")
+        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$on-{role}", f"*|{base}:focus|background|${role}")
         covers[f"button.{variant}.focus.edge"] = (f"*|{base}:focus|border|block ${role}", f"*|#dialog_box {base}:focus|border|block $dialog-{role}")
         covers[f"button.{variant}.hover"] = (f"*|{base}:hover|color|$text", f"*|{base}:hover|background|${role}-lighten-2")
         covers[f"button.{variant}.hover.edge"] = (f"*|{base}:hover|border|block ${role}-lighten-2", f"*|#dialog_box {base}:hover|border|block $dialog-{role}-hover")

@@ -113,7 +113,6 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "panel": "#1ABC9C",
         "on-fill": "#232627",
         "dialog-edge": "#232627",
-        "dialog-primary": "#1D99F3",
         "dialog-success": "#1CDC9A",
         "dialog-warning": "#FDBC4B",
         "dialog-error": "#ED1515",

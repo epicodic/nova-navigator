@@ -41,6 +41,7 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "on-cursor": "#232627",
         "cursor-blurred": "#1D99F3",  # not drawn in the unfocused panel: the row keeps the panel ground
         "list-cursor-blurred": "#1ABC9C",  # a listbox always draws its cursor
+        "dialog-primary": "#1ABC9C",  # [dialog] dfocus black;cyan: a focused dialog control is cyan, as is the input field ([core] input)
         "selected": "#1D99F3",  # [core] marked yellow;blue: text only
         "on-selected": "#FDBC4B",
         "border-blurred": "#FCFCFC",
@@ -198,6 +199,7 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "accent": "#F0D5C2",
         "border-focused": "#F0D5C2",
         "focus-frame": "#F0D5C2",
+        "dialog-primary": "#F0D5C2",  # DecorationFocus: the focus ring of a dialog control, as `focus-ring` for the pane fields
         "menubar": "#262423",
         "on-menubar": "#FFE8DF",
         "menu": "#262423",  # menu body gradient (liboxygen): flat at its mid-point, the Window colour (named gap)

@@ -28,31 +28,31 @@ class Button(_Button):
 
     DEFAULT_CSS = """
     Button.-style-flat:focus {
-        color: $text;
+        color: $on-primary;
         background: $primary;
         border: block $primary;
         text-style: none;
     }
     Button.-style-flat.-primary:focus {
-        color: $text;
+        color: $on-primary;
         background: $primary;
         border: block $primary;
         text-style: none;
     }
     Button.-style-flat.-success:focus {
-        color: $text;
+        color: $on-success;
         background: $success;
         border: block $success;
         text-style: none;
     }
     Button.-style-flat.-warning:focus {
-        color: $text;
+        color: $on-warning;
         background: $warning;
         border: block $warning;
         text-style: none;
     }
     Button.-style-flat.-error:focus {
-        color: $text;
+        color: $on-error;
         background: $error;
         border: block $error;
         text-style: none;

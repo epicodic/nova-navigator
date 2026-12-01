@@ -48,6 +48,14 @@
     Input {
         border: inner $dialog-edge;
     }
+    Input.dialog-field {
+        background: $input;
+        color: $on-input;
+    }
+    Input.dialog-field:focus {
+        background: $input;
+        background-tint: $input-focus-tint;
+    }
     Input:focus {
         border: inner $dialog-primary;
     }

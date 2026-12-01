@@ -29,7 +29,7 @@ on-input = "#586E75"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 
 [filetype]
-default = "#586E75"
+default = "#657B83"
 video = "#D33682"
 image = "#6C71C4"
 python = "#859900"

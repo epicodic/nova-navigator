@@ -176,6 +176,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "menubar-active": menubar_active,
         "on-menubar-active": _optional(theme, "on-menubar-active", (*menubar_active, *texts) if "on-fill" in theme.ui else menubar_active),
         "pane-header": _optional(theme, "pane-header", ("ui.foreground",)),
+        "input-focus-tint": ("ui.foreground", *_optional(theme, "focus-ring", ())),
         "pane-focus-tint": ("ui.foreground", *_optional(theme, "pane-focus-tint", ())),
         "border-focused": _optional(theme, "border-focused", ("ui.accent",)),
         "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),

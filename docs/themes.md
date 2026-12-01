@@ -292,8 +292,10 @@ Nova dark has no entry.
 
 ### Control look
 
-The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$text` label when focused or hovered (`$<role>-lighten-2`).
+The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$on-<role>` label when focused (the same `on-<role>` colour the check reads) and a `$text` label when hovered (`$<role>-lighten-2`).
 With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fill and draws its edge in the ring colour (`$focus-fill` and `$focus-edge`).
+A text field in a dialog that is a plain Textual `Input` (the name and user-menu input dialogs, class `dialog-field`) takes the same `$input` fill and `$on-input` text, and its focus tint is `$input-focus-tint`: the 5 % of `foreground` Textual draws, or none when the theme sets `focus-ring`.
+`mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
 Named gap: `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
 A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`.
 
@@ -825,10 +827,11 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 7 views).
-The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `menu-input` (the gear menu with its second row highlighted, then a dialog with a focused input), `menu-highlight` (the first menu-bar menu open with its third row highlighted and nothing on top of it), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 11 views).
+The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `menu-input` (the gear menu with its second row highlighted, then a dialog with a focused input), `menu-highlight` (the first menu-bar menu open with its third row highlighted and nothing on top of it), `editor` (`hello.py` in the built-in editor), `input-blurred` (the same dialog with nothing focused), `marked` (`hello.py` marked), `response` (the response dialog), `error` (an error message box) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
 Textual exports only the top screen, so the highlighted menu row of `menu-input` is not visible under the dialog; the `menu` and `menu-highlight` views show the highlight.
 Every view renders at a fixed 120x40 terminal size.
+`tests/nova_navigator/themes/test_rendered_roles.py` renders these views for every theme and reads the colour of the cell that draws each role (`rendered_roles.py` says which cell), then compares it to the reference of the original (`rendered_reference.py`); the roles that differ stay listed with their cause in `rendered_differences.py`.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.
 
 The output is deterministic on one host: the sample directory has fixed names and mtimes, the listing times are formatted in UTC, the terminal is fake, the config directory is recreated for each render, and the cwd is restored afterwards.

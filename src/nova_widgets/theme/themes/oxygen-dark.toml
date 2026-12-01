@@ -18,6 +18,7 @@ on-cursor = "#262423"
 dialog = "#262423"
 menubar = "#262423"
 focus-ring = "#F0D5C2"
+dialog-primary = "#F0D5C2"  # DecorationFocus: the focus edge of a dialog control, as the ring of the other fields
 cursor-blurred = "#5E3900"
 on-menubar = "#FFE8DF"
 menu = "#262423"
