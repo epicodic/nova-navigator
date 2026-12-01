@@ -20,7 +20,7 @@ DirectoryBrowser {
     max-height: 100%;
 
     &:focus {
-        background-tint: $foreground 2%;
+        background-tint: $foreground 5%;
         
         .cursor {
             background: $cursor;
@@ -49,7 +49,6 @@ DirectoryBrowser {
     .highlight-selected {
         color: $on-selected;
         background: $selected;
-        text-style: bold underline;
     }
     .highlight-broken-symlink {
         color: $ft-broken-symlink;
@@ -59,18 +58,15 @@ DirectoryBrowser {
 
 FilterWidget {
     Static {
-        background: $error-tint;
+        background: $error-darken-2;
     }
 
     Input {
+        background: $error;
         padding-left: 1;
-
-        &>.input--placeholder {
-            color: $foreground 70%;
-        }
     }
     Button {
-        background: $error-tint;
+        background: $error-darken-2;
     }
 
 }
@@ -102,7 +98,7 @@ Button {
     border: round $success;
 
     &:focus {
-        border: round $success-strong;
+        border: round $success-lighten-2;
     }
 }
 

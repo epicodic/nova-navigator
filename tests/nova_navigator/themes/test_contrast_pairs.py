@@ -20,7 +20,7 @@ from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_KEYS, TERMINAL_KEYS
 
 _THEMES = load_themes([shipped_themes_dir()]).themes
 _DIM_VARIABLES = frozenset({"text-muted", "text-disabled", "foreground-muted", "foreground-disabled"})
-_DIM_BY_RULING = frozenset({"editor.gutter", "editor.token.comment.base", "editor.token.comment.cursor-line"})
+_DIM_BY_RULING = frozenset({"editor.token.comment.base", "editor.token.comment.cursor-line"})
 _ALPHA = re.compile(r"^(?:\$[\w-]+|auto)\s+(\d+(?:\.\d+)?)%$")
 
 
@@ -83,9 +83,16 @@ def test_every_theme_key_group_appears_in_a_pair() -> None:
     assert missing == []
 
 
+_CALIBRATED_KINDS = frozenset({Kind.GRAPHIC, Kind.LABEL, Kind.MARK, Kind.FAINT, Kind.SEMANTIC, Kind.INACTIVE, Kind.FIELD})
+
+
+def test_calibrated_kinds_are_the_kinds_outside_the_dim_rule() -> None:
+    assert frozenset(Kind) - {Kind.TEXT, Kind.DIM} == _CALIBRATED_KINDS
+
+
 def test_dim_classification_is_consistent() -> None:
     for pair in PAIRS:
-        if pair.kind is Kind.GRAPHIC:
+        if pair.kind in _CALIBRATED_KINDS:  # classified by the ACT14 calibration and the rulings, not by the dim rule
             continue
         expected = _is_dim_source(pair) or pair.id in _DIM_BY_RULING
         assert (pair.kind is Kind.DIM) == expected, pair.id
@@ -99,14 +106,16 @@ def test_dim_classification_is_consistent() -> None:
         ("terminal.ansi.red", Kind.GRAPHIC),
         ("terminal.ansi.bright-cyan", Kind.GRAPHIC),
         ("button.primary.normal", Kind.TEXT),  # ruling 3
-        ("button.primary.normal.edge", Kind.GRAPHIC),
-        ("button.error.focus.edge", Kind.GRAPHIC),
-        ("input.edge", Kind.GRAPHIC),
-        ("input.focus.edge", Kind.GRAPHIC),
+        ("button.primary.normal.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
+        ("button.error.focus.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
+        ("input.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
+        ("input.focus.edge", Kind.FIELD),  # ACT14 calibration: fill-tone edge
         ("editor.token.comment.base", Kind.DIM),  # ruling 4
         ("editor.token.string.base", Kind.TEXT),
-        ("editor.gutter", Kind.DIM),
-        ("editor.gutter.cursor-line", Kind.TEXT),
+        ("editor.gutter", Kind.FAINT),  # ACT14 Step 0: faint decoration (original gutter 2.84 to 3.63 at 732fa39)
+        ("editor.gutter.cursor-line", Kind.FAINT),
+        ("editor.token.marker.base", Kind.FAINT),
+        ("editor.token.marker.cursor-line", Kind.FAINT),
         ("editor.selection", Kind.TEXT),
     ],
 )

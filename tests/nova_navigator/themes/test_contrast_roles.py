@@ -61,6 +61,10 @@ def test_accepted_findings_are_capped_by_their_role_candidates(name: str) -> Non
     """
     candidates = ROLE_CANDIDATES[name]
     for pair_id, expected in EXPECTED.get(name, {}).items():
+        if pair_id.startswith("state."):
+            continue  # state findings compare two fills, not a role of the table (ACT14, tests/.../test_contrast_originals.py)
+        if expected.status == "proposed":
+            continue  # ACT15 decides each proposed finding role by role; only accepted ones name a role candidate
         role_match = _ROLE.search(expected.reason)
         assert role_match is not None, pair_id
         role = role_match.group("role")

@@ -34,10 +34,9 @@ class ResponseDialog(ModalScreen[Response]):
         align: center middle;
 
         #dialog_box {
-            border: round $dialog-error;
-            border-title-color: $dialog-error;
-            background: $dialog;
-            color: $on-dialog;
+            border: round $accent;
+            background: $response-background;
+            color: $on-response-background;
             width: 50%;
             height: auto;
             padding: 1 1 0 1;
@@ -125,7 +124,7 @@ class OverwriteResponseDialog(ResponseDialog):
         + """
     OverwriteResponseDialog {
         #file_info {
-            color: $on-dialog;
+            color: $on-response-background;
             padding: 0 1;
             margin: 1 0;
         }

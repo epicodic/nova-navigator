@@ -1,6 +1,7 @@
 import pytest
 from textual.app import App, ComposeResult
 from textual.color import Color
+from textual.theme import BUILTIN_THEMES
 from textual.widgets import Static
 
 from nova_navigator.themes.contrast_pairs import PAIRS
@@ -15,6 +16,7 @@ from nova_widgets.theme import (
     variable_defaults,
 )
 from nova_widgets.theme.contrast import check_theme
+from tests.nova_navigator.themes import contrast_expected
 
 EXPECTED = {
     "nova-dark",
@@ -60,12 +62,16 @@ def test_dark_flags(themes: dict[str, ResolvedTheme]) -> None:
 
 def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None:
     theme = themes["nova-dark"]
-    # Textual "textual-dark" (textual/theme.py:71-80) plus derived background/surface.
-    # ACT11 retune: primary, error and the new cursor key differ from textual-dark so that the contrast check passes.
+    # 732fa39 ran Textual's "textual-dark" (textual/theme.py:71-80, textual 8.2.8) plus derived background/surface;
+    # panel #242F38 is textual-dark's generated panel; border-blurred #808080 is the pane frame (`round grey`).
     assert theme.ui == {
-        "primary": "#2A95EC", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#F58AA0",
+        "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
         "success": "#4EBF71", "foreground": "#E0E0E0", "background": "#121212", "surface": "#1E1E1E",
-        "border-blurred": "#8A8A8A", "cursor": "#42301A", "panel": "#242F38",
+        "border-blurred": "#808080", "panel": "#242F38",
+        "compare-left-only": "#FD971F", "compare-right-only": "#58D1EB", "compare-different": "#F4005F",
+        "response-background": "#8B0000",
+        # what 732fa39 drew (Textual's auto 87% over the cursor fill, alpha dropped by Rich: pure white)
+        "on-cursor": "#FFFFFF",
     }  # fmt: skip
     # nn.tcss:46 and :53; every other file type equals the foreground (no section colors today)
     assert theme.filetype["executable"] == "#88FF88"
@@ -86,11 +92,41 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
         "selection-background", "bracket-match-background",
     )  # fmt: skip
     assert [syntax[k] for k in chrome_keys] == [
-        "#E0E0E0", "#1E1E1E", "#8E8E8E", "#121212", "#E0E0E0", "#262626", "#27496F", "#585858",
+        "#E0E0E0", "#1E1E1E", "#6B6B6B", "#121212", "#E0E0E0", "#262626", "#27496F", "#585858",
     ]  # fmt: skip
     assert syntax["comment"] == "#6A9955"
     assert syntax["keyword"] == "#C586C0"
     assert syntax["string"] == "#CE9178"
+    assert syntax["marker"] == "#6E7681"
+
+
+def _generated(theme: ResolvedTheme) -> dict[str, str]:
+    return build_textual_theme(theme).to_color_system().generate()
+
+
+def test_nova_dark_boost_and_hover_equal_textual_dark(themes: dict[str, ResolvedTheme]) -> None:
+    """Textual computes boost only without a panel; nova-dark sets one and must still get textual-dark's boost."""
+    textual_dark = BUILTIN_THEMES["textual-dark"].to_color_system().generate()
+    generated = _generated(themes["nova-dark"])
+    assert generated["boost"] == textual_dark["boost"] == "#FFFFFF0A"
+    assert generated["block-hover-background"] == textual_dark["block-hover-background"] == "#FFFFFF19"
+
+
+@pytest.mark.parametrize("name", ["nova-dark", "nord", "solarized-dark", "breeze-dark", "oxygen-dark", "mc-classic"])
+def test_dark_theme_with_a_panel_gets_the_boost_textual_computes_without_one(themes: dict[str, ResolvedTheme], name: str) -> None:
+    theme = themes[name]
+    assert "panel" in theme.ui
+    boost = Color.parse(theme.ui["background"]).get_contrast_text(1.0).with_alpha(0.04)
+    generated = _generated(theme)
+    assert generated["boost"] == boost.hex
+    assert generated["block-hover-background"] == boost.with_alpha(0.1).hex
+
+
+@pytest.mark.parametrize("name", ["breeze-classic", "oxygen", "solarized-light"])
+def test_light_theme_boost_stays_transparent(themes: dict[str, ResolvedTheme], name: str) -> None:
+    generated = _generated(themes[name])
+    assert Color.parse(generated["boost"]).a == 0
+    assert generated["block-hover-background"] == "#00000019"  # black 10%: Textual's own value, a light theme darkens on hover
 
 
 def test_variable_defaults_cover_every_theme(themes: dict[str, ResolvedTheme]) -> None:
@@ -133,4 +169,6 @@ def test_themes_are_package_data() -> None:
 def test_nova_themes_pass_the_contrast_check_without_exceptions(themes: dict[str, ResolvedTheme], name: str) -> None:
     report = check_theme(themes[name], PAIRS)
     assert report.errors == ()
-    assert [finding.pair_id for finding in report.findings] == []
+    proposed = contrast_expected.EXPECTED.get("nova-light", {})  # ACT15 proposals; state findings are not in this PAIRS-only check
+    expected = set() if name == "nova-dark" else {pair_id for pair_id in proposed if not pair_id.startswith("state.")}  # nova-light: ACT15 proposals only
+    assert {finding.pair_id for finding in report.findings} == expected

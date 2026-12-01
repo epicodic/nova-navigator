@@ -5,6 +5,7 @@ from __future__ import annotations
 _TEXT_AREA_FALLBACK = "fallback rules superseded by the TextAreaTheme built from syntax-* variables (nova_widgets/theme/build.py:71-91)"
 
 IGNORED: dict[str, str] = {
+    "*SideBarButton*|*hover|background|$accent": "the hovered fill is the state pair state.sidebar.hover; the icon is an emoji glyph whose colour comes from the font, so no text pair applies",
     "*|border*|none": "no edge is drawn",
     "*|NovaTextArea.-textual-compact|border|none !important": "no edge is drawn",
     "nova_editor/widget/_text_area.py:NovaTextArea|NovaTextArea .text-area--cursor-gutter|background|$boost": _TEXT_AREA_FALLBACK,

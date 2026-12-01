@@ -19,8 +19,8 @@ class MenuBarItem(Static):
         width: auto;
 
         &:hover {
-            background: $secondary;
-            color: $on-secondary;
+            background: $panel-lighten-2;
+            color: $text;
         }
 
         &.-active {

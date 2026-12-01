@@ -40,21 +40,30 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `selected`, `dialog` and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
 When absent it is derived: the first blend of `foreground` over `surface` that has a contrast of at least 4.6 against `surface`, `background` and the error tint.
 
-The remaining optional keys override variables that `nova_widgets/theme/derive.py` computes from the other colors:
+The remaining optional keys override variables that `nova_widgets/theme/derive.py` computes from the other colors.
+Absent keys follow Textual's own formulas, because `732fa39` (before themes existed) ran Textual's `textual-dark`.
+Textual's `boost` (and so `$block-hover-background`) is computed only for a theme without `panel`, so the theme builder supplies that value to every theme.
+A dark theme with a `panel` therefore lightens a hovered list, tree or option row, as `textual-dark` does.
 
 | Key | Overrides | Default when absent |
 |---|---|---|
-| `on-fill` | adds a third candidate for text on role-colored fills (`$on-primary`, `$on-accent`, ...) | only `foreground` and `background` are candidates |
-| `cursor` | `$cursor`, the fill of the focused cursor row | `surface` blended 30 % toward `accent` |
-| `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane | `surface` blended 50 % toward `cursor` |
-| `selected` | `$selected`, the fill of selected rows and marked bytes | `surface` blended 35 % toward `primary` |
+| `on-fill` | adds a candidate for text on role-colored fills (`$on-primary`, `$on-accent`, ...) and switches those variables to the best readable candidate | Textual's `$text` (`auto 87%`) evaluated over the fill |
+| `cursor` | `$cursor`, the fill of the focused cursor row; `$on-cursor` is then the best readable candidate | `accent-darken-3`; `$on-cursor` is `auto 87%` over it |
+| `on-cursor` | `$on-cursor`, the text colour of the focused cursor row, used as given | the best readable candidate over `cursor`, or `auto 87%` over it when `cursor` is absent |
+| `cursor-blurred` | `$cursor-blurred`, the cursor row of an unfocused pane; `$on-cursor-blurred` is then the best readable candidate | `background-lighten-2`; `$on-cursor-blurred` is `foreground` |
+| `selected` | `$selected`, the fill of selected rows and marked bytes; `$on-selected` is then the best readable candidate, and the selection colours of inputs and blurred block cursors follow it | `primary-darken-1`; `$on-selected` is `primary-lighten-3`; the selection colours are Textual's own |
 | `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
+| `response-background` | `$response-background`, the fill of the response dialog | `error-darken-2` |
+| `compare-left-only`, `compare-right-only`, `compare-different` | `$compare-left-only`, `$compare-right-only`, `$compare-different`, the text colors of a compared file that exists on one side only or differs | `warning`, `accent`, `error` |
+
+`on-cursor` overrides the text colour of the focused cursor row.
+Nova dark sets it to `#FFFFFF`, because `732fa39` drew Textual's `auto 87%` as pure white, since Rich drops the alpha.
 
 #### Dialog-scoped keys
 
@@ -64,11 +73,13 @@ The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rul
 
 | Key | Variable | Meaning | Default when absent |
 |---|---|---|---|
-| `dialog-border` | `$dialog-border` | frame of the dialog box | `accent` |
-| `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | `accent` |
-| `dialog-edge` | `$dialog-edge` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog` | `$border-blurred` |
+| `dialog-border` | `$dialog-border` | frame of the dialog box | Textual's `$accent` |
+| `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | Textual's `$accent` |
+| `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
 | `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
 | `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
+
+Textual's `$accent`, `$primary` and the other role variables pass the theme's color through `lighten(0)`, which can move a channel by one (`#FFA62B` is `#FEA62B`); an absent key draws that value, as `732fa39` did, not the raw `[ui]` color.
 
 When a key is given, its `-hover` variable is the given color itself (the edge does not change on hover); when it is absent the hover edge is the role's derived hover shade, as before.
 
@@ -93,16 +104,18 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 
 | Variable | Meaning |
 |---|---|
-| `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on that fill |
-| `$primary-hover`, ... | the fill moved 20 % toward whichever of `foreground` and `background` is farther from its `$on-*` text, so the label contrast does not drop on hover; the move is shortened (in 1 % steps, down to none) only where the fill reaches 3.00 against `surface` or `background`, until the shade does too, so a hovered edge never falls below a passing base colour |
-| `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them |
+| `$on-primary`, `$on-secondary`, `$on-accent`, `$on-success`, `$on-warning`, `$on-error` | Textual's `$text` (`auto 87%`) over that fill; with an `on-fill` key, the candidate (`foreground`, `background`, `on-fill`) with the highest contrast on it |
+| `$primary-hover`, ... | the role color lightened twice (`<role>-lighten-2`), as Textual's own buttons and lists do |
+| `$cursor`, `$cursor-blurred`, `$on-cursor`, `$on-cursor-blurred` | cursor row fills and the text on them (defaults in the key table above) |
 | `$selected`, `$on-selected` | selected row fill and text |
 | `$primary-tint`, `$secondary-tint`, `$success-tint`, `$warning-tint`, `$error-tint` | the role color blended 12 % into `background`, a fill that keeps `foreground` readable |
 | `$success-strong` | `success` blended 25 % toward `foreground`, the border of the focused pane in sync mode |
-| `$border-blurred`, `$scrollbar`, `$scrollbar-hover`, `$scrollbar-background` | frame and scrollbar colors |
+| `$border-blurred` | frame color of unfocused panes and fields; the scrollbar colors are Textual's own |
 | `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
-| `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names, replaced so lists, trees, tables, inputs and hex views use `$selected` / `$on-selected` / `$on-primary` |
+| `$on-menu` | text of an open menu: `foreground` (the inherited text colour of `732fa39`) when it reaches 3.0 on `primary`, else `$on-primary` |
+| `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
+| `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
 ### `[filetype]`
 
@@ -117,6 +130,8 @@ All 18 keys are required: `foreground`, `background`, `black`, `red`, `green`, `
 All 24 keys are required: 8 chrome keys and 16 token groups.
 
 Chrome keys: `foreground`, `background`, `gutter-foreground`, `cursor-foreground`, `cursor-background`, `cursor-line-background`, `selection-background`, `bracket-match-background`.
+
+`gutter-foreground` colours the line numbers; the number of the line the cursor is on is not a key but `foreground` at 60 % over `cursor-line-background`, Textual's own `text-area--cursor-gutter`.
 
 Token groups (the keys of `SYNTAX_TOKENS`): `comment`, `string`, `keyword`, `keyword-flow`, `number`, `constant`, `function`, `class`, `type`, `builtin-type`, `tag`, `property`, `operator`, `link`, `heading`, `marker`.
 Each group sets the color of one or more tree-sitter tokens.
@@ -185,17 +200,73 @@ If the replacement is invalid, the error is reported and the earlier definition 
 
 `nn --check-themes` checks the color contrast of themes without starting the app.
 It resolves each theme to the colors the app uses, including the variables Textual derives (such as `$text-muted`).
-It then tests a fixed list of element pairs: text on its background, borders and focus frames, button and input edges, scrollbars, editor tokens and the 16 terminal colors.
+It then tests a fixed list of element pairs (text on its background, frames and edges, the 16 terminal colors) and a second family, the state pairs (see [State pairs](#state-pairs)).
 
-| Kind | Minimum ratio | Used for |
-|------|---------------|----------|
-| text | 4.5 | normal text, button labels, key badges, editor text |
-| dim | 3.0 | secondary text: shortcuts, disabled items, placeholders, comments, line numbers, dimmed hidden files |
-| graphic | 3.0 | borders, focus frames, button and input edges, scrollbars, the 16 terminal colors |
+### Reference set
+
+The original themes are the reference: a theme reproduces its original, and a finding on an original is a fault of the check, not of the theme (DEC-58).
+The originals are Nova dark at commit `732fa39`, the mc `default.ini` skin for MC classic, the published KDE, Nord and Solarized colors for the others.
+`tests/nova_navigator/themes/originals_fixture.py` holds the colour pairs those originals draw.
+Tests recompute every threshold from that fixture, so a threshold that drifts above an original fails the suite.
+The theme values are never changed to satisfy the check.
+
+### Kinds and thresholds
+
+A pair's kind selects its minimum ratio.
+Each minimum sits just below the weakest original of its kind, so every original passes and the known bad states still fail.
+
+| Kind | Minimum | Weakest original in the fixture | Used for |
+|------|---------|--------------------------------|----------|
+| TEXT | 4.5 | none below 4.5 (WCAG AA) | normal text, status text on panels, editor text, key badges |
+| DIM | 3.0 | none below 3.0 (WCAG large text) | secondary text, dimmed hidden files |
+| GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | borders, focus frames, scrollbars, the 16 terminal colors |
+| LABEL | 3.0 | 3.10, compare-different text on the blurred cursor row | text on a state fill: focused cursor row, focused button, menu highlight, pane titles |
+| MARK | 2.5 | 2.62, selected row text | marked rows, bold underlined selection |
+| FAINT | 2.0 | 2.09, message box frame on the warning fill | faint decoration: shortcut column, editor line numbers and marker tokens, frames on variant fills |
+| SEMANTIC | 2.4 | 2.51, error text on a panel | status colour used as text or edge on a panel |
+| INACTIVE | 1.5 | 1.55, scrollbar thumb | disabled items and scrollbar thumbs |
+| FIELD | 1.1 | 1.12, field edge in the fill tone | edges of fill-drawn fields and buttons |
 
 The ratio is the WCAG 2 contrast ratio between the two colors of a pair.
-The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5 (the swapped ANSI block of solarized-light has a light `black` and `bright-black`).
+The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not checked when they act as the background tone: in a dark theme `black` and `bright-black` always, in a light one `white` and `bright-white` always, and in any theme a swatch whose contrast against `terminal.background` is below 1.5.
 Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
+
+The original pairs that do not fit TEXT, DIM or GRAPHIC are checked under the kind that fits them, each with a fixture sample.
+Compare colours drawn on the cursor row are not pairs: the original draws them unreadably, so the three compare-on-cursor pairs were dropped (DEC-60, R2).
+
+### State pairs
+
+A state pair checks that a state (the focused or blurred cursor row, a menu highlight, a hovered side bar item) is distinguishable from the colour it sits on.
+A state passes when one of three things holds: the WCAG ratio reaches the tier's ratio, the CIEDE2000 colour difference (delta E) reaches the tier's delta E, or a frame around the state reaches 3.0.
+The tier `ACTIVE` needs a ratio of 1.20 or a delta E of 15; the tier `WEAK` needs a ratio of 1.10 or a delta E of 2.5.
+`ACTIVE` applies to states the user must see at once (focused cursor row, menu highlight, active menu bar item, selected row).
+`WEAK` applies to secondary states (blurred cursor row, blurred list cursor, menu bar hover, list hover, icon hover).
+Both metrics are needed: the ratio misses hue-only differences on a pale fill, and delta E misses small luminance steps between two dark tones.
+The two shipped states that the owner saw as invisible fail: the Nord open-menu highlight (ratio 1.04) and the Solarized light open-menu highlight (ratio 1.00, identical colours).
+Every state fill of the originals in the fixture passes.
+The code is `nova_widgets/theme/contrast/state.py` (metric and tiers) and `nova_navigator/themes/state_pairs.py` (pairs).
+
+### Cursor row and the mc blurred cursor
+
+The text colour of the cursor row is a switch, the module constant `CURSOR_ROW_KEEPS_ITEM_COLOUR` in `directory_browser.py`.
+Its default is `False`: the cursor row has one text colour (DEC-40 rule 2), until the owner decides otherwise.
+With `True`, a file-type or compare colour is kept on the cursor row, which is the look of `732fa39` for coloured types.
+The mc classic skin draws no blurred cursor; its `cursor-blurred` value is a theme choice that ACT15 decides.
+
+### Status of a finding
+
+Every finding of a shipped theme is listed in `tests/nova_navigator/themes/contrast_expected.py` with a status, a reason and the ratio.
+`accepted` is an exception under the owner rule below.
+`proposed` is a finding that ACT14 has found and that ACT15 decides role by role against the reference set; its reason starts with `ACT15`.
+A `proposed` entry does not mean the theme is accepted, and no palette value is changed to remove it in ACT14.
+Nova dark has no entry.
+
+### Control look
+
+The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$text` label when focused or hovered (`$<role>-lighten-2`).
+A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it (DEC-46), otherwise the 732fa39 frame `round $accent`.
+
+### Running the check
 
 ```sh
 uv run nn --check-themes                 # every available theme, shipped and yours
@@ -220,10 +291,10 @@ The exit status is:
 The output has one block per theme, followed by a summary line:
 
 ```text
-nord  FAIL  158 of 323 pairs below threshold
-  DIM  >= 3.00   2.96  #B7AFC0 on #785572  pane.row.default.hidden.cursor-focused (pane row, hidden default, cursor-focused)
-                       keys: filetype.default, ui.accent
-                       source: nova_navigator/nn.tcss:42-44
+nord  FAIL  20 of 346 pairs below threshold
+  TEXT >= 4.50   2.70  #BF616A on #363C48  pane.row.broken-symlink.focused (pane row, file type broken-symlink, focused)
+                       keys: filetype.broken-symlink, ui.surface, ui.foreground
+                       source: nova_navigator/widgets/directory_browser.py:943-974,1026-1055; nova_navigator/nn.tcss:17-34
 ```
 
 The first line of a finding gives the kind, its threshold, the ratio, the two colors (text on background), the pair id and the element.
@@ -243,8 +314,9 @@ It also does not cover hover, focus and other transient states that are not in t
 ### Accepted exceptions
 
 The shipped themes are checked by `tests/nova_navigator/themes/test_contrast_shipped.py` against `tests/nova_navigator/themes/contrast_expected.py`.
-Nova dark and Nova light have no findings.
-Every finding of Nord, Solarized dark, Solarized light, Breeze Dark, MC classic, Breeze Classic, Oxygen and Oxygen Dark is listed there with the status `accepted`, a reason and the ratio; there is no other status.
+Nova dark has no entry.
+Every finding of the other nine themes is listed there with a status, a reason and the ratio.
+The status is `accepted` (the owner rule below) or `proposed` (the reason starts with `ACT15`, see [Status of a finding](#status-of-a-finding)).
 The owner accepts such an exception under one rule (DEC-40, DEC-45):
 
 - The colors are the best the scheme's published palette allows for that role (DEC-36).
@@ -256,7 +328,10 @@ The owner accepts such an exception under one rule (DEC-40, DEC-45):
 - The 16 ANSI colors follow the scheme's published terminal palette, so `terminal.ansi.*` findings are accepted.
 
 The reason of an entry starts with the kind, ratio, threshold and the two colors, then names the role keys and the best role-valid ratio.
-The list may only shrink: a new finding fails `test_no_unexpected_contrast_findings`, an entry that no longer occurs fails `test_expected_findings_are_not_stale`, an entry without status `accepted`, reason or ratio fails `test_every_expected_entry_is_accepted_with_a_reason_and_ratio`, and a `temporary` entry fails `test_no_temporary_entries`.
+A new finding fails `test_no_unexpected_contrast_findings`, and an entry that no longer occurs fails `test_expected_findings_are_not_stale`.
+An entry without status `accepted` or `proposed`, reason or ratio fails `test_every_expected_entry_is_accepted_or_proposed_with_a_reason_and_ratio`; so does a `proposed` entry whose reason does not start with `ACT15`.
+A `temporary` entry fails `test_no_temporary_entries`.
+The list grew once, in ACT14, by the `proposed` findings of the corrected check; ACT15 may only shrink it.
 Changing a threshold or the pair table is a change of requirements, not an exception.
 
 The role-valid colors are data in `tests/nova_navigator/themes/contrast_roles.py` (`ROLE_CANDIDATES`: theme key to published colors with their source); `test_contrast_roles.py` checks that every entry is a published palette color of a real theme key.
@@ -408,36 +483,65 @@ They differ from Solarized's published guidance in these keys: the foreground is
 MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`), `filehighlight.ini` and the syntax files in the 16-color VGA palette.
 It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
 Every value of these four palette themes, Breeze Dark included, is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
-The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions).
+The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions) and the ACT15 proposals, counted per theme below.
 
-Breeze Dark uses the published KDE Breeze Dark colors. Its `ui` and `filetype` values come from the `BreezeDark.colors` scheme of the `kde-style-breeze` package, version 6.8.2 (the Window, View, Button, Header, Selection and focus roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13). `syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file. Some roles borrow a value from another role of the scheme: `cursor` is the Button background, `accent` is the Selection link color, `on-fill` is Konsole's intense background (black), and `constant` and `bracket-match-background` borrow values in the same way.
-The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use the normal `Color1` and `Color5` values (`#ED1515` and `#9B59B6`), because the Intense values fail the ANSI contrast pairs (2.80 and 2.59). The terminal background keeps Konsole's own `#232627`, which differs from the darker pane color `#141618`.
+Breeze Dark uses the published KDE Breeze Dark colors.
+Its `ui` and `filetype` values come from the `BreezeDark.colors` scheme of the `kde-style-breeze` package, version 6.8.2 (the Window, View, Button, Header, Selection and focus roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13).
+`syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file.
+Some roles borrow a value from another role of the scheme: `cursor` is the Button background, `accent` is the Selection link color, `on-fill` is Konsole's intense background (black), and `constant` and `bracket-match-background` borrow values in the same way.
+The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use the normal `Color1` and `Color5` values (`#ED1515` and `#9B59B6`), because the Intense values fail the ANSI contrast pairs (2.80 and 2.59).
+The terminal background keeps Konsole's own `#232627`, which differs from the darker pane color `#141618`.
 Breeze Dark sets no `dialog*` keys: the scheme names no dialog role, and dialogs are drawn with the Window colors.
-The contrast check reports 13 of 351 pairs below threshold, all of them red (`error` and broken symlink) on dark grounds. The text ratios are 3.16 to 4.26, and the two dimmed hidden broken-symlink rows are 2.42 and 2.46 against 3.00. No published red reaches 4.5 on these grounds, so the findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions). They are listed in the `breeze-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
+The contrast check reports 9 of 346 pairs below threshold and one state finding: 10 entries in all, 4 accepted and 6 proposed.
+The four accepted are the red broken-symlink rows (text 3.79 and 4.26 against 4.50, and the two dimmed hidden rows at 2.32 and 2.46 against 3.00).
+The five proposed pairs are the error button label (4.40), the success button label (2.51), the compare-different cursor row (2.33), the skipped text (3.64) and the row action hover (2.42).
+No published red reaches 4.5 on these dark grounds, so the red findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
+The state check adds one proposed finding, the focused cursor row at a ratio of 1.15.
+They are listed in the `breeze-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
 
-Breeze Classic uses the published KDE Breeze light colors. Its `ui` and `filetype` values come from the `BreezeClassic.colors` scheme of the `kde-style-breeze` package, version `4:6.8.2-0zneon+24.04+noble+release+build82` (the View, Window, Button, Selection and Complementary roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13). `syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file.
+Breeze Classic uses the published KDE Breeze light colors.
+Its `ui` and `filetype` values come from the `BreezeClassic.colors` scheme of the `kde-style-breeze` package, version `4:6.8.2-0zneon+24.04+noble+release+build82` (the View, Window, Button, Selection and Complementary roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13).
+`syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file.
 The theme is light, but its terminal is Konsole's dark `Breeze` scheme (background `#232627`), because the light `BlackOnWhite` scheme fails the green and cyan terminal pairs on white (2.83 and 2.60).
 The scheme's dark Complementary areas (`#31363B`, `#3B4045`, Tooltip `#232627`) are not mapped to a key: as `panel` they give 92 findings, as `panel` with a light foreground 209, as `cursor` 65 to 78 and as `selected` 62, against a baseline of 61, so only `accent` (`#475057`, the window manager's title bar) uses one of them.
-UI roles use Konsole values where the scheme's `.colors` values reach 4.2 at best: `primary` `#1B668F` (Color4Faint), `warning` `#B65619` (Color3Faint) and `image` `#186C60` (Color6Faint). The hue family stays the role's.
+UI roles use Konsole values where the scheme's `.colors` values reach 4.2 at best: `primary` `#1B668F` (Color4Faint), `warning` `#B65619` (Color3Faint) and `image` `#186C60` (Color6Faint).
+The hue family stays the role's.
 The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use `Color1` `#ED1515` and `Color5` `#9B59B6`, because the Intense values fail the ANSI contrast pairs (2.80 and 2.59).
 Borrowed values with no scheme role are `accent`, `border-blurred` (Tooltip BackgroundAlternate), `model`, the gutter and marker colors (`#4D4D4D`), and the `constant` orange (the warning orange, kept to stay in the hue family).
 Breeze Classic sets `panel`, `cursor`, `selected`, `on-fill` (`#FCFCFC`) and `border-blurred`; it sets no `dialog*` keys, because the scheme names no dialog role and dialogs are drawn with the Window colors.
-The contrast check reports 16 of 350 pairs below threshold, all accepted: nine hidden rows drawn dim at 2.61 to 2.95 against 3.00 (DEC-40 rule 1), and seven text pairs at 3.96 to 4.27 against 4.50, the warning orange on the light grounds (the darkest orange of the scheme's family). They are listed in the `breeze-classic` block of `tests/nova_navigator/themes/contrast_expected.py`.
+The contrast check reports 31 of 345 pairs below threshold, 14 accepted and 17 proposed.
+They are ten hidden rows drawn dim at 2.53 to 2.95 against 3.00 (DEC-40 rule 1), eight text pairs at 1.44 to 4.28 against 4.50 (the warning orange on the light grounds, the archive, PDF and deb rows, the hint bar and the cursor-line numbers, the skipped text and the filter label), the filter input label (2.37) and edge (1.03), the dialog frames and titles (1.27 to 1.77), the table header cursor (1.39), the row action hover (2.42) and the dimmed inactive tab (2.99).
+The state check adds two proposed findings, the focused and blurred cursor rows at ratios 1.01 and 1.02.
+They are listed in the `breeze-classic` block of `tests/nova_navigator/themes/contrast_expected.py`.
 
-Oxygen uses the published Oxygen light colors. Its `ui` and `filetype` values come from the `Oxygen.colors` scheme of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`. Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `BlackOnWhite.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/BlackOnWhite.colorscheme> (last commit touching it: `c8da8f3b`, 2016-07-16).
-`warning` is the scheme's amber, `Color3` `#B26818`, because the `.colors` value `#B08000` reaches only 2.5 on the `#DAD9D8` window ground. `error` is the Selection negative red `#9C0E0E`; the broken symlink keeps `#BF0303`.
+Oxygen uses the published Oxygen light colors.
+Its `ui` and `filetype` values come from the `Oxygen.colors` scheme of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`.
+Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `BlackOnWhite.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/BlackOnWhite.colorscheme> (last commit touching it: `c8da8f3b`, 2016-07-16).
+`warning` is the scheme's amber, `Color3` `#B26818`, because the `.colors` value `#B08000` reaches only 2.5 on the `#DAD9D8` window ground.
+`error` is the Selection negative red `#9C0E0E`; the broken symlink keeps `#BF0303`.
 `on-fill` is black (`#000000`, Konsole Color0), the only candidate that gives the warning button label 4.5 (white gives 4.3).
-The terminal follows Konsole's mapping with substitutions: bright green, bright yellow, bright magenta and bright cyan use the normal colors (`#18B218`, `#B26818`, `#B218B2` and `#18B2B2`), because the Intense values are 1.33, 1.06, 2.63 and 1.22 on white. Bright red and bright blue keep their Intense values (`#FF5454` and `#5454FF`), which pass.
+The terminal follows Konsole's mapping with substitutions: bright green, bright yellow, bright magenta and bright cyan use the normal colors (`#18B218`, `#B26818`, `#B218B2` and `#18B2B2`), because the Intense values are 1.33, 1.06, 2.63 and 1.22 on white.
+Bright red and bright blue keep their Intense values (`#FF5454` and `#5454FF`), which pass.
 Borrowed values with no scheme role are `secondary` (`#00316E`), `model` (`#4B4743`, WM inactiveForeground), the gutter and marker colors (`#706F6E`), and the file-type and syntax pairings: only dark published colors pass the dim threshold for hidden rows on white.
 Oxygen sets `panel`, `cursor`, `selected` and `on-fill`; it sets neither `cursor-blurred`, `border-blurred` nor any `dialog*` key.
-The contrast check reports 12 of 351 pairs below threshold, all accepted: eight text pairs at 3.04 to 4.31 against 4.50 (the amber on window, panel and pane grounds, the darkest amber of the allowed set), and four terminal pairs of the green and cyan ANSI colors at 2.60 to 2.83 against 3.00. No Konsole light scheme clears 3.00 for those colors on white, so they are structural. They are listed in the `oxygen` block of `tests/nova_navigator/themes/contrast_expected.py`.
+The contrast check reports 20 of 346 pairs below threshold, 7 accepted and 13 proposed.
+They are four ANSI green and cyan pairs at 2.60 to 2.83 against 3.00, four text pairs of the amber on light grounds at 2.96 to 4.20 against 4.50 (the warning button, the hint bar and the skipped text), the filter bar (label 1.35, input 1.87, edge 1.01), the dialog frames and titles (1.00 to 1.50), the response dialog border and title (1.28), the table header cursor (1.33) and the row action hover (2.39).
+No Konsole light scheme clears 3.00 for the green and cyan colors on white, so the terminal pairs are structural.
+The state check adds three proposed findings: the blurred cursor row, the menu bar hover (1.06) and the focused cursor row (1.19).
+They are listed in the `oxygen` block of `tests/nova_navigator/themes/contrast_expected.py`.
 
-Oxygen Dark uses the published Oxygen dark colors: `OxygenDark.colors` of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`. Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13), with the same two substitutions (bright red `Color1` `#ED1515`, bright magenta `Color5` `#9B59B6`).
+Oxygen Dark uses the published Oxygen dark colors: `OxygenDark.colors` of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`.
+Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13), with the same two substitutions (bright red `Color1` `#ED1515`, bright magenta `Color5` `#9B59B6`).
 The UI roles use these Oxygen Dark choices: `error` is `#ED1515` (Konsole Color1, the same red as the terminal), because the `.colors` negative `#BF0303` gives 2.38 to 2.59 on the grounds; `selected` is `#0057AE` (the link blue), because the scheme's light selection fill makes Textual choose dark text and breaks 12 pairs; `primary` is the Oxygen orange `#F79F52` (Selection BackgroundNormal); `warning` `#FFDD00` and `success` `#80FF80` are Selection-set values, which pass on the dark grounds where the View-set values fail.
 `on-fill` is black (`#000000`, OxygenDark `[WM] activeBlend`, also Konsole BackgroundIntense), which gives the error button label 4.71; white `#FFFFFF` gives 4.45 and `#FCFCFC` 4.33.
-Borrowed values with no scheme role are `accent` (`#F0D5C2`, DecorationFocus), the panel and cursor greys (`#262423` is the window ground; cursor `#323130`), `model` (`#DACEC3`, WM inactiveForeground; `#898887` gives 2.7 for the dimmed rows), the bracket-match color and the file-type and syntax pairings. The terminal is Breeze's cool `#232627` beside the warm Oxygen greys.
+Borrowed values with no scheme role are `accent` (`#F0D5C2`, DecorationFocus), the panel and cursor greys (`#262423` is the window ground; cursor `#323130`), `model` (`#DACEC3`, WM inactiveForeground; `#898887` gives 2.7 for the dimmed rows), the bracket-match color and the file-type and syntax pairings.
+The terminal is Breeze's cool `#232627` beside the warm Oxygen greys.
 Oxygen Dark sets `panel`, `cursor`, `selected` and `on-fill`; it sets neither `cursor-blurred`, `border-blurred` nor any `dialog*` key.
-The contrast check reports 13 of 351 pairs below threshold, all accepted: 11 text pairs at 2.89 to 3.77 against 4.50, and 2 dimmed hidden broken-symlink rows at 2.13 and 2.20 against 3.00. All are red (`error` and broken symlink) on the dark grounds, and no published red reaches 4.5 there. They are listed in the `oxygen-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
+The contrast check reports 17 of 346 pairs below threshold, 4 accepted and 13 proposed.
+They are the red error and broken-symlink rows (text 3.34 to 3.95 against 4.50, and the two dimmed hidden broken-symlink rows at 2.03 and 2.20 against 3.00), five field edges at 1.08 against 1.10, the dialog frames and titles (1.74 to 1.87), the compare-different cursor row (2.16), the row action hover (1.78) and the table header cursor (1.47).
+No published red reaches 4.5 on these dark grounds, so the red findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
+The state check adds one proposed finding, the focused cursor row at a ratio of 1.14.
+They are listed in the `oxygen-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
 
 Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
 
@@ -482,8 +586,9 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 5 views).
-The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 6 views).
+The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `menu-input` (the gear menu with its second row highlighted, then a dialog with a focused input), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+Textual exports only the top screen, so the highlighted menu row of `menu-input` is not visible under the dialog; the `menu` view shows the highlight.
 Every view renders at a fixed 120x40 terminal size.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.
 

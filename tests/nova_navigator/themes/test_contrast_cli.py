@@ -10,13 +10,17 @@ import pytest
 
 from nova_navigator import main as main_module
 from nova_navigator.themes.contrast import format_report, run_check_themes
+from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import load_themes, ordered_theme_names, shipped_themes_dir
 from nova_widgets.theme.contrast import (
     Finding,
     Kind,
     Layer,
     Pair,
+    StateFinding,
+    StatePair,
     ThemeReport,
+    Tier,
     check_theme,
     contrast_ratio,
     format_ratio,
@@ -27,9 +31,9 @@ PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.GRAPH
 FAILING = (Pair("t.bad", "background on itself", "$background", (Layer("$background"),), Kind.TEXT, "t.py:1"),)
 
 
-def _run(args: list[str], user_dir: Path, pairs: tuple[Pair, ...] = PASSING) -> tuple[int, str, str]:
+def _run(args: list[str], user_dir: Path, pairs: tuple[Pair, ...] = PASSING, state_pairs: tuple[StatePair, ...] = ()) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
-    code = run_check_themes(args, user_dir, out, err, pairs=pairs)
+    code = run_check_themes(args, user_dir, out, err, pairs=pairs, state_pairs=state_pairs)
     return code, out.getvalue(), err.getvalue()
 
 
@@ -213,3 +217,36 @@ def test_named_invalid_user_theme_reports_its_load_error_not_unknown(tmp_path: P
     assert "unknown theme" not in err
     assert "bad" in err
     assert "primary" in err
+
+
+SAME_ACCENT = 'base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\naccent = "#010203"\n'
+
+
+def test_state_finding_makes_the_check_fail_and_is_reported(tmp_path: Path) -> None:
+    path = tmp_path / "same.toml"
+    path.write_text(SAME_ACCENT)
+    code, out, _ = _run([str(path)], tmp_path / "themes", PASSING, STATE_PAIRS)
+    assert code == 1
+    assert "same  FAIL" in out
+    assert "State distinguishability: " in out
+    assert "ACTIVE" in out
+    assert "state.menu.highlight" in out
+    assert "source: nova_widgets/menu/_menu.py:52 (background $primary), 55-58 (.highlight)" in out
+
+
+def test_state_row_truncates_the_ratio_to_two_decimals() -> None:
+    state = StateFinding(
+        theme="nord",
+        pair_id="state.pane.cursor-blurred",
+        element="pane cursor",
+        tier=Tier.WEAK,
+        ratio=1.099,
+        delta_e=2.0,
+        state_hex="#FFFFFF",
+        base_hex="#F5F5F5",
+        source="t",
+    )
+    text = format_report(ThemeReport(theme="nord", checked=1, findings=(), errors=(), state_findings=(state,)))
+    row = next(line for line in text.splitlines() if "state.pane.cursor-blurred" in line)
+    assert "ratio  1.09" in row
+    assert "1.10" not in text

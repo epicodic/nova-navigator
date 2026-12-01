@@ -1,18 +1,23 @@
 dark = true
 
 [ui]
-primary = "#2A95EC"
+primary = "#0178D4"
 secondary = "#004578"
 accent = "#FFA62B"
 warning = "#FFA62B"
-error = "#F58AA0"
+error = "#BA3C5B"
 success = "#4EBF71"
 foreground = "#E0E0E0"
 background = "#121212"
 surface = "#1E1E1E"
-border-blurred = "#8A8A8A"
-cursor = "#42301A"
+border-blurred = "#808080"
 panel = "#242F38"
+compare-left-only = "#FD971F"
+compare-right-only = "#58D1EB"
+compare-different = "#F4005F"
+response-background = "#8B0000"
+# What 732fa39 drew: Textual's `auto 87%` text on the cursor fill; Rich dropped the alpha, so the drawn text is pure white.
+on-cursor = "#FFFFFF"
 
 [filetype]
 default = "#E0E0E0"
@@ -52,7 +57,7 @@ bright-white = "#FFFFFF"
 [syntax]
 foreground = "#E0E0E0"
 background = "#1E1E1E"
-gutter-foreground = "#8E8E8E"
+gutter-foreground = "#6B6B6B"
 cursor-foreground = "#121212"
 cursor-background = "#E0E0E0"
 cursor-line-background = "#262626"
@@ -73,4 +78,4 @@ property = "#569CD6"
 operator = "#CCCCCC"
 link = "#40A6FF"
 heading = "#569CD6"
-marker = "#8E98A3"
+marker = "#6E7681"

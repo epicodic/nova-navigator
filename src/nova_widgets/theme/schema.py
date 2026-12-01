@@ -7,6 +7,7 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "on-fill",
     "cursor",
     "cursor-blurred",
+    "on-cursor",
     "selected",
     "dialog",
     "dialog-border",
@@ -16,6 +17,10 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "dialog-success",
     "dialog-warning",
     "dialog-error",
+    "compare-left-only",
+    "compare-right-only",
+    "compare-different",
+    "response-background",
 )
 
 FILETYPE_KEYS: tuple[str, ...] = (

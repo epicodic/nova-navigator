@@ -11,8 +11,18 @@ from pathlib import Path
 from typing import TextIO
 
 from nova_navigator.themes.contrast_pairs import PAIRS
+from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import ThemeError, load_themes, ordered_theme_names, shipped_themes_dir
-from nova_widgets.theme.contrast import Finding, Pair, ThemeReport, check_theme, format_ratio, threshold_for
+from nova_widgets.theme.contrast import (
+    Finding,
+    Pair,
+    StateFinding,
+    StatePair,
+    ThemeReport,
+    check_theme,
+    format_ratio,
+    threshold_for,
+)
 
 EXIT_OK = 0
 EXIT_FINDINGS = 1
@@ -28,10 +38,10 @@ def format_report(report: ThemeReport) -> str:
     """Format one theme's result as a block of plain text (no trailing newline).
 
     Findings with identical colours, kind, theme keys and source share one row; the other members follow as
-    ``also:`` with their pair id and element name.
-    Evaluation errors are not part of the block; the caller writes them to stderr.
+    ``also:`` with their pair id and element name. State findings (state distinguishability) follow in their own
+    section. Evaluation errors are not part of the block; the caller writes them to stderr.
     """
-    if not report.findings:
+    if not report.findings and not report.state_findings:
         status = "ERROR" if report.errors else "OK"
         return f"{report.theme}  {status}  {report.checked} pairs checked"
     lines = [f"{report.theme}  FAIL  {len(report.findings)} of {report.checked} pairs below threshold"]
@@ -41,6 +51,11 @@ def format_report(report: ThemeReport) -> str:
         if others:
             lines.append(f"{_INDENT}also: {', '.join(others)}")
         lines.append(f"{_INDENT}source: {finding.source}")
+    if report.state_findings:
+        lines.append(f"  State distinguishability: {len(report.state_findings)} below threshold")
+        for state in report.state_findings:
+            lines.append(_state_row(state))
+            lines.append(f"{_INDENT}source: {state.source}")
     return "\n".join(lines)
 
 
@@ -56,12 +71,25 @@ def _collapse(findings: Sequence[Finding]) -> list[tuple[Finding, list[str]]]:
     return list(rows.values())
 
 
+def _state_row(state: StateFinding) -> str:
+    label = f"  {state.tier.value:<6} ratio {format_ratio(state.ratio):>5}  dE {state.delta_e:5.1f}"
+    return f"{label}  {state.state_hex} on {state.base_hex}  {state.pair_id} ({state.element})"
+
+
 def _row(finding: Finding) -> str:
     label = f"  {finding.kind.value:<4} >= {threshold_for(finding.kind):.2f}  {format_ratio(finding.ratio):>5}"
     return f"{label}  {finding.fg_hex} on {finding.bg_hex}  {finding.pair_id} ({finding.element})"
 
 
-def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: TextIO, *, pairs: tuple[Pair, ...] = PAIRS) -> int:
+def run_check_themes(
+    args: Sequence[str],
+    user_dir: Path,
+    out: TextIO,
+    err: TextIO,
+    *,
+    pairs: tuple[Pair, ...] = PAIRS,
+    state_pairs: tuple[StatePair, ...] = STATE_PAIRS,
+) -> int:
     """Check the named themes, the given theme files, or every available theme.
 
     Args:
@@ -70,6 +98,7 @@ def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: Text
         out: Receives the report.
         err: Receives load errors, unknown names, unreadable paths and evaluation errors.
         pairs: The pair table to check against.
+        state_pairs: The state-distinguishability pairs to check against.
 
     Returns:
         ``0`` when nothing has findings, ``1`` when a theme has findings, ``2`` on any load error,
@@ -114,16 +143,17 @@ def run_check_themes(args: Sequence[str], user_dir: Path, out: TextIO, err: Text
         else:
             err.write(f"unknown theme '{name}'\n")
         return EXIT_ERROR
-    selected = ordered_theme_names(result.themes) if not args else [name for name in ordered_theme_names(result.themes) if name in wanted]
+    ordered = ordered_theme_names(result.themes)
+    selected = ordered if not args else [name for name in ordered if name in wanted]
     status = EXIT_OK
     with_findings = 0
     for name in selected:
-        report = check_theme(result.themes[name], pairs)
+        report = check_theme(result.themes[name], pairs, state_pairs)
         out.write(format_report(report) + "\n")
         for error in report.errors:
             err.write(f"{name}: {error}\n")
             status = EXIT_ERROR
-        if report.findings:
+        if report.findings or report.state_findings:
             with_findings += 1
             status = max(status, EXIT_FINDINGS)
     out.write(f"{len(selected)} themes checked, {with_findings} with findings\n")

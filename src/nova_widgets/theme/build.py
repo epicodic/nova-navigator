@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from functools import cache
 
 from rich.style import Style
+from textual.color import Color
+from textual.design import ColorSystem
 from textual.theme import Theme
 from textual.widgets.text_area import TextAreaTheme
 
@@ -23,9 +25,25 @@ def terminal_variable(key: str) -> str:
     return f"term-{key}"
 
 
+def _boost_variables(theme: ResolvedTheme) -> dict[str, str]:
+    """Return the ``boost`` family and ``block-hover-background`` as Textual computes them for a theme without a panel.
+
+    Textual only computes ``boost`` when no ``panel`` is set; with a panel it is transparent, so list, tree and option hover
+    would darken a dark theme instead of lightening it. A theme with a panel gets the value its panel-less twin has.
+    """
+    ui = theme.ui
+    system = ColorSystem(
+        primary=ui["primary"], secondary=ui["secondary"], warning=ui["warning"], error=ui["error"], success=ui["success"],
+        accent=ui["accent"], foreground=ui["foreground"], background=ui["background"], surface=ui["surface"], dark=theme.dark,
+    )  # fmt: skip
+    generated = system.generate()
+    return {name: value for name, value in generated.items() if name == "boost" or name.startswith(("boost-", "block-hover-"))}
+
+
 def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
-    """Return the extra Textual variables (file-type colors and terminal palette) of a theme."""
-    variables = {filetype_variable(key): value for key, value in theme.filetype.items()}
+    """Return the extra Textual variables (boost, file-type colors, terminal palette, derived colors) of a theme."""
+    variables = _boost_variables(theme)
+    variables.update({filetype_variable(key): value for key, value in theme.filetype.items()})
     variables.update({terminal_variable(key): value for key, value in theme.terminal.items()})
     variables.update(derived_variables(theme.ui))
     return variables
@@ -70,6 +88,8 @@ def _token_style(color: str, flags: str) -> Style:
 def _build_text_area_theme(name: str, syntax: Mapping[str, str]) -> TextAreaTheme:
     foreground, background = syntax["foreground"], syntax["background"]
     cursor_line = syntax["cursor-line-background"]
+    # Textual's `text-area--cursor-gutter` is `$foreground 60%` over the cursor line; `gutter-foreground` colours the other lines.
+    cursor_number = Color.parse(cursor_line).blend(Color.parse(foreground), 0.6).hex
     syntax_styles: dict[str, Style] = {}
     for group, entries in SYNTAX_TOKENS.items():
         for token, flags in entries:
@@ -82,7 +102,7 @@ def _build_text_area_theme(name: str, syntax: Mapping[str, str]) -> TextAreaThem
         gutter_style=Style(color=syntax["gutter-foreground"], bgcolor=background),
         cursor_style=Style(color=syntax["cursor-foreground"], bgcolor=syntax["cursor-background"]),
         cursor_line_style=Style(bgcolor=cursor_line),
-        cursor_line_gutter_style=Style(color=syntax["gutter-foreground"], bgcolor=cursor_line, bold=True),
+        cursor_line_gutter_style=Style(color=cursor_number, bgcolor=cursor_line, bold=True),
         bracket_matching_style=Style(color=foreground, bgcolor=syntax["bracket-match-background"]),
         selection_style=Style(color=foreground, bgcolor=syntax["selection-background"]),
         syntax_styles=syntax_styles,

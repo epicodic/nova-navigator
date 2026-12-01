@@ -14,6 +14,7 @@ from nova_widgets.theme.contrast.resolve import (
     resolve_variables,
     theme_keys,
 )
+from nova_widgets.theme.contrast.state import StatePair, check_states
 from nova_widgets.theme.contrast.wcag import contrast_ratio
 from nova_widgets.theme.model import ResolvedTheme
 
@@ -39,8 +40,8 @@ def _keys_for(pair: Pair, theme: ResolvedTheme) -> tuple[str, ...]:
     return tuple(keys)
 
 
-def check_theme(theme: ResolvedTheme, pairs: Iterable[Pair]) -> ThemeReport:
-    """Check every pair; pairs that cannot be evaluated are reported in ``errors``, never raised."""
+def check_theme(theme: ResolvedTheme, pairs: Iterable[Pair], state_pairs: Iterable[StatePair] = ()) -> ThemeReport:
+    """Check every pair and state pair; pairs that cannot be evaluated are reported in ``errors``, never raised."""
     variables = resolve_variables(theme)
     skip = "dark" if theme.dark else "light"
     findings: list[Finding] = []
@@ -78,4 +79,11 @@ def check_theme(theme: ResolvedTheme, pairs: Iterable[Pair]) -> ThemeReport:
                     source=pair.source,
                 ),
             )
-    return ThemeReport(theme=theme.name, checked=checked, findings=tuple(findings), errors=tuple(errors))
+    state_findings, state_errors = check_states(theme, state_pairs)
+    return ThemeReport(
+        theme=theme.name,
+        checked=checked,
+        findings=tuple(findings),
+        errors=(*errors, *state_errors),
+        state_findings=tuple(state_findings),
+    )

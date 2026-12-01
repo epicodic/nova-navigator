@@ -94,3 +94,16 @@ def test_main_writes_selected_files(tmp_path: Path) -> None:
     argv = ["--out", str(out), "--root", str(tmp_path / "root"), "--themes", "nova-dark", "--views", "main,terminal"]
     assert ts.main(argv) == 0
     assert sorted(p.name for p in out.iterdir()) == ["main-nova-dark.svg", "terminal-nova-dark.svg"]
+
+
+def test_views_include_the_menu_input_view() -> None:
+    assert "menu-input" in ts.VIEWS
+
+
+@pytest.mark.asyncio
+async def test_menu_input_view_differs_from_menu(tmp_path: Path) -> None:
+    sample = ts.build_sample(tmp_path / "root")
+    menu = await ts.render_view("nova-dark", "menu", sample, tmp_path / "config")
+    menu_input = await ts.render_view("nova-dark", "menu-input", sample, tmp_path / "config")
+    assert menu_input.lstrip().startswith("<svg")
+    assert menu_input != menu

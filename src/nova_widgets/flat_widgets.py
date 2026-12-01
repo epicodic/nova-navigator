@@ -27,87 +27,60 @@ class Button(_Button):
     """
 
     DEFAULT_CSS = """
-    Button.-style-flat {
-        color: $foreground;
-        border: block $border-blurred;
-        &:disabled {
-            color: $foreground 70%;
-        }
-    }
-    Button.-style-flat.-primary {
-        background: $primary-tint;
-        color: $foreground;
-        border: block $border-blurred;
-    }
-    Button.-style-flat.-success {
-        background: $success-tint;
-        color: $foreground;
-        border: block $border-blurred;
-    }
-    Button.-style-flat.-warning {
-        background: $warning-tint;
-        color: $foreground;
-        border: block $border-blurred;
-    }
-    Button.-style-flat.-error {
-        background: $error-tint;
-        color: $foreground;
-        border: block $border-blurred;
-    }
     Button.-style-flat:focus {
-        color: $on-primary;
+        color: $text;
         background: $primary;
         border: block $primary;
         text-style: none;
     }
     Button.-style-flat.-primary:focus {
-        color: $on-primary;
+        color: $text;
         background: $primary;
         border: block $primary;
         text-style: none;
     }
     Button.-style-flat.-success:focus {
-        color: $on-success;
+        color: $text;
         background: $success;
         border: block $success;
         text-style: none;
     }
     Button.-style-flat.-warning:focus {
-        color: $on-warning;
+        color: $text;
         background: $warning;
         border: block $warning;
         text-style: none;
     }
     Button.-style-flat.-error:focus {
-        color: $on-error;
+        color: $text;
         background: $error;
         border: block $error;
         text-style: none;
     }
     Button.-style-flat:hover {
-        color: $on-primary;
-        background: $primary-hover;
-        border: block $primary-hover;
+        color: $text;
+        background: $primary-lighten-2;
+        border: block $primary-lighten-2;
     }
     Button.-style-flat.-primary:hover {
-        color: $on-primary;
-        background: $primary-hover;
-        border: block $primary-hover;
+        color: $text;
+        background: $primary-lighten-2;
+        border: block $primary-lighten-2;
     }
     Button.-style-flat.-success:hover {
-        color: $on-success;
-        background: $success-hover;
-        border: block $success-hover;
+        color: $text;
+        background: $success-lighten-2;
+        border: block $success-lighten-2;
     }
     Button.-style-flat.-warning:hover {
-        color: $on-warning;
-        background: $warning-hover;
-        border: block $warning-hover;
+        color: $text;
+        background: $warning-lighten-2;
+        border: block $warning-lighten-2;
     }
     Button.-style-flat.-error:hover {
-        color: $on-error;
-        background: $error-hover;
-        border: block $error-hover;
+        color: $text;
+        background: $error-lighten-2;
+        border: block $error-lighten-2;
     }
     """
 
@@ -192,17 +165,11 @@ class Input(_Input):
 
     DEFAULT_CSS = """
     Input {
-        border: inner $border-blurred;
+        border: inner $surface;
 
         &:focus {
-            background: $primary 12%;
-            border: inner $primary;
-        }
-        &.-invalid, &.-invalid:focus {
-            border: inner $error;
-        }
-        &>.input--placeholder, &>.input--suggestion {
-            color: $foreground 70%;
+            background: $primary 25%;
+            border: inner $primary 25%;
         }
     }
     """
@@ -213,17 +180,11 @@ class Select(_Select[object]):
 
     DEFAULT_CSS = """
     Select > SelectCurrent {
-        border: inner $border-blurred;
+        border: inner $surface;
     }
     Select:focus > SelectCurrent {
-        background: $primary 12%;
-        border: inner $primary;
-    }
-    SelectCurrent Static#label, SelectCurrent .arrow {
-        color: $foreground 70%;
-    }
-    SelectOverlay > .option-list--option-disabled {
-        color: $foreground 70%;
+        background: $primary 25%;
+        border: inner $primary 25%;
     }
     """
 
@@ -247,17 +208,9 @@ class Checkbox(_Checkbox):
         margin: 0;
         padding: 0;
 
-        & > .toggle--button {
-            color: $foreground;
-            background: transparent;
-        }
-        &.-on > .toggle--button {
-            color: $foreground;
-        }
-
         &:focus {
-            background: $primary 12%;
-            border: inner $primary;
+            background: $primary 25%;
+            border: inner $primary 25%;
         }
     }
     """

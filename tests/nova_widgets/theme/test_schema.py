@@ -3,9 +3,10 @@ from nova_widgets.theme import schema
 
 def test_key_counts() -> None:
     assert len(schema.UI_REQUIRED_KEYS) == 9
-    base = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "selected", "dialog")
+    base = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "on-cursor", "selected", "dialog")
     scoped = ("dialog-border", "dialog-title", "dialog-edge", "dialog-primary", "dialog-success", "dialog-warning", "dialog-error")
-    assert (*base, *scoped) == schema.UI_OPTIONAL_KEYS
+    compare = ("compare-left-only", "compare-right-only", "compare-different")
+    assert (*base, *scoped, *compare, "response-background") == schema.UI_OPTIONAL_KEYS
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24

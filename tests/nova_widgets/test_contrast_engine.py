@@ -73,6 +73,12 @@ def test_format_ratio_truncates_instead_of_rounding() -> None:
     assert format_ratio(1.0) == "1.00"
 
 
+def test_format_ratio_has_no_float_error_at_exact_hundredths() -> None:
+    assert format_ratio(1.15) == "1.15"  # 1.15 * 100 is 114.99999999999999 in floating point
+    assert format_ratio(2.3) == "2.30"
+    assert format_ratio(4.35) == "4.35"
+
+
 def test_auto_text_on_black_is_white_blended_by_alpha() -> None:
     _assert_rgb(evaluate("$text-muted", Color.parse("#000000"), VARS), (153, 153, 153))
 
@@ -228,6 +234,25 @@ def test_theme_keys_optional_ui_keys_follow_the_theme() -> None:
     assert theme_keys("on-dialog", withkeys) == ("ui.dialog", "ui.foreground", "ui.background")
 
 
+def test_on_cursor_provenance_is_the_ui_key_when_the_theme_sets_it() -> None:
+    nova = _themes()["nova-dark"]
+    assert "on-cursor" in nova.ui
+    assert theme_keys("on-cursor", nova) == ("ui.on-cursor",)
+    nord = _themes()["nord"]
+    assert "on-cursor" not in nord.ui
+    assert "ui.on-cursor" not in theme_keys("on-cursor", nord)
+
+
 def test_theme_keys_unknown_variable_raises() -> None:
     with pytest.raises(KeyError):
         theme_keys("no-such-variable", _themes()["nord"])
+
+
+def test_dialog_frame_falls_back_to_dialog_border() -> None:
+    theme = _themes()["nord"]
+    no_role = {k: v for k, v in theme.ui.items() if k != "dialog-success"}
+    bordered = dataclasses.replace(theme, ui={**no_role, "dialog-border": "#123456"})
+    assert theme_keys("dialog-frame-success", bordered) == ("ui.dialog-border",)
+    assert theme_keys("dialog-frame-success", dataclasses.replace(theme, ui={**no_role, "dialog-success": "#654321"})) == ("ui.dialog-success",)
+    bare = dataclasses.replace(theme, ui={k: v for k, v in no_role.items() if k != "dialog-border"})
+    assert theme_keys("dialog-frame-success", bare) == ("ui.accent",)
