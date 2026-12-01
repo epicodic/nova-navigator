@@ -422,6 +422,8 @@ Every accepted finding carries one of four reasons, and the reason of its entry 
 - `mechanism gap`: the original draws the element in a way the terminal cannot reproduce; the named gaps are listed below.
 - hidden row drawn dim: a row of a hidden file keeps the dim style of the file list, which fails the dim threshold for most accents.
 
+An `original renders it so` entry is checked by `test_original_renders_it_so_colours_are_the_originals_own_values`: both colours in its head must be values of the original's role table up to one level per channel. That tolerance is Textual's: `ColorSystem.generate()` builds `$primary`, `$warning`, `$error`, `$success` and `$accent` through `color.lighten(0).hex`, an HLS round trip that loses one level per channel in every theme. The Oxygen terminal's values are the Konsole BlackOnWhite.colorscheme values (Color0 to Color7 and their Intense variants, Foreground and Background), pinned as literals in `contrast_roles.py`.
+
 #### Counts per theme
 
 `nn --check-themes` reports the pairs below their threshold; the state findings (the focused and blurred cursor rows, the menu highlight and the input and select focus) are reported on their own lines.

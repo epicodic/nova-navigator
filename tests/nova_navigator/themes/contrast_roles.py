@@ -447,6 +447,19 @@ def _oxygen() -> Candidates:
         "terminal.bright-cyan": cyan,
         "terminal.bright-yellow": bright_yellow,
         "terminal.bright-magenta": bright_magenta,
+        # the Konsole BlackOnWhite.colorscheme values of the oxygen terminal keys (DEC-58), pinned here so the check never reads them from the theme
+        "terminal.black": _roles(("#000000", f"{_KB} [Color0]")),
+        "terminal.red": _roles(("#B21818", f"{_KB} [Color1]")),
+        "terminal.yellow": _roles(("#B26818", f"{_KB} [Color3]")),
+        "terminal.blue": _roles(("#1818B2", f"{_KB} [Color4]")),
+        "terminal.magenta": _roles(("#B218B2", f"{_KB} [Color5]")),
+        "terminal.white": _roles(("#B2B2B2", f"{_KB} [Color7]")),
+        "terminal.bright-black": _roles(("#686868", f"{_KB} [Color0Intense]")),
+        "terminal.bright-red": _roles(("#FF5454", f"{_KB} [Color1Intense]")),
+        "terminal.bright-blue": _roles(("#5454FF", f"{_KB} [Color4Intense]")),
+        "terminal.bright-white": _roles(("#FFFFFF", f"{_KB} [Color7Intense]")),
+        "terminal.foreground": _roles(("#000000", f"{_KB} [Foreground]")),
+        "terminal.background": _roles(("#FFFFFF", f"{_KB} [Background]")),
     }
     _spread(
         table,

@@ -52,6 +52,8 @@ blue = "#1818B2"
 magenta = "#B218B2"
 cyan = "#18B2B2"
 white = "#B2B2B2"
+# bright-green, bright-yellow, bright-magenta and bright-cyan are the Konsole BlackOnWhite.colorscheme Color2Intense, Color3Intense,
+# Color5Intense and Color6Intense values (DEC-58 supersedes the earlier role-choice latitude)
 bright-black = "#686868"
 bright-red = "#FF5454"
 bright-green = "#54FF54"

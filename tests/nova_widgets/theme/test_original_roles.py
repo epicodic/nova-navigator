@@ -121,7 +121,8 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "error": "#DA4453",
         "success": "#27AE60",
     },
-    # Oxygen.colors, kcolorscheme.cpp, liboxygen (evidence/act15/oxygen-menu.md; menu highlight, frame and active title are gradients: derived default, a named gap)
+    # Oxygen.colors, kcolorscheme.cpp, liboxygen (evidence/act15/oxygen-menu.md; menu highlight, frame and active title are gradients: derived default, a named gap);
+    # the term-* rows are the Konsole BlackOnWhite.colorscheme values (DEC-58), the scheme the original terminal follows
     "oxygen": {
         "surface": "#FFFFFF",
         "foreground": "#1F1C1B",
@@ -145,6 +146,24 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "warning": "#B08000",
         "error": "#BF0303",
         "success": "#006E28",
+        "term-foreground": "#000000",  # Konsole BlackOnWhite.colorscheme [Foreground] Color=0,0,0
+        "term-background": "#FFFFFF",  # [Background] Color=255,255,255
+        "term-black": "#000000",  # [Color0]
+        "term-red": "#B21818",  # [Color1]
+        "term-green": "#18B218",  # [Color2]
+        "term-yellow": "#B26818",  # [Color3]
+        "term-blue": "#1818B2",  # [Color4]
+        "term-magenta": "#B218B2",  # [Color5]
+        "term-cyan": "#18B2B2",  # [Color6]
+        "term-white": "#B2B2B2",  # [Color7]
+        "term-bright-black": "#686868",  # [Color0Intense]
+        "term-bright-red": "#FF5454",  # [Color1Intense]
+        "term-bright-green": "#54FF54",  # [Color2Intense]
+        "term-bright-yellow": "#FFFF54",  # [Color3Intense]
+        "term-bright-blue": "#5454FF",  # [Color4Intense]
+        "term-bright-magenta": "#FF54FF",  # [Color5Intense]
+        "term-bright-cyan": "#54FFFF",  # [Color6Intense]
+        "term-bright-white": "#FFFFFF",  # [Color7Intense]
     },
     # OxygenDark.colors, kcolorscheme.cpp (evidence/act15/blurred-cursor.md)
     "oxygen-dark": {

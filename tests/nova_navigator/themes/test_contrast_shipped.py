@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import tomllib
 
 import pytest
 
@@ -15,7 +14,6 @@ from tests.nova_navigator.themes.contrast_expected import EXPECTED
 from tests.nova_navigator.themes.contrast_roles import ROLE_CANDIDATES
 from tests.nova_widgets.theme.test_original_roles import ORIGINAL_ROLES
 
-_THEMES_DIR = shipped_themes_dir()
 _THEMES = load_themes([shipped_themes_dir()]).themes
 
 
@@ -128,31 +126,40 @@ def _rgb(hex_value: str) -> tuple[int, int, int]:
     return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
 
 
-def _original_pool(name: str, pair_id: str) -> set[tuple[int, int, int]]:
-    """The colours the original of `name` gives for a pair: its role values, its role candidates and, for the
-    Oxygen terminal only, the pinned terminal values of the theme (the Konsole BlackOnWhite scheme)."""
+def _original_pool(name: str) -> set[tuple[int, int, int]]:
+    """The colours the original of `name` gives: its reference role values and its published role candidates.
+    The candidates are literals in contrast_roles.py (for Oxygen, the Konsole BlackOnWhite scheme), never read from the theme."""
     hexes = set(ORIGINAL_ROLES.get(name, {}).values())
-    hexes |= {role.hex for roles in ROLE_CANDIDATES[name].values() for role in roles}
-    if name == "oxygen" and pair_id.startswith("terminal."):
-        hexes |= set(tomllib.loads((_THEMES_DIR / f"{name}.toml").read_text())["terminal"].values())
+    hexes |= {role.hex for roles in ROLE_CANDIDATES.get(name, {}).values() for role in roles}
     return {_rgb(hex_value) for hex_value in hexes}
 
 
 def _within_round_trip(colour: str, pool: set[tuple[int, int, int]]) -> bool:
-    """Textual's ColorSystem round trip moves a channel by at most one step (DEC-58)."""
+    """True when `colour` is a value of `pool` up to one level per channel.
+
+    The loss happens in Textual's ``ColorSystem.generate()``, which builds ``$primary``, ``$warning``, ``$error``, ``$success``
+    and ``$accent`` through ``color.lighten(0).hex``: an HLS round trip that moves each channel by one level in every theme,
+    nova-dark included. That is the only tolerance the guard allows (DEC-58).
+    """
     rgb = _rgb(colour)
     return any(all(abs(a - b) <= 1 for a, b in zip(rgb, original, strict=True)) for original in pool)
 
 
 @pytest.mark.parametrize("name", SHIPPED_ORDER)
 def test_original_renders_it_so_colours_are_the_originals_own_values(name: str) -> None:
-    """An entry may cite "original renders it so" only when both of its colours are values of that original."""
+    """An entry may cite "original renders it so" only when both of its colours are values of that original.
+
+    The two colours are the ones in the reason's head (``#FG on #BG``). Each must be a value of the original's pool
+    (see ``_original_pool``) up to the one-level round trip of ``_within_round_trip``. The Konsole BlackOnWhite values
+    are the Oxygen terminal's source (``Konsole BlackOnWhite.colorscheme``, Color0 to Color7 and their Intense variants,
+    Foreground and Background), pinned as literals in contrast_roles.py.
+    """
     wrong: list[str] = []
     for pair_id, expected in EXPECTED.get(name, {}).items():
         if expected.status != "accepted" or _ORIGINAL_RENDERS not in expected.reason:
             continue
         match = _HEAD_COLOURS.search(expected.reason)
         assert match is not None, (name, pair_id, "the reason names the two colours")
-        pool = _original_pool(name, pair_id)
+        pool = _original_pool(name)
         wrong.extend(f"{pair_id}: {colour} is not an original value of {name}" for colour in match.groups() if not _within_round_trip(colour, pool))
     assert wrong == [], f"{name}: 'original renders it so' cites colours the original does not give:\n" + "\n".join(wrong)
