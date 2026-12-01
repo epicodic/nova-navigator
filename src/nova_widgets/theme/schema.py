@@ -42,7 +42,9 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "on-footer-key",
     "list-cursor-blurred",
     "focus-ring",
+    "pane-focus-tint",
 )
+UI_PERCENT_KEYS: tuple[str, ...] = ("pane-focus-tint",)  # optional [ui] keys that hold a percentage 0..100, not a color
 
 FILETYPE_KEYS: tuple[str, ...] = (
     "default", "video", "image", "python", "archive", "pdf", "deb", "audio", "cpp", "text", "model", "executable", "broken-symlink",

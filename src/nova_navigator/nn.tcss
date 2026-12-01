@@ -20,7 +20,7 @@ DirectoryBrowser {
     max-height: 100%;
 
     &:focus {
-        background-tint: $foreground 5%;
+        background-tint: $pane-focus-tint;
         
         .cursor {
             background: $cursor;

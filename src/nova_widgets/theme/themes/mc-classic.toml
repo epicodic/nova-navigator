@@ -45,6 +45,7 @@ focus-ring = "#1ABC9C"
 footer-key = "#232627"
 on-footer-key = "#FCFCFC"
 list-cursor-blurred = "#1ABC9C"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 
 [filetype]
 default = "#FCFCFC"

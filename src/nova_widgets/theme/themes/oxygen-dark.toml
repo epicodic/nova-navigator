@@ -24,6 +24,7 @@ menu = "#262423"
 on-menu = "#FFE8DF"
 menu-shortcut = "#FFE8DF"
 menu-disabled = "#898887"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 
 [filetype]
 default = "#FFE6DE"

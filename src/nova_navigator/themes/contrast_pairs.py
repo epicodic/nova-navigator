@@ -314,7 +314,7 @@ def _extra() -> Iterator[Pair]:
 
 COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.default.blurred": ("nn.tcss|DirectoryBrowser|background|$surface", "nn.tcss|DirectoryBrowser|color|$foreground"),
-    "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$foreground 5%",),
+    "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$pane-focus-tint",),
     "pane.row.default.cursor-focused": ("nn.tcss|DirectoryBrowser:focus .cursor|background|$cursor", "nn.tcss|DirectoryBrowser:focus .cursor|color|$on-cursor"),
     "pane.row.default.cursor-blurred": ("nn.tcss|DirectoryBrowser .cursor|background|$cursor-blurred", "nn.tcss|DirectoryBrowser .cursor|color|$on-cursor-blurred"),
     "pane.row.default.hidden.focused": ("nn.tcss|DirectoryBrowser .highlight-hidden|text-style|dim",),

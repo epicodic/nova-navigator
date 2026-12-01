@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from nova_navigator.themes.fills import FOCUSED_ROW, SURFACE
+from nova_navigator.themes.fills import FOCUSED_ROW, SURFACE, TREE_FOCUSED_ROW
 from nova_widgets.theme.contrast import Layer
 from nova_widgets.theme.contrast.state import StatePair, Tier
 
@@ -102,7 +102,7 @@ STATE_PAIRS: tuple[StatePair, ...] = (
         "state.tree.cursor",
         "tree: cursor vs row",
         _l("$block-cursor-background"),
-        FOCUSED_ROW,
+        TREE_FOCUSED_ROW,
         _A,
         "textual/widgets/_tree.py:585-586 (background $surface), 608-609 (&:focus tint), 610-613 (cursor)",
     ),

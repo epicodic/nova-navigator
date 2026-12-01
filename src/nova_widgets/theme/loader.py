@@ -7,9 +7,9 @@ from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import Path
 
-from nova_widgets.theme.colors import ColorError, parse_color
+from nova_widgets.theme.colors import ColorError, parse_color, parse_percent
 from nova_widgets.theme.model import ResolvedTheme, ThemeError, ThemeLoadResult
-from nova_widgets.theme.schema import REQUIRED_KEYS, SECTION_KEYS
+from nova_widgets.theme.schema import REQUIRED_KEYS, SECTION_KEYS, UI_PERCENT_KEYS
 
 _SUFFIX = ".toml"
 
@@ -120,7 +120,7 @@ def _parse_section(name: str, source: str, section: str, table: dict[str, object
             errors.append(ThemeError(source, name, section, key, "unknown key"))
             continue
         try:
-            out[key] = parse_color(value)
+            out[key] = parse_percent(value) if section == "ui" and key in UI_PERCENT_KEYS else parse_color(value)
         except ColorError as exc:
             errors.append(ThemeError(source, name, section, key, str(exc)))
 

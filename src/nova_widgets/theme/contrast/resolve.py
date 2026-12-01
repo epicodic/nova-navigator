@@ -56,17 +56,24 @@ def _value_color(raw: str, variables: Mapping[str, str], depth: int) -> Color:
     if auto:
         return Color.automatic(float(auto["pct"]))
     if text.startswith("$"):
-        return _value_color(variables[text[1:]], variables, depth + 1)
+        value = variables[text[1:]].strip()
+        if _TOKEN.match(value) and value.endswith("%"):
+            return _expression_color(value, variables, depth + 1)  # a variable that is itself an expression: `#E0E0E0 5%`
+        return _value_color(value, variables, depth + 1)
     return Color.parse(text)
 
 
 def _parse_expression(expr: str, variables: Mapping[str, str]) -> Color:
+    return _expression_color(expr, variables, 0)
+
+
+def _expression_color(expr: str, variables: Mapping[str, str], depth: int) -> Color:
     match = _TOKEN.match(expr.strip())
     if match is None:
         message = f"unsupported colour expression {expr!r}"
         raise ValueError(message)
     base = match["base"]
-    color = Color.automatic(100.0) if base == "auto" else _value_color(base, variables, 0)
+    color = Color.automatic(100.0) if base == "auto" else _value_color(base, variables, depth)
     if match["pct"] is not None:
         color = color.multiply_alpha(float(match["pct"]) / 100)
     return color
@@ -169,6 +176,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "menubar-active": menubar_active,
         "on-menubar-active": _optional(theme, "on-menubar-active", (*menubar_active, *texts) if "on-fill" in theme.ui else menubar_active),
         "pane-header": _optional(theme, "pane-header", ("ui.foreground",)),
+        "pane-focus-tint": ("ui.foreground", *_optional(theme, "pane-focus-tint", ())),
         "border-focused": _optional(theme, "border-focused", ("ui.accent",)),
         "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),
         "compare-right-only": _optional(theme, "compare-right-only", ("ui.accent",)),

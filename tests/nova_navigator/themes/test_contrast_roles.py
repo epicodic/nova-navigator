@@ -87,13 +87,14 @@ _THEMES_DIR = shipped_themes_dir()
 # DEC-65 Q2: a [ui] key that no original row of the theme names (ORIGINAL_ROLES) belongs to the Nova-only rows
 # (group B) and may carry a value chosen for contrast. The complete group-B key set of every theme is pinned below with
 # its shipped value: a new, removed or changed key fails here until the table is updated on purpose.
-_GROUP_B_VALUES: dict[str, dict[str, str]] = {
+_GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
     "breeze-classic": {
         "primary": "#3DAEE9",
         "background": "#EFF0F1",
         "panel": "#EFF0F1",
         "on-fill": "#FCFCFC",
         "focus-ring": "#3DAEE9",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "breeze-dark": {
         "primary": "#3DAEE9",
@@ -101,6 +102,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str]] = {
         "panel": "#292C30",
         "on-fill": "#000000",
         "focus-ring": "#3DAEE9",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "mc-classic": {
         "primary": "#1ABC9C",
@@ -118,6 +120,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str]] = {
         "border-focused": "#FCFCFC",
         "footer-key": "#232627",
         "on-footer-key": "#FCFCFC",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "nord": {
         "primary": "#88C0D0",
@@ -127,17 +130,20 @@ _GROUP_B_VALUES: dict[str, dict[str, str]] = {
         "success": "#A3BE8C",
         "background": "#2E3440",
         "on-fill": "#2E3440",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
-    "nova-light": {},
+    "nova-light": {"pane-focus-tint": 0},  # original draws no tint (DEC-58, DEC-68.3)
     "oxygen": {
         "primary": "#3AA7DD",
         "on-fill": "#000000",
         "focus-ring": "#3AA7DD",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "oxygen-dark": {
         "primary": "#F79F52",
         "on-fill": "#000000",
         "focus-ring": "#F0D5C2",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "solarized-dark": {
         "primary": "#2AA198",
@@ -148,6 +154,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str]] = {
         "background": "#002B36",
         "border-blurred": "#839496",
         "on-fill": "#FDF6E3",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "solarized-light": {
         "secondary": "#073642",
@@ -156,6 +163,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str]] = {
         "success": "#859900",
         "background": "#FDF6E3",
         "on-fill": "#002B36",
+        "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
 }
 

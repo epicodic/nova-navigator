@@ -31,6 +31,7 @@ dialog-border = "#4C4E51"
 menubar = "#202326"
 focus-ring = "#3DAEE9"
 cursor-blurred = "#1B4155"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 
 [filetype]
 default = "#FCFCFC"

@@ -39,6 +39,7 @@ _STRONG = 0.25
 # Textual's generated `panel` without a `panel` key (a dark theme adds a boost, see build.theme_variables)
 _PANEL_BLEND = 0.1
 _AUTO_MUTED = "auto 60%"
+_FOCUS_TINT_DEFAULT = "5"
 _AUTO_DISABLED = "auto 38%"
 
 
@@ -304,5 +305,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     variables = {name: color.hex for name, color in out.items()}
     # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
     variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
+    # The focused pane's background-tint: that percentage of the foreground (written out, a theme variable cannot name
+    # another); 5 % when the key is absent, as `background-tint: $foreground 5%` drew it.
+    variables["pane-focus-tint"] = f"{foreground.hex} {ui.get('pane-focus-tint', _FOCUS_TINT_DEFAULT)}%"
     variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
     return variables

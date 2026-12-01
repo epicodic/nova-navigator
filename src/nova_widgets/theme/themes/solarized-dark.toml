@@ -26,6 +26,7 @@ menubar-active = "#005A6F"
 on-menubar-active = "#FFFFFF"
 input = "#003847"
 on-input = "#93A1A1"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 
 [filetype]
 default = "#839496"

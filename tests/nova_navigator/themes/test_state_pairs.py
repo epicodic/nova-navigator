@@ -41,7 +41,7 @@ def test_tree_cursor_is_measured_against_the_fill_the_tree_sits_on(theme_with_eq
         # Textual's Tree is $surface, and the focused tree adds a $foreground 5% tint under the cursor (_tree.py:585-586, 608-609)
         ("state.tree.cursor", (Layer("$block-cursor-background"),), (Layer("$surface"), Layer("$foreground 5%", tint=True))),
         # nova_navigator/nn.tcss:23 gives the focused pane a 5 percent foreground tint over the surface
-        ("state.pane.cursor-focused", (Layer("$cursor"),), (Layer("$surface"), Layer("$foreground 5%", tint=True))),
+        ("state.pane.cursor-focused", (Layer("$cursor"),), (Layer("$surface"), Layer("$pane-focus-tint", tint=True))),
     ],
 )
 def test_state_fills_match_the_drawn_css(pair_id: str, state: tuple[Layer, ...], base: tuple[Layer, ...]) -> None:
