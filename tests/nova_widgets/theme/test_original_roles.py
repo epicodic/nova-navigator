@@ -11,6 +11,27 @@ import pytest
 from nova_widgets.theme import load_themes, shipped_themes_dir, theme_variables
 from nova_widgets.theme.model import ResolvedTheme
 
+_KONSOLE_BREEZE: dict[str, str] = {  # evidence/originals/raw/Konsole-Breeze.colorscheme, the terminal palette of the three Breeze-based themes
+    "term-foreground": "#FCFCFC",  # [Foreground]
+    "term-background": "#232627",  # [Background]
+    "term-black": "#232627",  # [Color0]
+    "term-red": "#ED1515",  # [Color1]
+    "term-green": "#11D116",  # [Color2]
+    "term-yellow": "#F67400",  # [Color3]
+    "term-blue": "#1D99F3",  # [Color4]
+    "term-magenta": "#9B59B6",  # [Color5]
+    "term-cyan": "#1ABC9C",  # [Color6]
+    "term-white": "#FCFCFC",  # [Color7]
+    "term-bright-black": "#7F8C8D",  # [Color0Intense]
+    "term-bright-red": "#C0392B",  # [Color1Intense]
+    "term-bright-green": "#1CDC9A",  # [Color2Intense]
+    "term-bright-yellow": "#FDBC4B",  # [Color3Intense]
+    "term-bright-blue": "#3DAEE9",  # [Color4Intense]
+    "term-bright-magenta": "#8E44AD",  # [Color5Intense]
+    "term-bright-cyan": "#16A085",  # [Color6Intense]
+    "term-bright-white": "#FFFFFF",  # [Color7Intense]
+}
+
 ORIGINAL_ROLES: dict[str, dict[str, str]] = {
     # default.ini [core]/[menu]/[dialog]/[error]/[buttonbar]/[filehighlight] in the Konsole Breeze palette (evidence/originals/mc-classic.md)
     "mc-classic": {
@@ -276,6 +297,9 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "success": "#17692F",
     },
 }
+
+for _name in ("breeze-dark", "breeze-classic", "oxygen-dark"):
+    ORIGINAL_ROLES[_name].update(_KONSOLE_BREEZE)
 
 
 def _load(name: str) -> ResolvedTheme:
