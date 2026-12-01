@@ -142,7 +142,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "on-response-background": (*_optional(theme, "response-background", ("ui.error",)), *texts),
         "cursor": cursor,
         "cursor-blurred": blurred,
-        "on-cursor": (*cursor, *texts) if "cursor" in theme.ui else cursor,
+        "on-cursor": _optional(theme, "on-cursor", (*cursor, *texts) if "cursor" in theme.ui else cursor),
         "on-cursor-blurred": (*blurred, *texts) if "cursor-blurred" in theme.ui else ("ui.foreground",),
         "selected": selected,
         "on-selected": (*selected, *texts) if "selected" in theme.ui else selected,

@@ -234,6 +234,15 @@ def test_theme_keys_optional_ui_keys_follow_the_theme() -> None:
     assert theme_keys("on-dialog", withkeys) == ("ui.dialog", "ui.foreground", "ui.background")
 
 
+def test_on_cursor_provenance_is_the_ui_key_when_the_theme_sets_it() -> None:
+    nova = _themes()["nova-dark"]
+    assert "on-cursor" in nova.ui
+    assert theme_keys("on-cursor", nova) == ("ui.on-cursor",)
+    nord = _themes()["nord"]
+    assert "on-cursor" not in nord.ui
+    assert "ui.on-cursor" not in theme_keys("on-cursor", nord)
+
+
 def test_theme_keys_unknown_variable_raises() -> None:
     with pytest.raises(KeyError):
         theme_keys("no-such-variable", _themes()["nord"])
