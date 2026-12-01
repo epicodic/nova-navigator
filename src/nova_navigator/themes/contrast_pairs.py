@@ -351,10 +351,10 @@ COVERS: dict[str, tuple[str, ...]] = {
         "*|Input|color|$on-input",
         "*|#dialog_box Input.dialog-field|background|$input",
         "*|#dialog_box Input.dialog-field|color|$on-input",
-        "*|CopyMoveFilesDialog #destination|background|$surface",
-        "*|CopyMoveFilesDialog #filter_pattern|background|$surface",
+        "*|CopyMoveFilesDialog #destination|background|$input",
+        "*|CopyMoveFilesDialog #destination|color|$on-input",
     ),
-    "input.field.edge": ("*|#dialog_box Input.dialog-field|border|inner $dialog-field-edge",),
+    "input.field.edge": ("*|#dialog_box Input.dialog-field|border|inner $dialog-field-edge", "*|CopyMoveFilesDialog #destination|border|inner $dialog-field-edge"),
     "input.field.selection": (
         "*|#dialog_box Input.dialog-field > .input--selection|background|$field-selection-background",
         "*|#dialog_box Input.dialog-field > .input--selection|color|$field-selection-foreground",
@@ -367,8 +367,6 @@ COVERS: dict[str, tuple[str, ...]] = {
     "input.edge": (
         "*|Input|border|inner $surface",
         "*|#dialog_box Input|border|inner $dialog-edge",
-        "*|CopyMoveFilesDialog #destination|border|inner $dialog-edge",
-        "*|CopyMoveFilesDialog #filter_pattern|border|inner $dialog-edge",
     ),
     "input.focus.edge": ("*|Input:focus|border|inner $focus-edge", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
     "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
