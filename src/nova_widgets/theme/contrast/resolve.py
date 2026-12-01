@@ -133,19 +133,37 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
             if f"dialog-{role}" in theme.ui:
                 return (f"ui.dialog-{role}",)
             return (f"ui.{role}",)
+    menu_fill = _optional(theme, "menu", ("ui.primary",))
+    on_menu = _optional(theme, "on-menu", ("ui.foreground", *menu_fill, *(("ui.on-fill",) if "on-fill" in theme.ui else ())))
+    menu_frame = _optional(theme, "menu-frame", on_menu)
+    menu_highlight = _optional(theme, "menu-highlight", ("ui.accent",))
+    menubar_active = _optional(theme, "menubar-active", ("ui.primary",))
     table = {
+        "menu": menu_fill,
+        "on-menu": on_menu,
+        "menu-frame": menu_frame,
+        "menu-highlight": menu_highlight,
+        "on-menu-highlight": _optional(theme, "on-menu-highlight", (*menu_highlight, *texts) if "on-fill" in theme.ui else menu_highlight),
+        "menu-highlight-frame": _optional(theme, "menu-highlight-frame", menu_frame),
+        "menu-shortcut": _optional(theme, "menu-shortcut", ()),
+        "menu-disabled": _optional(theme, "menu-disabled", ()),
+        "on-menubar": _optional(theme, "on-menubar", ("ui.foreground",)),
+        "menubar": _optional(theme, "menubar", ("ui.panel",) if "panel" in theme.ui else ("ui.surface", "ui.primary")),
+        "menubar-active": menubar_active,
+        "on-menubar-active": _optional(theme, "on-menubar-active", (*menubar_active, *texts) if "on-fill" in theme.ui else menubar_active),
+        "pane-header": _optional(theme, "pane-header", ("ui.foreground",)),
+        "border-focused": _optional(theme, "border-focused", ("ui.accent",)),
         "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),
         "compare-right-only": _optional(theme, "compare-right-only", ("ui.accent",)),
         "compare-different": _optional(theme, "compare-different", ("ui.error",)),
         "response-background": _optional(theme, "response-background", ("ui.error",)),
-        "on-menu": ("ui.foreground", "ui.primary", *(("ui.on-fill",) if "on-fill" in theme.ui else ())),
         "on-response-background": (*_optional(theme, "response-background", ("ui.error",)), *texts),
         "cursor": cursor,
         "cursor-blurred": blurred,
         "on-cursor": _optional(theme, "on-cursor", (*cursor, *texts) if "cursor" in theme.ui else cursor),
         "on-cursor-blurred": (*blurred, *texts) if "cursor-blurred" in theme.ui else ("ui.foreground",),
         "selected": selected,
-        "on-selected": (*selected, *texts) if "selected" in theme.ui else selected,
+        "on-selected": _optional(theme, "on-selected", (*selected, *texts) if "selected" in theme.ui else selected),
         "input-selection-background": selected,
         "input-selection-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
         "block-cursor-foreground": ("ui.primary", *texts) if "on-fill" in theme.ui else ("ui.primary",),

@@ -61,6 +61,21 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
 | `response-background` | `$response-background`, the fill of the response dialog | `error-darken-2` |
 | `compare-left-only`, `compare-right-only`, `compare-different` | `$compare-left-only`, `$compare-right-only`, `$compare-different`, the text colors of a compared file that exists on one side only or differs | `warning`, `accent`, `error` |
+| `menu` | `$menu`, the fill of an open menu | `primary` |
+| `on-menu` | `$on-menu`, the text of an open menu, used as given | the foreground when it reads on the menu fill, else the text on the fill |
+| `menu-frame` | `$menu-frame`, the border glyphs and separators of an open menu | `on-menu` |
+| `menu-shortcut` | `$menu-shortcut`, the shortcut column of an open menu | `auto 60%` (Textual's `$text-muted`) |
+| `menu-disabled` | `$menu-disabled`, disabled items of an open menu | `auto 38%` (Textual's `$text-disabled`) |
+| `menu-highlight` | `$menu-highlight`, the fill of the highlighted row of an open menu | `accent` |
+| `on-menu-highlight` | `$on-menu-highlight`, the text of the highlighted row | `on-accent` |
+| `menu-highlight-frame` | `$menu-highlight-frame`, the side borders of the highlighted row | `menu-frame` |
+| `menubar` | `$menubar`, the fill of the menu bar | the `panel` key; without it Textual's generated panel |
+| `on-menubar` | `$on-menubar`, the text of the menu bar titles | the foreground |
+| `menubar-active` | `$menubar-active`, the fill of the open menu title | `primary` |
+| `on-menubar-active` | `$on-menubar-active`, the text of the open menu title | `on-primary` |
+| `pane-header` | `$pane-header`, the column header row of a file pane | the foreground |
+| `border-focused` | `$border-focused`, the border of the focused file pane | `accent` |
+| `on-selected` | `$on-selected`, the text of selected rows, used as given | the best readable candidate over `selected`, or `primary-lighten-3` when `selected` is absent |
 
 `on-cursor` overrides the text colour of the focused cursor row.
 Nova dark sets it to `#FFFFFF`, because `732fa39` drew Textual's `auto 87%` as pure white, since Rich drops the alpha.

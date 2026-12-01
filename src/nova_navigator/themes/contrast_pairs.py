@@ -84,14 +84,14 @@ def _pane() -> Iterator[Pair]:
         yield Pair(
             f"pane.header.{state}",
             f"pane column header, {state}",
-            "$foreground",
+            "$pane-header",
             bg,
             _T,
             "nova_navigator/widgets/directory_browser.py:1032-1034",
         )
     borders = (
         ("blurred", "$border-blurred", _BLURRED, "nova_navigator/nn.tcss:161-171; directory_browser.py:396"),
-        ("focused", "$accent", _FOCUSED, "nova_navigator/nn.tcss:166,175"),
+        ("focused", "$border-focused", _FOCUSED, "nova_navigator/nn.tcss:166,175"),
         ("sync", "$success", _BLURRED, "nova_navigator/nn.tcss:179-186"),
         ("sync-focused", "$success-lighten-2", _FOCUSED, "nova_navigator/nn.tcss:96-103"),
     )
@@ -128,16 +128,16 @@ def _pane() -> Iterator[Pair]:
 
 def _menus() -> Iterator[Pair]:
     menu = "nova_widgets/menu/_menu.py"
-    yield Pair("menu.label", "open menu: item label", "$on-menu", _layers("$primary"), _T, f"{menu}:52,360")
-    yield Pair("menu.shortcut", "open menu: shortcut column", "$text-muted", _layers("$primary"), _D, f"{menu}:63-64,391-392")
-    yield Pair("menu.disabled", "open menu: disabled item", "$text-disabled", _layers("$primary"), _D, f"{menu}:59-62,361-362")
-    yield Pair("menu.highlight", "open menu: highlighted item", "$on-accent", _layers("$accent"), _T, f"{menu}:54-56,363-364")
-    yield Pair("menu.highlight.shortcut", "open menu: highlighted shortcut", "$on-accent", _layers("$accent"), _T, f"{menu}:63-64")
-    yield Pair("menu.border", "open menu: border glyphs", "$on-menu", _layers("$primary"), _G, f"{menu}:339-346")
+    yield Pair("menu.label", "open menu: item label", "$on-menu", _layers("$menu"), _T, f"{menu}:52,360")
+    yield Pair("menu.shortcut", "open menu: shortcut column", "$menu-shortcut", _layers("$menu"), _D, f"{menu}:63-64,391-392")
+    yield Pair("menu.disabled", "open menu: disabled item", "$menu-disabled", _layers("$menu"), _D, f"{menu}:59-62,361-362")
+    yield Pair("menu.highlight", "open menu: highlighted item", "$on-menu-highlight", _layers("$menu-highlight"), _T, f"{menu}:54-56,363-364")
+    yield Pair("menu.highlight.shortcut", "open menu: highlighted shortcut", "$on-menu-highlight", _layers("$menu-highlight"), _T, f"{menu}:63-64")
+    yield Pair("menu.border", "open menu: border glyphs", "$menu-frame", _layers("$menu"), _G, f"{menu}:339-346")
     bar = "nova_widgets/menu/_menu_bar.py"
-    yield Pair("menubar.item", "menu bar item", "$foreground", _layers("$panel"), _T, f"{bar}:73-80")
+    yield Pair("menubar.item", "menu bar item", "$on-menubar", _layers("$menubar"), _T, f"{bar}:73-80")
     yield Pair("menubar.item.hover", "menu bar item, hovered", "$text", _layers("$panel-lighten-2"), _T, f"{bar}:21-24")
-    yield Pair("menubar.item.active", "menu bar item, active (also the logo glyph)", "$on-primary", _layers("$primary"), _T, f"{bar}:26-29")
+    yield Pair("menubar.item.active", "menu bar item, active (also the logo glyph)", "$on-menubar-active", _layers("$menubar-active"), _T, f"{bar}:26-29")
     yield Pair("icon.hover", "animated icon, hovered", "$on-secondary", _layers("$secondary"), _T, "nova_widgets/animated_icon.py:19-27")
 
 
@@ -322,21 +322,22 @@ COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.compare.left-only.focused": ("*|*.highlight-left-only|color|$compare-left-only",),
     "pane.row.compare.right-only.focused": ("*|*.highlight-right-only|color|$compare-right-only",),
     "pane.row.compare.different.focused": ("*|*.highlight-different|color|$compare-different",),
+    "pane.header.focused": ("nn.tcss|DirectoryBrowser .header-row|color|$pane-header",),
     "pane.border.blurred": ("*|DirectoryBrowser|border|round $border-blurred", "nn.tcss|#pane-*|border|round $border-blurred"),
-    "pane.border.focused": ("nn.tcss|#pane-*|border|round $accent",),
+    "pane.border.focused": ("nn.tcss|#pane-*|border|round $border-focused",),
     "pane.border.sync": ("nn.tcss|#pane-*|border|round $success",),
     "pane.border.sync-focused": ("nn.tcss|#pane-*|border|round $success-lighten-2",),
     "pane.filter.input": ("nn.tcss|FilterWidget Input|background|$error",),
     "pane.filter.label": ("nn.tcss|FilterWidget Static|background|$error-darken-2",),
     "pane.filter.button": ("nn.tcss|FilterWidget Button|background|$error-darken-2",),
     "sidebar.item": ("*|SideBar|background|$background-lighten-2",),
-    "menu.label": ("*|Menu|background|$primary", "*|Menu|color|$on-menu"),
-    "menu.highlight": ("*|Menu .highlight|background|$accent", "*|Menu .highlight|color|$on-accent"),
-    "menu.disabled": ("*|Menu .disabled|color|$text-disabled",),
-    "menu.shortcut": ("*|Menu .shortcut|color|$text-muted",),
-    "menubar.item": ("*|MenuBar|background|$panel", "*|MenuBar|color|$foreground"),
+    "menu.label": ("*|Menu|background|$menu", "*|Menu|color|$on-menu", "*|Menu .frame|color|$menu-frame"),
+    "menu.highlight": ("*|Menu .highlight|background|$menu-highlight", "*|Menu .highlight|color|$on-menu-highlight", "*|Menu .highlight-frame|color|$menu-highlight-frame"),
+    "menu.disabled": ("*|Menu .disabled|color|$menu-disabled",),
+    "menu.shortcut": ("*|Menu .shortcut|color|$menu-shortcut",),
+    "menubar.item": ("*|MenuBar|background|$menubar", "*|MenuBar|color|$on-menubar"),
     "menubar.item.hover": ("*|MenuBarItem:hover|background|$panel-lighten-2", "*|MenuBarItem:hover|color|$text"),
-    "menubar.item.active": ("*|MenuBarItem.-active|background|$primary", "*|MenuBarItem.-active|color|$on-primary"),
+    "menubar.item.active": ("*|MenuBarItem.-active|background|$menubar-active", "*|MenuBarItem.-active|color|$on-menubar-active"),
     "icon.hover": ("*|AnimatedIcon:hover|background|$secondary", "*|AnimatedIcon:hover|color|$on-secondary"),
     "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary", "*|IconPickerDialog .icon-cell.-selected|color|$on-primary"),
     "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$accent 15%",),

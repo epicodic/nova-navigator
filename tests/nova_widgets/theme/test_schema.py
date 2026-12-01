@@ -6,7 +6,12 @@ def test_key_counts() -> None:
     base = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "on-cursor", "selected", "dialog")
     scoped = ("dialog-border", "dialog-title", "dialog-edge", "dialog-primary", "dialog-success", "dialog-warning", "dialog-error")
     compare = ("compare-left-only", "compare-right-only", "compare-different")
-    assert (*base, *scoped, *compare, "response-background") == schema.UI_OPTIONAL_KEYS
+    menu = (
+        "border-focused", "pane-header", "on-selected", "menu", "on-menu", "menu-frame", "menu-shortcut", "menu-disabled",
+        "menu-highlight", "on-menu-highlight", "menu-highlight-frame", "on-menubar", "menubar", "menubar-active", "on-menubar-active",
+    )  # fmt: skip
+    assert (*base, *scoped, *compare, "response-background", *menu) == schema.UI_OPTIONAL_KEYS
+    assert len(schema.UI_OPTIONAL_KEYS) == 34
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24

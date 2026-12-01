@@ -433,6 +433,7 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
 
     COMPONENT_CLASSES: ClassVar[set[str]] = {
         "cursor",
+        "header-row",
         "highlight-directory",
         "highlight-hidden",
         "highlight-executable",
@@ -1038,6 +1039,7 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             cursor_color = cursor_style.color
 
         if y == 0:
+            style += Style(color=self.get_component_rich_style("header-row", partial=True).color)
             style += Style.from_meta({"row": -1})
             row_texts = (
                 self._columns[0].title,

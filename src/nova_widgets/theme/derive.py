@@ -32,6 +32,9 @@ _SHADE_STEP = 0.075  # Textual: one shade step is luminosity_spread (0.15) / 2
 _STEPS = 50
 _TINT = 0.12
 _STRONG = 0.25
+_PANEL_BLEND = 0.1  # Textual's generated `panel` without a `panel` key (a dark theme adds a boost, see build.theme_variables)
+_AUTO_MUTED = "auto 60%"
+_AUTO_DISABLED = "auto 38%"
 
 
 def _ratio(first: Color, second: Color) -> float:
@@ -101,6 +104,32 @@ def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Colo
     return scoped
 
 
+def _text_on(ui: Mapping[str, str], fill: Color, texts: Sequence[Color]) -> Color:
+    """Return the text colour on ``fill`` as ``on-<role>`` derives it: the best of ``texts`` with an ``on-fill``, else ``$text``."""
+    return _best(texts, [fill]) if "on-fill" in ui else _auto(fill)
+
+
+def _menu_colors(ui: Mapping[str, str], out: Mapping[str, Color], surface: Color) -> dict[str, Color]:
+    """Return the menu, menu-bar and pane variables; an absent key gives the colour the widget drew before the key existed."""
+    parse = Color.parse
+    foreground = parse(ui["foreground"])
+    menu = parse(ui["menu"]) if "menu" in ui else _role(ui, "primary")
+    frame = parse(ui["menu-frame"]) if "menu-frame" in ui else out["on-menu"]
+    return {
+        "menu": menu,
+        "menu-frame": frame,
+        "menu-highlight": parse(ui["menu-highlight"]) if "menu-highlight" in ui else _role(ui, "accent"),
+        "on-menu-highlight": parse(ui["on-menu-highlight"]) if "on-menu-highlight" in ui else out["on-accent"],
+        "menu-highlight-frame": parse(ui["menu-highlight-frame"]) if "menu-highlight-frame" in ui else frame,
+        "on-menubar": parse(ui["on-menubar"]) if "on-menubar" in ui else foreground,
+        "menubar": parse(ui["menubar"]) if "menubar" in ui else parse(ui["panel"]) if "panel" in ui else _opaque(surface.blend(parse(ui["primary"]), _PANEL_BLEND)),
+        "menubar-active": parse(ui["menubar-active"]) if "menubar-active" in ui else _role(ui, "primary"),
+        "on-menubar-active": parse(ui["on-menubar-active"]) if "on-menubar-active" in ui else out["on-primary"],
+        "pane-header": parse(ui["pane-header"]) if "pane-header" in ui else foreground,
+        "border-focused": parse(ui["border-focused"]) if "border-focused" in ui else _role(ui, "accent"),
+    }
+
+
 def _compare_colors(ui: Mapping[str, str], accent: Color) -> dict[str, Color]:
     """Return the file-compare colours: the optional ``compare-*`` keys, else warning, accent and error."""
     parse = Color.parse
@@ -123,7 +152,7 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
         "on-cursor": parse(ui["on-cursor"]) if "on-cursor" in ui else _best(texts, [cursor]) if "cursor" in ui else _auto(cursor),
         "on-cursor-blurred": _best(texts, [blurred]) if "cursor-blurred" in ui else foreground,
         "selected": _opaque(selected),
-        "on-selected": _best(texts, [selected]) if "selected" in ui else _shade(primary, 3),
+        "on-selected": parse(ui["on-selected"]) if "on-selected" in ui else _best(texts, [selected]) if "selected" in ui else _shade(primary, 3),
     }
     if "selected" in ui:
         out["input-selection-background"] = selected
@@ -153,8 +182,15 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
         out[f"{role}-hover"] = _opaque(_shade(fill, 2))
 
     out.update(_cursor_family(ui, texts))
-    # The open menu's text: the inherited foreground as 732fa39 drew it, when that reads on `$primary`; else the text on primary.
-    out["on-menu"] = foreground if _ratio(foreground, parse(ui["primary"])) >= _LABEL_MIN else out["on-primary"]
+    # The open menu's text: the inherited foreground as 732fa39 drew it, when that reads on the menu fill; else the text on it.
+    menu_fill = parse(ui["menu"]) if "menu" in ui else parse(ui["primary"])
+    if "on-menu" in ui:
+        out["on-menu"] = parse(ui["on-menu"])
+    elif _ratio(foreground, menu_fill) >= _LABEL_MIN:
+        out["on-menu"] = foreground
+    else:
+        out["on-menu"] = out["on-primary"] if "menu" not in ui else _text_on(ui, menu_fill, texts)
+    out.update(_menu_colors(ui, out, surface))
 
     for role in ("primary", "secondary", "success", "warning", "error"):
         out[f"{role}-tint"] = _opaque(background.blend(parse(ui[role]), _TINT))
@@ -188,4 +224,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out.update(_compare_colors(ui, accent))
 
     out["block-cursor-foreground"] = out["on-primary"]
-    return {name: color.hex for name, color in out.items()}
+    variables = {name: color.hex for name, color in out.items()}
+    # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
+    variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
+    variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
+    return variables

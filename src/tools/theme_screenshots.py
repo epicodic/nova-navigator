@@ -179,6 +179,14 @@ async def _view_menu_input(app: app_module.NovaNavigator, pilot: Pilot[None]) ->
     await pilot.pause()
 
 
+async def _view_menu_highlight(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # An open menu-bar menu with its title active and the third row highlighted (nothing on top of it).
+    await pilot.click(app._main_screen.query("MenuBarItem").first())
+    await pilot.pause()
+    await pilot.press("down", "down", "down")
+    await pilot.pause()
+
+
 async def _view_editor(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     await app.open_editor(LocalFilesystem.singleton().cwd() / "hello.py")
     await pilot.pause(0.3)
@@ -197,6 +205,7 @@ VIEWS: dict[str, _ViewAction] = {
     "dialog": _view_dialog,
     "menu": _view_menu,
     "menu-input": _view_menu_input,
+    "menu-highlight": _view_menu_highlight,
     "editor": _view_editor,
     "terminal": _view_terminal,
 }

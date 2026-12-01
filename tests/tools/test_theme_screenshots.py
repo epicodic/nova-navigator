@@ -26,6 +26,10 @@ def test_screenshot_themes_are_the_shipped_themes() -> None:
     assert set(ts.THEMES) == set(SHIPPED_ORDER)
 
 
+def test_menu_highlight_view_is_registered() -> None:
+    assert "menu-highlight" in ts.VIEWS
+
+
 def test_build_sample_has_every_kind(tmp_path: Path) -> None:
     sample = ts.build_sample(tmp_path)
     assert sample == tmp_path / "sample"

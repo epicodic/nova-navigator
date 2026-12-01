@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from textual.app import App, ComposeResult
 from textual.color import Color
 from textual.pilot import Pilot
+from textual.widget import Widget
 from textual.widgets import Static
 
 from nova_navigator.widgets.directory_browser import DirectoryBrowser, FilterWidget
@@ -77,16 +79,17 @@ class _FocusablePane(Static, can_focus=True):
 
 
 @asynccontextmanager
-async def _app(name: str = "nova-dark") -> AsyncIterator[tuple[Pilot[None], _LookApp]]:
+async def _app(name: str = "nova-dark", ui: dict[str, str] | None = None) -> AsyncIterator[tuple[Pilot[None], _LookApp]]:
     browser = make_browser(MockFilesystem({"/home/user/file_a.txt": b"hello"}))
-    app = _LookApp(_THEMES[name], browser)
+    theme = _THEMES[name] if ui is None else replace(_THEMES[name], ui={**_THEMES[name].ui, **ui})
+    app = _LookApp(theme, browser)
     async with app.run_test() as pilot:
         await pilot.pause()
         yield pilot, app
 
 
-def _component_rgb(menu: Menu, component: str) -> tuple[int, int, int] | None:
-    color = menu.get_component_rich_style(component, partial=True).color
+def _component_rgb(widget: Widget, component: str) -> tuple[int, int, int] | None:
+    color = widget.get_component_rich_style(component, partial=True).color
     return None if color is None else color.get_truecolor()[:3]
 
 
@@ -164,3 +167,61 @@ async def test_filter_bar_is_the_error_fill() -> None:
         label = filter_widget.query_one(Static)
         assert label.styles.background.rgb == app.expected("error-darken-2", "background")
         assert filter_widget.input.styles.background.rgb == app.expected("error", "background")
+
+
+# ACT15: the menu, menu-bar, pane and focus keys; each given key paints its role (no key, no change: Nova dark is pinned by SVG).
+_KEYED_UI = {
+    "menu": "#103050",
+    "on-menu": "#F0F0F0",
+    "menu-frame": "#D0A040",
+    "menu-highlight": "#F0F040",
+    "on-menu-highlight": "#101010",
+    "menu-highlight-frame": "#40F0F0",
+    "menubar": "#204060",
+    "on-menubar": "#C0C0FF",
+    "menubar-active": "#A04080",
+    "on-menubar-active": "#F8F8F8",
+    "pane-header": "#80F080",
+    "border-focused": "#E0A0FF",
+}
+
+
+def _rgb(hex_value: str) -> tuple[int, int, int]:
+    return Color.parse(hex_value).rgb
+
+
+@pytest.mark.asyncio
+async def test_keyed_menu_body_frame_and_highlight() -> None:
+    async with _app(ui=_KEYED_UI) as (_pilot, app):
+        assert app.menu.rich_style.bgcolor is not None
+        assert app.menu.rich_style.bgcolor.get_truecolor()[:3] == _rgb(_KEYED_UI["menu"])
+        assert app.menu.rich_style.color is not None
+        assert app.menu.rich_style.color.get_truecolor()[:3] == _rgb(_KEYED_UI["on-menu"])
+        assert _component_rgb(app.menu, "frame") == _rgb(_KEYED_UI["menu-frame"])
+        assert _component_rgb(app.menu, "highlight-frame") == _rgb(_KEYED_UI["menu-highlight-frame"])
+        highlight = app.menu.get_component_rich_style("highlight", partial=True)
+        assert highlight.bgcolor is not None
+        assert highlight.bgcolor.get_truecolor()[:3] == _rgb(_KEYED_UI["menu-highlight"])
+        assert _component_rgb(app.menu, "highlight") == _rgb(_KEYED_UI["on-menu-highlight"])
+
+
+@pytest.mark.asyncio
+async def test_keyed_menu_bar_and_active_title() -> None:
+    async with _app(ui=_KEYED_UI) as (_pilot, app):
+        assert app.bar.styles.background.rgb == _rgb(_KEYED_UI["menubar"])
+        assert app.bar.styles.color.rgb == _rgb(_KEYED_UI["on-menubar"])
+        item = app.query_one(MenuBarItem)
+        item.add_class("-active")
+        await _pilot.pause()
+        assert item.styles.background.rgb == _rgb(_KEYED_UI["menubar-active"])
+        assert item.styles.color.rgb == _rgb(_KEYED_UI["on-menubar-active"])
+
+
+@pytest.mark.asyncio
+async def test_keyed_pane_header_and_focused_border() -> None:
+    async with _app(ui=_KEYED_UI) as (pilot, app):
+        assert _component_rgb(app.browser, "header-row") == _rgb(_KEYED_UI["pane-header"])
+        app.left.remove_class("-sync-active")
+        app.left.focus()
+        await pilot.pause()
+        assert app.left.styles.border_top[1].rgb == _rgb(_KEYED_UI["border-focused"])

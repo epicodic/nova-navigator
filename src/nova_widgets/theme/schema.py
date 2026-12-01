@@ -21,6 +21,21 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "compare-right-only",
     "compare-different",
     "response-background",
+    "border-focused",
+    "pane-header",
+    "on-selected",
+    "menu",
+    "on-menu",
+    "menu-frame",
+    "menu-shortcut",
+    "menu-disabled",
+    "menu-highlight",
+    "on-menu-highlight",
+    "menu-highlight-frame",
+    "on-menubar",
+    "menubar",
+    "menubar-active",
+    "on-menubar-active",
 )
 
 FILETYPE_KEYS: tuple[str, ...] = (
