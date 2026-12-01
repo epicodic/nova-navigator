@@ -120,7 +120,7 @@ def _parse_section(name: str, source: str, section: str, table: dict[str, object
             errors.append(ThemeError(source, name, section, key, "unknown key"))
             continue
         try:
-            out[key] = parse_percent(value) if section == "ui" and key in UI_PERCENT_KEYS else parse_color(value)
+            out[key] = parse_percent(value) if key in UI_PERCENT_KEYS else parse_color(value)
         except ColorError as exc:
             errors.append(ThemeError(source, name, section, key, str(exc)))
 

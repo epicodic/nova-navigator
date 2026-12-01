@@ -36,10 +36,10 @@ _SHADE_STEP = 0.075  # Textual: one shade step is luminosity_spread (0.15) / 2
 _STEPS = 50
 _TINT = 0.12
 _STRONG = 0.25
+_FOCUS_TINT_DEFAULT = "5"
 # Textual's generated `panel` without a `panel` key (a dark theme adds a boost, see build.theme_variables)
 _PANEL_BLEND = 0.1
 _AUTO_MUTED = "auto 60%"
-_FOCUS_TINT_DEFAULT = "5"
 _AUTO_DISABLED = "auto 38%"
 
 
