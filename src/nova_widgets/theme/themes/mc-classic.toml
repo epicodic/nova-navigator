@@ -20,6 +20,7 @@ dialog = "#FCFCFC"
 dialog-border = "#232627"
 dialog-title = "#1D99F3"
 dialog-edge = "#232627"
+dialog-field-edge = "#1ABC9C"  # [core] input black;cyan: mc draws no frame around the field, so the edge is the field's own fill
 dialog-primary = "#1ABC9C"  # focus edge of a dialog control: mc draws a focused button and the input field in cyan ([dialog] dfocus black;cyan, [core] input black;cyan)
 dialog-success = "#1CDC9A"
 dialog-warning = "#FDBC4B"  # Nova-only (warning box; mc has none): role-valid yellow, mc skins/default.ini:39
@@ -41,6 +42,8 @@ on-menubar-active = "#FFFFFF"
 response-background = "#ED1515"
 input = "#1ABC9C"
 on-input = "#232627"
+field-selection = "#1ABC9C"  # [core] inputunchanged gray;cyan: the initial text of a field is cyan like the field (mc-real-c-dialog-mkdir row 17)
+on-field-selection = "#7F8C8D"  # inputunchanged gray = Konsole Color0Intense (bright black)
 focus-ring = "#1ABC9C"
 footer-key = "#232627"
 on-footer-key = "#FFFFFF"  # [buttonbar] hotkey white;black: default.ini:88 white = Color7Intense

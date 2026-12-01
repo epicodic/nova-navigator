@@ -63,6 +63,9 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "input": "#1ABC9C",  # [core] input black;cyan
         "focus-ring": "#1ABC9C",  # a focused field keeps the input cyan instead of the primary tint (DEC-58)
         "on-input": "#232627",
+        "dialog-field-edge": "#1ABC9C",  # [core] input black;cyan: no frame around the field, the edge is its own cyan
+        "field-selection": "#1ABC9C",  # [core] inputunchanged gray;cyan
+        "on-field-selection": "#7F8C8D",  # inputunchanged gray = Konsole Color0Intense
         "hintbar-label": "#232627",  # [buttonbar] button black;cyan (the footer fill is the cyan panel)
         "hintbar-key": "#232627",  # [buttonbar] hotkey white;black
         "on-hintbar-key": "#FFFFFF",

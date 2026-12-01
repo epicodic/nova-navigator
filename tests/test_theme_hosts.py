@@ -27,7 +27,7 @@ HOSTS: dict[str, Callable[[], App[Any]]] = {
     "WidgetTesterApp": widget_tester.WidgetTesterApp,
 }
 _ROLES = ("primary", "success", "warning", "error")
-DIALOG_SCOPED = {f"dialog-{name}" for name in ("border", "title", "edge", *_ROLES)} | {f"dialog-{role}-hover" for role in _ROLES} | {f"dialog-edge-{role}" for role in _ROLES}
+DIALOG_SCOPED = {f"dialog-{name}" for name in ("border", "title", "edge", "field-edge", *_ROLES)} | {f"dialog-{role}-hover" for role in _ROLES} | {f"dialog-edge-{role}" for role in _ROLES}
 DERIVED = {
     "on-primary",
     "on-secondary",
@@ -62,6 +62,8 @@ DERIVED = {
     "on-selected",
     "input",
     "on-input",
+    "field-selection-background",
+    "field-selection-foreground",
     "footer-key-background",
     "footer-key-foreground",
     "hintbar-label",

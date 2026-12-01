@@ -98,6 +98,8 @@ def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Colo
         "dialog-title": parse(ui["dialog-title"]) if "dialog-title" in ui else accent,
         "dialog-edge": parse(ui["dialog-edge"]) if "dialog-edge" in ui else surface,
     }
+    # The unfocused edge of a dialog text field (`Input.dialog-field`): the key when given, else the dialog edge.
+    scoped["dialog-field-edge"] = parse(ui["dialog-field-edge"]) if "dialog-field-edge" in ui else scoped["dialog-edge"]
     for role in ("primary", "success", "warning", "error"):
         key = f"dialog-{role}"
         scoped[key] = parse(ui[key]) if key in ui else _role(ui, role)
@@ -213,6 +215,9 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
         out["input-selection-foreground"] = foreground
         out["block-cursor-blurred-foreground"] = foreground
     out["block-cursor-blurred-background"] = list_blurred
+    # The selected text of a dialog text field (`Input.dialog-field`): the keys when given, else the input selection.
+    out["field-selection-background"] = parse(ui["field-selection"]) if "field-selection" in ui else out["input-selection-background"]
+    out["field-selection-foreground"] = parse(ui["on-field-selection"]) if "on-field-selection" in ui else out["input-selection-foreground"]
     return out
 
 
@@ -260,6 +265,32 @@ def _footer_colors(ui: Mapping[str, str], texts: list[Color], accent: Color, pan
         "hintbar-label": parse(ui["hintbar-label"]) if "hintbar-label" in ui else foreground,
         "hintbar-key": key,
         "on-hintbar-key": on_key,
+    }
+
+
+def _error_box_colors(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str, Color]:
+    """Return the error message box variables (`MessageBox(variant="error")`).
+
+    The fill is `error-darken-3` and the text the dialog's own text colour when the keys are absent, as before the keys existed.
+    """
+    parse = Color.parse
+    return {
+        "error-box": parse(ui["error-box"]) if "error-box" in ui else _shade(parse(ui["error"]), -3),
+        "on-error-box": parse(ui["on-error-box"]) if "on-error-box" in ui else out["on-dialog"],
+        "dialog-error-frame": parse(ui["dialog-error-frame"]) if "dialog-error-frame" in ui else out["dialog-frame-error"],
+    }
+
+
+def _focus_tints(ui: Mapping[str, str], foreground: Color) -> dict[str, str]:
+    """Return the focus tints as written-out ``<color> <percent>%`` strings (a theme variable cannot name another).
+
+    ``pane-focus-tint`` is that percentage of the foreground, 5 % when the key is absent, as `background-tint: $foreground 5%` drew it.
+    ``input-focus-tint`` is the tint of a focused dialog text field (`Input.dialog-field`): Textual's own 5 %; a theme with a `focus-ring` draws
+    none, its field keeps the fill it has unfocused (the ring replaces the focus look, as for the pane fields via `$focus-fill`).
+    """
+    return {
+        "pane-focus-tint": f"{foreground.hex} {ui.get('pane-focus-tint', _FOCUS_TINT_DEFAULT)}%",
+        "input-focus-tint": f"{foreground.hex} {0 if 'focus-ring' in ui else _FOCUS_TINT_DEFAULT}%",
     }
 
 
@@ -320,23 +351,13 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill,
     # else Textual's `$text`.
     out["on-response-background"] = foreground if _ratio(foreground, response) >= _TEXT_MIN else _auto(response)
-    # The error message box (`MessageBox(variant="error")`): its fill is `error-darken-3` and its text the dialog's own
-    # text colour when the keys are absent, as before the keys existed.
-    out["error-box"] = parse(ui["error-box"]) if "error-box" in ui else _shade(parse(ui["error"]), -3)
-    out["on-error-box"] = parse(ui["on-error-box"]) if "on-error-box" in ui else out["on-dialog"]
-    out["dialog-error-frame"] = parse(ui["dialog-error-frame"]) if "dialog-error-frame" in ui else out["dialog-frame-error"]
+    out.update(_error_box_colors(ui, out))
     out.update(_compare_colors(ui, accent))
 
     out["block-cursor-foreground"] = out["on-primary"]
     variables = {name: color.hex for name, color in out.items()}
     # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
     variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
-    # The focused pane's background-tint: that percentage of the foreground (written out, a theme variable cannot name
-    # another); 5 % when the key is absent, as `background-tint: $foreground 5%` drew it.
-    variables["pane-focus-tint"] = f"{foreground.hex} {ui.get('pane-focus-tint', _FOCUS_TINT_DEFAULT)}%"
-    # The tint of a focused dialog text field (`Input.dialog-field`): Textual's own `background-tint: $foreground 5%`;
-    # a theme with a `focus-ring` draws no tint, its field keeps the fill it has unfocused (the ring replaces the focus look,
-    # as for the pane fields via `$focus-fill`). Without a ring the dialog field looks as it did with Textual's own Input.
-    variables["input-focus-tint"] = f"{foreground.hex} {0 if 'focus-ring' in ui else _FOCUS_TINT_DEFAULT}%"
+    variables.update(_focus_tints(ui, foreground))
     variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
     return variables

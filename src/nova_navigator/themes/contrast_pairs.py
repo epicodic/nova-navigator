@@ -181,6 +181,8 @@ def _inputs() -> Iterator[Pair]:
     yield Pair("input.invalid.edge", "input, invalid: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.invalid.focus.edge", "input, invalid and focused: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.selection", "input: selected text", "$input-selection-foreground", (Layer("$surface"), Layer("$input-selection-background")), _T, "textual/design.py:477-483")
+    yield Pair("input.field.edge", "dialog field: frame against the dialog", "$dialog-field-edge", _DLG, _G, flat, tag="boundary")
+    yield Pair("input.field.selection", "dialog field: initial text (selected)", "$field-selection-foreground", _layers("$input", "$field-selection-background"), _T, textual)
     yield Pair("input.cursor", "input: cursor", "$input-cursor-foreground", _layers("$input-cursor-background"), _T, "textual/design.py:470-475")
     yield Pair(
         "listing.edge",
@@ -351,6 +353,11 @@ COVERS: dict[str, tuple[str, ...]] = {
         "*|#dialog_box Input.dialog-field|color|$on-input",
         "*|CopyMoveFilesDialog #destination|background|$surface",
         "*|CopyMoveFilesDialog #filter_pattern|background|$surface",
+    ),
+    "input.field.edge": ("*|#dialog_box Input.dialog-field|border|inner $dialog-field-edge",),
+    "input.field.selection": (
+        "*|#dialog_box Input.dialog-field > .input--selection|background|$field-selection-background",
+        "*|#dialog_box Input.dialog-field > .input--selection|color|$field-selection-foreground",
     ),
     "input.focus.text": (
         "*|Input:focus|background|$focus-fill",

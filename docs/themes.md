@@ -40,7 +40,7 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
 The optional set has 47 keys: the 19 that were there before, 24 added with the menu, input, footer, hint bar, pane-header and focus keys, `pane-focus-tint`, and the three error-box keys.
 
@@ -75,6 +75,8 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `on-menu-highlight` | `$on-menu-highlight`, the text of the highlighted row | `on-accent` |
 | `input` | `$input`, the fill of a text field (`Input`) | `surface` |
 | `on-input` | `$on-input`, the text of a text field, used as given | `foreground` |
+| `field-selection` | `$field-selection-background`, the selected text of a dialog text field (`Input.dialog-field`), which is the whole initial value when the dialog opens | the `$input-selection-background` value |
+| `on-field-selection` | `$field-selection-foreground`, the text colour of that selection | the `$input-selection-foreground` value |
 | `footer-key` | `$footer-key-background`, the fill of a footer key cell | transparent (Textual's own default) |
 | `on-footer-key` | `$footer-key-foreground`, the text of a footer key cell, used as given | the footer key derivation: `accent` when it reads on the panel, else `foreground` |
 | `hintbar-label` | `$hintbar-label`, the text of the main footer (the hint bar) labels | `foreground` |
@@ -106,6 +108,7 @@ The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rul
 | `dialog-border` | `$dialog-border` | frame of the dialog box | Textual's `$accent` |
 | `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | Textual's `$accent` |
 | `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
+| `dialog-field-edge` | `$dialog-field-edge` | blurred edge of a dialog text field (`Input.dialog-field`); a theme whose original draws no frame sets the field's own fill | `dialog-edge` |
 | `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
 | `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
 
@@ -303,6 +306,8 @@ Nova dark has no entry.
 The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$on-<role>` label when focused (the same `on-<role>` colour the check reads) and a `$text` label when hovered (`$<role>-lighten-2`).
 With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fill and draws its edge in the ring colour (`$focus-fill` and `$focus-edge`).
 A text field in a dialog that is a plain Textual `Input` (the name and user-menu input dialogs, class `dialog-field`) takes the same `$input` fill and `$on-input` text, and its focus tint is `$input-focus-tint`: the 5 % of `foreground` Textual draws, or none when the theme sets `focus-ring`.
+Its blurred edge is `$dialog-field-edge` and its selected text `$field-selection-background` / `$field-selection-foreground`; absent keys give `$dialog-edge` and the input selection, as before.
+`mc-classic` sets them to what mc draws: no frame (the edge is the field's cyan) and the initial text as `inputunchanged` (`#7F8C8D` on cyan, the real render of `mc-real-c-dialog-mkdir` row 17; `inputmark` is only the text the user marks).
 `mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
 Named gap: `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
 A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box` and its text `$on-error-box`.

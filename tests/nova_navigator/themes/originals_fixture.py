@@ -185,6 +185,8 @@ NOVA_DARK_732_VARS: dict[str, str] = {
     "block-hover-background": "#FFFFFF19",  # textual-dark boost; with an explicit [ui] panel Textual sets boost transparent -> black 10%
     "input-selection-background": "#368AE966",
     "input-selection-foreground": "#E0E0E0",
+    "field-selection-background": "#368AE966",  # the dialog field drew Textual's input selection at 732
+    "field-selection-foreground": "#E0E0E0",
     # scrollbar = Textual built-in
     "scrollbar": "#003054",
     "scrollbar-hover": "#003C6A",

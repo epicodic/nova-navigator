@@ -136,6 +136,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         if f"dialog-{role}" in theme.ui:
             return (f"ui.dialog-{role}",)
         return _optional(theme, "dialog-border", ("ui.accent",))
+    if name == "dialog-field-edge":
+        return _optional(theme, name, _derived_keys("dialog-edge", theme) or ())
     if name.startswith("dialog-edge-"):
         return _optional(theme, "dialog-edge", (f"ui.{name.removeprefix('dialog-edge-')}", "ui.background"))
     if name.startswith("dialog-") and name != "dialog-":
@@ -155,9 +157,12 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     menubar_active = _optional(theme, "menubar-active", ("ui.primary",))
     field = _optional(theme, "input", ("ui.surface",))
     ring = _optional(theme, "focus-ring", ("ui.primary",))
+    selection_text = (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",)
     table = {
         "input": field,
         "on-input": _optional(theme, "on-input", ("ui.foreground", *field)),
+        "field-selection-background": _optional(theme, "field-selection", selected),
+        "field-selection-foreground": _optional(theme, "on-field-selection", selection_text),
         "footer-key-background": _optional(theme, "footer-key", ("ui.background",)),
         "hintbar-label": _optional(theme, "hintbar-label", ("ui.foreground",)),
         "hintbar-key": _optional(theme, "hintbar-key", ("ui.foreground",)),
@@ -197,7 +202,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "selected": selected,
         "on-selected": _optional(theme, "on-selected", (*selected, *texts) if "selected" in theme.ui else selected),
         "input-selection-background": selected,
-        "input-selection-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
+        "input-selection-foreground": selection_text,
         "block-cursor-foreground": ("ui.primary", *texts) if "on-fill" in theme.ui else ("ui.primary",),
         "block-cursor-background": ("ui.primary",),
         "block-cursor-blurred-background": _optional(theme, "list-cursor-blurred", selected),

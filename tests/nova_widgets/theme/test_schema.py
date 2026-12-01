@@ -4,7 +4,7 @@ from nova_widgets.theme import schema
 def test_key_counts() -> None:
     assert len(schema.UI_REQUIRED_KEYS) == 9
     base = ("panel", "border-blurred", "on-fill", "cursor", "cursor-blurred", "on-cursor", "selected", "dialog")
-    scoped = ("dialog-border", "dialog-title", "dialog-edge", "dialog-primary", "dialog-success", "dialog-warning", "dialog-error")
+    scoped = ("dialog-border", "dialog-title", "dialog-edge", "dialog-field-edge", "dialog-primary", "dialog-success", "dialog-warning", "dialog-error")
     compare = ("compare-left-only", "compare-right-only", "compare-different")
     menu = (
         "border-focused", "pane-header", "on-selected", "menu", "on-menu", "menu-frame", "menu-shortcut", "menu-disabled",
@@ -13,6 +13,8 @@ def test_key_counts() -> None:
     control = (
         "input",
         "on-input",
+        "field-selection",
+        "on-field-selection",
         "footer-key",
         "on-footer-key",
         "hintbar-label",
@@ -26,7 +28,7 @@ def test_key_counts() -> None:
         "dialog-error-frame",
     )
     assert (*base, *scoped, *compare, "response-background", *menu, *control) == schema.UI_OPTIONAL_KEYS
-    assert len(schema.UI_OPTIONAL_KEYS) == 47
+    assert len(schema.UI_OPTIONAL_KEYS) == 50
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24

@@ -51,6 +51,11 @@
     Input.dialog-field {
         background: $input;
         color: $on-input;
+        border: inner $dialog-field-edge;
+    }
+    Input.dialog-field > .input--selection {
+        background: $field-selection-background;
+        color: $field-selection-foreground;
     }
     Input.dialog-field:focus {
         background: $input;
