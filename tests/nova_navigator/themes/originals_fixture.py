@@ -98,7 +98,7 @@ STATE_SAMPLES: tuple[StateSample, ...] = (
     StateSample("mc-real", "mc.menubar-active", "#232627", "#1ABC9C", "ACTIVE", None, "active bar item"),
     StateSample("mc-real", "mc.dialog-button-focus", "#1ABC9C", "#FCFCFC", "ACTIVE", None, "dfocus black;cyan on black;lightgray"),
     StateSample("mc-real", "mc.dialog-input", "#1ABC9C", "#FCFCFC", "ACTIVE", None, "input black;cyan on dialog"),
-    StateSample("breeze-dark", "breeze.hover-fill", "#1E5774", "#202326", "WEAK", None, "Selection alternate as hover tint on Window"),
+    StateSample("breeze-dark", "breeze.hover-fill", "#264A5E", "#1C1F22", "WEAK", None, "breezestyle.cpp:6025 focus alpha 0.3 over the menu body mix(Window, View, 0.3), breezehelper.cpp:200-203"),
     StateSample("breeze-dark", "breeze.hover-frame", "#3DAEE9", "#202326", "WEAK", "#3DAEE9", "DecorationHover frame"),
     StateSample("breeze-dark", "breeze.menubar-active", "#3DAEE9", "#292C30", "ACTIVE", None, "selection fill on Button bg"),
     StateSample("breeze-dark", "breeze.menubar-active-window", "#3DAEE9", "#202326", "ACTIVE", None, "selection fill on Window"),
@@ -122,7 +122,7 @@ STATE_SAMPLES: tuple[StateSample, ...] = (
     StateSample("solarized-dark-vscode", "soldark.input", "#003847", "#002B36", "WEAK", None, "input.background"),
     StateSample("solarized-dark-vscode", "soldark.statusbar", "#00212B", "#002B36", "WEAK", None, "statusBar.background"),
     StateSample("breeze-classic", "breeze-classic.selection-view", "#3DAEE9", "#FCFCFC", "ACTIVE", None, "BreezeClassic.colors [Colors:Selection] on [Colors:View]"),
-    StateSample("breeze-classic", "breeze-classic.menu-highlight", "#B9DCEF", "#EFF0F1", "ACTIVE", None, "breezestyle.cpp:6025 focusColor alpha 0.3 (Blend_Value 0.3 = 0x4D) on Window"),
+    StateSample("breeze-classic", "breeze-classic.menu-highlight", "#BCDFF1", "#F3F4F4", "ACTIVE", None, "breezestyle.cpp:6025 focus alpha 0.3 over the menu body mix(Window, View, 0.3)"),
     StateSample("oxygen", "oxygen.selection-view", "#43ACE8", "#FFFFFF", "ACTIVE", None, "Oxygen.colors [Colors:Selection] on [Colors:View]"),
     StateSample("oxygen-dark", "oxygen-dark.selection-view", "#F79F52", "#1E1D1D", "ACTIVE", None, "OxygenDark.colors [Colors:Selection] on [Colors:View]"),
 )
