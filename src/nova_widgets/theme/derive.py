@@ -241,6 +241,28 @@ def _control_colors(ui: Mapping[str, str], surface: Color, foreground: Color) ->
     }
 
 
+def _footer_colors(ui: Mapping[str, str], texts: list[Color], accent: Color, panel: Color) -> dict[str, Color]:
+    """Return the footer key text (Textual's `Footer`) and the hint bar variables: the label text, the key fill and the key text.
+
+    An absent key keeps the bar as it drew before: labels in the foreground, keys as bold reverse video of it
+    (the foreground as fill, the panel as text).
+    """
+    parse = Color.parse
+    foreground = texts[0]
+    footer_key_default = accent if _ratio(accent, panel) >= _TEXT_MIN else foreground
+    key = parse(ui["hintbar-key"]) if "hintbar-key" in ui else foreground
+    if "on-hintbar-key" in ui:
+        on_key = parse(ui["on-hintbar-key"])
+    else:
+        on_key = _best(texts, [key]) if "hintbar-key" in ui else panel
+    return {
+        "footer-key-foreground": parse(ui["on-footer-key"]) if "on-footer-key" in ui else footer_key_default,
+        "hintbar-label": parse(ui["hintbar-label"]) if "hintbar-label" in ui else foreground,
+        "hintbar-key": key,
+        "on-hintbar-key": on_key,
+    }
+
+
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     """Return the derived CSS variables (names without ``$``) for a theme's ``[ui]`` section."""
     parse = Color.parse
@@ -285,8 +307,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
 
     panel = parse(ui["panel"]) if "panel" in ui else surface
     accent = parse(ui["accent"])
-    footer_key_default = accent if _ratio(accent, panel) >= _TEXT_MIN else foreground
-    out["footer-key-foreground"] = parse(ui["on-footer-key"]) if "on-footer-key" in ui else footer_key_default
+    out.update(_footer_colors(ui, texts, accent, panel))
     out.update(_control_colors(ui, surface, foreground))
 
     dialog = parse(ui["dialog"]) if "dialog" in ui else TRANSPARENT

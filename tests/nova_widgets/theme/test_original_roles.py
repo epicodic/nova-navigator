@@ -63,6 +63,9 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "input": "#1ABC9C",  # [core] input black;cyan
         "focus-ring": "#1ABC9C",  # a focused field keeps the input cyan instead of the primary tint (DEC-58)
         "on-input": "#232627",
+        "hintbar-label": "#232627",  # [buttonbar] button black;cyan (the footer fill is the cyan panel)
+        "hintbar-key": "#232627",  # [buttonbar] hotkey white;black
+        "on-hintbar-key": "#FFFFFF",
         "footer-key-background": "#232627",  # [buttonbar] hotkey white;black
         "footer-key-foreground": "#FFFFFF",  # [buttonbar] hotkey white (default.ini:88 = Color7Intense)
         "response-background": "#ED1515",  # [error] _default_ white;red

@@ -44,6 +44,9 @@ on-input = "#232627"
 focus-ring = "#1ABC9C"
 footer-key = "#232627"
 on-footer-key = "#FFFFFF"  # [buttonbar] hotkey white;black: default.ini:88 white = Color7Intense
+hintbar-label = "#232627"  # [buttonbar] button black;cyan: the label is black on the footer fill (panel cyan)
+hintbar-key = "#232627"  # [buttonbar] hotkey white;black: the key cell fill
+on-hintbar-key = "#FFFFFF"  # [buttonbar] hotkey white (default.ini:88 white = Color7Intense)
 list-cursor-blurred = "#1ABC9C"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 

@@ -246,8 +246,8 @@ def _dialogs() -> Iterator[Pair]:
 
 def _bars() -> Iterator[Pair]:
     hint = "nova_widgets/keymap/hint_bar.py:41-54,106-130"
-    yield Pair("hintbar.text", "hint bar: labels", "$foreground", _PANEL, _T, hint)
-    yield Pair("hintbar.key", "hint bar: key chip (bold reverse)", "$panel", _layers("$foreground"), _T, hint)
+    yield Pair("hintbar.text", "hint bar: labels", "$hintbar-label", _PANEL, _T, hint)
+    yield Pair("hintbar.key", "hint bar: key chip", "$on-hintbar-key", _layers("$hintbar-key"), _T, hint)
     yield Pair("hintbar.chord", "hint bar: chord prefix", "$warning", _PANEL, _T, hint)
     yield Pair("hintbar.hint-dim", "hint bar: dim '[Esc] cancel'", "$foreground", _PANEL, _D, hint, dim=True)
     footer = "textual/widgets/_footer.py:35-65,145-200; textual/design.py:455-468"
@@ -429,7 +429,8 @@ COVERS: dict[str, tuple[str, ...]] = {
     "keybindings.sequence": ("*|KeyCaptureDialog #sequence_display|color|$on-dialog",),
     "localcopies.empty": ("*|LocalCopiesDialog #local_copies_empty|color|$on-dialog 75%",),
     "modeleditor.comment": ("*|ModelEditor .me-comment|color|$on-dialog 75%",),
-    "hintbar.text": ("*|HintBar|background|$panel", "*|HintBar|color|$foreground"),
+    "hintbar.text": ("*|HintBar|background|$panel", "*|HintBar|color|$hintbar-label"),
+    "hintbar.key": ("*|HintBar .hint-bar--key|background|$hintbar-key", "*|HintBar .hint-bar--key|color|$on-hintbar-key"),
     "hintbar.chord": ("*|HintBar .hint-bar--chord|color|$warning",),
     "terminal.default": ("*|Terminal|background|$term-background", "*|Terminal|color|$term-foreground"),
     "editor.status": ("*|#status_line|background|$panel", "*|#status_line|color|$text"),

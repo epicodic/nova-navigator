@@ -42,7 +42,7 @@ Top-level keys:
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
 Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 41 keys: the 19 that were there before, 21 added with the menu, input, footer, pane-header and focus keys, and `pane-focus-tint`.
+The optional set has 44 keys: the 19 that were there before, 24 added with the menu, input, footer, hint bar, pane-header and focus keys, and `pane-focus-tint`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -74,6 +74,9 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `on-input` | `$on-input`, the text of a text field, used as given | `foreground` |
 | `footer-key` | `$footer-key-background`, the fill of a footer key cell | transparent (Textual's own default) |
 | `on-footer-key` | `$footer-key-foreground`, the text of a footer key cell, used as given | the footer key derivation: `accent` when it reads on the panel, else `foreground` |
+| `hintbar-label` | `$hintbar-label`, the text of the main footer (the hint bar) labels | `foreground` |
+| `hintbar-key` | `$hintbar-key`, the fill of a hint bar key cell. Unlike `footer-key`, which colours only Textual's `Footer` (the dialog footer), this key and the two around it colour the main footer | `foreground` (the bar draws its keys as bold reverse video) |
+| `on-hintbar-key` | `$on-hintbar-key`, the text of a hint bar key cell, used as given | the `panel` colour when `hintbar-key` is absent (reverse video); else the best readable candidate over `hintbar-key` |
 | `list-cursor-blurred` | `$list-cursor-blurred`, the blurred cursor row of lists and trees (`$block-cursor-blurred-background`), decoupled from `selected` | `selected` when it is set, else `primary` at 30% |
 | `focus-ring` | `$focus-edge`, the border colour of a focused `Input` or `Select` (drawn as the edge, the fill stays as unfocused); `$focus-frame` is what the state check measures | absent: the focus fill `primary` at 25% (`$focus-fill`) and edge the same |
 | `pane-focus-tint` | `$pane-focus-tint`, the `background-tint` of the focused file pane (`DirectoryBrowser:focus` in `nn.tcss`); the value is a number from 0 to 100, the percentage of `foreground` laid over the pane, not a color (booleans, strings and values outside 0..100 are rejected); `0` draws no tint | absent: 5, the tint Nova dark draws. Eight shipped themes set `0` (the original draws no tint): `mc-classic`, `nord`, `solarized-dark`, `solarized-light`, `breeze-dark`, `breeze-classic`, `oxygen` and `oxygen-dark`; `nova-dark` and `nova-light` are Nova themes without an external original and leave it absent |
@@ -136,6 +139,7 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | `$success-strong` | `success` blended 25 % toward `foreground`, the border of the focused pane in sync mode |
 | `$border-blurred` | frame color of unfocused panes and fields; the scrollbar colors are Textual's own |
 | `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
+| `$hintbar-label`, `$hintbar-key`, `$on-hintbar-key` | the hint bar's label text, key fill and key text; with none of the keys set they are `foreground`, `foreground` and `panel`, and the bar draws its keys as bold reverse video as it always did |
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
 | `$on-menu` | text of an open menu: `foreground` (the inherited text colour of `732fa39`) when it reaches 3.0 on `primary`, else `$on-primary` |
 | `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
@@ -435,15 +439,15 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
-| `mc-classic` | 177 | 102 | 26 | 1 | 48 | 0 |
+| `mc-classic` | 175 | 100 | 26 | 1 | 48 | 0 |
 | `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
 | `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
 | `breeze-classic` | 42 | 5 | 19 | 0 | 18 | 0 |
 | `oxygen` | 36 | 10 | 13 | 1 | 12 | 0 |
 | `oxygen-dark` | 26 | 8 | 2 | 0 | 16 | 0 |
 | `solarized-dark` | 69 | 9 | 22 | 1 | 37 | 0 |
-| `solarized-light` | 157 | 57 | 26 | 1 | 73 | 0 |
-| Total | 567 | 203 | 125 | 4 | 235 | 0 |
+| `solarized-light` | 156 | 56 | 26 | 1 | 73 | 0 |
+| Total | 564 | 200 | 125 | 4 | 235 | 0 |
 
 The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
 
@@ -732,6 +736,7 @@ Its 15 findings are all "no original" (see the reasons below).
 **mc-classic.** The mc 4.8.30 default skin on the Konsole Breeze palette.
 The menu bar and the open menu are cyan with white text, and the highlighted row is black.
 The panes are blue with white frames, and the button bar is black on cyan with white hotkeys.
+`hintbar-label` `#232627` on the cyan `panel`, `hintbar-key` `#232627` and `on-hintbar-key` `#FFFFFF` draw it (mc `[buttonbar]`: `button black;cyan`, `hotkey white;black`); the main footer is the hint bar, which `footer-key` does not colour.
 `focus-ring` is the skin's cyan, so a focused input keeps mc's colour.
 `list-cursor-blurred` is the cyan that mc's list box always draws, and `cursor-blurred` is the pane blue, because mc does not draw a blurred row.
 Dialogs use the skin's colours: a white fill, a black frame and a blue title.

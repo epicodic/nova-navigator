@@ -7,19 +7,10 @@ from ``src``.
 
 from __future__ import annotations
 
-_HINT_BAR = (
-    "mechanism: the main footer is the HintBar, which draws every label in `$foreground` and every key as bold reverse video "
-    "of it; `footer-key` and `on-footer-key` colour only Textual's `Footer` (the dialog footer), and no key sets a label colour"
-)
 _GRADIENT = "named gap (DEC-65 Q5, DEC-68.5): the original draws a gradient hole, no flat colour; the derived default (accent) is kept"
 _GRADIENT_TEXT = "consequence of the gradient gap: the original keeps the WindowText colour on its gradient, the text on the derived accent fill is chosen for contrast on that fill"
 
 DIFFERENCES: dict[str, dict[str, tuple[str, str]]] = {
-    "mc-classic": {
-        "foot-t": ("#FCFCFC", _HINT_BAR),
-        "foot-k": ("#1ABC9C", _HINT_BAR),
-        "foot-k-bg": ("#FCFCFC", _HINT_BAR),
-    },
     "nord": {
         "sel": ("#4C566A", "analogy, port has no marked-row role (DEC-65 Q4): nord3 kept; the nearest port role, list.inactiveSelectionBackground #434C5E, is already the blurred cursor"),
     },
