@@ -98,6 +98,11 @@ def _optional(theme: ResolvedTheme, key: str, fallback: tuple[str, ...]) -> tupl
     return (f"ui.{key}",) if key in theme.ui else fallback
 
 
+def _generated_panel(theme: ResolvedTheme) -> tuple[str, ...]:
+    """Keys behind the panel Textual generates when the theme sets none (a dark theme adds a boost from the background)."""
+    return ("ui.surface", "ui.primary", "ui.background") if theme.dark else ("ui.surface", "ui.primary")
+
+
 def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     """Theme keys behind a variable computed by ``nova_widgets.theme.derive``; ``None`` when ``name`` is not one."""
     texts = ("ui.foreground", "ui.background", *(("ui.on-fill",) if "on-fill" in theme.ui else ()))
@@ -145,7 +150,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "on-input": _optional(theme, "on-input", ("ui.foreground", *field)),
         "footer-key-background": _optional(theme, "footer-key", ("ui.background",)),
         "list-cursor-blurred": _optional(theme, "list-cursor-blurred", selected),
-        "focus-fill": (*field, "ui.primary"),
+        "focus-fill": field if "focus-ring" in theme.ui else ("ui.primary",),
         "focus-edge": ring,
         "focus-frame": ring,
         "menu": menu_fill,
@@ -157,7 +162,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "menu-shortcut": _optional(theme, "menu-shortcut", ()),
         "menu-disabled": _optional(theme, "menu-disabled", ()),
         "on-menubar": _optional(theme, "on-menubar", ("ui.foreground",)),
-        "menubar": _optional(theme, "menubar", ("ui.panel",) if "panel" in theme.ui else ("ui.surface", "ui.primary")),
+        "menubar": _optional(theme, "menubar", ("ui.panel",) if "panel" in theme.ui else _generated_panel(theme)),
         "menubar-active": menubar_active,
         "on-menubar-active": _optional(theme, "on-menubar-active", (*menubar_active, *texts) if "on-fill" in theme.ui else menubar_active),
         "pane-header": _optional(theme, "pane-header", ("ui.foreground",)),

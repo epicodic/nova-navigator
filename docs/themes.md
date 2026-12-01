@@ -789,7 +789,8 @@ The following values replace the earlier summaries, which were checked again aga
 - Breeze Dark menu frame: `#4C4E51` (the window and window text mixed at 20 percent), not a plain grey.
 - Breeze Dark highlight: fill `#264A5E` with outline `#5ABAEC`, from the Breeze row focus rectangle.
 - Breeze Classic menu: body `#F3F4F4`, frame `#C6C8C9`, highlight `#BCDFF1` with outline `#399ACC`; the earlier note gave the window colour and a formula only.
-- Breeze inactive selection: the window colour tinted 40 percent toward the selection colour, as the scheme computes it when `ChangeSelectionColor` is set. The earlier note assumed the normal selection colour.
+- Breeze inactive selection: the window colour tinted 40 percent toward the selection colour, as the scheme computes it when `ChangeSelectionColor` is set.
+  The earlier note assumed the normal selection colour.
 - Oxygen and Oxygen Dark menu highlight: the default mode is the gradient `MM_DARK`, not the flat subtle mode; no flat highlight value is taken from the subtle mode.
 - mc classic file types: images use brightcyan (`#16A085`), documents brown (`#F67400`), and hidden files are not dimmed (confirmed on a real mc render).
 - Oxygen and Oxygen Dark ground, selection and decoration values: unchanged, confirmed against the colour files.

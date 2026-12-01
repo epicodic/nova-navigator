@@ -256,3 +256,33 @@ def test_dialog_frame_falls_back_to_dialog_border() -> None:
     assert theme_keys("dialog-frame-success", dataclasses.replace(theme, ui={**no_role, "dialog-success": "#654321"})) == ("ui.dialog-success",)
     bare = dataclasses.replace(theme, ui={k: v for k, v in no_role.items() if k != "dialog-border"})
     assert theme_keys("dialog-frame-success", bare) == ("ui.accent",)
+
+
+def _without(theme: ResolvedTheme, *keys: str) -> ResolvedTheme:
+    return dataclasses.replace(theme, ui={k: v for k, v in theme.ui.items() if k not in keys})
+
+
+def test_focus_fill_provenance_follows_the_derivation_with_and_without_a_ring() -> None:
+    theme = _themes()["solarized-dark"]
+    assert "input" in theme.ui
+    no_ring = _without(theme, "focus-ring")
+    ring = dataclasses.replace(theme, ui={**theme.ui, "focus-ring": "#123456"})
+    # Without a ring the fill is `$primary 25%`: the input colour plays no part, so it is not a source.
+    assert theme_keys("focus-fill", no_ring) == ("ui.primary",)
+    # With a ring the fill is the input colour as it is unfocused.
+    assert theme_keys("focus-fill", ring) == ("ui.input",)
+    other = dataclasses.replace(no_ring, ui={**no_ring.ui, "input": "#ABCDEF"})
+    assert resolve_variables(other)["focus-fill"] == resolve_variables(no_ring)["focus-fill"]
+    other_ring = dataclasses.replace(ring, ui={**ring.ui, "input": "#ABCDEF"})
+    assert resolve_variables(other_ring)["focus-fill"] != resolve_variables(ring)["focus-fill"]
+
+
+def test_menubar_without_menubar_and_panel_names_the_generated_panel_sources() -> None:
+    """Textual's generated dark panel is surface blended with primary plus a boost from the background's contrast text."""
+    theme = _without(_themes()["nord"], "menubar", "panel")
+    assert theme.dark
+    assert theme_keys("menubar", theme) == ("ui.surface", "ui.primary", "ui.background")
+    lighter = dataclasses.replace(theme, ui={**theme.ui, "background": "#FFFFFF"})
+    assert resolve_variables(lighter)["menubar"] != resolve_variables(theme)["menubar"]
+    light = dataclasses.replace(theme, dark=False)
+    assert theme_keys("menubar", light) == ("ui.surface", "ui.primary")

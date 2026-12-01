@@ -1,11 +1,11 @@
-"""Nova dark renders byte-identically to its pre-ACT15 look (DEC-58, DEC-65 R5)."""
+"""Nova dark renders byte-identically to its look before the palette themes (DEC-58, DEC-65 R5)."""
 
 from __future__ import annotations
 
 import hashlib
+import os
 from collections.abc import Iterator
 from pathlib import Path
-from tempfile import gettempdir
 
 import pytest
 
@@ -13,7 +13,9 @@ from nova_navigator.config import conf_
 from tests.nova_navigator.themes.nova_dark_identity import NOVA_DARK_SVG_SHA256
 from tools import theme_screenshots as ts
 
-ROOT = Path(gettempdir()) / "nova-theme-identity"  # the pane header prints the sample path, so the root is fixed
+# The pane header prints the sample path and the pinned hashes were made at /tmp/nova-theme-identity,
+# so the root is that fixed path: built from the separator (not gettempdir) so a TMPDIR cannot move it.
+ROOT = Path(os.sep) / "tmp" / "nova-theme-identity"
 
 
 @pytest.fixture(autouse=True)

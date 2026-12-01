@@ -1,16 +1,18 @@
 """Contrast-aware variables derived from a theme's ``[ui]`` colors (see ``docs/themes.md``, "Derived variables").
 
-Every value is computed from the theme's own colors; the optional keys ``on-fill``, ``cursor``, ``cursor-blurred``, ``on-cursor``,
-``selected``, ``dialog``, ``response-background`` and ``compare-*`` override the derivation.
-Absent keys follow Textual's own formulas (``textual-dark`` is what the app looked like before themes existed): text on a fill
-is ``auto 87%``, ``<role>-hover`` is ``<role>-lighten-2``, ``cursor`` is ``accent-darken-3``, ``cursor-blurred`` is
-``background-lighten-2``, ``selected`` is ``primary-darken-1``.
+Every value is computed from the theme's own colors; the optional keys ``on-fill``, ``cursor``, ``cursor-blurred``,
+``on-cursor``, ``selected``, ``dialog``, ``response-background`` and ``compare-*`` override the derivation.
+Absent keys follow Textual's own formulas (``textual-dark`` is what the app looked like before themes existed):
+text on a fill is ``auto 87%``, ``<role>-hover`` is ``<role>-lighten-2``, ``cursor`` is ``accent-darken-3``,
+``cursor-blurred`` is ``background-lighten-2``, ``selected`` is ``primary-darken-1``.
 The dialog-scoped keys (``dialog-border``, ``dialog-title``, ``dialog-edge``, ``dialog-primary``, ``dialog-success``,
 ``dialog-warning``, ``dialog-error``) colour only what is drawn on the dialog fill; absent, each variable equals the
 colour the dialog used before the key existed.
-A dialog-scoped fallback is Textual's own role variable (``$accent`` passes through ``lighten(0)``, so ``#FFA62B`` is ``#FEA62B``);
-``dialog-edge-<role>`` is the unfocused edge of a flat role button, which Textual draws in the button's own ``<role>-muted`` fill.
-``on-menu`` and ``on-response-background`` are the foreground when it reads on the menu or response fill, as the original drew them.
+A dialog-scoped fallback is Textual's own role variable (``$accent`` passes through ``lighten(0)``, so ``#FFA62B`` is
+``#FEA62B``); ``dialog-edge-<role>`` is the unfocused edge of a flat role button, which Textual draws in the button's
+own ``<role>-muted`` fill.
+``on-menu`` and ``on-response-background`` are the foreground when it reads on the menu or response fill, as the
+original drew them.
 The result feeds ``Theme.variables``, so a derived variable can also replace a Textual variable of the same name.
 """
 
@@ -27,14 +29,15 @@ FILL_ROLES: tuple[str, ...] = ("primary", "secondary", "accent", "success", "war
 
 _BORDER_MIN = 4.6
 _TEXT_MIN = 4.5
-# Text on a state fill; Nova dark's menu text measures 3.43. Stays at the pre-ACT15 3.0 of model.LABEL_MIN (now 2.30),
+# Text on a state fill; Nova dark's menu text measures 3.43. Stays at the earlier 3.0 of model.LABEL_MIN (now 2.30),
 # so the derived colours do not change.
 _LABEL_MIN = 3.0
 _SHADE_STEP = 0.075  # Textual: one shade step is luminosity_spread (0.15) / 2
 _STEPS = 50
 _TINT = 0.12
 _STRONG = 0.25
-_PANEL_BLEND = 0.1  # Textual's generated `panel` without a `panel` key (a dark theme adds a boost, see build.theme_variables)
+# Textual's generated `panel` without a `panel` key (a dark theme adds a boost, see build.theme_variables)
+_PANEL_BLEND = 0.1
 _AUTO_MUTED = "auto 60%"
 _AUTO_DISABLED = "auto 38%"
 
@@ -66,19 +69,22 @@ def _shade(color: Color, steps: int) -> Color:
 def _auto(fill: Color) -> Color:
     """Return Textual's ``$text`` (``auto 87%``) evaluated over ``fill`` as Textual's role variable holds it.
 
-    Textual's own ``$primary`` etc. pass through its shade function (``lighten(0)``), which can move a channel by one step.
+    Textual's own ``$primary`` etc. pass through its shade function (``lighten(0)``), which can move a channel by one.
     """
     fill = fill.lighten(0)
     return _opaque(fill + fill.get_contrast_text(0.87))
 
 
 def _role(ui: Mapping[str, str], role: str) -> Color:
-    """Return Textual's ``$<role>``: the theme's color through ``lighten(0)``, which can move a channel by one (#FFA62B is #FEA62B)."""
+    """Return Textual's ``$<role>``: the theme's color through ``lighten(0)``, which can move a channel by one.
+
+    ``#FFA62B`` becomes ``#FEA62B``.
+    """
     return Color.parse(ui[role]).lighten(0)
 
 
 def _muted(ui: Mapping[str, str], role: str) -> Color:
-    """Return Textual's ``$<role>-muted``, the fill of a flat role button: the role blended 70% toward the background."""
+    """Return Textual's ``$<role>-muted``: the role blended 70% toward the background (a flat role button's fill)."""
     return Color.parse(ui[role]).blend(Color.parse(ui["background"]), 0.7)
 
 
@@ -101,18 +107,34 @@ def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Colo
         key = f"dialog-{role}"
         scoped[f"dialog-frame-{role}"] = parse(ui[key]) if key in ui else scoped["dialog-border"]
     for role in ("primary", "success", "warning", "error"):
-        # The unfocused edge of a flat role button: the key when given, else the button's own fill (732fa39: `block $<role>-muted`).
+        # The unfocused edge of a flat role button: the key when given, else the button's own fill
+        # (732fa39: `block $<role>-muted`).
         scoped[f"dialog-edge-{role}"] = scoped["dialog-edge"] if "dialog-edge" in ui else _muted(ui, role)
     return scoped
 
 
 def _text_on(ui: Mapping[str, str], fill: Color, texts: Sequence[Color]) -> Color:
-    """Return the text colour on ``fill`` as ``on-<role>`` derives it: the best of ``texts`` with an ``on-fill``, else ``$text``."""
+    """Return the text colour on ``fill`` as ``on-<role>`` derives it.
+
+    That is the best of ``texts`` with an ``on-fill``, else ``$text``.
+    """
     return _best(texts, [fill]) if "on-fill" in ui else _auto(fill)
 
 
+def _menubar(ui: Mapping[str, str], surface: Color) -> Color:
+    """Return the menu bar fill: the key, else the panel, else Textual's panel blend (build adds the boost)."""
+    if "menubar" in ui:
+        return Color.parse(ui["menubar"])
+    if "panel" in ui:
+        return Color.parse(ui["panel"])
+    return _opaque(surface.blend(Color.parse(ui["primary"]), _PANEL_BLEND))
+
+
 def _menu_colors(ui: Mapping[str, str], out: Mapping[str, Color], surface: Color) -> dict[str, Color]:
-    """Return the menu, menu-bar and pane variables; an absent key gives the colour the widget drew before the key existed."""
+    """Return the menu, menu-bar and pane variables.
+
+    An absent key gives the colour the widget drew before the key existed.
+    """
     parse = Color.parse
     foreground = parse(ui["foreground"])
     menu = parse(ui["menu"]) if "menu" in ui else _role(ui, "primary")
@@ -124,7 +146,7 @@ def _menu_colors(ui: Mapping[str, str], out: Mapping[str, Color], surface: Color
         "on-menu-highlight": parse(ui["on-menu-highlight"]) if "on-menu-highlight" in ui else out["on-accent"],
         "menu-highlight-frame": parse(ui["menu-highlight-frame"]) if "menu-highlight-frame" in ui else frame,
         "on-menubar": parse(ui["on-menubar"]) if "on-menubar" in ui else foreground,
-        "menubar": parse(ui["menubar"]) if "menubar" in ui else parse(ui["panel"]) if "panel" in ui else _opaque(surface.blend(parse(ui["primary"]), _PANEL_BLEND)),
+        "menubar": _menubar(ui, surface),
         "menubar-active": parse(ui["menubar-active"]) if "menubar-active" in ui else _role(ui, "primary"),
         "on-menubar-active": parse(ui["on-menubar-active"]) if "on-menubar-active" in ui else out["on-primary"],
         "pane-header": parse(ui["pane-header"]) if "pane-header" in ui else foreground,
@@ -141,6 +163,29 @@ def _compare_colors(ui: Mapping[str, str], accent: Color) -> dict[str, Color]:
     return {"compare-left-only": left, "compare-right-only": right, "compare-different": different}
 
 
+def _list_blurred(ui: Mapping[str, str], selected: Color, primary: Color) -> Color:
+    """Return the unfocused list cursor: the key, else the selected fill when set, else ``$primary 30%``."""
+    if "list-cursor-blurred" in ui:
+        return Color.parse(ui["list-cursor-blurred"])
+    if "selected" in ui:
+        return _opaque(selected)
+    return primary.with_alpha(0.3)
+
+
+def _on_cursor(ui: Mapping[str, str], cursor: Color, texts: Sequence[Color]) -> Color:
+    """Return the text on the cursor row: the key, else the best text on a given cursor, else Textual's ``$text``."""
+    if "on-cursor" in ui:
+        return Color.parse(ui["on-cursor"])
+    return _best(texts, [cursor]) if "cursor" in ui else _auto(cursor)
+
+
+def _on_selected(ui: Mapping[str, str], selected: Color, primary: Color, texts: Sequence[Color]) -> Color:
+    """Return the text on the selected row: the key, else the best text on a given fill, else ``primary-lighten-3``."""
+    if "on-selected" in ui:
+        return Color.parse(ui["on-selected"])
+    return _best(texts, [selected]) if "selected" in ui else _shade(primary, 3)
+
+
 def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, Color]:
     """Return the cursor-row, selected-row and selection colours: the optional keys, else Textual's own formulas."""
     parse = Color.parse
@@ -148,15 +193,15 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
     cursor = parse(ui["cursor"]) if "cursor" in ui else _shade(parse(ui["accent"]), -3)
     blurred = parse(ui["cursor-blurred"]) if "cursor-blurred" in ui else _shade(background, 2)
     selected = parse(ui["selected"]) if "selected" in ui else _shade(primary, -1)
-    list_blurred = parse(ui["list-cursor-blurred"]) if "list-cursor-blurred" in ui else _opaque(selected) if "selected" in ui else primary.with_alpha(0.3)
+    list_blurred = _list_blurred(ui, selected, primary)
     out = {
         "list-cursor-blurred": list_blurred,
         "cursor": _opaque(cursor),
         "cursor-blurred": _opaque(blurred),
-        "on-cursor": parse(ui["on-cursor"]) if "on-cursor" in ui else _best(texts, [cursor]) if "cursor" in ui else _auto(cursor),
+        "on-cursor": _on_cursor(ui, cursor, texts),
         "on-cursor-blurred": _best(texts, [blurred]) if "cursor-blurred" in ui else foreground,
         "selected": _opaque(selected),
-        "on-selected": parse(ui["on-selected"]) if "on-selected" in ui else _best(texts, [selected]) if "selected" in ui else _shade(primary, 3),
+        "on-selected": _on_selected(ui, selected, primary, texts),
     }
     if "selected" in ui:
         out["input-selection-background"] = selected
@@ -171,14 +216,20 @@ def _cursor_family(ui: Mapping[str, str], texts: Sequence[Color]) -> dict[str, C
 
 
 def _control_colors(ui: Mapping[str, str], surface: Color, foreground: Color) -> dict[str, Color]:
-    """Return the input, footer-key and focus-ring variables; an absent key keeps the look the control drew before it existed."""
+    """Return the input, footer-key and focus-ring variables.
+
+    An absent key keeps the look the control drew before it existed.
+    """
     parse = Color.parse
     field = parse(ui["input"]) if "input" in ui else _opaque(surface)
-    on_field = parse(ui["on-input"]) if "on-input" in ui else foreground  # Textual's Input draws `$foreground`; the pair check reports a weak one
-    # Textual's `$primary 25%`; 64/255 is the nearest 8-bit alpha (0.25 truncates to 3F, which the check then reads as a different fill)
+    # Textual's Input draws `$foreground`; the pair check reports a weak one
+    on_field = parse(ui["on-input"]) if "on-input" in ui else foreground
+    # Textual's `$primary 25%`; 64/255 is the nearest 8-bit alpha
+    # (0.25 truncates to 3F, which the check then reads as a different fill)
     primary_quarter = _role(ui, "primary").with_alpha(64 / 255)
     ring = parse(ui["focus-ring"]) if "focus-ring" in ui else None
-    # The ring replaces the focus edge and leaves the fill as it is unfocused; the focus frame is what the state check measures.
+    # The ring replaces the focus edge and leaves the fill as it is unfocused;
+    # the focus frame is what the state check measures.
     return {
         "input": field,
         "on-input": on_field,
@@ -204,7 +255,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
         out[f"{role}-hover"] = _opaque(_shade(fill, 2))
 
     out.update(_cursor_family(ui, texts))
-    # The open menu's text: the inherited foreground as 732fa39 drew it, when that reads on the menu fill; else the text on it.
+    # The open menu's text: the inherited foreground as 732fa39 drew it, when that reads on the menu fill;
+    # else the text on it.
     menu_fill = parse(ui["menu"]) if "menu" in ui else parse(ui["primary"])
     if "on-menu" in ui:
         out["on-menu"] = parse(ui["on-menu"])
@@ -243,7 +295,8 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out.update(_dialog_scoped(ui, surface, out))
     response = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
     out["response-background"] = response
-    # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill, else Textual's `$text`.
+    # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill,
+    # else Textual's `$text`.
     out["on-response-background"] = foreground if _ratio(foreground, response) >= _TEXT_MIN else _auto(response)
     out.update(_compare_colors(ui, accent))
 

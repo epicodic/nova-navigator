@@ -578,8 +578,8 @@ def _reclassify(pair: Pair) -> Pair | None:
     - ``SEMANTIC``: the six error-status ids in ``_SEMANTIC_IDS``.
     - ``INACTIVE``: scrollbar thumbs and every disabled control (``*.disabled``, dimmed text).
     - ``FIELD``: every ``tag="boundary"`` edge.
-    - ``FRAME`` (ACT15 C1): frames and borders of menus, dialogs, panes and the editor (ids containing ``.border``).
-    - ``BODY`` (ACT15 C2): pane and editor body text on its ground (``_BODY_IDS``).
+    - ``FRAME``: frames and borders of menus, dialogs, panes and the editor (ids containing ``.border``).
+    - ``BODY``: pane and editor body text on its ground (``_BODY_IDS``).
     - dropped: ``compare.*.cursor-focused`` (the original draws the item colour there unreadably).
     """
     if ".compare." in pair.id and pair.id.endswith(".cursor-focused"):
@@ -614,4 +614,4 @@ def _reclassify(pair: Pair) -> Pair | None:
 
 
 PAIRS: tuple[Pair, ...] = tuple(replace(fixed, covers=COVERS.get(fixed.id, fixed.covers)) for fixed in (_reclassify(pair) for pair in _all()) if fixed is not None)
-"""Every declared pair; ``covers`` lists the CSS rule-id patterns each pair accounts for (Task 3)."""
+"""Every declared pair; ``covers`` lists the CSS rule-id patterns each pair accounts for."""
