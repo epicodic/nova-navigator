@@ -1,4 +1,4 @@
-"""The role-candidate table of the palette themes lists only published palette colours of real theme keys (DEC-45)."""
+"""The role-candidate table of the palette themes lists only published palette colours of real theme keys."""
 
 from __future__ import annotations
 
@@ -11,7 +11,14 @@ from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import load_themes, shipped_themes_dir
 from nova_widgets.theme.contrast import check_theme
-from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_CHROME_KEYS, SYNTAX_TOKENS, TERMINAL_KEYS, UI_OPTIONAL_KEYS, UI_REQUIRED_KEYS
+from nova_widgets.theme.schema import (
+    FILETYPE_KEYS,
+    SYNTAX_CHROME_KEYS,
+    SYNTAX_TOKENS,
+    TERMINAL_KEYS,
+    UI_OPTIONAL_KEYS,
+    UI_REQUIRED_KEYS,
+)
 from nova_widgets.theme.wcag import contrast_ratio, format_ratio
 from tests.nova_navigator.themes.contrast_expected import EXPECTED
 from tests.nova_navigator.themes.contrast_roles import ROLE_CANDIDATES
@@ -45,7 +52,16 @@ def test_every_candidate_names_its_source(name: str) -> None:
 
 
 def test_palette_themes_are_the_ones_with_a_role_table() -> None:
-    assert set(ROLE_CANDIDATES) == {"nord", "solarized-dark", "solarized-light", "mc-classic", "breeze-dark", "breeze-classic", "oxygen", "oxygen-dark"}
+    assert set(ROLE_CANDIDATES) == {
+        "nord",
+        "solarized-dark",
+        "solarized-light",
+        "mc-classic",
+        "breeze-dark",
+        "breeze-classic",
+        "oxygen",
+        "oxygen-dark",
+    }
 
 
 def _rgb(hex_value: str) -> tuple[int, int, int]:
@@ -68,19 +84,88 @@ def test_stated_ratios_of_text_findings_match_the_colours_they_name() -> None:
 
 
 _THEMES_DIR = shipped_themes_dir()
-# [ui] values that were moved for the Nova-only rows (the original draws no such role), with their shipped value.
-# A value in this table must never also be a key of an original row, and the theme must still carry it.
+# DEC-65 Q2: a [ui] key that no original row of the theme names (ORIGINAL_ROLES) belongs to the Nova-only rows
+# (group B) and may carry a value chosen for contrast. The complete group-B key set of every theme is pinned below with
+# its shipped value: a new, removed or changed key fails here until the table is updated on purpose.
 _GROUP_B_VALUES: dict[str, dict[str, str]] = {
-    "mc-classic": {"secondary": "#232627", "dialog-warning": "#FDBC4B"},
+    "breeze-classic": {
+        "primary": "#3DAEE9",
+        "background": "#EFF0F1",
+        "panel": "#EFF0F1",
+        "on-fill": "#FCFCFC",
+        "focus-ring": "#3DAEE9",
+    },
+    "breeze-dark": {
+        "primary": "#3DAEE9",
+        "background": "#202326",
+        "panel": "#292C30",
+        "on-fill": "#000000",
+        "focus-ring": "#3DAEE9",
+    },
+    "mc-classic": {
+        "primary": "#1ABC9C",
+        "secondary": "#232627",
+        "accent": "#FDBC4B",
+        "warning": "#FDBC4B",
+        "background": "#1D99F3",
+        "panel": "#1ABC9C",
+        "on-fill": "#232627",
+        "dialog-edge": "#232627",
+        "dialog-primary": "#1D99F3",
+        "dialog-success": "#1CDC9A",
+        "dialog-warning": "#FDBC4B",
+        "dialog-error": "#ED1515",
+        "border-focused": "#FCFCFC",
+        "footer-key": "#232627",
+        "on-footer-key": "#FCFCFC",
+    },
+    "nord": {
+        "primary": "#88C0D0",
+        "accent": "#8FBCBB",
+        "warning": "#EBCB8B",
+        "error": "#BF616A",
+        "success": "#A3BE8C",
+        "background": "#2E3440",
+        "on-fill": "#2E3440",
+    },
+    "nova-light": {},
+    "oxygen": {
+        "primary": "#3AA7DD",
+        "on-fill": "#000000",
+        "focus-ring": "#3AA7DD",
+    },
+    "oxygen-dark": {
+        "primary": "#F79F52",
+        "on-fill": "#000000",
+        "focus-ring": "#F0D5C2",
+    },
+    "solarized-dark": {
+        "primary": "#2AA198",
+        "secondary": "#586E75",
+        "warning": "#B58900",
+        "error": "#DC322F",
+        "success": "#859900",
+        "background": "#002B36",
+        "border-blurred": "#839496",
+        "on-fill": "#FDF6E3",
+    },
+    "solarized-light": {
+        "secondary": "#073642",
+        "warning": "#CB4B16",
+        "error": "#DC322F",
+        "success": "#859900",
+        "background": "#FDF6E3",
+        "on-fill": "#002B36",
+    },
 }
 
 
 @pytest.mark.parametrize("name", sorted(ORIGINAL_ROLES))
 def test_group_b_keys_are_exclusive_to_group_b(name: str) -> None:
-    """A [ui] value moved for a Nova-only row is never a key of an original row (DEC-58)."""
+    """Every [ui] key outside the original rows is pinned, and no pinned key is an original row (DEC-65 Q2)."""
     now = tomllib.loads((_THEMES_DIR / f"{name}.toml").read_text())["ui"]
-    group_b = _GROUP_B_VALUES.get(name, {})
-    assert {key: now.get(key) for key in group_b} == group_b
+    group_b = _GROUP_B_VALUES[name]
+    assert {key: value for key, value in now.items() if key not in ORIGINAL_ROLES[name]} == group_b
     assert set(group_b) & set(ORIGINAL_ROLES[name]) == set()
 
 

@@ -99,7 +99,10 @@ def _optional(theme: ResolvedTheme, key: str, fallback: tuple[str, ...]) -> tupl
 
 
 def _generated_panel(theme: ResolvedTheme) -> tuple[str, ...]:
-    """Keys behind the panel Textual generates when the theme sets none (a dark theme adds a boost from the background)."""
+    """Keys behind the panel Textual generates when the theme sets none.
+
+    A dark theme adds a boost from the background.
+    """
     return ("ui.surface", "ui.primary", "ui.background") if theme.dark else ("ui.surface", "ui.primary")
 
 

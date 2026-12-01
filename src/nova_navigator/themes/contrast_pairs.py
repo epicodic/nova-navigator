@@ -236,7 +236,7 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("keybindings.badge", "keybindings: key badge", "$foreground", _layers("$panel"), _T, f"{kb}:140-144,45")
     yield Pair("keybindings.label", "keybindings: description and status label", "$on-dialog 75%", _DLG, _D, f"{kb}:128-138,42,44")
     yield Pair("keybindings.sequence", "keybindings: captured sequence", "$on-dialog", _DLG, _T, f"{kb}:43")
-    toast = "textual/widgets/_toast.py:36-75 (Textual default; ACT14 removed the nn Toast rules)"
+    toast = "textual/widgets/_toast.py:36-75 (Textual default; the nn Toast rules were removed)"
     toast_fill = _layers("$panel-lighten-1")
     yield Pair("toast.body", "toast: body text", "$foreground", toast_fill, _T, toast)
     for severity, variant in (("information", "success"), ("warning", "warning"), ("error", "error")):
@@ -527,7 +527,7 @@ def _textual() -> Iterator[Pair]:
     yield Pair("select.overlay.edge", "select: dropdown frame against the dialog", "$dialog-edge", _DLG, _G, sel, tag="boundary")
     yield Pair("optionlist.disabled", "select: disabled option", "$foreground 70%", _layers("$surface"), _D, sel)
     yield Pair("checkbox.glyph", "checkbox: box glyph", "$on-dialog", _DLG, _G, "nova_widgets/flat_widgets.py:Checkbox")
-    tabs = "textual/widgets/_tabs.py:98-125 (Textual default; ACT14 removed the nn Tab rules)"
+    tabs = "textual/widgets/_tabs.py:98-125 (Textual default; the nn Tab rules were removed)"
     yield Pair("tab.inactive", "tab: inactive label", "$foreground 50%", _DLG, _D, tabs)
     yield Pair("tab.active", "tab: active label", "$foreground", _DLG, _T, tabs)
     yield Pair("tab.disabled", "tab: disabled label", "$foreground 25%", _DLG, _D, tabs)
@@ -566,7 +566,7 @@ _RULED_KINDS: dict[str, Kind] = {
 
 
 def _reclassify(pair: Pair) -> Pair | None:
-    """Assign the ACT14 pair kinds; ``None`` drops the pair.
+    """Assign the pair kinds; ``None`` drops the pair.
 
     Kinds follow what Nova dark @732fa39 draws (thresholds in ``nova_widgets.theme.contrast.model``):
 

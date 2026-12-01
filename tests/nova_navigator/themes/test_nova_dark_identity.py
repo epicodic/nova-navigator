@@ -1,4 +1,4 @@
-"""Nova dark renders byte-identically to its look before the palette themes (DEC-58, DEC-65 R5)."""
+"""Nova dark renders byte-identically to its look before the palette themes."""
 
 from __future__ import annotations
 

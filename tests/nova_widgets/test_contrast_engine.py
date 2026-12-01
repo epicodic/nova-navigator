@@ -278,7 +278,10 @@ def test_focus_fill_provenance_follows_the_derivation_with_and_without_a_ring() 
 
 
 def test_menubar_without_menubar_and_panel_names_the_generated_panel_sources() -> None:
-    """Textual's generated dark panel is surface blended with primary plus a boost from the background's contrast text."""
+    """Textual's generated dark panel is surface blended with primary.
+
+    A boost from the background's contrast text is added on top.
+    """
     theme = _without(_themes()["nord"], "menubar", "panel")
     assert theme.dark
     assert theme_keys("menubar", theme) == ("ui.surface", "ui.primary", "ui.background")
