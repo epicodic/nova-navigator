@@ -154,7 +154,7 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "on-selected": "#507BB3",
         "on-success": "#E0EBE3",
         "on-warning": "#EDE7DD",
-        "pane-focus-tint": "#1E1E1E 0%",
+        "pane-focus-tint": "#1E1E1E 5%",
         "pane-header": "#1E1E1E",
         "primary-hover": "#3B689F",
         "primary-tint": "#D2DAE0",

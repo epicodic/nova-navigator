@@ -22,7 +22,7 @@ Render = Callable[..., str]
 
 _SHIPPED = load_themes([shipped_themes_dir()]).themes
 _ZERO_THEMES = {
-    "mc-classic", "nord", "solarized-dark", "solarized-light", "breeze-dark", "breeze-classic", "oxygen", "oxygen-dark", "nova-light",
+    "mc-classic", "nord", "solarized-dark", "solarized-light", "breeze-dark", "breeze-classic", "oxygen", "oxygen-dark",
 }  # fmt: skip
 _NOVA_UI = {
     "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
@@ -107,9 +107,10 @@ def test_provenance_names_the_key_only_when_the_theme_sets_it() -> None:
     assert theme_keys("$pane-focus-tint", zero) == ("ui.foreground", "ui.pane-focus-tint")
 
 
-def test_exactly_the_nine_themes_set_zero_and_nova_dark_leaves_it_absent() -> None:
+def test_exactly_the_eight_original_themes_set_zero_and_the_nova_themes_leave_it_absent() -> None:
     directory = Path(__file__).parents[3] / "src" / "nova_widgets" / "theme" / "themes"
     values = {path.stem: tomllib.loads(path.read_text())["ui"].get("pane-focus-tint") for path in directory.glob("*.toml")}
     assert {name for name, value in values.items() if value == 0} == _ZERO_THEMES
-    assert values["nova-dark"] is None
+    assert values["nova-dark"] is None  # a Nova theme, no external original (DEC-69.4)
+    assert values["nova-light"] is None
     assert {name for name, value in values.items() if value is not None} == _ZERO_THEMES

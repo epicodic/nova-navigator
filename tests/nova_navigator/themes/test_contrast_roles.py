@@ -132,7 +132,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#2E3440",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
-    "nova-light": {"pane-focus-tint": 0},  # original draws no tint (DEC-58, DEC-68.3)
+    "nova-light": {},  # a Nova theme: every key is a Nova value, none outside the reference rows
     "oxygen": {
         "primary": "#3AA7DD",
         "on-fill": "#000000",

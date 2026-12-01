@@ -12,7 +12,6 @@ background = "#EFEFEF"
 surface = "#F5F5F5"
 cursor = "#DAD0E9"
 cursor-blurred = "#E3E3E3"
-pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 
 [filetype]
 default = "#1E1E1E"
