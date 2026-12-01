@@ -64,7 +64,7 @@ def _auto(fill: Color) -> Color:
     Textual's own ``$primary`` etc. pass through its shade function (``lighten(0)``), which can move a channel by one step.
     """
     fill = fill.lighten(0)
-    return Color(*(fill + fill.get_contrast_text(0.87)).rgb)
+    return _opaque(fill + fill.get_contrast_text(0.87))
 
 
 def _role(ui: Mapping[str, str], role: str) -> Color:
