@@ -2,7 +2,7 @@ dark = true
 
 [ui]
 primary = "#1ABC9C"
-secondary = "#FCFCFC"
+secondary = "#232627"  # Nova-only (table fixed columns; mc draws none): role-valid black, mc skins/default.ini:45
 accent = "#FDBC4B"
 warning = "#FDBC4B"
 error = "#C0392B"
@@ -22,7 +22,7 @@ dialog-title = "#1D99F3"
 dialog-edge = "#232627"
 dialog-primary = "#1D99F3"
 dialog-success = "#1CDC9A"
-dialog-warning = "#F67400"
+dialog-warning = "#FDBC4B"  # Nova-only (warning box; mc has none): role-valid yellow, mc skins/default.ini:39
 dialog-error = "#ED1515"
 border-focused = "#FCFCFC"
 on-selected = "#FDBC4B"
