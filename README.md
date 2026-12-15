@@ -124,6 +124,17 @@ NN_DEBUG_ANALYTICS=1 uv run nn                    # enable logging and crash rep
 NN_DEBUG_ANALYTICS=1 NN_LIVE_PDB=1 uv run nn     # also drop into pdb on crash
 ```
 
+## Profiling
+
+Set `NN_PROFILE=1` to profile a whole session with [pyinstrument](https://github.com/joerick/pyinstrument).
+On exit, an HTML report is written to `~/.cache/nova-navigator/profiles/` and its path is printed.
+Only the main thread (the Textual event loop) is sampled; work in worker threads does not show up.
+
+```sh
+NN_PROFILE=1 uv run nn
+xdg-open ~/.cache/nova-navigator/profiles/nn-*.html   # open a report in the browser
+```
+
 ## License
 
 MIT License — Copyright © 2025 epicodic
