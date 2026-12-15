@@ -15,6 +15,7 @@ dependencies = [
     "azure-identity>=1.25.1",
     "rich>=14.2.0",
     "debugpy>=1.8.20",
+    "pyinstrument>=5.1.4",
 ]
 
 [project.scripts]
