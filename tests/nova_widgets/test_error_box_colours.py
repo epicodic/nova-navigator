@@ -19,7 +19,6 @@ from nova_widgets.theme.wcag import contrast_ratio
 
 _THEMES = load_themes([shipped_themes_dir()]).themes
 _READABLE = 3.0
-_ACCEPTED_BELOW_READABLE: dict[str, str] = {}  # theme -> reason; none: every shipped error box reads at 3.0 or better
 
 
 class _App(App[None]):
@@ -104,7 +103,7 @@ async def test_mc_classic_draws_white_on_red_with_a_white_frame() -> None:
 def test_every_shipped_error_box_text_is_readable_on_its_fill(name: str) -> None:
     variables = derived_variables(_THEMES[name].ui)
     ratio = _ratio(variables["on-error-box"], variables["error-box"])
-    assert ratio >= _READABLE or name in _ACCEPTED_BELOW_READABLE, f"{name}: {variables['on-error-box']} on {variables['error-box']} is {ratio:.2f}"
+    assert ratio >= _READABLE, f"{name}: {variables['on-error-box']} on {variables['error-box']} is {ratio:.2f}"
 
 
 def test_nova_dark_sets_none_of_the_keys_and_other_themes_keep_the_fill() -> None:

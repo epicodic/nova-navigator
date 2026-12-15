@@ -21,9 +21,10 @@ GIVEN = {"hintbar-label": "#102030", "hintbar-key": "#304050", "on-hintbar-key":
 
 
 class _App(App[None]):
-    def __init__(self, ui: dict[str, str]) -> None:
+    def __init__(self, ui: dict[str, str], without: tuple[str, ...] = ()) -> None:
         super().__init__()
-        theme = dataclasses.replace(NOVA_DARK, name="hint-bar-keys", ui={**NOVA_DARK.ui, **ui})
+        kept = {key: value for key, value in NOVA_DARK.ui.items() if key not in without}
+        theme = dataclasses.replace(NOVA_DARK, name="hint-bar-keys", ui={**kept, **ui})
         self.register_theme(build_textual_theme(theme))
         self.theme = theme.name
 
@@ -60,6 +61,15 @@ async def test_absent_keys_keep_the_bold_reverse_chip() -> None:
     app = _App({})
     async with app.run_test() as pilot:
         await pilot.pause()
+        assert _chips(app.query_one(HintBar)) == ["bold reverse"]
+
+
+@pytest.mark.asyncio
+async def test_absent_keys_keep_the_reverse_chip_for_a_theme_with_a_menubar_but_no_panel() -> None:
+    app = _App({"menubar": "#203040"}, without=("panel",))
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert app.current_theme.panel is None
         assert _chips(app.query_one(HintBar)) == ["bold reverse"]
 
 

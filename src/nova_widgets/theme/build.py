@@ -51,12 +51,15 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
     variables.update({filetype_variable(key): value for key, value in theme.filetype.items()})
     variables.update({terminal_variable(key): value for key, value in theme.terminal.items()})
     variables.update(derived_variables(theme.ui))
-    if "menubar" not in theme.ui and "panel" not in theme.ui:
-        # Textual generates the panel itself (with the dark boost); the menu bar draws `$menubar`, so it is that colour.
-        variables["menubar"] = _generated(theme)["panel"]
+    if "panel" not in theme.ui:
+        # Textual generates the panel itself (with the dark boost), whatever the menu bar sets
+        panel = _generated(theme)["panel"]
+        if "menubar" not in theme.ui:
+            # the menu bar draws `$menubar`, so it is that colour
+            variables["menubar"] = panel
         if "hintbar-key" not in theme.ui and "on-hintbar-key" not in theme.ui:
-            # the bar's key text is its panel, which Textual generates here
-            variables["on-hintbar-key"] = _generated(theme)["panel"]
+            # the bar's key text is its panel
+            variables["on-hintbar-key"] = panel
     return variables
 
 
