@@ -12,6 +12,16 @@ from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_widgets.theme import build, load_themes, shipped_themes_dir
 from nova_widgets.theme.contrast import Kind, ThemeReport, check_theme, contrast_ratio, threshold_for
+from nova_widgets.theme.contrast.model import (
+    DIM_MIN,
+    FAINT_MIN,
+    FIELD_MIN,
+    GRAPHIC_MIN,
+    INACTIVE_MIN,
+    MARK_MIN,
+    SEMANTIC_MIN,
+    TEXT_MIN,
+)
 from nova_widgets.theme.contrast.state import (
     RATIO_MIN,
     StatePair,
@@ -67,6 +77,21 @@ SHARMA_ROWS: list[tuple[tuple[float, float, float], tuple[float, float, float], 
     ((6.7747, -0.2908, -2.4247), (5.8714, -0.0985, -2.2286), 0.6377),
     ((2.0776, 0.0795, -1.1350), (0.9033, -0.0636, -0.5514), 0.9082),
 ]
+
+
+def test_thresholds_outside_the_recalibration_are_unchanged() -> None:
+    """DEC-65 R6 moves FRAME, BODY and LABEL only; every other threshold keeps its ACT14 value."""
+    assert (TEXT_MIN, DIM_MIN, GRAPHIC_MIN, MARK_MIN, FAINT_MIN, SEMANTIC_MIN, INACTIVE_MIN, FIELD_MIN) == (
+        4.5,
+        3.0,
+        3.0,
+        2.5,
+        2.0,
+        2.4,
+        1.5,
+        1.1,
+    )
+
 
 MARGIN = 0.25  # a threshold may sit at most this far below the weakest original of its kind
 # FAINT = 2.0 is fixed by DEC-60 and the design (row 3) against the observed weakest original 2.34: a gap of 0.34 is by design.

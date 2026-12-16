@@ -83,7 +83,9 @@ def test_every_theme_key_group_appears_in_a_pair() -> None:
     assert missing == []
 
 
-_CALIBRATED_KINDS = frozenset({Kind.GRAPHIC, Kind.LABEL, Kind.MARK, Kind.FAINT, Kind.SEMANTIC, Kind.INACTIVE, Kind.FIELD})
+_CALIBRATED_KINDS = frozenset({
+    Kind.GRAPHIC, Kind.LABEL, Kind.MARK, Kind.FAINT, Kind.SEMANTIC, Kind.INACTIVE, Kind.FIELD, Kind.FRAME, Kind.BODY,
+})  # fmt: skip
 
 
 def test_calibrated_kinds_are_the_kinds_outside_the_dim_rule() -> None:
@@ -121,6 +123,24 @@ def test_dim_classification_is_consistent() -> None:
 )
 def test_rulings_are_encoded(pair_id: str, kind: Kind) -> None:
     assert _by_id(pair_id).kind is kind
+
+
+@pytest.mark.parametrize(
+    ("pair_id", "kind"),
+    [
+        ("menu.border", "FRAME"),  # DEC-65 C1: frames of menus, dialogs and panes use the frame kind
+        ("pane.border.blurred", "FRAME"),
+        ("editor.border", "FRAME"),
+        ("dialog.border", "FRAME"),
+        ("pane.row.default.blurred", "BODY"),  # DEC-65 C2: the pane and editor body text on its ground
+        ("pane.row.default.focused", "BODY"),
+        ("pane.header.blurred", "BODY"),
+        ("editor.text", "BODY"),
+        ("editor.hex.text", "BODY"),
+    ],
+)
+def test_recalibrated_pairs_use_the_new_kinds(pair_id: str, kind: str) -> None:
+    assert _by_id(pair_id).kind.name == kind
 
 
 def test_ansi_background_tones_are_skipped_by_theme_darkness() -> None:

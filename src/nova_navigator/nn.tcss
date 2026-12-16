@@ -20,7 +20,7 @@ DirectoryBrowser {
     max-height: 100%;
 
     &:focus {
-        background-tint: $foreground 5%;
+        background-tint: $pane-focus-tint;
         
         .cursor {
             background: $cursor;
@@ -45,6 +45,9 @@ DirectoryBrowser {
     }
     .highlight-executable {
         color: $ft-executable;
+    }
+    .header-row {
+        color: $pane-header;
     }
     .highlight-selected {
         color: $on-selected;
@@ -80,7 +83,7 @@ Button {
     height: 100%;
 
     &:focus {
-        border: round $accent;
+        border: round $border-focused;
     }
 }
 
@@ -89,7 +92,7 @@ Button {
     height: 100%;
 
     &:focus {
-        border: round $accent;
+        border: round $border-focused;
     }
 }
 

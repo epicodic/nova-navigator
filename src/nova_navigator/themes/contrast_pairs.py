@@ -23,6 +23,8 @@ _FAINT = Kind.FAINT
 _SEMANTIC = Kind.SEMANTIC
 _INACTIVE = Kind.INACTIVE
 _FIELD = Kind.FIELD
+_FRAME = Kind.FRAME
+_BODY = Kind.BODY
 _FOCUSED = FOCUSED_ROW
 _BLURRED = SURFACE
 _CURSOR_FOCUSED = (Layer("$cursor"),)
@@ -84,14 +86,14 @@ def _pane() -> Iterator[Pair]:
         yield Pair(
             f"pane.header.{state}",
             f"pane column header, {state}",
-            "$foreground",
+            "$pane-header",
             bg,
             _T,
             "nova_navigator/widgets/directory_browser.py:1032-1034",
         )
     borders = (
         ("blurred", "$border-blurred", _BLURRED, "nova_navigator/nn.tcss:161-171; directory_browser.py:396"),
-        ("focused", "$accent", _FOCUSED, "nova_navigator/nn.tcss:166,175"),
+        ("focused", "$border-focused", _FOCUSED, "nova_navigator/nn.tcss:166,175"),
         ("sync", "$success", _BLURRED, "nova_navigator/nn.tcss:179-186"),
         ("sync-focused", "$success-lighten-2", _FOCUSED, "nova_navigator/nn.tcss:96-103"),
     )
@@ -128,16 +130,16 @@ def _pane() -> Iterator[Pair]:
 
 def _menus() -> Iterator[Pair]:
     menu = "nova_widgets/menu/_menu.py"
-    yield Pair("menu.label", "open menu: item label", "$on-menu", _layers("$primary"), _T, f"{menu}:52,360")
-    yield Pair("menu.shortcut", "open menu: shortcut column", "$text-muted", _layers("$primary"), _D, f"{menu}:63-64,391-392")
-    yield Pair("menu.disabled", "open menu: disabled item", "$text-disabled", _layers("$primary"), _D, f"{menu}:59-62,361-362")
-    yield Pair("menu.highlight", "open menu: highlighted item", "$on-accent", _layers("$accent"), _T, f"{menu}:54-56,363-364")
-    yield Pair("menu.highlight.shortcut", "open menu: highlighted shortcut", "$on-accent", _layers("$accent"), _T, f"{menu}:63-64")
-    yield Pair("menu.border", "open menu: border glyphs", "$on-menu", _layers("$primary"), _G, f"{menu}:339-346")
+    yield Pair("menu.label", "open menu: item label", "$on-menu", _layers("$menu"), _T, f"{menu}:52,360")
+    yield Pair("menu.shortcut", "open menu: shortcut column", "$menu-shortcut", _layers("$menu"), _D, f"{menu}:63-64,391-392")
+    yield Pair("menu.disabled", "open menu: disabled item", "$menu-disabled", _layers("$menu"), _D, f"{menu}:59-62,361-362")
+    yield Pair("menu.highlight", "open menu: highlighted item", "$on-menu-highlight", _layers("$menu-highlight"), _T, f"{menu}:54-56,363-364")
+    yield Pair("menu.highlight.shortcut", "open menu: highlighted shortcut", "$on-menu-highlight", _layers("$menu-highlight"), _T, f"{menu}:63-64")
+    yield Pair("menu.border", "open menu: border glyphs", "$menu-frame", _layers("$menu"), _G, f"{menu}:339-346")
     bar = "nova_widgets/menu/_menu_bar.py"
-    yield Pair("menubar.item", "menu bar item", "$foreground", _layers("$panel"), _T, f"{bar}:73-80")
+    yield Pair("menubar.item", "menu bar item", "$on-menubar", _layers("$menubar"), _T, f"{bar}:73-80")
     yield Pair("menubar.item.hover", "menu bar item, hovered", "$text", _layers("$panel-lighten-2"), _T, f"{bar}:21-24")
-    yield Pair("menubar.item.active", "menu bar item, active (also the logo glyph)", "$on-primary", _layers("$primary"), _T, f"{bar}:26-29")
+    yield Pair("menubar.item.active", "menu bar item, active (also the logo glyph)", "$on-menubar-active", _layers("$menubar-active"), _T, f"{bar}:26-29")
     yield Pair("icon.hover", "animated icon, hovered", "$on-secondary", _layers("$secondary"), _T, "nova_widgets/animated_icon.py:19-27")
 
 
@@ -157,7 +159,7 @@ def _buttons() -> Iterator[Pair]:
         normal_fg = "auto 90%" if name == "default" else f"$text-{role}"
         states = (
             ("normal", normal_fg, normal_bg, _T, textual, "$dialog-edge" if name == "default" else f"$dialog-edge-{role}"),
-            ("focus", "$text", f"${role}", _T, flat, f"$dialog-{role}"),
+            ("focus", f"$on-{role}", f"${role}", _T, flat, f"$dialog-{role}"),
             ("hover", "$text", f"${role}-lighten-2", _T, flat, f"$dialog-{role}-hover"),
         )
         for state, fg, bg, kind, source, edge in states:
@@ -169,16 +171,18 @@ def _buttons() -> Iterator[Pair]:
 def _inputs() -> Iterator[Pair]:
     flat = "nova_widgets/flat_widgets.py:166-175"
     textual = "textual/widgets/_input.py:185-230"
-    focus = (Layer("$primary 25%"),)
-    yield Pair("input.text", "input: text", "$foreground", _layers("$surface"), _T, f"{textual}; {flat}")
-    yield Pair("input.focus.text", "input, focused: text", "$foreground", focus, _T, flat)
-    yield Pair("input.placeholder", "input: placeholder", "$foreground 70%", _layers("$surface"), _D, flat)
-    yield Pair("input.focus.placeholder", "input, focused: placeholder", "$foreground 70%", focus, _D, flat)
+    focus = (Layer("$focus-fill"),)
+    yield Pair("input.text", "input: text", "$on-input", _layers("$input"), _T, f"{textual}; {flat}")
+    yield Pair("input.focus.text", "input, focused: text", "$on-input", focus, _T, flat)
+    yield Pair("input.placeholder", "input: placeholder", "$on-input 70%", _layers("$input"), _D, flat)
+    yield Pair("input.focus.placeholder", "input, focused: placeholder", "$on-input 70%", focus, _D, flat)
     yield Pair("input.edge", "input: frame against the dialog", "$dialog-edge", _DLG, _G, flat, tag="boundary")
     yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("input.invalid.edge", "input, invalid: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.invalid.focus.edge", "input, invalid and focused: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.selection", "input: selected text", "$input-selection-foreground", (Layer("$surface"), Layer("$input-selection-background")), _T, "textual/design.py:477-483")
+    yield Pair("input.field.edge", "dialog field: frame against the dialog", "$dialog-field-edge", _DLG, _G, flat, tag="boundary")
+    yield Pair("input.field.selection", "dialog field: initial text (selected)", "$field-selection-foreground", _layers("$input", "$field-selection-background"), _T, textual)
     yield Pair("input.cursor", "input: cursor", "$input-cursor-foreground", _layers("$input-cursor-background"), _T, "textual/design.py:470-475")
     yield Pair(
         "listing.edge",
@@ -198,9 +202,10 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("dialog.title", "dialog: title", "$dialog-title", _DLG, _T, "nova_widgets/dialog.py:45-50")
     for variant in _VARIANTS:
         source = "nova_widgets/message_box.py:21-38"
-        fill = _layers(f"${variant}-darken-3")
-        yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", f"$dialog-frame-{variant}", fill, _G, source)
-        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", f"$dialog-frame-{variant}", fill, _T, source)
+        fill = _layers("$error-box" if variant == "error" else f"${variant}-darken-3")
+        yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", "$dialog-error-frame" if variant == "error" else f"$dialog-frame-{variant}", fill, _G, source)
+        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", "$dialog-error-frame" if variant == "error" else f"$dialog-frame-{variant}", fill, _T, source)
+    yield Pair("dialog.error.body", "error message box: body text", "$on-error-box", _layers("$error-box"), _T, "nova_widgets/message_box.py:34-39")
     response = "nova_navigator/dialogs/response_dialog.py:34-44"
     fill = _layers("$response-background")
     yield Pair("dialog.response.body", "response dialog: body", "$on-response-background", fill, _T, response)
@@ -234,7 +239,7 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("keybindings.badge", "keybindings: key badge", "$foreground", _layers("$panel"), _T, f"{kb}:140-144,45")
     yield Pair("keybindings.label", "keybindings: description and status label", "$on-dialog 75%", _DLG, _D, f"{kb}:128-138,42,44")
     yield Pair("keybindings.sequence", "keybindings: captured sequence", "$on-dialog", _DLG, _T, f"{kb}:43")
-    toast = "textual/widgets/_toast.py:36-75 (Textual default; ACT14 removed the nn Toast rules)"
+    toast = "textual/widgets/_toast.py:36-75 (Textual default; the nn Toast rules were removed)"
     toast_fill = _layers("$panel-lighten-1")
     yield Pair("toast.body", "toast: body text", "$foreground", toast_fill, _T, toast)
     for severity, variant in (("information", "success"), ("warning", "warning"), ("error", "error")):
@@ -244,12 +249,12 @@ def _dialogs() -> Iterator[Pair]:
 
 def _bars() -> Iterator[Pair]:
     hint = "nova_widgets/keymap/hint_bar.py:41-54,106-130"
-    yield Pair("hintbar.text", "hint bar: labels", "$foreground", _PANEL, _T, hint)
-    yield Pair("hintbar.key", "hint bar: key chip (bold reverse)", "$panel", _layers("$foreground"), _T, hint)
+    yield Pair("hintbar.text", "hint bar: labels", "$hintbar-label", _PANEL, _T, hint)
+    yield Pair("hintbar.key", "hint bar: key chip", "$on-hintbar-key", _layers("$hintbar-key"), _T, hint)
     yield Pair("hintbar.chord", "hint bar: chord prefix", "$warning", _PANEL, _T, hint)
     yield Pair("hintbar.hint-dim", "hint bar: dim '[Esc] cancel'", "$foreground", _PANEL, _D, hint, dim=True)
     footer = "textual/widgets/_footer.py:35-65,145-200; textual/design.py:455-468"
-    yield Pair("footer.key", "footer: key", "$footer-key-foreground", _layers("$footer-background"), _T, footer)
+    yield Pair("footer.key", "footer: key", "$footer-key-foreground", _layers("$footer-background", "$footer-key-background"), _T, footer)
     yield Pair("footer.description", "footer: description", "$footer-description-foreground", _layers("$footer-background"), _T, footer)
 
 
@@ -312,7 +317,7 @@ def _extra() -> Iterator[Pair]:
 
 COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.default.blurred": ("nn.tcss|DirectoryBrowser|background|$surface", "nn.tcss|DirectoryBrowser|color|$foreground"),
-    "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$foreground 5%",),
+    "pane.row.default.focused": ("nn.tcss|DirectoryBrowser:focus|background-tint|$pane-focus-tint",),
     "pane.row.default.cursor-focused": ("nn.tcss|DirectoryBrowser:focus .cursor|background|$cursor", "nn.tcss|DirectoryBrowser:focus .cursor|color|$on-cursor"),
     "pane.row.default.cursor-blurred": ("nn.tcss|DirectoryBrowser .cursor|background|$cursor-blurred", "nn.tcss|DirectoryBrowser .cursor|color|$on-cursor-blurred"),
     "pane.row.default.hidden.focused": ("nn.tcss|DirectoryBrowser .highlight-hidden|text-style|dim",),
@@ -322,36 +327,51 @@ COVERS: dict[str, tuple[str, ...]] = {
     "pane.row.compare.left-only.focused": ("*|*.highlight-left-only|color|$compare-left-only",),
     "pane.row.compare.right-only.focused": ("*|*.highlight-right-only|color|$compare-right-only",),
     "pane.row.compare.different.focused": ("*|*.highlight-different|color|$compare-different",),
+    "pane.header.focused": ("nn.tcss|DirectoryBrowser .header-row|color|$pane-header",),
     "pane.border.blurred": ("*|DirectoryBrowser|border|round $border-blurred", "nn.tcss|#pane-*|border|round $border-blurred"),
-    "pane.border.focused": ("nn.tcss|#pane-*|border|round $accent",),
+    "pane.border.focused": ("nn.tcss|#pane-*|border|round $border-focused",),
     "pane.border.sync": ("nn.tcss|#pane-*|border|round $success",),
     "pane.border.sync-focused": ("nn.tcss|#pane-*|border|round $success-lighten-2",),
     "pane.filter.input": ("nn.tcss|FilterWidget Input|background|$error",),
     "pane.filter.label": ("nn.tcss|FilterWidget Static|background|$error-darken-2",),
     "pane.filter.button": ("nn.tcss|FilterWidget Button|background|$error-darken-2",),
     "sidebar.item": ("*|SideBar|background|$background-lighten-2",),
-    "menu.label": ("*|Menu|background|$primary", "*|Menu|color|$on-menu"),
-    "menu.highlight": ("*|Menu .highlight|background|$accent", "*|Menu .highlight|color|$on-accent"),
-    "menu.disabled": ("*|Menu .disabled|color|$text-disabled",),
-    "menu.shortcut": ("*|Menu .shortcut|color|$text-muted",),
-    "menubar.item": ("*|MenuBar|background|$panel", "*|MenuBar|color|$foreground"),
+    "menu.label": ("*|Menu|background|$menu", "*|Menu|color|$on-menu", "*|Menu .frame|color|$menu-frame"),
+    "menu.highlight": ("*|Menu .highlight|background|$menu-highlight", "*|Menu .highlight|color|$on-menu-highlight", "*|Menu .highlight-frame|color|$menu-highlight-frame"),
+    "menu.disabled": ("*|Menu .disabled|color|$menu-disabled",),
+    "menu.shortcut": ("*|Menu .shortcut|color|$menu-shortcut",),
+    "menubar.item": ("*|MenuBar|background|$menubar", "*|MenuBar|color|$on-menubar"),
     "menubar.item.hover": ("*|MenuBarItem:hover|background|$panel-lighten-2", "*|MenuBarItem:hover|color|$text"),
-    "menubar.item.active": ("*|MenuBarItem.-active|background|$primary", "*|MenuBarItem.-active|color|$on-primary"),
+    "menubar.item.active": ("*|MenuBarItem.-active|background|$menubar-active", "*|MenuBarItem.-active|color|$on-menubar-active"),
     "icon.hover": ("*|AnimatedIcon:hover|background|$secondary", "*|AnimatedIcon:hover|color|$on-secondary"),
     "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary", "*|IconPickerDialog .icon-cell.-selected|color|$on-primary"),
     "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$accent 15%",),
-    "input.text": ("*|CopyMoveFilesDialog #destination|background|$surface", "*|CopyMoveFilesDialog #filter_pattern|background|$surface"),
-    "input.focus.text": ("*|Input:focus|background|$primary 25%",),
+    "input.text": (
+        "*|Input|background|$input",
+        "*|Input|color|$on-input",
+        "*|#dialog_box Input.dialog-field|background|$input",
+        "*|#dialog_box Input.dialog-field|color|$on-input",
+        "*|CopyMoveFilesDialog #destination|background|$input",
+        "*|CopyMoveFilesDialog #destination|color|$on-input",
+    ),
+    "input.field.edge": ("*|#dialog_box Input.dialog-field|border|inner $dialog-field-edge", "*|CopyMoveFilesDialog #destination|border|inner $dialog-field-edge"),
+    "input.field.selection": (
+        "*|#dialog_box Input.dialog-field > .input--selection|background|$field-selection-background",
+        "*|#dialog_box Input.dialog-field > .input--selection|color|$field-selection-foreground",
+    ),
+    "input.focus.text": (
+        "*|Input:focus|background|$focus-fill",
+        "*|#dialog_box Input.dialog-field:focus|background|$input",
+        "*|#dialog_box Input.dialog-field:focus|background-tint|$input-focus-tint",
+    ),
     "input.edge": (
         "*|Input|border|inner $surface",
         "*|#dialog_box Input|border|inner $dialog-edge",
-        "*|CopyMoveFilesDialog #destination|border|inner $dialog-edge",
-        "*|CopyMoveFilesDialog #filter_pattern|border|inner $dialog-edge",
     ),
-    "input.focus.edge": ("*|Input:focus|border|inner $primary 25%", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
-    "select.focus": ("*|Select:focus > SelectCurrent|background|$primary 25%",),
+    "input.focus.edge": ("*|Input:focus|border|inner $focus-edge", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
+    "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
     "select.edge": ("*|Select > SelectCurrent|border|inner $surface", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
-    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $primary 25%", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
+    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
     "checkbox.focus": ("*|Checkbox:focus|background|$primary 25%",),
     "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%", "*|#dialog_box Checkbox:focus|border|inner $dialog-primary"),
     "listing.edge": (
@@ -365,8 +385,9 @@ COVERS: dict[str, tuple[str, ...]] = {
     "dialog.body": ("*|Dialog #dialog_box|background|$dialog", "*|Dialog #dialog_box|color|$on-dialog"),
     "dialog.border": ("*|Dialog #dialog_box|border|round $dialog-border",),
     "dialog.title": ("*|Dialog #dialog_box|border-title-color|$dialog-title",),
-    "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-frame-error", "*|MessageBox #dialog_box.-error|background|$error-darken-3"),
-    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$dialog-frame-error",),
+    "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-error-frame", "*|MessageBox #dialog_box.-error|background|$error-box"),
+    "dialog.error.body": ("*|MessageBox #dialog_box.-error|background|$error-box", "*|MessageBox #dialog_box.-error|color|$on-error-box"),
+    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$dialog-error-frame",),
     "dialog.success.border": ("*|MessageBox #dialog_box.-success|border|round $dialog-frame-success", "*|MessageBox #dialog_box.-success|background|$success-darken-3"),
     "dialog.success.title": ("*|MessageBox #dialog_box.-success|border-title-color|$dialog-frame-success",),
     "dialog.warning.border": ("*|MessageBox #dialog_box.-warning|border|round $dialog-frame-warning", "*|MessageBox #dialog_box.-warning|background|$warning-darken-3"),
@@ -415,7 +436,8 @@ COVERS: dict[str, tuple[str, ...]] = {
     "keybindings.sequence": ("*|KeyCaptureDialog #sequence_display|color|$on-dialog",),
     "localcopies.empty": ("*|LocalCopiesDialog #local_copies_empty|color|$on-dialog 75%",),
     "modeleditor.comment": ("*|ModelEditor .me-comment|color|$on-dialog 75%",),
-    "hintbar.text": ("*|HintBar|background|$panel", "*|HintBar|color|$foreground"),
+    "hintbar.text": ("*|HintBar|background|$panel", "*|HintBar|color|$hintbar-label"),
+    "hintbar.key": ("*|HintBar .hint-bar--key|background|$hintbar-key", "*|HintBar .hint-bar--key|color|$on-hintbar-key"),
     "hintbar.chord": ("*|HintBar .hint-bar--chord|color|$warning",),
     "terminal.default": ("*|Terminal|background|$term-background", "*|Terminal|color|$term-foreground"),
     "editor.status": ("*|#status_line|background|$panel", "*|#status_line|color|$text"),
@@ -448,7 +470,7 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
         covers[f"button.{variant}.normal"] = ()  # Textual's flat rules: no nn rule
         edge = "$dialog-edge" if variant == "default" else f"$dialog-edge-{variant}"
         covers[f"button.{variant}.normal.edge"] = (f"*|#dialog_box {base}|border|block {edge}",)
-        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$text", f"*|{base}:focus|background|${role}")
+        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$on-{role}", f"*|{base}:focus|background|${role}")
         covers[f"button.{variant}.focus.edge"] = (f"*|{base}:focus|border|block ${role}", f"*|#dialog_box {base}:focus|border|block $dialog-{role}")
         covers[f"button.{variant}.hover"] = (f"*|{base}:hover|color|$text", f"*|{base}:hover|background|${role}-lighten-2")
         covers[f"button.{variant}.hover.edge"] = (f"*|{base}:hover|border|block ${role}-lighten-2", f"*|#dialog_box {base}:hover|border|block $dialog-{role}-hover")
@@ -519,7 +541,7 @@ def _textual() -> Iterator[Pair]:
     yield Pair("select.overlay.edge", "select: dropdown frame against the dialog", "$dialog-edge", _DLG, _G, sel, tag="boundary")
     yield Pair("optionlist.disabled", "select: disabled option", "$foreground 70%", _layers("$surface"), _D, sel)
     yield Pair("checkbox.glyph", "checkbox: box glyph", "$on-dialog", _DLG, _G, "nova_widgets/flat_widgets.py:Checkbox")
-    tabs = "textual/widgets/_tabs.py:98-125 (Textual default; ACT14 removed the nn Tab rules)"
+    tabs = "textual/widgets/_tabs.py:98-125 (Textual default; the nn Tab rules were removed)"
     yield Pair("tab.inactive", "tab: inactive label", "$foreground 50%", _DLG, _D, tabs)
     yield Pair("tab.active", "tab: active label", "$foreground", _DLG, _T, tabs)
     yield Pair("tab.disabled", "tab: disabled label", "$foreground 25%", _DLG, _D, tabs)
@@ -536,6 +558,11 @@ _SEMANTIC_IDS = frozenset({
     "popup.message.error",
 })  # fmt: skip
 _MARK_IDS = frozenset({"pane.row.selected", "editor.hex.mark"})
+# Pane and editor body text (the default file-type colour, the header row and the editor foreground) on its ground.
+_BODY_IDS = frozenset({
+    "pane.row.default.focused", "pane.row.default.blurred", "pane.header.focused", "pane.header.blurred",
+    "editor.text", "editor.hex.text",
+})  # fmt: skip
 
 
 _RULED_KINDS: dict[str, Kind] = {
@@ -553,17 +580,20 @@ _RULED_KINDS: dict[str, Kind] = {
 
 
 def _reclassify(pair: Pair) -> Pair | None:
-    """Assign the ACT14 pair kinds; ``None`` drops the pair.
+    """Assign the pair kinds; ``None`` drops the pair.
 
     Kinds follow what Nova dark @732fa39 draws (thresholds in ``nova_widgets.theme.contrast.model``):
 
-    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``), ``pane.title.*``, compare colours, button focus and hover labels, and the jobs row action hover (text on a fill).
+    - ``LABEL``: ``$on-*`` / ``$block-cursor*`` text (not ``$on-dialog``, not the ``$on-input`` body text of a field: a field
+      is TEXT), ``pane.title.*``, compare colours, button focus and hover labels, and the jobs row action hover (text on a fill).
     - ``MARK``: ``pane.row.selected``, ``editor.hex.mark``.
     - ``FAINT``: ``menu.shortcut``, hidden rows on the cursor fill, the editor line-number gutter (``editor.gutter``,
       ``editor.gutter.cursor-line``) and the editor marker tokens (``editor.token.marker.*``): decorations the original draws faint.
     - ``SEMANTIC``: the six error-status ids in ``_SEMANTIC_IDS``.
     - ``INACTIVE``: scrollbar thumbs and every disabled control (``*.disabled``, dimmed text).
     - ``FIELD``: every ``tag="boundary"`` edge.
+    - ``FRAME``: frames and borders of menus, dialogs, panes and the editor (ids containing ``.border``).
+    - ``BODY``: pane and editor body text on its ground (``_BODY_IDS``).
     - dropped: ``compare.*.cursor-focused`` (the original draws the item colour there unreadably).
     """
     if ".compare." in pair.id and pair.id.endswith(".cursor-focused"):
@@ -572,6 +602,10 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_RULED_KINDS[pair.id])
     if pair.tag == "boundary":
         return replace(pair, kind=_FIELD)
+    if pair.kind is _G and ".border" in pair.id:
+        return replace(pair, kind=_FRAME)
+    if pair.id in _BODY_IDS:
+        return replace(pair, kind=_BODY)
     if pair.id in ("pane.scrollbar.thumb", "pane.scrollbar.hover") or (pair.kind is _D and pair.id.endswith(".disabled")):
         return replace(pair, kind=_INACTIVE)
     if pair.id in _MARK_IDS:
@@ -584,11 +618,14 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_FAINT)
     label_on_fill = (pair.id.startswith("button.") and pair.id.split(".")[2] in ("focus", "hover")) or pair.id == "jobs.row.action.hover"
     if pair.kind is _T and (
-        label_on_fill or pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background"))
+        label_on_fill
+        or pair.id.startswith("pane.title.")
+        or ".compare." in pair.id
+        or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background", "$on-error-box", "$on-input"))
     ):
         return replace(pair, kind=_LABEL)
     return pair
 
 
 PAIRS: tuple[Pair, ...] = tuple(replace(fixed, covers=COVERS.get(fixed.id, fixed.covers)) for fixed in (_reclassify(pair) for pair in _all()) if fixed is not None)
-"""Every declared pair; ``covers`` lists the CSS rule-id patterns each pair accounts for (Task 3)."""
+"""Every declared pair; ``covers`` lists the CSS rule-id patterns each pair accounts for."""

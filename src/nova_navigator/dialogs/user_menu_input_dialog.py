@@ -37,7 +37,7 @@ class UserMenuInputDialog(Dialog):
     def compose_content(self) -> ComposeResult:
         for field in self._fields:
             yield Label(field.prompt)
-            yield Input(value=field.value, id=f"field_{field.name}", classes="field-input")
+            yield Input(value=field.value, id=f"field_{field.name}", classes="field-input dialog-field")
 
     def on_mount(self) -> None:
         self.query(Input).first().focus()

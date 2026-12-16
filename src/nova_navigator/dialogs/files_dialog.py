@@ -34,19 +34,16 @@ class CopyMoveFilesDialog(Dialog):
         }
 
         #destination {
-            border: inner $dialog-edge;
-            background: $surface;
+            /* a path shown in the look of a dialog text field (Input.dialog-field in nova_widgets/theme/textual_widgets.tcss) */
+            border: inner $dialog-field-edge;
+            background: $input;
+            color: $on-input;
         }
 
         Collapsible {
             border: none;
             padding: 0;
             margin-top: 0;
-        }
-
-        #filter_pattern {
-            border: inner $dialog-edge;
-            background: $surface;
         }
 
         Rule.-separator {
@@ -112,7 +109,7 @@ class CopyMoveFilesDialog(Dialog):
 
         yield Collapsible(
             Static("Pattern:"),
-            Input(value="*", id="filter_pattern"),
+            Input(value="*", id="filter_pattern", classes="dialog-field"),
             title="Filtering",
             collapsed=True,
         )

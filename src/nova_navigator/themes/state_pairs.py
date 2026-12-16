@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from nova_navigator.themes.fills import FOCUSED_ROW, SURFACE
+from nova_navigator.themes.fills import FOCUSED_ROW, SURFACE, TREE_FOCUSED_ROW
 from nova_widgets.theme.contrast import Layer
 from nova_widgets.theme.contrast.state import StatePair, Tier
 
@@ -21,16 +21,16 @@ STATE_PAIRS: tuple[StatePair, ...] = (
     StatePair(
         "state.menu.highlight",
         "open menu: highlighted item vs menu body",
-        _l("$accent"),
-        _l("$primary"),
+        _l("$menu-highlight"),
+        _l("$menu"),
         _A,
         "nova_widgets/menu/_menu.py:52 (background $primary), 55-58 (.highlight)",
     ),
     StatePair(
         "state.menubar.active",
         "menu bar: active item vs bar",
-        _l("$primary"),
-        _l("$panel"),
+        _l("$menubar-active"),
+        _l("$menubar"),
         _A,
         "nova_widgets/menu/_menu_bar.py:26-29",
     ),
@@ -85,7 +85,7 @@ STATE_PAIRS: tuple[StatePair, ...] = (
     StatePair(
         "state.list.cursor-blurred",
         "list: cursor, blurred, vs row",
-        SURFACE + _l("$block-cursor-blurred-background"),
+        SURFACE + _l("$list-cursor-blurred"),
         SURFACE,
         _W,
         "textual/widgets/_list_view.py:44-48 (-highlight)",
@@ -98,7 +98,14 @@ STATE_PAIRS: tuple[StatePair, ...] = (
         _W,
         "textual/widgets/_list_view.py:40-42 (-hovered)",
     ),
-    StatePair("state.tree.cursor", "tree: cursor vs row", _l("$block-cursor-background"), _l("$panel"), _A, "textual/widgets/_tree.py:608-614"),
+    StatePair(
+        "state.tree.cursor",
+        "tree: cursor vs row",
+        _l("$block-cursor-background"),
+        TREE_FOCUSED_ROW,
+        _A,
+        "textual/widgets/_tree.py:585-586 (background $surface), 608-609 (&:focus tint), 610-613 (cursor)",
+    ),
     StatePair("state.datatable.cursor", "table: cursor vs row", _l("$block-cursor-background"), SURFACE, _A, "textual/widgets/_data_table.py:337-343"),
     StatePair("state.datatable.header-cursor", "table: header cursor vs header", _l("$accent-darken-1"), _l("$panel"), _A, "textual/widgets/_data_table.py:395-398"),
     StatePair("state.collapsible.focus", "collapsible: focused title vs title", _l("$block-cursor-background"), SURFACE, _A, "textual/widgets/_collapsible.py:36-40 (focus)"),
@@ -110,8 +117,8 @@ STATE_PAIRS: tuple[StatePair, ...] = (
         _A,
         "textual/widgets/_tabs.py:220-228 (Tabs:focus .-active)",
     ),
-    StatePair("state.input.focus", "input: focused vs blurred", SURFACE + _l("$primary 25%"), SURFACE, _A, "nova_widgets/flat_widgets.py:Input:focus", "$primary"),
-    StatePair("state.select.focus", "select: focused vs blurred", SURFACE + _l("$primary 25%"), SURFACE, _A, "nova_widgets/flat_widgets.py:Select:focus", "$primary"),
+    StatePair("state.input.focus", "input: focused vs blurred", SURFACE + _l("$focus-fill"), SURFACE, _A, "nova_widgets/flat_widgets.py:Input:focus", "$focus-frame"),
+    StatePair("state.select.focus", "select: focused vs blurred", SURFACE + _l("$focus-fill"), SURFACE, _A, "nova_widgets/flat_widgets.py:Select:focus", "$focus-frame"),
     StatePair("state.checkbox.focus", "checkbox: focused vs blurred", _l("$primary 25%"), _l("$dialog"), _A, "nova_widgets/flat_widgets.py:Checkbox:focus", "$primary"),
     StatePair("state.icon.hover", "icon picker: hovered cell vs dialog", _l("$accent 15%"), _l("$dialog"), _W, "nova_navigator/dialogs/icon_picker_dialog.py:68-70"),
     *(

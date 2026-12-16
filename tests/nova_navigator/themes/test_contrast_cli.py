@@ -27,7 +27,8 @@ from nova_widgets.theme.contrast import (
 )
 from tests.nova_navigator.themes.support import INVALID, MY_BLUE
 
-PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.GRAPHIC, "t"),)
+# FRAME: mc classic draws white on the Breeze blue (2.96, DEC-58), which a GRAPHIC pair would report; this pair only has to pass.
+PASSING = (Pair("t.ok", "ok", "$foreground", (Layer("$background"),), Kind.FRAME, "t"),)
 FAILING = (Pair("t.bad", "background on itself", "$background", (Layer("$background"),), Kind.TEXT, "t.py:1"),)
 
 
@@ -219,7 +220,7 @@ def test_named_invalid_user_theme_reports_its_load_error_not_unknown(tmp_path: P
     assert "primary" in err
 
 
-SAME_ACCENT = 'base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\naccent = "#010203"\n'
+SAME_ACCENT = 'base = "nord"\ndark = true\n\n[ui]\nprimary = "#010203"\naccent = "#010203"\nmenu = "#010203"\nmenu-highlight = "#010203"\n'
 
 
 def test_state_finding_makes_the_check_fail_and_is_reported(tmp_path: Path) -> None:

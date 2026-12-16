@@ -12,8 +12,26 @@ if TYPE_CHECKING:
 TEXT_MIN = 4.5
 DIM_MIN = 3.0
 GRAPHIC_MIN = 3.0
-LABEL_MIN = 3.0
-"""Text on a state fill (cursor, focus, hover, menu highlight) and pane titles; Nova dark @732fa39 measures 3.43 (menu label) to 4.47."""
+LABEL_MIN = 2.30
+"""Text on a state fill (cursor, focus, hover, menu highlight), pane titles and compare colours.
+
+Lowered from 3.0: the weakest original of the fixture rows is the mc menu label, Konsole white
+#FCFCFC on cyan #1ABC9C at 2.348 (the Breeze selection label #FCFCFC on #3DAEE9 measures 2.428), so 2.30 is 2.35
+rounded down to 0.05. The shipped mc-classic draws the label in pure white #FFFFFF, which measures 2.41.
+Nova dark @732fa39 measures 3.43 (menu label) to 4.47.
+"""
+FRAME_MIN = 1.45
+"""Frames and borders of menus, dialogs and panes (`Kind.FRAME`).
+
+The weakest original is the Breeze Classic window frame #C6C8C9 on #EFF0F1 at 1.47 (the Breeze Classic menu body
+measures 1.52, Breeze Dark 1.98, mc menu frame #FCFCFC on #1ABC9C 2.35), so 1.45 is 1.47 rounded down to 0.05.
+"""
+BODY_MIN = 4.10
+"""Pane and editor body text on its own ground (`Kind.BODY`).
+
+The weakest original is Solarized dark #839496 on the cursor line #073642 at 4.11 (Solarized light #657B83 on
+#FDF6E3 measures 4.13), so 4.10 is 4.11 rounded down to 0.05.
+"""
 MARK_MIN = 2.5
 """Marked rows (bold underlined selection text); Nova dark @732fa39 measures 2.62."""
 FAINT_MIN = 2.0
@@ -41,10 +59,14 @@ class Kind(Enum):
     SEMANTIC = "SEMANTIC"
     INACTIVE = "INACTIVE"
     FIELD = "FIELD"
+    FRAME = "FRAME"
+    BODY = "BODY"
 
 
 _OTHER_MIN: dict[Kind, float] = {
     Kind.LABEL: LABEL_MIN,
+    Kind.FRAME: FRAME_MIN,
+    Kind.BODY: BODY_MIN,
     Kind.MARK: MARK_MIN,
     Kind.FAINT: FAINT_MIN,
     Kind.SEMANTIC: SEMANTIC_MIN,

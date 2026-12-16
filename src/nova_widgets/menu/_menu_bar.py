@@ -24,8 +24,8 @@ class MenuBarItem(Static):
         }
 
         &.-active {
-            background: $primary;
-            color: $on-primary;
+            background: $menubar-active;
+            color: $on-menubar-active;
         }
     }
     """
@@ -74,8 +74,8 @@ class MenuBar(Widget, ActionCollection):
     MenuBar {
         dock: top;
         width: 100%;
-        background: $panel;
-        color: $foreground;
+        background: $menubar;
+        color: $on-menubar;
         height: 1;
     }
     """

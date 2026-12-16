@@ -40,7 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+The keys from `menu` to `pane-focus-tint` in the table below are optional too.
+The optional set has 50 keys: the 20 base, dialog-scoped, compare and `response-background` keys, the 15 menu and pane-header keys, the 11 input, footer, hint bar and focus keys, `pane-focus-tint`, and the three error-box keys.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -60,7 +62,37 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `selected` | `$selected`, the fill of selected rows and marked bytes; `$on-selected` is then the best readable candidate, and the selection colours of inputs and blurred block cursors follow it | `primary-darken-1`; `$on-selected` is `primary-lighten-3`; the selection colours are Textual's own |
 | `dialog` | `$dialog`, the fill of the dialog box, and `$on-dialog`, the best readable of `foreground`, `background`, `on-fill` on it | transparent (the box stays see-through) and `$on-dialog` = `foreground` |
 | `response-background` | `$response-background`, the fill of the response dialog | `error-darken-2` |
+| `error-box` | `$error-box`, the fill of the error message box (`MessageBox(variant="error")`) | `error-darken-3` |
+| `on-error-box` | `$on-error-box`, the text of the error message box, used as given | `$on-dialog`, the dialog's own text colour |
+| `dialog-error-frame` | `$dialog-error-frame`, the frame and title of the error message box (only this box; the response dialog and the invalid input keep `dialog-error`) | `$dialog-frame-error` (the `dialog-error` key, else the 732fa39 frame) |
 | `compare-left-only`, `compare-right-only`, `compare-different` | `$compare-left-only`, `$compare-right-only`, `$compare-different`, the text colors of a compared file that exists on one side only or differs | `warning`, `accent`, `error` |
+| `menu` | `$menu`, the fill of an open menu | `primary` |
+| `on-menu` | `$on-menu`, the text of an open menu, used as given | the foreground when it reads on the menu fill, else the text on the fill |
+| `menu-frame` | `$menu-frame`, the border glyphs and separators of an open menu | `on-menu` |
+| `menu-shortcut` | `$menu-shortcut`, the shortcut column of an open menu | `auto 60%` (Textual's `$text-muted`) |
+| `menu-disabled` | `$menu-disabled`, disabled items of an open menu | `auto 38%` (Textual's `$text-disabled`) |
+| `menu-highlight` | `$menu-highlight`, the fill of the highlighted row of an open menu | `accent` |
+| `on-menu-highlight` | `$on-menu-highlight`, the text of the highlighted row | `on-accent` |
+| `input` | `$input`, the fill of a text field (`Input`) | `surface` |
+| `on-input` | `$on-input`, the text of a text field, used as given | `foreground` |
+| `field-selection` | `$field-selection-background`, the selected text of a dialog text field (`Input.dialog-field`), which is the whole initial value when the dialog opens | the `$input-selection-background` value |
+| `on-field-selection` | `$field-selection-foreground`, the text colour of that selection | the `$input-selection-foreground` value |
+| `footer-key` | `$footer-key-background`, the fill of a footer key cell | transparent (Textual's own default) |
+| `on-footer-key` | `$footer-key-foreground`, the text of a footer key cell, used as given | the footer key derivation: `accent` when it reads on the panel, else `foreground` |
+| `hintbar-label` | `$hintbar-label`, the text of the main footer (the hint bar) labels | `foreground` |
+| `hintbar-key` | `$hintbar-key`, the fill of a hint bar key cell. Unlike `footer-key`, which colours only Textual's `Footer` (the dialog footer), this key and the two around it colour the main footer | `foreground` (the bar draws its keys as bold reverse video) |
+| `on-hintbar-key` | `$on-hintbar-key`, the text of a hint bar key cell, used as given | the `panel` colour when `hintbar-key` is absent (reverse video); else the best readable candidate over `hintbar-key` |
+| `list-cursor-blurred` | `$list-cursor-blurred`, the blurred cursor row of lists and trees (`$block-cursor-blurred-background`), decoupled from `selected` | `selected` when it is set, else `primary` at 30% |
+| `focus-ring` | `$focus-edge`, the border colour of a focused `Input` or `Select` (drawn as the edge, the fill stays as unfocused); `$focus-frame` is what the state check measures | absent: the focus fill `primary` at 25% (`$focus-fill`) and edge the same |
+| `pane-focus-tint` | `$pane-focus-tint`, the `background-tint` of the focused file pane (`DirectoryBrowser:focus` in `nn.tcss`); the value is a number from 0 to 100, the percentage of `foreground` laid over the pane, not a color (booleans, strings and values outside 0..100 are rejected); `0` draws no tint | absent: 5, the tint Nova dark draws. Eight shipped themes set `0` (the original draws no tint): `mc-classic`, `nord`, `solarized-dark`, `solarized-light`, `breeze-dark`, `breeze-classic`, `oxygen` and `oxygen-dark`; `nova-dark` and `nova-light` are Nova themes without an external original and leave it absent |
+| `menu-highlight-frame` | `$menu-highlight-frame`, the side borders of the highlighted row | `menu-frame` |
+| `menubar` | `$menubar`, the fill of the menu bar | the `panel` key; without it Textual's generated panel |
+| `on-menubar` | `$on-menubar`, the text of the menu bar titles | the foreground |
+| `menubar-active` | `$menubar-active`, the fill of the open menu title | `primary` |
+| `on-menubar-active` | `$on-menubar-active`, the text of the open menu title | `on-primary` |
+| `pane-header` | `$pane-header`, the column header row of a file pane | the foreground |
+| `border-focused` | `$border-focused`, the border of the focused file pane | `accent` |
+| `on-selected` | `$on-selected`, the text of selected rows, used as given | the best readable candidate over `selected`, or `primary-lighten-3` when `selected` is absent |
 
 `on-cursor` overrides the text colour of the focused cursor row.
 Nova dark sets it to `#FFFFFF`, because `732fa39` drew Textual's `auto 87%` as pure white, since Rich drops the alpha.
@@ -76,6 +108,7 @@ The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rul
 | `dialog-border` | `$dialog-border` | frame of the dialog box | Textual's `$accent` |
 | `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | Textual's `$accent` |
 | `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
+| `dialog-field-edge` | `$dialog-field-edge` | blurred edge of a dialog text field (`Input.dialog-field`); a theme whose original draws no frame sets the field's own fill | `dialog-edge` |
 | `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
 | `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
 
@@ -83,17 +116,17 @@ Textual's `$accent`, `$primary` and the other role variables pass the theme's co
 
 When a key is given, its `-hover` variable is the given color itself (the edge does not change on hover); when it is absent the hover edge is the role's derived hover shade, as before.
 
-Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`):
+Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`), with the colour names resolved in the Konsole Breeze palette in which mc is drawn (the dialog fill is white `#FCFCFC`, the skin's lightgray):
 
 | Key | Value | Skin source |
 |---|---|---|
-| `dialog-border` | black `#000000` | `[dialog]` `_default_`, foreground black |
-| `dialog-title` | blue `#0000AA` | `[dialog]` `dtitle = blue;lightgray` |
-| `dialog-edge` | black `#000000` | `[dialog]` `_default_`, foreground black |
-| `dialog-primary` | blue `#0000AA` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
-| `dialog-error` | red `#AA0000` | `[error]` `_default_ = white;red`, the red of the error dialog |
-| `dialog-warning` | brown `#AA5500` | no skin entry; the best published warning color on lightgray (yellow is 2.17) |
-| `dialog-success` | brightgreen `#55FF55` | no skin entry; the best published success color on lightgray (green is 1.33) |
+| `dialog-border` | black `#232627` | `[dialog]` `_default_`, foreground black |
+| `dialog-title` | blue `#1D99F3` | `[dialog]` `dtitle = blue;lightgray` |
+| `dialog-edge` | black `#232627` | `[dialog]` `_default_`, foreground black |
+| `dialog-primary` | blue `#1D99F3` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
+| `dialog-error` | red `#ED1515` | `[error]` `_default_ = white;red`, the red of the error dialog |
+| `dialog-warning` | yellow `#FDBC4B` | no skin entry (mc has no warning box); the skin's yellow (`[core]` `header`), contrast 1.64 on the dialog fill |
+| `dialog-success` | green `#1CDC9A` | no skin entry (mc has no success box); the skin's brightgreen, contrast 1.74 on the dialog fill |
 
 The other themes leave the keys unset: Nord, Solarized, Breeze Dark and the Nova themes name no dialog role in their published guidance.
 
@@ -112,8 +145,10 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | `$success-strong` | `success` blended 25 % toward `foreground`, the border of the focused pane in sync mode |
 | `$border-blurred` | frame color of unfocused panes and fields; the scrollbar colors are Textual's own |
 | `$footer-key-foreground` | `accent` when it reaches 4.5 on `panel`, else `foreground` |
+| `$hintbar-label`, `$hintbar-key`, `$on-hintbar-key` | the hint bar's label text, key fill and key text; with none of the keys set they are `foreground`, `foreground` and `panel`, and the bar draws its keys as bold reverse video as it always did |
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
 | `$on-menu` | text of an open menu: `foreground` (the inherited text colour of `732fa39`) when it reaches 3.0 on `primary`, else `$on-primary` |
+| `$error-box`, `$on-error-box`, `$dialog-error-frame` | fill, text and frame of the error message box; with none of the keys set they are `error-darken-3`, `$on-dialog` and `$dialog-frame-error`, which is what the box drew before the keys existed |
 | `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
 | `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
@@ -166,7 +201,8 @@ The same message applies when the base has a file in the source directories that
 
 ## Errors
 
-The loader reports these errors. Each error has the shape `<file>: [section] key: message`; parts that do not apply are omitted.
+The loader reports these errors.
+Each error has the shape `<file>: [section] key: message`; parts that do not apply are omitted.
 
 | Problem | Message |
 |---------|---------|
@@ -204,7 +240,7 @@ It then tests a fixed list of element pairs (text on its background, frames and 
 
 ### Reference set
 
-The original themes are the reference: a theme reproduces its original, and a finding on an original is a fault of the check, not of the theme (DEC-58).
+The original themes are the reference: a theme reproduces its original, and a finding on an original is a fault of the check, not of the theme.
 The originals are Nova dark at commit `732fa39`, the mc `default.ini` skin for MC classic, the published KDE, Nord and Solarized colors for the others.
 `tests/nova_navigator/themes/originals_fixture.py` holds the colour pairs those originals draw.
 Tests recompute every threshold from that fixture, so a threshold that drifts above an original fails the suite.
@@ -219,8 +255,10 @@ Each minimum sits just below the weakest original of its kind, so every original
 |------|---------|--------------------------------|----------|
 | TEXT | 4.5 | none below 4.5 (WCAG AA) | normal text, status text on panels, editor text, key badges |
 | DIM | 3.0 | none below 3.0 (WCAG large text) | secondary text, dimmed hidden files |
-| GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | borders, focus frames, scrollbars, the 16 terminal colors |
-| LABEL | 3.0 | 3.10, compare-different text on the blurred cursor row | text on a state fill: focused cursor row, focused button, menu highlight, pane titles |
+| GRAPHIC | 3.0 | none below 3.0 (WCAG non-text) | focus frames, scrollbars, the 16 terminal colors, edges that are not frames of a menu, dialog, pane or editor |
+| FRAME | 1.45 | 1.47, Breeze Classic window frame `#C6C8C9` on `#EFF0F1` (Breeze Dark menu frame 1.98, mc menu frame `#FCFCFC` on `#1ABC9C` 2.35) | frames and borders of menus, dialogs, panes and the editor (ids containing `.border`) |
+| BODY | 4.10 | 4.11, Solarized dark body text `#839496` on the cursor line `#073642` (Solarized light `#657B83` on `#FDF6E3` 4.13) | pane and editor body text on its own ground (default file colour, header row, editor text) |
+| LABEL | 2.30 | 2.35 (2.348), mc menu label Konsole white `#FCFCFC` on cyan `#1ABC9C` (Breeze selection label `#FCFCFC` on `#3DAEE9` 2.43; the theme's pure white `#FFFFFF` on cyan measures 2.41) | text on a state fill: focused cursor row, focused button, menu highlight, pane titles, compare colours |
 | MARK | 2.5 | 2.62, selected row text | marked rows, bold underlined selection |
 | FAINT | 2.0 | 2.09, message box frame on the warning fill | faint decoration: shortcut column, editor line numbers and marker tokens, frames on variant fills |
 | SEMANTIC | 2.4 | 2.51, error text on a panel | status colour used as text or edge on a panel |
@@ -232,7 +270,7 @@ The ANSI `black`, `bright-black`, `white` and `bright-white` colors are not chec
 Dimmed text is modeled as the color 66% of the way from the background to the text color; terminals may draw it differently.
 
 The original pairs that do not fit TEXT, DIM or GRAPHIC are checked under the kind that fits them, each with a fixture sample.
-Compare colours drawn on the cursor row are not pairs: the original draws them unreadably, so the three compare-on-cursor pairs were dropped (DEC-60, R2).
+Compare colours drawn on the cursor row are not pairs: the original draws them unreadably, so the three compare-on-cursor pairs were dropped.
 
 ### State pairs
 
@@ -242,29 +280,37 @@ The tier `ACTIVE` needs a ratio of 1.20 or a delta E of 15; the tier `WEAK` need
 `ACTIVE` applies to states the user must see at once (focused cursor row, menu highlight, active menu bar item, selected row).
 `WEAK` applies to secondary states (blurred cursor row, blurred list cursor, menu bar hover, list hover, icon hover).
 Both metrics are needed: the ratio misses hue-only differences on a pale fill, and delta E misses small luminance steps between two dark tones.
-The two shipped states that the owner saw as invisible fail: the Nord open-menu highlight (ratio 1.04) and the Solarized light open-menu highlight (ratio 1.00, identical colours).
+The two states that were once invisible, the Nord open-menu highlight (ratio 1.04) and the Solarized light open-menu highlight (ratio 1.00, identical colours), pass now.
 Every state fill of the originals in the fixture passes.
 The code is `nova_widgets/theme/contrast/state.py` (metric and tiers) and `nova_navigator/themes/state_pairs.py` (pairs).
 
 ### Cursor row and the mc blurred cursor
 
 The text colour of the cursor row is a switch, the module constant `CURSOR_ROW_KEEPS_ITEM_COLOUR` in `directory_browser.py`.
-Its default is `False`: the cursor row has one text colour (DEC-40 rule 2), until the owner decides otherwise.
+Its default is `False`: the cursor row has one text colour (the one-colour rule for the cursor row), until the owner decides otherwise.
 With `True`, a file-type or compare colour is kept on the cursor row, which is the look of `732fa39` for coloured types.
-The mc classic skin draws no blurred cursor; its `cursor-blurred` value is a theme choice that ACT15 decides.
+The mc classic skin draws no blurred cursor row, so `cursor-blurred` is the pane blue and the row is not drawn as in mc.
+Its blurred list cursor is `list-cursor-blurred`, the cyan that mc's list box always draws.
+The blurred cursor of the KDE themes is computed from the scheme, not measured: Breeze Dark and Breeze Classic set `ChangeSelectionColor` but disable the state effects, so the inactive selection is the window colour tinted 40 percent toward the selection colour; Oxygen and Oxygen Dark then apply the scheme's inactive colour effect to that tint.
 
 ### Status of a finding
 
 Every finding of a shipped theme is listed in `tests/nova_navigator/themes/contrast_expected.py` with a status, a reason and the ratio.
-`accepted` is an exception under the owner rule below.
-`proposed` is a finding that ACT14 has found and that ACT15 decides role by role against the reference set; its reason starts with `ACT15`.
-A `proposed` entry does not mean the theme is accepted, and no palette value is changed to remove it in ACT14.
+`accepted` is an exception under the owner rule of [Accepted exceptions](#accepted-exceptions), with one of the named reasons given there.
+`proposed` marks a finding that no named reason covers yet; the suite keeps the list of unresolved findings in `UNRESOLVED`, which must match the `proposed` entries.
+No entry of a shipped theme is `proposed` in this release.
 Nova dark has no entry.
 
 ### Control look
 
-The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$text` label when focused or hovered (`$<role>-lighten-2`).
-A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it (DEC-46), otherwise the 732fa39 frame `round $accent`.
+The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$on-<role>` label when focused (the same `on-<role>` colour the check reads) and a `$text` label when hovered (`$<role>-lighten-2`).
+With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fill and draws its edge in the ring colour (`$focus-fill` and `$focus-edge`).
+A text field in a dialog that is a plain Textual `Input` (the name and user-menu input dialogs and the filter pattern of the copy and move dialog, class `dialog-field`; the destination path of that dialog is a `Static` drawn in the same fill, text and edge) takes the same `$input` fill and `$on-input` text, and its focus tint is `$input-focus-tint`: the 5 % of `foreground` Textual draws, or none when the theme sets `focus-ring`.
+Its blurred edge is `$dialog-field-edge` and its selected text `$field-selection-background` / `$field-selection-foreground`; absent keys give `$dialog-edge` and the input selection, as before.
+`mc-classic` sets them to what mc draws: no frame (the edge is the field's cyan) and the initial text as `inputunchanged` (`#7F8C8D` on cyan, the real render of `mc-real-c-dialog-mkdir` row 17; `inputmark` is only the text the user marks).
+`mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
+Named gap: `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
+A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box` and its text `$on-error-box`.
 
 ### Running the check
 
@@ -316,22 +362,22 @@ It also does not cover hover, focus and other transient states that are not in t
 The shipped themes are checked by `tests/nova_navigator/themes/test_contrast_shipped.py` against `tests/nova_navigator/themes/contrast_expected.py`.
 Nova dark has no entry.
 Every finding of the other nine themes is listed there with a status, a reason and the ratio.
-The status is `accepted` (the owner rule below) or `proposed` (the reason starts with `ACT15`, see [Status of a finding](#status-of-a-finding)).
-The owner accepts such an exception under one rule (DEC-40, DEC-45):
+Every entry of this release is `accepted`; the counts are in [Counts per theme](#counts-per-theme).
+The owner accepts such an exception under one rule:
 
-- The colors are the best the scheme's published palette allows for that role (DEC-36).
+- The colors are the best the scheme's published palette allows for that role.
   A role-valid color is one the scheme itself uses for that element (table below).
   A finding is accepted only when no role-valid color clears it; a role-valid color that clears it without creating another finding is applied to the theme instead.
-  A color that would clear it but is shared with other pairs (for example the one `error` color of MC classic, drawn on blue panes and on the light gray dialogs) is named in the reason together with the findings it would create.
-  A swap across roles (a red error drawn blue, the MC dialog fill drawn black) is never role-valid.
-- Rows of hidden files keep `text-style: dim` and are accepted by their own rule (DEC-40 rule 1): the dim blend fails the dim threshold for most accents.
+  A color that would clear it but is shared with other pairs is named in the reason together with the findings it would create.
+  A swap across roles (a red error drawn blue, a dialog fill drawn black) is never role-valid.
+- Rows of hidden files keep `text-style: dim` and are accepted by their own rule: the dim blend fails the dim threshold for most accents.
 - The 16 ANSI colors follow the scheme's published terminal palette, so `terminal.ansi.*` findings are accepted.
 
-The reason of an entry starts with the kind, ratio, threshold and the two colors, then names the role keys and the best role-valid ratio.
-A new finding fails `test_no_unexpected_contrast_findings`, and an entry that no longer occurs fails `test_expected_findings_are_not_stale`.
-An entry without status `accepted` or `proposed`, reason or ratio fails `test_every_expected_entry_is_accepted_or_proposed_with_a_reason_and_ratio`; so does a `proposed` entry whose reason does not start with `ACT15`.
+The reason of an entry starts with the kind, the ratio, the threshold and the two colors, then names the family of the reason (see [Reasons](#reasons)) and the role keys.
+A new finding fails `test_no_unexpected_contrast_findings` until it is added with a reason, and an entry that no longer occurs fails `test_expected_findings_are_not_stale`.
+An entry without status, reason or ratio fails `test_every_expected_entry_is_accepted_or_proposed_with_a_reason_and_ratio`.
 A `temporary` entry fails `test_no_temporary_entries`.
-The list grew once, in ACT14, by the `proposed` findings of the corrected check; ACT15 may only shrink it.
+Entries are removed when a finding stops occurring; the list does not grow by itself.
 Changing a threshold or the pair table is a change of requirements, not an exception.
 
 The role-valid colors are data in `tests/nova_navigator/themes/contrast_roles.py` (`ROLE_CANDIDATES`: theme key to published colors with their source); `test_contrast_roles.py` checks that every entry is a published palette color of a real theme key.
@@ -382,8 +428,194 @@ A key that is not listed has no alternative: the grounds (`background`, `surface
 | Oxygen Dark | `warning`, archive, number, constant | Oxygen ForegroundNeutral (Selection and View); Konsole Color3, Color3Intense and Color3Faint |
 | Oxygen Dark | `success`, Python, executable, string | Oxygen ForegroundPositive (Selection and View); Konsole Color2, Color2Intense and Color2Faint |
 
-The message-box and response-dialog colors of MC classic on the lightgray dialog (success, warning and error frames and titles, and the matching focused buttons) are limited by the palette: the semantic colors reach 1.75, 2.25 and 3.33 there, which the reasons name.
-The skin itself draws error dialogs with a red fill, which is a different surface than the `dialog` fill.
+#### Reasons
+
+Every accepted finding carries one of four reasons, and the reason of its entry names the family:
+
+- `original renders it so`: both colours are values of the original's own role table, so the original has this contrast; the threshold, not the theme, is what must be corrected.
+- `no original`: the element or state has no counterpart in the original: a Nova-only widget or state, or a theme without an external original (nova-light).
+- `mechanism gap`: the original draws the element in a way the terminal cannot reproduce; the named gaps are listed below.
+- hidden row drawn dim: a row of a hidden file keeps the dim style of the file list, which fails the dim threshold for most accents.
+
+An `original renders it so` entry is checked by `test_original_renders_it_so_colours_are_the_originals_own_values`: both colours in its head must be values of the original's role table up to one level per channel. That tolerance is Textual's: `ColorSystem.generate()` builds `$primary`, `$warning`, `$error`, `$success` and `$accent` through `color.lighten(0).hex`, an HLS round trip that loses one level per channel in every theme. The Oxygen terminal's values are the Konsole BlackOnWhite.colorscheme values (Color0 to Color7 and their Intense variants, Foreground and Background), pinned as literals in `contrast_roles.py`.
+
+#### Counts per theme
+
+`nn --check-themes` reports the pairs below their threshold; the state findings (the focused and blurred cursor rows, the menu highlight and the input and select focus) are reported on their own lines.
+The table counts both, and every row is `accepted`.
+
+| Theme | Entries | original renders it so | hidden row drawn dim | mechanism gap | no original | proposed |
+|-------|---------|------------------------|----------------------|---------------|-------------|----------|
+| `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
+| `mc-classic` | 176 | 101 | 26 | 1 | 48 | 0 |
+| `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
+| `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
+| `breeze-classic` | 42 | 5 | 19 | 0 | 18 | 0 |
+| `oxygen` | 36 | 10 | 13 | 1 | 12 | 0 |
+| `oxygen-dark` | 26 | 8 | 2 | 0 | 16 | 0 |
+| `solarized-dark` | 69 | 9 | 22 | 1 | 37 | 0 |
+| `solarized-light` | 156 | 56 | 26 | 1 | 73 | 0 |
+| Total | 565 | 201 | 125 | 4 | 235 | 0 |
+
+The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
+
+#### Named mechanism gaps
+
+These are the places where the theme draws the original's role in a different way, or not at all, and the reason is the mechanism:
+
+- Gradients (`oxygen`, `oxygen-dark`): the default menu highlight, the menu frame and the menu body are gradients in the original; the theme uses the derived defaults and a flat colour for the body.
+- The highlight frame (`breeze-dark`, `breeze-classic`): the original outlines the whole highlighted row; the terminal draws only the left and right cells.
+- The focus ring of `Button` and `Checkbox` (every theme that sets `focus-ring`, and the state `checkbox.focus` of `mc-classic`, `oxygen`, `solarized-dark` and `solarized-light`): not drawn, because a flat button's focus fill is its variant colour, not the field fill.
+  `Input` and `Select` keep the ring.
+- The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
+- Rounded corners and drop shadows of the originals' frames: a terminal draws square cells, so they are not reproduced.
+- Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
+
+The analogies kept where the original has no role for the key are these: `nord` `selected`, the menu shortcut and disabled text of `nord` and `solarized-dark` (Textual's defaults), and the editor selection colour that `solarized-light` uses for the pane selection.
+
+#### Group B by widget group
+
+Group B is the `no original` family.
+Each pair is a Nova-only widget or state, or a row of a theme without an external original; the list names the themes that have the pair.
+The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's own values: the original draws them (the focused pane draws no tint in these themes, `pane-focus-tint = 0`), so they are `original renders it so`.
+
+**Buttons and checkboxes** (22 entries)
+
+- `button.default.normal`: mc-classic
+- `button.default.normal.edge`: nova-light
+- `button.error.normal`: mc-classic, nord, breeze-dark, oxygen, oxygen-dark, solarized-dark
+- `button.primary.normal`: mc-classic, nord, breeze-classic, oxygen, solarized-dark, solarized-light
+- `button.success.normal`: mc-classic, nord, breeze-classic, oxygen-dark, solarized-light
+- `button.warning.normal`: mc-classic, breeze-classic, oxygen
+
+**Dialogs and popups** (19 entries)
+
+- `dialog.error.border`: nova-light, breeze-dark
+- `dialog.error.title`: nova-light, breeze-dark
+- `dialog.muted`: solarized-light
+- `dialog.response.body`: mc-classic
+- `dialog.response.title`: nova-light
+- `dialog.success.border`: nova-light, mc-classic, breeze-dark
+- `dialog.success.title`: nova-light, mc-classic, breeze-dark
+- `dialog.warning.border`: nord, breeze-dark
+- `dialog.warning.title`: nord, breeze-dark
+- `popup.message`: mc-classic, solarized-light
+
+**Inputs, selects and the filter bar** (24 entries)
+
+- `input.edge`: nova-light
+- `input.invalid.edge`: oxygen-dark
+- `input.invalid.focus.edge`: oxygen-dark
+- `input.focus.placeholder`: solarized-dark, solarized-light
+- `input.focus.text`: solarized-dark, solarized-light
+- `input.placeholder`: solarized-light
+- `pane.filter.input`: nova-light, solarized-dark, solarized-light
+- `pane.filter.input-edge`: nova-light
+- `pane.filter.label`: nova-light, breeze-classic, oxygen, solarized-dark, solarized-light
+- `select.edge`: nova-light
+- `select.focus`: mc-classic, solarized-dark, solarized-light
+- `select.overlay.edge`: nova-light
+- `select.placeholder`: mc-classic, solarized-light
+
+**File pane rows, headers, titles and scrollbars** (23 entries)
+
+- `pane.row.compare.different.cursor-blurred`: nord, oxygen-dark
+- `pane.row.compare.different.focused`: mc-classic
+- `pane.row.compare.left-only.cursor-blurred`: breeze-classic, oxygen
+- `pane.row.compare.left-only.focused`: mc-classic
+- `pane.row.compare.right-only.cursor-blurred`: breeze-classic, oxygen
+- `pane.row.compare.right-only.focused`: mc-classic
+- `pane.scrollbar.active`: mc-classic, breeze-classic, oxygen, solarized-light
+- `pane.scrollbar.hover`: mc-classic, breeze-classic, oxygen, solarized-light
+- `pane.scrollbar.thumb`: mc-classic, breeze-classic, oxygen, solarized-light
+- `pane.title.sync-focused`: breeze-classic, solarized-light
+
+**Lists, trees, tables and collapsibles** (26 entries)
+
+- `collapsible.title`: oxygen-dark
+- `collapsible.title.hover`: mc-classic, solarized-dark, solarized-light
+- `datatable.even-row`: mc-classic, solarized-dark, solarized-light
+- `datatable.fixed`: solarized-dark, solarized-light
+- `datatable.header-cursor`: oxygen-dark, solarized-dark, solarized-light
+- `datatable.header-hover`: mc-classic, nord, solarized-dark, solarized-light
+- `list.hover`: mc-classic, solarized-dark, solarized-light
+- `listing.edge`: nova-light
+- `optionlist.hover`: mc-classic, solarized-dark, solarized-light
+- `tree.hover`: mc-classic, solarized-dark, solarized-light
+
+**Side bar and tabs** (9 entries)
+
+- `sidebar.item`: mc-classic, solarized-dark, solarized-light
+- `tab.disabled`: solarized-dark, solarized-light
+- `tab.inactive`: breeze-classic, oxygen, solarized-dark, solarized-light
+
+**Editor** (56 entries)
+
+- `editor.gutter.cursor-line`: mc-classic
+- `editor.hex.offset`: mc-classic, solarized-light
+- `editor.hex.separator`: mc-classic, solarized-light
+- `editor.placeholder`: mc-classic, solarized-light
+- `editor.suggestion`: mc-classic, solarized-light
+- `editor.token.builtin-type.base`: solarized-light
+- `editor.token.builtin-type.cursor-line`: solarized-dark, solarized-light
+- `editor.token.class.base`: solarized-light
+- `editor.token.class.cursor-line`: solarized-dark, solarized-light
+- `editor.token.comment.cursor-line`: solarized-dark
+- `editor.token.constant.base`: solarized-light
+- `editor.token.constant.cursor-line`: breeze-classic, solarized-dark, solarized-light
+- `editor.token.function.base`: solarized-light
+- `editor.token.function.cursor-line`: solarized-dark, solarized-light
+- `editor.token.heading.base`: solarized-light
+- `editor.token.heading.cursor-line`: solarized-dark, solarized-light
+- `editor.token.keyword-flow.base`: solarized-light
+- `editor.token.keyword-flow.cursor-line`: solarized-dark, solarized-light
+- `editor.token.keyword.base`: solarized-light
+- `editor.token.keyword.cursor-line`: solarized-dark, solarized-light
+- `editor.token.link.base`: solarized-light
+- `editor.token.link.cursor-line`: solarized-dark, solarized-light
+- `editor.token.marker.base`: mc-classic
+- `editor.token.marker.cursor-line`: mc-classic
+- `editor.token.number.base`: solarized-light
+- `editor.token.number.cursor-line`: breeze-classic, solarized-dark, solarized-light
+- `editor.token.operator.base`: solarized-light
+- `editor.token.operator.cursor-line`: solarized-light
+- `editor.token.property.base`: solarized-light
+- `editor.token.property.cursor-line`: solarized-dark, solarized-light
+- `editor.token.string.base`: solarized-light
+- `editor.token.string.cursor-line`: solarized-dark, solarized-light
+- `editor.token.tag.base`: solarized-light
+- `editor.token.tag.cursor-line`: solarized-dark, solarized-light
+- `editor.token.type.base`: solarized-light
+- `editor.token.type.cursor-line`: solarized-dark, solarized-light
+- `modeleditor.comment`: solarized-light
+
+**Hint bar, footer and keybindings** (8 entries)
+
+- `hintbar.chord`: mc-classic, breeze-classic, oxygen, oxygen-dark, solarized-light
+- `hintbar.hint-dim`: mc-classic, solarized-light
+- `keybindings.label`: solarized-light
+
+**Jobs, toasts, local copies and icons** (48 entries)
+
+- `icon.cell.hover`: mc-classic, solarized-dark, solarized-light
+- `jobs.row.action`: mc-classic, nord, solarized-dark, solarized-light
+- `jobs.row.action.hover`: nova-light, oxygen-dark, solarized-light
+- `jobs.row.canceled.text`: mc-classic, solarized-light
+- `jobs.row.completed.bar-complete`: mc-classic, breeze-classic, oxygen-dark, solarized-light
+- `jobs.row.completed.skipped`: nova-light, mc-classic, breeze-dark, breeze-classic, oxygen, oxygen-dark, solarized-dark, solarized-light
+- `jobs.row.completed.text`: mc-classic, solarized-dark, solarized-light
+- `jobs.row.failed.error`: mc-classic, oxygen-dark
+- `jobs.row.failed.muted`: mc-classic
+- `jobs.row.running.bar-fill`: solarized-light
+- `jobs.row.failed.text`: mc-classic, solarized-light
+- `localcopies.empty`: solarized-light
+- `toast.body`: mc-classic, solarized-dark, solarized-light
+- `toast.edge.information`: mc-classic, breeze-classic, oxygen-dark
+- `toast.edge.warning`: mc-classic, breeze-classic, oxygen-dark
+- `toast.title.error`: mc-classic
+- `toast.title.information`: mc-classic, oxygen-dark
+- `toast.title.warning`: mc-classic, oxygen-dark
 
 ## File-type colors
 
@@ -432,11 +664,11 @@ Two Python caches hold colors across renders and need an explicit refresh on the
 Any new Python-side cache of a color must follow one of these two patterns.
 
 The guard `tests/test_no_hardcoded_colors.py` scans `.py` and `.tcss` files of the three packages for color literals.
-Every allow-list entry names an owner: `permanent` entries are reasons a literal stays; `ACT5` and `ACT6` entries are deleted by their owner when the colors move to variables.
+Every allow-list entry names an owner: `permanent` entries are reasons a literal stays; temporary entries are deleted by their owner when the colors move to variables.
 A stale entry fails the test whatever its owner: an entry that matches no literal, or a `*` entry when no literal lies under its path.
 The exemption `nova_navigator/debug_analytics.py` is permanent: it prints crash reports to stderr outside the Textual app, where no theme exists.
 The switch test `tests/nova_navigator/test_theme_switch_colors.py` switches a dark theme to a light one with each probed UI open and fails when a nova-dark-only color remains in the screenshot or a component style does not follow the theme.
-Its exclusion constant (`_ACT5_FILETYPE_EXCLUDED`) lists the only colors allowed to survive, each with its owner.
+Its exclusion constant lists the only colors allowed to survive, each with its owner.
 Each excluded color must be nova-dark-only; `test_exclusions_are_dark_only_colors` fails on a stale exclusion.
 
 ## API
@@ -471,82 +703,121 @@ def parse_color(value: object) -> str  # raises ColorError
 ## Shipped themes
 
 The ten shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `nord`, `breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`, `solarized-dark` and `solarized-light`.
-`gruvbox` was removed in ACT11.
+`gruvbox` was removed in an earlier activity.
 A user theme with `base = "gruvbox"` is reported as `unknown base 'gruvbox'` and the built-in fallback applies; copy the old values into the user theme file to keep them.
 `nova-dark` mirrors the look of the application before themes existed.
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
-Its `accent` is a purple (`#6A3FA0`), distinct from the brown `warning` (`#9A5B00`).
+Its `accent` is a purple, distinct from the brown `warning`.
 
-Nord uses the published Nord palette (nord0 to nord15, plus nord3 bright for comments): Polar Night grounds, Snow Storm text, Frost for `primary`, `secondary` and `accent`, Aurora for the semantic colors and most file types.
-Solarized dark and Solarized light use the published Solarized palette; the light theme uses the official light terminal mapping (swapped `black`, `white` and the bright pair).
-They differ from Solarized's published guidance in these keys: the foreground is base1 (dark) and base02 (light) instead of base0 and base00, which leaves room for the 70 to 75 percent muted and disabled variants (base00 is 4.13 on base3); Solarized light uses base01 and base02 for the chrome fills (`primary`, `secondary`, `accent`) because no accent reaches 4.5 on base3, with base03 as the text on fills (`on-fill`).
-MC classic follows the mc 4.8.30 default skin (`/usr/share/mc/skins/default.ini`), `filehighlight.ini` and the syntax files in the 16-color VGA palette.
-It differs from the skin where the skin fails the check: menus and selections are black on cyan (the skin's white on cyan is 3.1), dialogs are black text on a lightgray fill (`dialog = "#AAAAAA"`, skin section `dialog`), and editor comments are green (as in `b.syntax`) and strings brightgreen (as in `toml.syntax`) because the brown comments and green strings of `python.syntax` fail on blue.
-Every value of these four palette themes, Breeze Dark included, is a published palette entry; `tests/nova_widgets/theme/test_palettes.py` checks it.
-The findings that remain are the accepted exceptions of [Accepted exceptions](#accepted-exceptions) and the ACT15 proposals, counted per theme below.
+### Originals
 
-Breeze Dark uses the published KDE Breeze Dark colors.
-Its `ui` and `filetype` values come from the `BreezeDark.colors` scheme of the `kde-style-breeze` package, version 6.8.2 (the Window, View, Button, Header, Selection and focus roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13).
-`syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file.
-Some roles borrow a value from another role of the scheme: `cursor` is the Button background, `accent` is the Selection link color, `on-fill` is Konsole's intense background (black), and `constant` and `bracket-match-background` borrow values in the same way.
-The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use the normal `Color1` and `Color5` values (`#ED1515` and `#9B59B6`), because the Intense values fail the ANSI contrast pairs (2.80 and 2.59).
-The terminal background keeps Konsole's own `#232627`, which differs from the darker pane color `#141618`.
-Breeze Dark sets no `dialog*` keys: the scheme names no dialog role, and dialogs are drawn with the Window colors.
-The contrast check reports 9 of 346 pairs below threshold and one state finding: 10 entries in all, 4 accepted and 6 proposed.
-The four accepted are the red broken-symlink rows (text 3.79 and 4.26 against 4.50, and the two dimmed hidden rows at 2.32 and 2.46 against 3.00).
-The five proposed pairs are the error button label (4.40), the success button label (2.51), the compare-different cursor row (2.33), the skipped text (3.64) and the row action hover (2.42).
-No published red reaches 4.5 on these dark grounds, so the red findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
-The state check adds one proposed finding, the focused cursor row at a ratio of 1.15.
-They are listed in the `breeze-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
+Every theme reproduces its original: the colours that the named source draws for the same role.
+Where a check finding falls on an original, the check is corrected or the finding is accepted; a theme value never changes to satisfy the check.
 
-Breeze Classic uses the published KDE Breeze light colors.
-Its `ui` and `filetype` values come from the `BreezeClassic.colors` scheme of the `kde-style-breeze` package, version `4:6.8.2-0zneon+24.04+noble+release+build82` (the View, Window, Button, Selection and Complementary roles), and its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13).
-`syntax` uses the scheme's semantic colors, because the allowed sources have no Breeze syntax file.
-The theme is light, but its terminal is Konsole's dark `Breeze` scheme (background `#232627`), because the light `BlackOnWhite` scheme fails the green and cyan terminal pairs on white (2.83 and 2.60).
-The scheme's dark Complementary areas (`#31363B`, `#3B4045`, Tooltip `#232627`) are not mapped to a key: as `panel` they give 92 findings, as `panel` with a light foreground 209, as `cursor` 65 to 78 and as `selected` 62, against a baseline of 61, so only `accent` (`#475057`, the window manager's title bar) uses one of them.
-UI roles use Konsole values where the scheme's `.colors` values reach 4.2 at best: `primary` `#1B668F` (Color4Faint), `warning` `#B65619` (Color3Faint) and `image` `#186C60` (Color6Faint).
-The hue family stays the role's.
-The terminal follows Konsole's mapping with two substitutions: bright red and bright magenta use `Color1` `#ED1515` and `Color5` `#9B59B6`, because the Intense values fail the ANSI contrast pairs (2.80 and 2.59).
-Borrowed values with no scheme role are `accent`, `border-blurred` (Tooltip BackgroundAlternate), `model`, the gutter and marker colors (`#4D4D4D`), and the `constant` orange (the warning orange, kept to stay in the hue family).
-Breeze Classic sets `panel`, `cursor`, `selected`, `on-fill` (`#FCFCFC`) and `border-blurred`; it sets no `dialog*` keys, because the scheme names no dialog role and dialogs are drawn with the Window colors.
-The contrast check reports 31 of 345 pairs below threshold, 14 accepted and 17 proposed.
-They are ten hidden rows drawn dim at 2.53 to 2.95 against 3.00 (DEC-40 rule 1), eight text pairs at 1.44 to 4.28 against 4.50 (the warning orange on the light grounds, the archive, PDF and deb rows, the hint bar and the cursor-line numbers, the skipped text and the filter label), the filter input label (2.37) and edge (1.03), the dialog frames and titles (1.27 to 1.77), the table header cursor (1.39), the row action hover (2.42) and the dimmed inactive tab (2.99).
-The state check adds two proposed findings, the focused and blurred cursor rows at ratios 1.01 and 1.02.
-They are listed in the `breeze-classic` block of `tests/nova_navigator/themes/contrast_expected.py`.
+| Theme | Original | Source (name, commit or version) |
+|-------|----------|----------------------------------|
+| `nova-dark` | Nova dark, the look before themes existed | this repository, commit `732fa39`; an SVG hash test pins its look |
+| `nova-light` | none external | Nova's own light variant; its values are pinned in the tests |
+| `mc-classic` | Midnight Commander 4.8.30 default skin | the skin file `default.ini` of the mc package; file-type colours confirmed on a real mc render; terminal Konsole `Breeze` palette (commit `dc63dd85`) |
+| `nord` | the Nord palette as its VS Code theme uses it | nordtheme/visual-studio-code, commit `8ead0982` |
+| `breeze-dark` | KDE Breeze Dark | Breeze style commit `9c05e311`; `BreezeDark.colors` of kde-style-breeze 6.8.2; terminal Konsole `Breeze.colorscheme` (`dc63dd85`) |
+| `breeze-classic` | KDE Breeze light | Breeze style commit `9c05e311`; `BreezeClassic.colors` of kde-style-breeze 6.8.2; terminal Konsole `Breeze.colorscheme` (`dc63dd85`) |
+| `oxygen` | KDE Oxygen light | Oxygen commit `16a1f518` (style and liboxygen), kcolorscheme `6931d0ef`, kguiaddons `b85c26fc`; `Oxygen.colors` of kde-style-oxygen 6.8.2; terminal Konsole `BlackOnWhite` (`c8da8f3b`) |
+| `oxygen-dark` | KDE Oxygen dark | as `oxygen`, with `OxygenDark.colors`; terminal Konsole `Breeze.colorscheme` (`dc63dd85`) |
+| `solarized-dark` | Solarized dark | microsoft/vscode, `solarized-dark` theme, commit `ffa69f52` |
+| `solarized-light` | Solarized light | microsoft/vscode, `solarized-light` theme, commit `ffa69f52` |
 
-Oxygen uses the published Oxygen light colors.
-Its `ui` and `filetype` values come from the `Oxygen.colors` scheme of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`.
-Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `BlackOnWhite.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/BlackOnWhite.colorscheme> (last commit touching it: `c8da8f3b`, 2016-07-16).
-`warning` is the scheme's amber, `Color3` `#B26818`, because the `.colors` value `#B08000` reaches only 2.5 on the `#DAD9D8` window ground.
-`error` is the Selection negative red `#9C0E0E`; the broken symlink keeps `#BF0303`.
-`on-fill` is black (`#000000`, Konsole Color0), the only candidate that gives the warning button label 4.5 (white gives 4.3).
-The terminal follows Konsole's mapping with substitutions: bright green, bright yellow, bright magenta and bright cyan use the normal colors (`#18B218`, `#B26818`, `#B218B2` and `#18B2B2`), because the Intense values are 1.33, 1.06, 2.63 and 1.22 on white.
-Bright red and bright blue keep their Intense values (`#FF5454` and `#5454FF`), which pass.
-Borrowed values with no scheme role are `secondary` (`#00316E`), `model` (`#4B4743`, WM inactiveForeground), the gutter and marker colors (`#706F6E`), and the file-type and syntax pairings: only dark published colors pass the dim threshold for hidden rows on white.
-Oxygen sets `panel`, `cursor`, `selected` and `on-fill`; it sets neither `cursor-blurred`, `border-blurred` nor any `dialog*` key.
-The contrast check reports 20 of 346 pairs below threshold, 7 accepted and 13 proposed.
-They are four ANSI green and cyan pairs at 2.60 to 2.83 against 3.00, four text pairs of the amber on light grounds at 2.96 to 4.20 against 4.50 (the warning button, the hint bar and the skipped text), the filter bar (label 1.35, input 1.87, edge 1.01), the dialog frames and titles (1.00 to 1.50), the response dialog border and title (1.28), the table header cursor (1.33) and the row action hover (2.39).
-No Konsole light scheme clears 3.00 for the green and cyan colors on white, so the terminal pairs are structural.
-The state check adds three proposed findings: the blurred cursor row, the menu bar hover (1.06) and the focused cursor row (1.19).
-They are listed in the `oxygen` block of `tests/nova_navigator/themes/contrast_expected.py`.
+The terminal of each theme follows its Konsole scheme, with these substitutions.
+Breeze Dark, Breeze Classic and Oxygen Dark use the normal red and magenta (`#ED1515`, `#9B59B6`) for bright red and bright magenta, because the Intense values fail the ANSI contrast pairs.
+Oxygen uses the Intense green, yellow, magenta and cyan for their bright variants (`#54FF54`, `#FFFF54`, `#FF54FF`, `#54FFFF`), as the scheme does; they are pale on white, and the check accepts them as the original's own values (DEC-58).
 
-Oxygen Dark uses the published Oxygen dark colors: `OxygenDark.colors` of the `kde-style-oxygen` package, version `4:6.8.2-0zneon+24.04+noble+release+build61`.
-Oxygen has no Konsole scheme of its own, so its `[terminal]` values come from the Konsole `Breeze.colorscheme` file at <https://invent.kde.org/utilities/konsole/-/raw/master/data/color-schemes/Breeze.colorscheme> (last commit touching it: `dc63dd85`, 2023-11-13), with the same two substitutions (bright red `Color1` `#ED1515`, bright magenta `Color5` `#9B59B6`).
-The UI roles use these Oxygen Dark choices: `error` is `#ED1515` (Konsole Color1, the same red as the terminal), because the `.colors` negative `#BF0303` gives 2.38 to 2.59 on the grounds; `selected` is `#0057AE` (the link blue), because the scheme's light selection fill makes Textual choose dark text and breaks 12 pairs; `primary` is the Oxygen orange `#F79F52` (Selection BackgroundNormal); `warning` `#FFDD00` and `success` `#80FF80` are Selection-set values, which pass on the dark grounds where the View-set values fail.
-`on-fill` is black (`#000000`, OxygenDark `[WM] activeBlend`, also Konsole BackgroundIntense), which gives the error button label 4.71; white `#FFFFFF` gives 4.45 and `#FCFCFC` 4.33.
-Borrowed values with no scheme role are `accent` (`#F0D5C2`, DecorationFocus), the panel and cursor greys (`#262423` is the window ground; cursor `#323130`), `model` (`#DACEC3`, WM inactiveForeground; `#898887` gives 2.7 for the dimmed rows), the bracket-match color and the file-type and syntax pairings.
-The terminal is Breeze's cool `#232627` beside the warm Oxygen greys.
-Oxygen Dark sets `panel`, `cursor`, `selected` and `on-fill`; it sets neither `cursor-blurred`, `border-blurred` nor any `dialog*` key.
-The contrast check reports 17 of 346 pairs below threshold, 4 accepted and 13 proposed.
-They are the red error and broken-symlink rows (text 3.34 to 3.95 against 4.50, and the two dimmed hidden broken-symlink rows at 2.03 and 2.20 against 3.00), five field edges at 1.08 against 1.10, the dialog frames and titles (1.74 to 1.87), the compare-different cursor row (2.16), the row action hover (1.78) and the table header cursor (1.47).
-No published red reaches 4.5 on these dark grounds, so the red findings are accepted under the rule of [Accepted exceptions](#accepted-exceptions).
-The state check adds one proposed finding, the focused cursor row at a ratio of 1.14.
-They are listed in the `oxygen-dark` block of `tests/nova_navigator/themes/contrast_expected.py`.
+### Role tables
 
-Run `uv run nn --check-themes` to see the contrast of every shipped theme (see [Checking contrast](#checking-contrast)).
+The role of each key follows the original's role table; the following notes give the values that matter for the checks and the named gaps.
 
-The theme files live in `src/nova_widgets/theme/themes/` as package data and are read through `importlib.resources` (`shipped_themes_dir()`).
-The built wheel currently includes only `nova_navigator`; the packaging fix (story 006) is needed before `nova_widgets/theme/themes/` ships in the wheel.
+**nova-dark.** The reference.
+Its `[ui]` keys are unchanged; the variables derived for the keys added in this release are pinned by the identity test with the values nova-dark already draws.
+
+**nova-light.** No external original.
+`cursor-blurred` is `#E3E3E3`, distinct from the surface; it was derived before as `#FFFFFF`, which gave 1.09 on the surface.
+Its 15 findings are all "no original" (see the reasons below).
+
+**mc-classic.** The mc 4.8.30 default skin on the Konsole Breeze palette.
+The menu bar and the open menu are cyan with white text, and the highlighted row is black.
+The panes are blue with white frames, and the button bar is black on cyan with white hotkeys.
+`hintbar-label` `#232627` on the cyan `panel`, `hintbar-key` `#232627` and `on-hintbar-key` `#FFFFFF` draw it (mc `[buttonbar]`: `button black;cyan`, `hotkey white;black`); the main footer is the hint bar, which `footer-key` does not colour.
+`error-box` `#ED1515`, `on-error-box` `#FFFFFF` and `dialog-error-frame` `#FFFFFF` draw the error message box as mc's `[error]` dialog (`_default_ = white;red`, red is Konsole Color1, white is Color7Intense); the frame is drawn in the text colour, and the title (`errdtitle`, yellow) follows the frame: a named gap.
+White on that red is 4.45, accepted as `dialog.error.body` ("original renders it so", DEC-58).
+`focus-ring` is the skin's cyan, so a focused input keeps mc's colour.
+`list-cursor-blurred` is the cyan that mc's list box always draws, and `cursor-blurred` is the pane blue, because mc does not draw a blurred row.
+Dialogs use the skin's colours: a white fill, a black frame and a blue title.
+Named gap: mc draws the focused pane title in reverse video; Nova draws it in the border colour.
+The Nova-only warning box (yellow `#FDBC4B`) and the table's fixed columns (black `#232627`) use role-valid skin colours.
+
+**nord.** The Nord palette.
+The open menu body is `#3B4252`, its frame is the body colour, and the highlighted row is `#88C0D0` with `#2E3440` text (contrast 5.03 against the body).
+The input is `#3B4252` with `#D8DEE9` text.
+The pane borders are the port's own values: `border-blurred` `#3B4252` (`panel.border`, also `focusBorder`) and `border-focused` `#88C0D0` (`button.background`, `#88C0D0EE` with its alpha dropped).
+Kept, named analogy (no original role): `selected` `#4C566A`, the port has no marked-row role; the menu shortcut and disabled text use Textual's defaults; there is no focus ring.
+
+**breeze-dark.** KDE Breeze Dark, as the Breeze menu draws it.
+The open menu body is `#1C1F22` (the window and view colours mixed), its frame `#4C4E51`, and the highlighted row fill `#264A5E` with outline `#5ABAEC`.
+The menu bar is the window colour `#202326`; the focus ring of inputs and selects is `#3DAEE9`.
+The blurred cursor is `#1B4155`: the inactive selection is the window colour tinted 40 percent toward the selection colour, computed from the scheme (see the blurred cursor paragraph above).
+Named gaps: the highlight frame is drawn only on the row's left and right cells, not around the whole row; Buttons and Checkboxes keep their focus fill, with no focus ring; the blurred row has no text key of its own, so its text is the best readable colour.
+
+**Error message box text (analogy, DEC-60).** Five themes drew the error box's text in a dark `$on-dialog` on the dark `error-darken-3` fill, which could not be read; they keep the fill (no `error-box`) and set only `on-error-box`, a colour already in their own palette, the light role nearest to the on-fill text (no original draws this box: "no original", REQ-21).
+The ratio is against the fill the theme draws (`error-darken-3`); `nova-dark`, `nord`, `breeze-dark` and `oxygen-dark` read already (8.70, 6.97, 8.97 and 9.85) and set nothing.
+
+| Theme | `on-error-box` | Source palette colour | Basis | Fill | Ratio |
+|-------|----------------|-----------------------|-------|------|-------|
+| `nova-light` | `#F5F5F5` | `surface` | analogy (DEC-60) | `#650008` | 12.37 (was 1.24) |
+| `breeze-classic` | `#FCFCFC` | `on-fill` | analogy (DEC-60) | `#940021` | 8.97 (was 1.66) |
+| `oxygen` | `#FFFFFF` | `surface` and `on-cursor` (`on-fill` is black) | analogy (DEC-60) | `#790000` | 11.58 (was 1.81) |
+| `solarized-dark` | `#FDF6E3` | `on-fill` (base3) | analogy (DEC-60) | `#940000` | 8.62 (was 2.94) |
+| `solarized-light` | `#FDF6E3` | `background` (base3; `on-fill` is dark) | analogy (DEC-60) | `#940000` | 8.62 (was 2.09) |
+
+Every shipped error box reads at 3.0 or better (`tests/nova_widgets/test_error_box_colours.py`); the lowest is mc-classic's 4.45.
+
+**breeze-classic.** KDE Breeze light, on the same mechanism as breeze-dark.
+The open menu body is `#F3F4F4`, its frame `#C6C8C9`, and the highlighted row `#BCDFF1` with outline `#399ACC`; the menu bar is `#EFF0F1`.
+The focus ring is `#3DAEE9`, and the blurred cursor is `#C2E0F5`, computed in the same way as breeze-dark.
+The named gaps are the same as breeze-dark's.
+
+**oxygen.** KDE Oxygen light.
+The selection is `#43ACE8` with white text, the focus decoration `#3AA7DD` is the focus ring of inputs and selects, the menu bar is `#D6D2D0`, and the blurred cursor is `#77CDFF`.
+The blurred cursor is computed from the scheme's inactive colour effect, not measured.
+Named gaps, all of them gradients in the original: the default menu highlight mode is a gradient (`MM_DARK`), so the highlight and the active title use the derived accent and the frame uses the text colour; the menu body is drawn flat at the colour of the gradient's middle, `#D6D2D0`; `border-blurred` is derived; the glow of the Button and Checkbox focus is not drawn.
+
+**oxygen-dark.** KDE Oxygen dark, on the same mechanism as oxygen.
+The selection is `#F79F52` with `#262423` text, the focus ring is the decoration `#F0D5C2`, the menu bar and menu body are `#262423`, and the blurred cursor is `#5E3900` (computed).
+The named gaps are the same gradients as oxygen's.
+
+**solarized-dark.** The VS Code Solarized dark values, which follow the published palette.
+The open menu body is `#00212B`, and the highlighted row and the cursor row are `#005A6F` (contrast 2.15 against the body).
+The text of the focused cursor row is white, because VS Code draws white when the port leaves the active selection foreground unset; that is the original's rendering, so it is kept.
+The blurred cursor is `#003846`, composited over the background, and the input is `#003847` with `#93A1A1` text.
+Kept analogies: there is no focus ring, and the menu shortcut and disabled text use Textual's defaults.
+
+**solarized-light.** The VS Code Solarized light values.
+The open menu body is `#EEE8D5` with a `#D3AF86` frame, and the highlighted row and the cursor row are `#DFCA88` (contrast 1.32 against the body, so it is visible).
+The input is `#DDD6C1` with `#586E75` text, and the blurred cursor is `#D1CBB8`.
+The pane selection is the port's editor selection colour `#EEE8D5` on the `#FDF6E3` row (contrast 1.13); it is the original's own value, accepted under "original renders it so".
+
+### Corrections to earlier summaries
+
+The following values replace the earlier summaries, which were checked again against the original files:
+
+- Breeze Dark menu body: `#1C1F22` (the window and view colours mixed), not the window colour `#202326`.
+- Breeze Dark menu frame: `#4C4E51` (the window and window text mixed at 20 percent), not a plain grey.
+- Breeze Dark highlight: fill `#264A5E` with outline `#5ABAEC`, from the Breeze row focus rectangle.
+- Breeze Classic menu: body `#F3F4F4`, frame `#C6C8C9`, highlight `#BCDFF1` with outline `#399ACC`; the earlier note gave the window colour and a formula only.
+- Breeze inactive selection: the window colour tinted 40 percent toward the selection colour, as the scheme computes it when `ChangeSelectionColor` is set.
+  The earlier note assumed the normal selection colour.
+- Oxygen and Oxygen Dark menu highlight: the default mode is the gradient `MM_DARK`, not the flat subtle mode; no flat highlight value is taken from the subtle mode.
+- mc classic file types: images use brightcyan (`#16A085`), documents brown (`#F67400`), and hidden files are not dimmed (confirmed on a real mc render).
+- Oxygen and Oxygen Dark ground, selection and decoration values: unchanged, confirmed against the colour files.
+- Solarized: the foreground and primary values are the VS Code port values given above, not the published guidance values of the earlier note.
 
 ## Navigator integration
 
@@ -586,10 +857,11 @@ The standalone `nova_edit` (`ned`) uses the same theme package with its own sett
 
 ## Screenshots for review
 
-`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 6 views).
-The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `menu-input` (the gear menu with its second row highlighted, then a dialog with a focused input), `editor` (`hello.py` in the built-in editor) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
-Textual exports only the top screen, so the highlighted menu row of `menu-input` is not visible under the dialog; the `menu` view shows the highlight.
+`uv run theme_screenshots --out DIR` writes one SVG per shipped theme and view (`<view>-<theme>.svg`, 10 themes x 11 views).
+The views are `main`, `dialog` (a confirmation box), `menu` (the gear menu open), `menu-input` (the gear menu with its second row highlighted, then a dialog with a focused input), `menu-highlight` (the first menu-bar menu open with its third row highlighted and nothing on top of it), `editor` (`hello.py` in the built-in editor), `input-blurred` (the same dialog with nothing focused), `marked` (`hello.py` marked), `response` (the response dialog), `error` (an error message box) and `terminal` (fixed ANSI, 256-color and truecolor content through a fake PTY, so no shell runs).
+Textual exports only the top screen, so the highlighted menu row of `menu-input` is not visible under the dialog; the `menu` and `menu-highlight` views show the highlight.
 Every view renders at a fixed 120x40 terminal size.
+`tests/nova_navigator/themes/test_rendered_roles.py` renders these views for every theme and reads the colour of the cell that draws each role (`rendered_roles.py` says which cell), then compares it to the reference of the original (`rendered_reference.py`); the roles that differ stay listed with their cause in `rendered_differences.py`.
 Options: `--root DIR` (sample and config directory, default `<tempdir>/nova-theme-shots`), `--themes a,b` and `--views a,b` to render a subset.
 
 The output is deterministic on one host: the sample directory has fixed names and mtimes, the listing times are formatted in UTC, the terminal is fake, the config directory is recreated for each render, and the cwd is restored afterwards.

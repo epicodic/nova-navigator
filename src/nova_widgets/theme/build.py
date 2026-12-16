@@ -25,18 +25,23 @@ def terminal_variable(key: str) -> str:
     return f"term-{key}"
 
 
+def _generated(theme: ResolvedTheme) -> dict[str, str]:
+    """Return the variables Textual generates for a theme's colours, as the ``Theme`` it builds from them would."""
+    ui = theme.ui
+    system = ColorSystem(
+        primary=ui["primary"], secondary=ui["secondary"], warning=ui["warning"], error=ui["error"], success=ui["success"],
+        accent=ui["accent"], foreground=ui["foreground"], background=ui["background"], surface=ui["surface"], dark=theme.dark,
+    )  # fmt: skip
+    return system.generate()
+
+
 def _boost_variables(theme: ResolvedTheme) -> dict[str, str]:
     """Return the ``boost`` family and ``block-hover-background`` as Textual computes them for a theme without a panel.
 
     Textual only computes ``boost`` when no ``panel`` is set; with a panel it is transparent, so list, tree and option hover
     would darken a dark theme instead of lightening it. A theme with a panel gets the value its panel-less twin has.
     """
-    ui = theme.ui
-    system = ColorSystem(
-        primary=ui["primary"], secondary=ui["secondary"], warning=ui["warning"], error=ui["error"], success=ui["success"],
-        accent=ui["accent"], foreground=ui["foreground"], background=ui["background"], surface=ui["surface"], dark=theme.dark,
-    )  # fmt: skip
-    generated = system.generate()
+    generated = _generated(theme)
     return {name: value for name, value in generated.items() if name == "boost" or name.startswith(("boost-", "block-hover-"))}
 
 
@@ -46,6 +51,15 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
     variables.update({filetype_variable(key): value for key, value in theme.filetype.items()})
     variables.update({terminal_variable(key): value for key, value in theme.terminal.items()})
     variables.update(derived_variables(theme.ui))
+    if "panel" not in theme.ui:
+        # Textual generates the panel itself (with the dark boost), whatever the menu bar sets
+        panel = _generated(theme)["panel"]
+        if "menubar" not in theme.ui:
+            # the menu bar draws `$menubar`, so it is that colour
+            variables["menubar"] = panel
+        if "hintbar-key" not in theme.ui and "on-hintbar-key" not in theme.ui:
+            # the bar's key text is its panel
+            variables["on-hintbar-key"] = panel
     return variables
 
 

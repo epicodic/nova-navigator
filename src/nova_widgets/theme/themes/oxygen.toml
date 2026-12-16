@@ -1,19 +1,31 @@
 dark = false
 
 [ui]
-primary = "#0057AE"
-secondary = "#00316E"
-accent = "#6C2477"
-warning = "#B26818"
-error = "#9C0E0E"
+primary = "#3AA7DD"
+secondary = "#0057AE"
+accent = "#3AA7DD"
+warning = "#B08000"
+error = "#BF0303"
 success = "#006E28"
 foreground = "#1F1C1B"
-background = "#DAD9D8"
+background = "#D6D2D0"
 surface = "#FFFFFF"
-panel = "#F8F7F6"
+panel = "#DFDCD9"
 on-fill = "#000000"
-cursor = "#E0DFDE"
+cursor = "#43ACE8"
 selected = "#43ACE8"
+on-cursor = "#FFFFFF"
+on-menubar = "#221F1E"
+dialog = "#D6D2D0"
+menubar = "#D6D2D0"
+focus-ring = "#3AA7DD"
+cursor-blurred = "#77CDFF"
+menu = "#D6D2D0"
+on-menu = "#221F1E"
+menu-shortcut = "#221F1E"
+menu-disabled = "#898887"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+on-error-box = "#FFFFFF"  # analogy (DEC-60): surface / on-cursor, the light text of the theme (on-fill is black), on the unchanged dark red fill
 
 [filetype]
 default = "#1F1C1B"
@@ -41,13 +53,15 @@ blue = "#1818B2"
 magenta = "#B218B2"
 cyan = "#18B2B2"
 white = "#B2B2B2"
+# bright-green, bright-yellow, bright-magenta and bright-cyan are the Konsole BlackOnWhite.colorscheme Color2Intense, Color3Intense,
+# Color5Intense and Color6Intense values (DEC-58 supersedes the earlier role-choice latitude)
 bright-black = "#686868"
 bright-red = "#FF5454"
-bright-green = "#18B218"
-bright-yellow = "#B26818"
+bright-green = "#54FF54"
+bright-yellow = "#FFFF54"
 bright-blue = "#5454FF"
-bright-magenta = "#B218B2"
-bright-cyan = "#18B2B2"
+bright-magenta = "#FF54FF"
+bright-cyan = "#54FFFF"
 bright-white = "#FFFFFF"
 
 [syntax]

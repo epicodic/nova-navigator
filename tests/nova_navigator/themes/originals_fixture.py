@@ -53,6 +53,14 @@ class KnownBadState:
 
 
 KIND_SAMPLES: tuple[KindSample, ...] = (
+    KindSample("FRAME", "Breeze Dark menu frame on the menu body", "#4C4E51", "#1C1F22", "breezehelper.cpp:142-145,200-203 frame mix(Window, WindowText, 0.2) on body mix(Window, View, 0.3), 1.98"),
+    KindSample("FRAME", "Breeze Classic menu frame on the menu body", "#C6C8C9", "#F3F4F4", "same formulas on BreezeClassic.colors, 1.52"),
+    KindSample("FRAME", "Breeze Classic frame on the window", "#C6C8C9", "#EFF0F1", "frame on [Colors:Window] #EFF0F1 of BreezeClassic.colors, 1.47 (weakest FRAME)"),
+    KindSample("FRAME", "mc menu frame, white on cyan", "#FCFCFC", "#1ABC9C", "default.ini [menu] _default_ white;cyan, Konsole white #FCFCFC, 2.35"),
+    KindSample("BODY", "Solarized dark body text on the cursor line", "#839496", "#073642", "solarized-dark-color-theme.json editor.foreground on editor.lineHighlightBackground, 4.11 (weakest BODY)"),
+    KindSample("BODY", "Solarized light body text on the editor ground", "#657B83", "#FDF6E3", "solarized-light-color-theme.json editor.foreground on editor.background, 4.13"),
+    KindSample("LABEL", "mc menu item label, white on cyan", "#FCFCFC", "#1ABC9C", "default.ini [menu] white;cyan, menu text 2.35 (weakest LABEL)"),
+    KindSample("LABEL", "white on the Breeze selection fill", "#FCFCFC", "#3DAEE9", "BreezeDark.colors [Colors:Selection] #3DAEE9 with #FCFCFC text, 2.43"),
     KindSample("LABEL", "text on $primary fill", "#DDEDF9", "#0178D4", "auto 87% on $primary (menu/menubar/button focus), original 3.78"),
     KindSample("LABEL", "cursor row text on focused cursor", "#F5EBDD", "#B86B00", "nn.tcss:25-28 @732 block-cursor-foreground auto 87%, 3.46"),
     KindSample("LABEL", "text on $error fill", "#F5E5E9", "#B93C5B", "auto 87% on $error (button error focus), 4.47"),
@@ -98,7 +106,7 @@ STATE_SAMPLES: tuple[StateSample, ...] = (
     StateSample("mc-real", "mc.menubar-active", "#232627", "#1ABC9C", "ACTIVE", None, "active bar item"),
     StateSample("mc-real", "mc.dialog-button-focus", "#1ABC9C", "#FCFCFC", "ACTIVE", None, "dfocus black;cyan on black;lightgray"),
     StateSample("mc-real", "mc.dialog-input", "#1ABC9C", "#FCFCFC", "ACTIVE", None, "input black;cyan on dialog"),
-    StateSample("breeze-dark", "breeze.hover-fill", "#1E5774", "#202326", "WEAK", None, "Selection alternate as hover tint on Window"),
+    StateSample("breeze-dark", "breeze.hover-fill", "#264A5E", "#1C1F22", "WEAK", None, "breezestyle.cpp:6025 focus alpha 0.3 over the menu body mix(Window, View, 0.3), breezehelper.cpp:200-203"),
     StateSample("breeze-dark", "breeze.hover-frame", "#3DAEE9", "#202326", "WEAK", "#3DAEE9", "DecorationHover frame"),
     StateSample("breeze-dark", "breeze.menubar-active", "#3DAEE9", "#292C30", "ACTIVE", None, "selection fill on Button bg"),
     StateSample("breeze-dark", "breeze.menubar-active-window", "#3DAEE9", "#202326", "ACTIVE", None, "selection fill on Window"),
@@ -122,7 +130,7 @@ STATE_SAMPLES: tuple[StateSample, ...] = (
     StateSample("solarized-dark-vscode", "soldark.input", "#003847", "#002B36", "WEAK", None, "input.background"),
     StateSample("solarized-dark-vscode", "soldark.statusbar", "#00212B", "#002B36", "WEAK", None, "statusBar.background"),
     StateSample("breeze-classic", "breeze-classic.selection-view", "#3DAEE9", "#FCFCFC", "ACTIVE", None, "BreezeClassic.colors [Colors:Selection] on [Colors:View]"),
-    StateSample("breeze-classic", "breeze-classic.menu-highlight", "#B9DCEF", "#EFF0F1", "ACTIVE", None, "breezestyle.cpp:6025 focusColor alpha 0.3 (Blend_Value 0.3 = 0x4D) on Window"),
+    StateSample("breeze-classic", "breeze-classic.menu-highlight", "#BCDFF1", "#F3F4F4", "ACTIVE", None, "breezestyle.cpp:6025 focus alpha 0.3 over the menu body mix(Window, View, 0.3)"),
     StateSample("oxygen", "oxygen.selection-view", "#43ACE8", "#FFFFFF", "ACTIVE", None, "Oxygen.colors [Colors:Selection] on [Colors:View]"),
     StateSample("oxygen-dark", "oxygen-dark.selection-view", "#F79F52", "#1E1D1D", "ACTIVE", None, "OxygenDark.colors [Colors:Selection] on [Colors:View]"),
 )
@@ -177,6 +185,8 @@ NOVA_DARK_732_VARS: dict[str, str] = {
     "block-hover-background": "#FFFFFF19",  # textual-dark boost; with an explicit [ui] panel Textual sets boost transparent -> black 10%
     "input-selection-background": "#368AE966",
     "input-selection-foreground": "#E0E0E0",
+    "field-selection-background": "#368AE966",  # the dialog field drew Textual's input selection at 732
+    "field-selection-foreground": "#E0E0E0",
     # scrollbar = Textual built-in
     "scrollbar": "#003054",
     "scrollbar-hover": "#003C6A",

@@ -56,17 +56,24 @@ def _value_color(raw: str, variables: Mapping[str, str], depth: int) -> Color:
     if auto:
         return Color.automatic(float(auto["pct"]))
     if text.startswith("$"):
-        return _value_color(variables[text[1:]], variables, depth + 1)
+        value = variables[text[1:]].strip()
+        if _TOKEN.match(value) and value.endswith("%"):
+            return _expression_color(value, variables, depth + 1)  # a variable that is itself an expression: `#E0E0E0 5%`
+        return _value_color(value, variables, depth + 1)
     return Color.parse(text)
 
 
 def _parse_expression(expr: str, variables: Mapping[str, str]) -> Color:
+    return _expression_color(expr, variables, 0)
+
+
+def _expression_color(expr: str, variables: Mapping[str, str], depth: int) -> Color:
     match = _TOKEN.match(expr.strip())
     if match is None:
         message = f"unsupported colour expression {expr!r}"
         raise ValueError(message)
     base = match["base"]
-    color = Color.automatic(100.0) if base == "auto" else _value_color(base, variables, 0)
+    color = Color.automatic(100.0) if base == "auto" else _value_color(base, variables, depth)
     if match["pct"] is not None:
         color = color.multiply_alpha(float(match["pct"]) / 100)
     return color
@@ -98,6 +105,14 @@ def _optional(theme: ResolvedTheme, key: str, fallback: tuple[str, ...]) -> tupl
     return (f"ui.{key}",) if key in theme.ui else fallback
 
 
+def _generated_panel(theme: ResolvedTheme) -> tuple[str, ...]:
+    """Keys behind the panel Textual generates when the theme sets none.
+
+    A dark theme adds a boost from the background.
+    """
+    return ("ui.surface", "ui.primary", "ui.background") if theme.dark else ("ui.surface", "ui.primary")
+
+
 def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     """Theme keys behind a variable computed by ``nova_widgets.theme.derive``; ``None`` when ``name`` is not one."""
     texts = ("ui.foreground", "ui.background", *(("ui.on-fill",) if "on-fill" in theme.ui else ()))
@@ -121,6 +136,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         if f"dialog-{role}" in theme.ui:
             return (f"ui.dialog-{role}",)
         return _optional(theme, "dialog-border", ("ui.accent",))
+    if name == "dialog-field-edge":
+        return _optional(theme, name, _derived_keys("dialog-edge", theme) or ())
     if name.startswith("dialog-edge-"):
         return _optional(theme, "dialog-edge", (f"ui.{name.removeprefix('dialog-edge-')}", "ui.background"))
     if name.startswith("dialog-") and name != "dialog-":
@@ -133,28 +150,66 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
             if f"dialog-{role}" in theme.ui:
                 return (f"ui.dialog-{role}",)
             return (f"ui.{role}",)
+    menu_fill = _optional(theme, "menu", ("ui.primary",))
+    on_menu = _optional(theme, "on-menu", ("ui.foreground", *menu_fill, *(("ui.on-fill",) if "on-fill" in theme.ui else ())))
+    menu_frame = _optional(theme, "menu-frame", on_menu)
+    menu_highlight = _optional(theme, "menu-highlight", ("ui.accent",))
+    menubar_active = _optional(theme, "menubar-active", ("ui.primary",))
+    field = _optional(theme, "input", ("ui.surface",))
+    ring = _optional(theme, "focus-ring", ("ui.primary",))
+    selection_text = (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",)
     table = {
+        "input": field,
+        "on-input": _optional(theme, "on-input", ("ui.foreground", *field)),
+        "field-selection-background": _optional(theme, "field-selection", selected),
+        "field-selection-foreground": _optional(theme, "on-field-selection", selection_text),
+        "footer-key-background": _optional(theme, "footer-key", ("ui.background",)),
+        "hintbar-label": _optional(theme, "hintbar-label", ("ui.foreground",)),
+        "hintbar-key": _optional(theme, "hintbar-key", ("ui.foreground",)),
+        "on-hintbar-key": _optional(theme, "on-hintbar-key", (*texts, "ui.hintbar-key") if "hintbar-key" in theme.ui else _optional(theme, "panel", _generated_panel(theme))),
+        "list-cursor-blurred": _optional(theme, "list-cursor-blurred", selected),
+        "focus-fill": field if "focus-ring" in theme.ui else ("ui.primary",),
+        "focus-edge": ring,
+        "focus-frame": ring,
+        "menu": menu_fill,
+        "on-menu": on_menu,
+        "menu-frame": menu_frame,
+        "menu-highlight": menu_highlight,
+        "on-menu-highlight": _optional(theme, "on-menu-highlight", (*menu_highlight, *texts) if "on-fill" in theme.ui else menu_highlight),
+        "menu-highlight-frame": _optional(theme, "menu-highlight-frame", menu_frame),
+        "menu-shortcut": _optional(theme, "menu-shortcut", ()),
+        "menu-disabled": _optional(theme, "menu-disabled", ()),
+        "on-menubar": _optional(theme, "on-menubar", ("ui.foreground",)),
+        "menubar": _optional(theme, "menubar", ("ui.panel",) if "panel" in theme.ui else _generated_panel(theme)),
+        "menubar-active": menubar_active,
+        "on-menubar-active": _optional(theme, "on-menubar-active", (*menubar_active, *texts) if "on-fill" in theme.ui else menubar_active),
+        "pane-header": _optional(theme, "pane-header", ("ui.foreground",)),
+        "input-focus-tint": ("ui.foreground", *_optional(theme, "focus-ring", ())),
+        "pane-focus-tint": ("ui.foreground", *_optional(theme, "pane-focus-tint", ())),
+        "border-focused": _optional(theme, "border-focused", ("ui.accent",)),
         "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),
         "compare-right-only": _optional(theme, "compare-right-only", ("ui.accent",)),
         "compare-different": _optional(theme, "compare-different", ("ui.error",)),
         "response-background": _optional(theme, "response-background", ("ui.error",)),
-        "on-menu": ("ui.foreground", "ui.primary", *(("ui.on-fill",) if "on-fill" in theme.ui else ())),
         "on-response-background": (*_optional(theme, "response-background", ("ui.error",)), *texts),
+        "error-box": _optional(theme, "error-box", ("ui.error",)),
+        "on-error-box": _optional(theme, "on-error-box", (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",)),
+        "dialog-error-frame": _optional(theme, "dialog-error-frame", _derived_keys("dialog-frame-error", theme) or ()),
         "cursor": cursor,
         "cursor-blurred": blurred,
         "on-cursor": _optional(theme, "on-cursor", (*cursor, *texts) if "cursor" in theme.ui else cursor),
         "on-cursor-blurred": (*blurred, *texts) if "cursor-blurred" in theme.ui else ("ui.foreground",),
         "selected": selected,
-        "on-selected": (*selected, *texts) if "selected" in theme.ui else selected,
+        "on-selected": _optional(theme, "on-selected", (*selected, *texts) if "selected" in theme.ui else selected),
         "input-selection-background": selected,
-        "input-selection-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
+        "input-selection-foreground": selection_text,
         "block-cursor-foreground": ("ui.primary", *texts) if "on-fill" in theme.ui else ("ui.primary",),
         "block-cursor-background": ("ui.primary",),
-        "block-cursor-blurred-background": selected if "selected" in theme.ui else ("ui.primary",),
+        "block-cursor-blurred-background": _optional(theme, "list-cursor-blurred", selected),
         "block-cursor-blurred-foreground": (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",),
         "block-hover-background": ("ui.background", "ui.foreground"),
         "border-blurred": border,
-        "footer-key-foreground": ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",))),
+        "footer-key-foreground": _optional(theme, "on-footer-key", ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",)))),
         "dialog": dialog,
         "on-dialog": (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",),
     }

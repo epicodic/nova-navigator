@@ -27,7 +27,7 @@ HOSTS: dict[str, Callable[[], App[Any]]] = {
     "WidgetTesterApp": widget_tester.WidgetTesterApp,
 }
 _ROLES = ("primary", "success", "warning", "error")
-DIALOG_SCOPED = {f"dialog-{name}" for name in ("border", "title", "edge", *_ROLES)} | {f"dialog-{role}-hover" for role in _ROLES} | {f"dialog-edge-{role}" for role in _ROLES}
+DIALOG_SCOPED = {f"dialog-{name}" for name in ("border", "title", "edge", "field-edge", *_ROLES)} | {f"dialog-{role}-hover" for role in _ROLES} | {f"dialog-edge-{role}" for role in _ROLES}
 DERIVED = {
     "on-primary",
     "on-secondary",
@@ -46,9 +46,39 @@ DERIVED = {
     "response-background",
     "on-response-background",
     "on-menu",
+    "menu",
+    "menu-frame",
+    "menu-shortcut",
+    "menu-disabled",
+    "menu-highlight",
+    "on-menu-highlight",
+    "menu-highlight-frame",
+    "on-menubar",
+    "menubar",
+    "menubar-active",
+    "on-menubar-active",
+    "pane-header",
+    "border-focused",
+    "on-selected",
+    "input",
+    "on-input",
+    "field-selection-background",
+    "field-selection-foreground",
+    "footer-key-background",
+    "footer-key-foreground",
+    "hintbar-label",
+    "hintbar-key",
+    "on-hintbar-key",
+    "list-cursor-blurred",
+    "focus-fill",
+    "focus-edge",
+    "focus-frame",
     "dialog-frame-success",
     "dialog-frame-warning",
     "dialog-frame-error",
+    "error-box",
+    "on-error-box",
+    "dialog-error-frame",
 } | DIALOG_SCOPED
 
 

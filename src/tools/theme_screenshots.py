@@ -30,9 +30,12 @@ from textual.pilot import Pilot
 import nova_navigator.nova_navigator as app_module
 from nova_navigator.config import loader
 from nova_navigator.dialogs.input_name_dialog import InputNameDialog
+from nova_navigator.dialogs.response_dialog import ResponseDialog
+from nova_navigator.scheduler import ResponseRequest
 from nova_navigator.terminal import terminal as terminal_module
 from nova_navigator.terminal.pty_backend import PtyBackend
 from nova_navigator.vfs.filesystems import LocalFilesystem
+from nova_navigator.widgets.directory_browser import DirectoryBrowser
 from nova_widgets import ButtonSpec, MessageBox, Response
 
 SIZE = (120, 40)
@@ -162,6 +165,36 @@ async def _view_dialog(app: app_module.NovaNavigator, pilot: Pilot[None]) -> Non
     await pilot.pause()
 
 
+async def _view_error(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    app.push_screen(MessageBox("The folder could not be created.", title="Error", variant="error"))
+    await pilot.pause()
+
+
+async def _view_response(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    request = ResponseRequest(
+        title="Confirm action",
+        expected_responses=[Response.YES, Response.NO],
+        message="Do you want to proceed with this action?",
+    )
+    app.push_screen(ResponseDialog(request))
+    await pilot.pause()
+
+
+async def _view_input_blurred(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # The dialog of ``menu-input`` with nothing focused, so the text field is drawn unfocused.
+    app.push_screen(InputNameDialog("Create directory", "Name of the new directory:", "new-folder"))
+    await pilot.pause()
+    app.screen.set_focus(None)
+    await pilot.pause()
+
+
+async def _view_marked(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # hello.py (the fifth row below the cursor) is marked, so a marked row is drawn next to the cursor row.
+    app._main_screen.query(DirectoryBrowser).first().focus()
+    await pilot.press("down", "down", "down", "down", "insert")
+    await pilot.pause()
+
+
 async def _view_menu(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     # The first MenuBarItem is the gear menu: settings, key bindings, theme, about, quit.
     await pilot.click(app._main_screen.query("MenuBarItem").first())
@@ -176,6 +209,14 @@ async def _view_menu_input(app: app_module.NovaNavigator, pilot: Pilot[None]) ->
     await pilot.press("down")
     await pilot.pause()
     app.push_screen(InputNameDialog("Create directory", "Name of the new directory:", "new-folder"))
+    await pilot.pause()
+
+
+async def _view_menu_highlight(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # An open menu-bar menu with its title active and the third row highlighted (nothing on top of it).
+    await pilot.click(app._main_screen.query("MenuBarItem").first())
+    await pilot.pause()
+    await pilot.press("down", "down", "down")
     await pilot.pause()
 
 
@@ -197,6 +238,11 @@ VIEWS: dict[str, _ViewAction] = {
     "dialog": _view_dialog,
     "menu": _view_menu,
     "menu-input": _view_menu_input,
+    "input-blurred": _view_input_blurred,
+    "marked": _view_marked,
+    "response": _view_response,
+    "error": _view_error,
+    "menu-highlight": _view_menu_highlight,
     "editor": _view_editor,
     "terminal": _view_terminal,
 }

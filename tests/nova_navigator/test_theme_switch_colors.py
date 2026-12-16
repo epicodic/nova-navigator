@@ -31,6 +31,8 @@ from nova_navigator.nova_navigator import NovaNavigator
 from nova_navigator.scheduler import Job, ResponseRequest
 from nova_navigator.scheduler.context import Progress
 from nova_navigator.terminal import Terminal
+from nova_navigator.themes.contrast_pairs import PAIRS
+from nova_navigator.themes.state_pairs import STATE_PAIRS
 from nova_navigator.vfs import VPath
 from nova_navigator.vfs.filesystems import LocalFilesystem
 from nova_navigator.widgets import job_status_icon
@@ -40,8 +42,11 @@ from nova_widgets.keybindings_config import KeybindingsConfig
 from nova_widgets.keybindings_dialog import KeybindingsDialog, KeyCaptureDialog
 from nova_widgets.keymap import KeySequence
 from nova_widgets.theme import build_text_area_theme, build_textual_theme
+from nova_widgets.theme.contrast import check_theme
+from nova_widgets.theme.contrast.model import FIELD_MIN
 from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme
+from tests.nova_navigator.themes.contrast_expected import EXPECTED
 
 _SHIPPED_VARIABLES = {"border-blurred", "error-darken-2", "foreground", "text", "surface-lighten-2", "warning", "accent"}
 _NOVA_VARIABLES = {*_SHIPPED_VARIABLES, "ft-executable", "ft-broken-symlink"}
@@ -57,9 +62,12 @@ _SHIPPED_THEME_NAMES = {
     "oxygen",
     "oxygen-dark",
 }
-# The contrast check (pair `keybindings.badge`, TEXT 4.5) covers the same colours; this floor only guards the regression
-# that the badge text was `$text` (auto contrast) and rendered white on a white surface.
+# The contrast check decides the badge colours (pair `keybindings.badge`); a theme whose original draws a low-contrast badge
+# is an accepted entry in EXPECTED (DEC-58, DEC-68.1), so the switch test follows that verdict instead of a fixed floor.
+# The key capture test still holds the 4.5 floor, which every shipped theme meets there.
 _MIN_BADGE_CONTRAST = 4.5
+_BADGE_PAIR = "keybindings.badge"
+_SHIPPED_THEMES = load_themes([shipped_themes_dir()]).themes
 _PROBE_SIZE = (120, 40)
 _FROZEN_PULSE_INTERVAL = 3600.0  # seconds; longer than any test, so a pulsing icon never advances its frame
 
@@ -539,6 +547,16 @@ async def test_compare_highlights_switch(make_app: _AppFactory, tmp_path: Path) 
             await _assert_component_follows_theme(app, pilot, lambda name=name: panel.get_component_rich_style(name, partial=True).color)
 
 
+def _assert_badge_verdict(name: str) -> None:
+    """The contrast check's verdict on ``keybindings.badge``: a finding must be an accepted EXPECTED entry, else it passes."""
+    report = check_theme(_SHIPPED_THEMES[name], PAIRS, STATE_PAIRS)
+    if not any(finding.pair_id == _BADGE_PAIR for finding in report.findings):
+        return
+    entry = EXPECTED.get(name, {}).get(_BADGE_PAIR)
+    assert entry is not None, f"{name}: the check reports {_BADGE_PAIR} but EXPECTED has no entry for it"
+    assert entry.status == "accepted", f"{name}: the check reports {_BADGE_PAIR} but its EXPECTED entry is not accepted"
+
+
 @pytest.mark.asyncio
 async def test_keybindings_dialog_badge_switch(make_app: _AppFactory, tmp_path: Path) -> None:
     copy = Action("Copy", id="browser.copy", action="copy_or_move_files(False)", shortcut="f5", show=True)
@@ -575,7 +593,9 @@ async def test_keybindings_dialog_badge_switch(make_app: _AppFactory, tmp_path: 
             assert badge.color is not None
             assert badge.bgcolor is not None
             ratio = _contrast_ratio(badge.color.get_truecolor(), badge.bgcolor.get_truecolor())
-            assert ratio >= _MIN_BADGE_CONTRAST, f"{name}: key badge contrast {ratio:.2f} is below {_MIN_BADGE_CONTRAST}"
+            # Guard: text must stay distinguishable from its background (white on white is the regression).
+            assert ratio >= FIELD_MIN, f"{name}: key badge text is indistinguishable from its background ({ratio:.2f})"
+            _assert_badge_verdict(name)
 
 
 def _drawn_badge_backgrounds(widget: Widget, stale: RichColor, current: RichColor) -> set[str]:

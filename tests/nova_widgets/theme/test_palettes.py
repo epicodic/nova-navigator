@@ -1,4 +1,8 @@
-"""Nord, Solarized, MC classic, Breeze Dark, Breeze Classic, Oxygen and Oxygen Dark use only published palette values (ACT11-ACT13, DEC-36)."""
+"""Nord, Solarized, MC classic, Breeze Dark, Breeze Classic, Oxygen and Oxygen Dark use only published palette values (ACT11-ACT13, DEC-36).
+
+MC classic is the mc ``default.ini`` skin drawn in the terminal's colours, so its palette is Konsole Breeze (DEC-58, ACT15).
+A value computed from the original by the original's own formula is listed in ``DERIVED_BY_FORMULA`` with formula and source.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +19,6 @@ NORD = {
 SOLARIZED = {
     "#002B36", "#073642", "#586E75", "#657B83", "#839496", "#93A1A1", "#EEE8D5", "#FDF6E3",
     "#B58900", "#CB4B16", "#DC322F", "#D33682", "#6C71C4", "#268BD2", "#2AA198", "#859900",
-}  # fmt: skip
-VGA = {
-    "#000000", "#0000AA", "#00AA00", "#00AAAA", "#AA0000", "#AA00AA", "#AA5500", "#AAAAAA",
-    "#555555", "#5555FF", "#55FF55", "#55FFFF", "#FF5555", "#FF55FF", "#FFFF55", "#FFFFFF",
 }  # fmt: skip
 BREEZE = {
     "#000000", "#11D116", "#141618", "#16A085", "#176839", "#17A262", "#186C60", "#1ABC9C", "#1B668F", "#1CDC9A",
@@ -51,11 +51,52 @@ OXYGEN_DARK = {
     "#C0392B", "#DACEC3", "#E7FDFF", "#ED1515", "#EFF0F1", "#F0D5C2", "#F67400", "#F79F52", "#FCFCFC", "#FDBC4B",
     "#FF80E0", "#FFD9BE", "#FFDD00", "#FFE5D0", "#FFE6DE", "#FFE8DF", "#FFEAE1", "#FFF2E4", "#FFFFFF",
 }  # fmt: skip
+DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
+    # Breeze kstyle (breezehelper.cpp:144,172-175,200-203,331; breezestyle.cpp:6025-6054) and kcolorscheme.cpp:372-375
+    "breeze-dark": {
+        "#4C4E51": "frame outline and separator: mix(Window #202326, WindowText #FCFCFC, 0.2)",
+        "#1C1F22": "menu body: mix(Window, View #141618, 0.3)",
+        "#264A5E": "menu highlight: Selection #3DAEE9 at alpha 0.3 over the menu body",
+        "#5ABAEC": "menu highlight frame: mix(focus #3DAEE9, WindowText, 0.15)",
+        "#1B4155": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
+    },
+    "breeze-classic": {
+        "#C6C8C9": "frame outline and separator: mix(Window #EFF0F1, WindowText #232627, 0.2)",
+        "#F3F4F4": "menu body: mix(Window, View #FCFCFC, 0.3)",
+        "#BCDFF1": "menu highlight: Selection #3DAEE9 at alpha 0.3 over the menu body",
+        "#399ACC": "menu highlight frame: mix(focus #3DAEE9, WindowText, 0.15)",
+        "#C2E0F5": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
+    },
+    # kcolorscheme.cpp:372-390 tint(Window, Selection, 0.4) then ColorEffect 1 with ColorAmount -0.9 (act15/blurred-cursor.md)
+    "oxygen": {"#77CDFF": "inactive selection: tint(#D6D2D0, #43ACE8, 0.4) then the inactive colour effect"},
+    "oxygen-dark": {"#5E3900": "inactive selection: tint(#262423, #F79F52, 0.4) then the inactive colour effect"},
+}
+# Values the VS Code ports set outside the palette (microsoft/vscode @ ffa69f5 solarized-*-color-theme.json; evidence/originals)
+PORT_VALUES: dict[str, dict[str, str]] = {
+    "solarized-dark": {
+        "#00212B": "dropdown.background, statusBar.background",
+        "#005A6F": "list.activeSelectionBackground",
+        "#003846": "list.inactiveSelectionBackground #00445488 over the editor background",
+        "#003847": "input.background",
+        "#274642": "editor.selectionBackground",
+        "#196E6C": "dropdown.border #2AA19899 over the dropdown background",
+        "#FFFFFF": "R1: list.activeSelectionForeground unset, VS Code draws white",
+    },
+    "solarized-light": {
+        "#DFCA88": "list.activeSelectionBackground",
+        "#6C6C6C": "list.activeSelectionForeground",
+        "#D1CBB8": "list.inactiveSelectionBackground",
+        "#DDD6C1": "input.background, panel.border",
+        "#D3AF86": "dropdown.border",
+        "#B49471": "focusBorder",
+        "#AC9D57": "button.background",
+    },
+}
 PALETTES = {
     "nord": NORD,
     "solarized-dark": SOLARIZED,
     "solarized-light": SOLARIZED,
-    "mc-classic": VGA,
+    "mc-classic": BREEZE,
     "breeze-dark": BREEZE,
     "breeze-classic": BREEZE_CLASSIC,
     "oxygen": OXYGEN,
@@ -79,7 +120,8 @@ def test_every_value_is_a_published_palette_entry(name: str) -> None:
             ("syntax", theme.syntax),
         )
         for key, value in values.items()
-        if value.upper() not in PALETTES[name]
+        if key != "pane-focus-tint"  # a percentage, not a colour (DEC-68.3)
+        and value.upper() not in PALETTES[name] | set(DERIVED_BY_FORMULA.get(name, {})) | set(PORT_VALUES.get(name, {}))
     }
     assert stray == {}
 
@@ -121,12 +163,12 @@ def test_breeze_classic_terminal_follows_konsole_breeze() -> None:
 
 def test_oxygen_grounds_are_the_window_view_and_panel_colors() -> None:
     ui = _theme("oxygen").ui
-    assert (ui["background"], ui["surface"], ui["panel"]) == ("#DAD9D8", "#FFFFFF", "#F8F7F6")
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#D6D2D0", "#FFFFFF", "#DFDCD9")
 
 
 def test_oxygen_dark_grounds_are_the_window_view_and_panel_colors() -> None:
     ui = _theme("oxygen-dark").ui
-    assert (ui["background"], ui["surface"], ui["panel"]) == ("#262423", "#1E1D1D", "#262423")
+    assert (ui["background"], ui["surface"], ui["panel"]) == ("#262423", "#1E1D1D", "#393532")
 
 
 def test_oxygen_dark_terminal_follows_konsole_breeze() -> None:
@@ -150,8 +192,8 @@ def test_oxygen_terminal_follows_konsole_blackonwhite() -> None:
 
 
 def test_solarized_foreground_is_base1_on_dark_and_base02_on_light() -> None:
-    assert _theme("solarized-dark").ui["foreground"] == "#93A1A1"
-    assert _theme("solarized-light").ui["foreground"] == "#073642"
+    assert _theme("solarized-dark").ui["foreground"] == "#839496"
+    assert _theme("solarized-light").ui["foreground"] == "#657B83"
 
 
 def test_solarized_light_uses_the_official_light_terminal_mapping() -> None:
@@ -164,15 +206,15 @@ def test_solarized_light_uses_the_official_light_terminal_mapping() -> None:
     )
 
 
-def test_mc_classic_dialogs_are_black_on_lightgray_and_menus_black_on_cyan() -> None:
+def test_mc_classic_dialogs_are_black_on_lightgray_and_menus_white_on_cyan() -> None:
     ui = _theme("mc-classic").ui
-    assert (ui["dialog"], ui["on-fill"], ui["primary"]) == ("#AAAAAA", "#000000", "#00AAAA")
+    assert (ui["dialog"], ui["on-fill"], ui["primary"], ui["on-menu"]) == ("#FCFCFC", "#232627", "#1ABC9C", "#FFFFFF")
 
 
 def test_solarized_light_text_on_fills_is_base03() -> None:
     assert _theme("solarized-light").ui["on-fill"] == "#002B36"
 
 
-def test_mc_classic_editor_comments_and_strings_use_syntax_file_colours_that_pass() -> None:
+def test_mc_classic_editor_comments_and_strings_use_the_terminal_green_and_bright_green() -> None:
     syntax = _theme("mc-classic").syntax
-    assert (syntax["comment"], syntax["string"]) == ("#00AA00", "#55FF55")
+    assert (syntax["comment"], syntax["string"]) == ("#11D116", "#1CDC9A")

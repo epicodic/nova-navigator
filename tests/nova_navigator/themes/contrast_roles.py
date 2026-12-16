@@ -5,7 +5,7 @@ This table names, per theme key, the published colours that are valid for the ke
 - Nord: the colour group the Nord guide assigns (Polar Night grounds, Snow Storm text, Frost accents, Aurora per semantic).
 - Solarized: the content tones for text, the accent named for the semantic, any accent for decorative roles.
 - MC classic: the colours the mc 4.8.30 default skin (``skins/default.ini``), ``filehighlight.ini`` and the syntax files use
-  for that element.
+  for that element, as the terminal's Konsole Breeze palette draws them (DEC-58).
 - Breeze Dark and Breeze Classic: the colours of ``BreezeDark.colors`` and ``BreezeClassic.colors`` (KDE, kde-style-breeze 6.8.2)
   and of Konsole's ``Breeze.colorscheme``, by the role each key plays in the scheme.
 - Oxygen: the colours of ``Oxygen.colors`` (KDE, kde-style-oxygen 6.8.2) and of Konsole's ``BlackOnWhite.colorscheme``, by the role
@@ -98,51 +98,51 @@ def _solarized(dark: bool) -> Candidates:
 
 
 def _mc() -> Candidates:
-    lightgray = ("#AAAAAA", f"lightgray, {_SKIN}:28")
-    yellow = ("#FFFF55", f"yellow, {_SKIN}:39,78")
-    blue = ("#0000AA", f"blue, {_SKIN}:47,49")
-    black = ("#000000", f"black, {_SKIN}:45")
-    cyan = ("#00AAAA", f"cyan, {_SKIN}:29,76")
+    lightgray = ("#FCFCFC", f"lightgray, {_SKIN}:28")
+    yellow = ("#FDBC4B", f"yellow, {_SKIN}:39,78")
+    blue = ("#1D99F3", f"blue, {_SKIN}:47,49")
+    black = ("#232627", f"black, {_SKIN}:45")
+    cyan = ("#1ABC9C", f"cyan, {_SKIN}:29,76")
     table: Candidates = {
         "ui.foreground": _roles(lightgray, ("#FFFFFF", f"white, {_SKIN}:59"), black),
         "ui.primary": _roles(cyan, blue, black),
         "ui.secondary": _roles(lightgray, black),
         "ui.accent": _roles(yellow, blue, black),
-        "ui.warning": _roles(yellow, ("#AA5500", f"brown, {_SKIN}:69")),
-        "ui.error": _roles(("#FF5555", f"brightred, {_SKIN}:63"), ("#AA0000", f"red, {_SKIN}:126")),
-        "ui.success": _roles(("#55FF55", f"brightgreen, {_SKIN}:60"), ("#00AA00", f"green, {_SKIN}:71")),
+        "ui.warning": _roles(yellow, ("#F67400", f"brown, {_SKIN}:69")),
+        "ui.error": _roles(("#C0392B", f"brightred, {_SKIN}:63"), ("#ED1515", f"red, {_SKIN}:126")),
+        "ui.success": _roles(("#1CDC9A", f"brightgreen, {_SKIN}:60"), ("#11D116", f"green, {_SKIN}:71")),
         "ui.on-fill": _roles(black, ("#FFFFFF", f"white, {_SKIN}:76")),
         "ui.border-blurred": _roles(lightgray, black),
         "ui.dialog-border": _roles(black, blue),
         "ui.dialog-title": _roles(blue, black),
         "ui.dialog-edge": _roles(black, blue),
         "ui.dialog-primary": _roles(blue, black),
-        "ui.dialog-warning": _roles(("#AA5500", f"brown, {_SKIN}:69"), yellow),
-        "ui.dialog-error": _roles(("#AA0000", f"red, {_SKIN}:126"), ("#FF5555", f"brightred, {_SKIN}:63")),
-        "ui.dialog-success": _roles(("#00AA00", f"green, {_SKIN}:71"), ("#55FF55", f"brightgreen, {_SKIN}:60")),
+        "ui.dialog-warning": _roles(("#F67400", f"brown, {_SKIN}:69"), yellow),
+        "ui.dialog-error": _roles(("#ED1515", f"red, {_SKIN}:126"), ("#C0392B", f"brightred, {_SKIN}:63")),
+        "ui.dialog-success": _roles(("#11D116", f"green, {_SKIN}:71"), ("#1CDC9A", f"brightgreen, {_SKIN}:60")),
         "filetype.default": _roles(lightgray),
         "filetype.model": _roles(lightgray),
-        "filetype.text": _roles(("#AA5500", f"brown, {_SKIN}:69")),
-        "filetype.pdf": _roles(("#AA5500", f"brown, {_SKIN}:69")),
-        "filetype.video": _roles(("#00AA00", f"green, {_SKIN}:71")),
-        "filetype.audio": _roles(("#00AA00", f"green, {_SKIN}:71")),
-        "filetype.image": _roles(("#55FFFF", f"brightcyan, {_SKIN}:72")),
-        "filetype.python": _roles(("#00AAAA", f"cyan, {_SKIN}:70")),
-        "filetype.cpp": _roles(("#00AAAA", f"cyan, {_SKIN}:70")),
-        "filetype.archive": _roles(("#FF55FF", f"brightmagenta, {_SKIN}:68")),
-        "filetype.deb": _roles(("#FF55FF", f"brightmagenta, {_SKIN}:68")),
-        "filetype.executable": _roles(("#55FF55", f"brightgreen, {_SKIN}:60")),
-        "filetype.broken-symlink": _roles(("#FF5555", f"brightred, {_SKIN}:63")),
+        "filetype.text": _roles(("#F67400", f"brown, {_SKIN}:69")),
+        "filetype.pdf": _roles(("#F67400", f"brown, {_SKIN}:69")),
+        "filetype.video": _roles(("#11D116", f"green, {_SKIN}:71")),
+        "filetype.audio": _roles(("#11D116", f"green, {_SKIN}:71")),
+        "filetype.image": _roles(("#16A085", f"brightcyan, {_SKIN}:72")),
+        "filetype.python": _roles(("#1ABC9C", f"cyan, {_SKIN}:70")),
+        "filetype.cpp": _roles(("#1ABC9C", f"cyan, {_SKIN}:70")),
+        "filetype.archive": _roles(("#8E44AD", f"brightmagenta, {_SKIN}:68")),
+        "filetype.deb": _roles(("#8E44AD", f"brightmagenta, {_SKIN}:68")),
+        "filetype.executable": _roles(("#1CDC9A", f"brightgreen, {_SKIN}:60")),
+        "filetype.broken-symlink": _roles(("#C0392B", f"brightred, {_SKIN}:63")),
         "syntax.comment": _roles(
-            ("#AA5500", f"brown, {_SYN}/python.syntax:245"),
-            ("#00AA00", f"green, {_SYN}/b.syntax:376"),
-            ("#55FF55", f"brightgreen, {_SYN}/pascal.syntax:129"),
-            ("#555555", f"gray, {_SYN}/kotlin.syntax:151"),
+            ("#F67400", f"brown, {_SYN}/python.syntax:245"),
+            ("#11D116", f"green, {_SYN}/b.syntax:376"),
+            ("#1CDC9A", f"brightgreen, {_SYN}/pascal.syntax:129"),
+            ("#7F8C8D", f"gray, {_SYN}/kotlin.syntax:151"),
         ),
-        "syntax.string": _roles(("#00AA00", f"green, {_SYN}/python.syntax:251"), ("#55FF55", f"brightgreen, {_SYN}/toml.syntax:22")),
-        "syntax.marker": _roles(("#5555FF", f"brightblue, {_SKIN}:106")),
+        "syntax.string": _roles(("#11D116", f"green, {_SYN}/python.syntax:251"), ("#1CDC9A", f"brightgreen, {_SYN}/toml.syntax:22")),
+        "syntax.marker": _roles(("#3DAEE9", f"brightblue, {_SKIN}:106")),
     }
-    tokens = _roles(yellow, ("#55FFFF", f"brightcyan, {_SYN}/c.syntax"), cyan, ("#FFFFFF", f"white, {_SYN}/python.syntax"), lightgray)
+    tokens = _roles(yellow, ("#16A085", f"brightcyan, {_SYN}/c.syntax"), cyan, ("#FFFFFF", f"white, {_SYN}/python.syntax"), lightgray)
     _spread(table, [f"syntax.{name}" for name in _TOKENS], tokens)
     return table
 
@@ -402,6 +402,14 @@ def _oxygen() -> Candidates:
         ("#54FFFF", f"{_KB} [Color6Intense]"),
         ("#8EE0E0", f"{_KB} [Color6Faint]"),
     )
+    bright_yellow = _roles(
+        ("#FFFF54", f"{_KB} [Color3Intense]"),
+        ("#B26818", f"{_KB} [Color3]"),
+    )
+    bright_magenta = _roles(
+        ("#FF54FF", f"{_KB} [Color5Intense]"),
+        ("#B218B2", f"{_KB} [Color5]"),
+    )
     table: Candidates = {
         "ui.foreground": text,
         "ui.error": error,
@@ -437,6 +445,21 @@ def _oxygen() -> Candidates:
         "terminal.bright-green": green,
         "terminal.cyan": cyan,
         "terminal.bright-cyan": cyan,
+        "terminal.bright-yellow": bright_yellow,
+        "terminal.bright-magenta": bright_magenta,
+        # the Konsole BlackOnWhite.colorscheme values of the oxygen terminal keys (DEC-58), pinned here so the check never reads them from the theme
+        "terminal.black": _roles(("#000000", f"{_KB} [Color0]")),
+        "terminal.red": _roles(("#B21818", f"{_KB} [Color1]")),
+        "terminal.yellow": _roles(("#B26818", f"{_KB} [Color3]")),
+        "terminal.blue": _roles(("#1818B2", f"{_KB} [Color4]")),
+        "terminal.magenta": _roles(("#B218B2", f"{_KB} [Color5]")),
+        "terminal.white": _roles(("#B2B2B2", f"{_KB} [Color7]")),
+        "terminal.bright-black": _roles(("#686868", f"{_KB} [Color0Intense]")),
+        "terminal.bright-red": _roles(("#FF5454", f"{_KB} [Color1Intense]")),
+        "terminal.bright-blue": _roles(("#5454FF", f"{_KB} [Color4Intense]")),
+        "terminal.bright-white": _roles(("#FFFFFF", f"{_KB} [Color7Intense]")),
+        "terminal.foreground": _roles(("#000000", f"{_KB} [Foreground]")),
+        "terminal.background": _roles(("#FFFFFF", f"{_KB} [Background]")),
     }
     _spread(
         table,

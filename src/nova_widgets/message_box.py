@@ -33,9 +33,10 @@ class MessageBox(Dialog):
         }
 
         #dialog_box.-error {
-            background: $error-darken-3;
-            border: round $dialog-frame-error;
-            border-title-color: $dialog-frame-error;
+            background: $error-box;
+            color: $on-error-box;
+            border: round $dialog-error-frame;
+            border-title-color: $dialog-error-frame;
         }
     }
     """
