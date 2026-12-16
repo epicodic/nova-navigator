@@ -7,6 +7,8 @@ from collections.abc import Mapping
 import pytest
 from pyte.screens import Char
 from rich.style import Style
+from textual.geometry import Offset
+from textual.selection import Selection
 
 from nova_navigator.terminal import terminal as terminal_module
 from nova_navigator.terminal.terminal import Terminal, _ScrollbackRow
@@ -140,3 +142,37 @@ def test_compact_row_holds_no_rich_objects() -> None:
     row = terminal._compact_row(_rows(terminal)[0], COLS)
     assert isinstance(row, _ScrollbackRow)
     assert all(isinstance(item, int | tuple) for item in row.runs)
+
+
+def test_scrolled_off_rows_are_stored_compact() -> None:
+    terminal = _fed_terminal(sgr(ROWS + 10), scrollback=100)
+    assert len(terminal._history) >= 10
+    assert all(isinstance(item, _ScrollbackRow) for item in terminal._history)
+
+
+def test_no_scrollback_stores_nothing() -> None:
+    terminal = _fed_terminal(sgr(ROWS + 10))
+    assert len(terminal._history) == 0
+    assert not terminal._style_keys
+
+
+def test_ed3_clears_scrollback_and_style_tables() -> None:
+    terminal = _fed_terminal(sgr(ROWS + 10), scrollback=100)
+    terminal._render_history_row(0, None, None)
+    assert terminal._style_keys
+    assert terminal._styles
+    terminal._feed_stdout(f"{ESC}[3J")
+    assert len(terminal._history) == 0
+    assert not terminal._style_keys
+    assert not terminal._styles
+
+
+def test_selection_highlights_a_compact_row_without_changing_it() -> None:
+    terminal = _fed_terminal(sgr(ROWS + 10), scrollback=100)
+    highlight = Style(reverse=True)
+    unselected = terminal._render_history_row(0, None, None)
+    selected = terminal._render_history_row(0, Selection(Offset(0, 0), Offset(5, 0)), highlight)
+    assert selected.plain == unselected.plain
+    assert selected.spans[:-1] == unselected.spans
+    assert selected.spans[-1].style == highlight
+    assert terminal._render_history_row(0, None, None).spans == unselected.spans

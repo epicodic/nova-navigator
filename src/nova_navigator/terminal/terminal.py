@@ -368,7 +368,8 @@ class Terminal(ScrollView, can_focus=True):
         self.bracketed_paste = False
         self._scrollback_lines = scrollback_lines
         # Lines scrolled off the top of the live screen, oldest first; bounded by scrollback_lines.
-        self._history: deque[Text] = deque(maxlen=max(0, scrollback_lines))
+        # Production appends compact rows only; Text rows are accepted (tests inject them).
+        self._history: deque[Text | _ScrollbackRow] = deque(maxlen=max(0, scrollback_lines))
         # Style keys shared by scrollback rows, and Rich styles built per key; bounded by _STYLE_TABLE_LIMIT.
         self._style_keys: dict[_StyleKey, _StyleKey] = {}
         self._styles: dict[_StyleKey, Style] = {}
@@ -540,11 +541,12 @@ class Terminal(ScrollView, can_focus=True):
 
     def _render_history_row(self, row: int, selection: Selection | None, selection_style: Style | None) -> Text:
         """Return the scrollback line at document ``row`` with selection highlighting applied."""
-        line = self._history[row]
+        item = self._history[row]
+        line = item if isinstance(item, Text) else self._scrollback_text(item)
         span = selection.get_span(row) if selection is not None else None
         if span is None or selection_style is None:
             return line
-        rendered_line = line.copy()
+        rendered_line = line.copy() if line is item else line
         start, end = span
         rendered_line.stylize(selection_style, start, end if end != -1 else len(rendered_line))
         return rendered_line
@@ -1210,12 +1212,13 @@ class Terminal(ScrollView, can_focus=True):
         return key
 
     def _on_history_line(self, row: Mapping[int, Char]) -> None:
-        """Append a row scrolled off the top of the live screen to the scrollback buffer."""
-        self._history.append(self._row_to_text(row, self._screen.columns))
+        """Append a row scrolled off the top of the live screen to the scrollback buffer, in compact form."""
+        self._history.append(self._compact_row(row, self._screen.columns))
 
     def _clear_scrollback(self) -> None:
-        """Discard all scrollback content and reset the virtual size accordingly."""
+        """Discard all scrollback content, the style tables, and reset the virtual size accordingly."""
         self._history.clear()
+        self._reset_style_tables()
         self._update_virtual_size()
 
     def _update_virtual_size(self) -> None:
