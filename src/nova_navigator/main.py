@@ -12,7 +12,7 @@ def main() -> None:
     """Entry point for the Nova Navigator application."""
     apply_runtime_patches()
     with profile_session(enabled=profiling_enabled()) as report:
-        NovaNavigator().run()
+        NovaNavigator(tune_gc=True).run()
     if report.path is not None:
         print(f"Profile report: {report.path}", file=sys.stderr)
     debug_analytics.cleanup()
