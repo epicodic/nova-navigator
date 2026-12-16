@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import logging
+import math
 import operator
 import re
 import time
@@ -114,6 +115,8 @@ _RECV_DRAIN_LIMIT: int = 100
 _FEED_SLICE: int = 512
 _FEED_BUDGET_S: float = 0.0015
 _DISPLAY_FPS: float = 60.0
+# Repaint rate while a feed backlog is pending (a budget yield within the last frame); see ``_flood_delay``.
+_FLOOD_FPS: float = 20.0
 _ED_ERASE_SCROLLBACK = 3  # ED (erase in display) parameter for "erase saved lines"
 _NAV_WATCHDOG_TIMEOUT = 2.0
 _NAV_MAX_SAME_TARGET_ATTEMPTS = 3
@@ -269,6 +272,19 @@ class TerminalPyteScreen(pyte.Screen):
             self.dirty.add(self.cursor.y)
         else:
             super().draw(data[end:])
+
+
+def _flood_delay(now: float, last_rebuild: float, last_budget_yield: float) -> float | None:
+    """Return how long to defer a display rebuild, or ``None`` to rebuild now.
+
+    Repaints are coalesced to ``_FLOOD_FPS`` only while the feed yielded on its budget within the last frame,
+    that is while more output is pending. Otherwise (typing echo, end of a flood) the rebuild is not delayed.
+    """
+    frame = 1.0 / _DISPLAY_FPS
+    if now - last_budget_yield >= frame:
+        return None
+    remaining = last_rebuild + 1.0 / _FLOOD_FPS - now
+    return min(remaining, frame) if remaining > 0 else None
 
 
 class TerminalDisplay(ConsoleRenderable):
@@ -480,6 +496,9 @@ class Terminal(ScrollView, can_focus=True):
         self.recv_task_t: Task[None] | None = None
         self._run_task: Task[None] | None = None
         self._rebuild_handle: TimerHandle | None = None
+        # Adaptive frame rate: when the last display rebuild ran and when ``recv`` last yielded on its feed budget.
+        self._last_rebuild_at: float = -math.inf
+        self._last_budget_yield_at: float = -math.inf
         # Live-row cache: one converted ``Text`` per screen line, refreshed for pyte's dirty rows only.
         self._live_rows: list[Text] = []
         self._live_screen: TerminalPyteScreen | None = None
@@ -1235,6 +1254,7 @@ class Terminal(ScrollView, can_focus=True):
                         # The budget spans messages: yield inside the drain, not only at its limit.
                         if stdout_fed and not self._draining:
                             self._schedule_rebuild()
+                        self._last_budget_yield_at = time.perf_counter()
                         await asyncio.sleep(0)
                         deadline = time.perf_counter() + _FEED_BUDGET_S
                     try:
@@ -1264,7 +1284,11 @@ class Terminal(ScrollView, can_focus=True):
             self._rebuild_handle = asyncio.get_running_loop().call_later(1.0 / _DISPLAY_FPS, self._on_rebuild_timer)
 
     def _on_rebuild_timer(self) -> None:
-        """Timer callback: clear the handle and rebuild the display."""
+        """Timer callback: rebuild the display, or defer it while a feed backlog is being painted at flood rate."""
+        delay = _flood_delay(time.perf_counter(), self._last_rebuild_at, self._last_budget_yield_at)
+        if delay is not None:
+            self._rebuild_handle = asyncio.get_running_loop().call_later(delay, self._on_rebuild_timer)
+            return
         self._rebuild_handle = None
         self._rebuild_display()
 
@@ -1315,6 +1339,7 @@ class Terminal(ScrollView, can_focus=True):
             if offset and time.perf_counter() >= deadline:
                 if not self._draining:
                     self._schedule_rebuild()
+                self._last_budget_yield_at = time.perf_counter()
                 await asyncio.sleep(0)
                 if self._stream is not stream:
                     return False, deadline
@@ -1345,6 +1370,7 @@ class Terminal(ScrollView, can_focus=True):
 
     def _rebuild_display(self, *, follow_output: bool = True) -> None:
         """Rebuild Rich Text lines from the current pyte screen state and schedule a repaint."""
+        self._last_rebuild_at = time.perf_counter()
         was_at_end = self.is_vertical_scroll_end
         follow_recent = follow_output and self._follow_offset is not None and self._follow_offset == self.scroll_offset.y
         lines = self._update_live_rows()
