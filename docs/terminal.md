@@ -216,6 +216,19 @@ Terminal.respawn()    → tears down and restarts backend (keeps recv loop alive
 `start()` and `stop()` are called explicitly by the host (`MainScreen`).
 The widget renders an empty line until `start()` is called.
 
+### Cyclic garbage collector at start-up
+
+`nova_navigator/gc_tuning.py` provides `configure_gc()`, which runs `gc.collect()` and then `gc.freeze()`.
+`NovaNavigator.on_ready` calls it once the main screen is mounted, but only when `NovaNavigator` was built with `tune_gc=True`.
+The `nn` entry point (`nova_navigator/main.py`) is the only place that opts in.
+Gen-2 collections of the cyclic GC scan every tracked object.
+With the start-up heap (about 100k objects), each gen-2 pass took 15-20 ms and produced the terminal's event-loop lag tail, with stalls above one 60 Hz frame.
+Freezing moves the start-up objects to the permanent generation, so later gen-2 passes stay short.
+The collection runs first so that start-up garbage is freed rather than frozen.
+Apps built in tests use the default `tune_gc=False` and do not configure the GC, because `gc.freeze()` is process-wide.
+The setting was tuned on Python 3.12.13.
+After a Python upgrade, re-check the gen-2 pause length and the lag tail before relying on it.
+
 ---
 
 ## Screen Rendering Pipeline
