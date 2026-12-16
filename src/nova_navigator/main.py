@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from nova_navigator import debug_analytics
 from nova_navigator.config import app_config_dir
 from nova_navigator.nova_navigator import NovaNavigator
+from nova_navigator.profiling import profile_session, profiling_enabled
 from nova_navigator.runtime_patches import apply_runtime_patches
 from nova_navigator.themes.contrast import run_check_themes
 
@@ -32,7 +33,10 @@ def main(argv: Sequence[str] | None = None) -> int | None:
     if args.check_themes is not None:
         return run_check_themes(args.check_themes, app_config_dir() / "themes", sys.stdout, sys.stderr)
     apply_runtime_patches()
-    NovaNavigator().run()
+    with profile_session(enabled=profiling_enabled()) as report:
+        NovaNavigator(tune_gc=True).run()
+    if report.path is not None:
+        print(f"Profile report: {report.path}", file=sys.stderr)
     debug_analytics.cleanup()
     return None
 

@@ -40,6 +40,18 @@ uv sync
 uv run nn
 ```
 
+### Global commands `nn` and `ned`
+
+Run `launchers/install.sh` once from the main checkout to link `nn` and `ned` into `~/.local/bin`.
+The links point into that checkout, and the commands run its `.venv`.
+Running the script from another worktree repoints the links there, so the last checkout to run it wins.
+If a venv is already active, the commands leave it untouched.
+They never change .venv themselves.
+After exit, a hint tells you when `uv sync` is needed.
+Use `launchers/install.sh --bin-dir DIR` to link into another directory instead.
+The script warns if that directory is not in `PATH`.
+Running the script again is safe; it only refreshes the two links.
+
 ### Keyboard shortcuts
 
 | Key | Action |
@@ -110,6 +122,17 @@ Only crash runs leave files behind.
 ```sh
 NN_DEBUG_ANALYTICS=1 uv run nn                    # enable logging and crash reports
 NN_DEBUG_ANALYTICS=1 NN_LIVE_PDB=1 uv run nn     # also drop into pdb on crash
+```
+
+## Profiling
+
+Set `NN_PROFILE=1` to profile a whole session with [pyinstrument](https://github.com/joerick/pyinstrument).
+On exit, an HTML report is written to `~/.cache/nova-navigator/profiles/` and its path is printed.
+Only the main thread (the Textual event loop) is sampled; work in worker threads does not show up.
+
+```sh
+NN_PROFILE=1 uv run nn
+xdg-open ~/.cache/nova-navigator/profiles/nn-*.html   # open a report in the browser
 ```
 
 ## License
