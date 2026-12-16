@@ -104,8 +104,8 @@ _BRACKETED_PASTE_MODE = "2004"
 _RECV_DRAIN_LIMIT: int = 100
 # Time-sliced feeding (see ``recv``): chars per pyte feed call, and the CPU budget per event-loop turn before
 # ``recv`` yields. Values from the ACT3 e2e evidence; see docs/terminal.md.
-_FEED_SLICE: int = 1024
-_FEED_BUDGET_S: float = 0.002
+_FEED_SLICE: int = 512
+_FEED_BUDGET_S: float = 0.0015
 _DISPLAY_FPS: float = 60.0
 _ED_ERASE_SCROLLBACK = 3  # ED (erase in display) parameter for "erase saved lines"
 _NAV_WATCHDOG_TIMEOUT = 2.0

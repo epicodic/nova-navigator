@@ -195,8 +195,8 @@ Runs that Rich would not record are omitted.
 | `_TERMINAL_COLORS` | `dict[str, str]` | Maps 10 named pyte colors plus `"default"` to hex values |
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
 | `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
-| `_FEED_SLICE` | `1024` | Characters passed to each pyte feed call (see Phase 1) |
-| `_FEED_BUDGET_S` | `0.002` | CPU seconds per event-loop turn in `recv()` before it yields to the event loop |
+| `_FEED_SLICE` | `512` | Characters passed to each pyte feed call (see Phase 1) |
+| `_FEED_BUDGET_S` | `0.0015` | CPU seconds per event-loop turn in `recv()` before it yields to the event loop |
 | `_CHAR_DATA_OF` | `operator.itemgetter(0)` | Extracts `Char.data` from a pyte cell at C level; used by `_compact_row` |
 | `_STYLE_TABLE_LIMIT` | `1024` | Entries allowed in the style-key and style caches before both are cleared (see [Scrollback storage](#scrollback-storage)) |
 | `_STYLE_KEY_OF` | `operator.itemgetter(1..8)` | Extracts a `_StyleKey` (`tuple[str, str, bool, bool, bool, bool, bool, bool]`, the type alias for a pyte `Char` style) from a cell; C-level equivalent of `Terminal._char_style_key` |
@@ -232,10 +232,10 @@ Any sequence whose mode numbers intersect `_MOUSE_TRACKING_MODES` updates `mouse
 Bracketed paste (mode `2004`) is tracked the same way.
 Scanning the whole message first means a slice boundary can never split a mode sequence.
 
-2. **Sliced pyte feed:** The message is passed to `_feed_stream(chars)` in slices of `_FEED_SLICE` (1024) characters.
+2. **Sliced pyte feed:** The message is passed to `_feed_stream(chars)` in slices of `_FEED_SLICE` (512) characters.
 Each slice parses the ANSI escape sequences and updates the pyte `TerminalPyteScreen` buffer.
 Before every slice after the first, the loop checks the turn budget.
-Once `_FEED_BUDGET_S` (0.002 s) is spent, it schedules a rebuild if not draining, yields with `asyncio.sleep(0)`, and starts a new budget.
+Once `_FEED_BUDGET_S` (0.0015 s) is spent, it schedules a rebuild if not draining, yields with `asyncio.sleep(0)`, and starts a new budget.
 The budget spans messages, so one turn of `recv()` can cover several messages.
 The first slice is fed without a budget check, so a message of at most `_FEED_SLICE` characters never yields inside the feed.
 If `respawn()` replaces the pyte stream during a yield, the rest of the message is dropped, because it belongs to the old process.
@@ -615,7 +615,7 @@ Both queues carry `list[object]` messages with a string command as the first ele
 | `disconnect` | `["disconnect", int]` | reader callback | Shell process exited or read error |
 
 The `recv()` loop drains up to `_RECV_DRAIN_LIMIT` (100) messages per wakeup to batch processing.
-The drain is also bounded in time: once `_FEED_BUDGET_S` (0.002 s) of feeding is spent, it yields to the event loop and starts a new budget.
+The drain is also bounded in time: once `_FEED_BUDGET_S` (0.0015 s) of feeding is spent, it yields to the event loop and starts a new budget.
 When `_draining` is True, `stdout` messages are silently discarded.
 
 ---
