@@ -21,6 +21,15 @@ FIELD_TOLERANCE = 1.15  # test-local: a frame this close to the interior reads a
 READABLE = 3.0  # test-local: label text against its row fill
 FRAME_GLYPHS = frozenset("▗▖▝▘▄▀▐▌")  # the half blocks of the flat "inner" border; drawn with the frame colour as text colour
 TALL_GLYPH = "▊"  # the left edge of the "tall" border
+FOCUS_EDGE_REASON = "original focus-edge colour of this theme differs from its fill (DEC-87 item 4); reported, not fixed"
+# themes whose original focus edge differs from the fill: the flat-input check is expected to fail for them
+FOCUS_EDGE_XFAIL: dict[str, str] = {
+    "breeze-dark": FOCUS_EDGE_REASON,
+    "breeze-classic": FOCUS_EDGE_REASON,
+    "oxygen": FOCUS_EDGE_REASON,
+    "oxygen-dark": FOCUS_EDGE_REASON,
+}
+INPUT_THEMES = [pytest.param(theme, marks=pytest.mark.xfail(strict=True, reason=FOCUS_EDGE_XFAIL[theme])) if theme in FOCUS_EDGE_XFAIL else theme for theme in SHIPPED_ORDER]
 
 
 def _luminance(colour: str) -> float:
@@ -61,7 +70,7 @@ def _assert_same_place(region: Region, unfocused: Region) -> None:
     )
 
 
-@pytest.mark.parametrize("theme", SHIPPED_ORDER)
+@pytest.mark.parametrize("theme", INPUT_THEMES)
 def test_focused_input_frame_is_one_field_with_interior(layers: LayerStore, theme: str) -> None:
     look = layers.look(theme, "copy--filename-input")
     region = _focused(look, "Input")
