@@ -133,7 +133,7 @@ ROLE_CELLS: dict[str, RoleCell] = {
     "dlg-ti": RoleCell("dialog", _text("Confirm"), "fg"),
     "in": RoleCell("input-blurred", _blank("new-folder", 8), "bg"),
     "in-t": RoleCell("input-blurred", _text("new-folder"), "fg"),
-    "in-f": RoleCell("menu-input", _text("▐", (30, 90)), "fg"),
+    "in-f": RoleCell("menu-input", _text("▎", (30, 90)), "fg"),
     "in-e": RoleCell("input-blurred", _text("▗", (30, 90)), "fg"),
     "in-sel": RoleCell("menu-input", _text("new-folder", (30, 90)), "bg"),
     "in-sel-t": RoleCell("menu-input", _text("new-folder", (30, 90)), "fg"),

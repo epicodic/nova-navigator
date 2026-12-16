@@ -184,7 +184,8 @@ def _inputs() -> Iterator[Pair]:
     yield Pair("input.placeholder", "input: placeholder", "$on-input 70%", _layers("$input"), _D, flat)
     yield Pair("input.focus.placeholder", "input, focused: placeholder", "$on-input 70%", focus, _D, flat)
     yield Pair("input.edge", "input: frame against the dialog", "$dialog-edge", _DLG, _G, flat, tag="boundary")
-    yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$dialog-primary", _DLG, _G, flat, tag="boundary")
+    yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$focus-edge", _DLG, _G, flat, tag="boundary")
+    yield Pair("input.field.focus.edge", "dialog field, focused: frame (tall border)", "$dialog-primary", _DLG, _G, textual, tag="boundary")
     yield Pair("input.invalid.edge", "input, invalid: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.invalid.focus.edge", "input, invalid and focused: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.selection", "input: selected text", "$input-selection-foreground", (Layer("$surface"), Layer("$input-selection-background")), _T, "textual/design.py:477-483")
@@ -307,7 +308,7 @@ def _extra() -> Iterator[Pair]:
     flat = "nova_widgets/flat_widgets.py:Select|Checkbox|Input"
     yield Pair("select.focus", "select: current value, focused", "$foreground", _layers("$surface", "$primary 25%"), _T, flat)
     yield Pair("select.edge", "select: edge, blurred", "$dialog-edge", _DLG, _G, flat, tag="boundary")
-    yield Pair("select.focus.edge", "select: edge, focused", "$dialog-primary", _DLG, _G, flat, tag="boundary")
+    yield Pair("select.focus.edge", "select: edge, focused (tall border)", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("checkbox.focus", "checkbox: label, focused", "$foreground", _layers("$primary 25%"), _T, flat)
     yield Pair("checkbox.focus.edge", "checkbox: edge, focused", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("listing.text", "file listing: row text", "$foreground", _layers("$surface"), _T, "nova_navigator/dialogs/files_dialog.py:29-50")
@@ -375,12 +376,13 @@ COVERS: dict[str, tuple[str, ...]] = {
         "*|Input|border|inner $surface",
         "*|#dialog_box Input|border|inner $dialog-edge",
     ),
-    "input.focus.edge": ("*|Input:focus|border|inner $focus-edge", "*|#dialog_box Input:focus|border|inner $dialog-primary"),
+    "input.field.focus.edge": ("*|#dialog_box Input.dialog-field:focus|border|tall $dialog-primary",),
+    "input.focus.edge": ("*|Input:focus|border|inner $focus-edge", "*|#dialog_box Input:focus|border|inner $focus-edge"),
     "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
     "select.edge": ("*|Select > SelectCurrent|border|inner $surface", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
-    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|inner $dialog-primary"),
+    "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|tall $dialog-primary"),
     "checkbox.focus": ("*|Checkbox:focus|background|$primary 25%",),
-    "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%", "*|#dialog_box Checkbox:focus|border|inner $dialog-primary"),
+    "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%",),
     "listing.edge": (
         "*|ConnectToDialog #remote_list|border|inner $dialog-edge",
         "*|EditRemotesDialog #remote_list|border|inner $dialog-edge",
