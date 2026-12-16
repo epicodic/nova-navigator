@@ -183,6 +183,9 @@ Runs that Rich would not record are omitted.
 | `_hook_repaired` | `bool` | True after the precmd hook has been re-installed once this shell session |
 | `_cwd` | `PurePath \| None` | Last known working directory reported by the shell via precmd |
 | `_rebuild_handle` | `TimerHandle \| None` | Pending `call_later` for the next deferred display rebuild |
+| `_live_rows` | `list[Text]` | Cached `Text` per screen line, refreshed only for pyte's dirty rows (see Phase 2) |
+| `_live_screen` | `TerminalPyteScreen \| None` | Screen object the cache was built from; a different object forces a full conversion |
+| `_live_size` | `tuple[int, int]` | Lines and columns the cache was built for; a size change forces a full conversion |
 
 ### Module-Level Constants
 
@@ -192,6 +195,9 @@ Runs that Rich would not record are omitted.
 | `_TERMINAL_COLORS` | `dict[str, str]` | Maps 10 named pyte colors plus `"default"` to hex values |
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
 | `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
+| `_FEED_SLICE` | `512` | Characters passed to each pyte feed call (see Phase 1) |
+| `_FEED_BUDGET_S` | `0.0015` | CPU seconds per event-loop turn in `recv()` before it yields to the event loop |
+| `_CHAR_DATA_OF` | `operator.itemgetter(0)` | Extracts `Char.data` from a pyte cell at C level; used by `_compact_row` |
 | `_STYLE_TABLE_LIMIT` | `1024` | Entries allowed in the style-key and style caches before both are cleared (see [Scrollback storage](#scrollback-storage)) |
 | `_STYLE_KEY_OF` | `operator.itemgetter(1..8)` | Extracts a `_StyleKey` (`tuple[str, str, bool, bool, bool, bool, bool, bool]`, the type alias for a pyte `Char` style) from a cell; C-level equivalent of `Terminal._char_style_key` |
 | `_DISPLAY_FPS` | `60.0` | Maximum display rebuild rate in frames per second |
@@ -216,31 +222,50 @@ The widget renders an empty line until `start()` is called.
 
 Rendering is split into two phases with different frequencies.
 
-### Phase 1 — per stdout chunk: `_feed_stdout(chars)`
+### Phase 1 — per stdout message: `_feed_stdout_sliced(chars, deadline)`
 
-Called once per `stdout` message received from the PTY, at full read rate:
+Called once per `stdout` message received from the PTY, at full read rate.
+`recv()` feeds each message through `_feed_stdout_sliced`:
 
-1. **ANSI scan:** The raw text is searched with `_re_ansi_sequence` for DECSET sequences.
+1. **ANSI scan:** `_scan_modes(chars)` runs once over the whole message and searches it with `_re_ansi_sequence` for DECSET sequences.
 Any sequence whose mode numbers intersect `_MOUSE_TRACKING_MODES` updates `mouse_tracking` — `h` enables, `l` disables.
+Bracketed paste (mode `2004`) is tracked the same way.
+Scanning the whole message first means a slice boundary can never split a mode sequence.
 
-2. **pyte feed:** `self._stream.feed(chars)` parses the ANSI escape sequences and updates the pyte `TerminalPyteScreen` buffer.
+2. **Sliced pyte feed:** The message is passed to `_feed_stream(chars)` in slices of `_FEED_SLICE` (512) characters.
+Each slice parses the ANSI escape sequences and updates the pyte `TerminalPyteScreen` buffer.
+Before every slice after the first, the loop checks the turn budget.
+Once `_FEED_BUDGET_S` (0.0015 s) is spent, it schedules a rebuild if not draining, yields with `asyncio.sleep(0)`, and starts a new budget.
+The budget spans messages, so one turn of `recv()` can cover several messages.
+The first slice is fed without a budget check, so a message of at most `_FEED_SLICE` characters never yields inside the feed.
+If `respawn()` replaces the pyte stream during a yield, the rest of the message is dropped, because it belongs to the old process.
+A message dropped this way does not refresh the prompt snapshot.
+Other synchronous feeds, such as `_end_draining`, can run at a slice yield, exactly as they could between two PTY reads.
+`_draining` is checked at message start: while draining, the message is skipped without being fed.
 When a row is scrolled off the top of the screen, the scroll-off hook appends `_compact_row(...)` to `_history`.
 No `rich.text.Text` or `Style` is built during the feed; see [Scrollback storage](#scrollback-storage).
 
-After `_feed_stdout` returns, `recv()` calls `_schedule_rebuild()`, which posts a `call_later(1 / _DISPLAY_FPS)` timer if one is not already pending.
+When a drain pass has fed stdout, `recv()` calls `_schedule_rebuild()`, which posts a `call_later(1 / _DISPLAY_FPS)` timer if one is not already pending.
 Many consecutive reads cause only one rebuild per frame.
+
+`_feed_stdout(chars)` is the synchronous whole-message path: it scans and feeds the message in one call, without yielding.
+It is used by `_process_stdout` and `_end_draining`, not by `recv()`.
 
 ### Phase 2 — rate-limited: `_rebuild_display()`
 
 Called by the event loop timer at most `_DISPLAY_FPS` (60) times per second:
 
-3. **Rich Text conversion:** For each live row in the pyte buffer, a `rich.text.Text` object is built by `_row_to_text`.
-Characters are appended one by one.
-A run-length encoding approach tracks where the current style run started.
-When the style of character `x` differs from character `x-1`, `Text.stylize` is called on the completed run.
+3. **Dirty-row conversion:** `_update_live_rows()` converts only the rows in pyte's `screen.dirty` set, through `_live_row_text`, and stores the results in `_live_rows`, one cached `Text` per screen line.
+The whole screen is converted when the screen object or its size changed (`respawn`, resize), as recorded in `_live_screen` and `_live_size`.
+Cached `Text` objects are never mutated; overlays copy them.
+`render_line` builds the strip of a live row without cursor or selection overlay directly from the cached `Text`'s plain string and spans (`_strip_from_spans`), skipping `Text.render`; the cursor row and rows with a selection span still take the `Text.render` path, which stays callable as the reference (`_live_row_strip(..., direct=False)`).
+`_live_row_text` uses the same compact run path as the scrollback: `_compact_row` followed by `_scrollback_text`.
+`_row_to_text` is kept only as the test reference and is not called in production.
+The `TerminalPyteScreen.draw` override marks row y-1 dirty when a draw starts at column 0, because pyte attaches a combining character to the last cell of the previous row without marking that row dirty.
+After conversion, `dirty` is cleared.
 Scrollback rows are not converted here; they are built when painted (see [Scrollback storage](#scrollback-storage)).
 
-4. **`TerminalDisplay` creation:** The list of `Text` lines and cursor position are wrapped in a new `TerminalDisplay` and stored as `self._display`.
+4. **`TerminalDisplay` creation:** A copy of the `_live_rows` list and the cursor position are wrapped in a new `TerminalDisplay` and stored as `self._display`.
 
 5. **`refresh()`:** The widget is marked dirty.
 Textual calls `render()` which returns `self._display`.
@@ -258,13 +283,15 @@ Each run is stored as `(start, end, key)`, where `start` and `end` are the colum
 The `end` is clamped to the text length at that moment, because a wide character leaves an empty trailing cell and so the text can be shorter than `columns`.
 Runs that `stylize` would have dropped are omitted.
 Each key is passed through `_intern_style_key`, so equal keys in all stored rows are one tuple object.
+When every cell holds exactly one character and stripping control codes leaves `columns` characters, the text offsets equal the columns, so `_compact_row` takes a fast path and skips the clamping (`_unclamped_runs`).
+Otherwise `_compact_cells` computes the clamped run ends per cell.
 
 **Building a row for display.** `render_line` paints a scrollback row through `_render_history_row`, which calls `_scrollback_text(row)`.
-That builds `Text(row.plain)` and replays each stored triple as `text.stylize(self._style_for_key(key), start, end)`, in the original order.
-Because the plain text, the offsets and the `stylize` order are the same as in `_row_to_text`, the built `Text` renders identically to the one the eager path produced.
+That builds one `Text(row.plain, spans=...)`, with one `Span` per stored triple whose style is not null, in the original order.
+Because the plain text, the offsets and the span order are the same as the `stylize` calls of `_row_to_text`, the built `Text` renders identically to the one the eager path produced.
 Selection highlighting is applied to the freshly built `Text`, so it needs no copy.
 There is no cache of built `Text` objects, so a visible scrollback row is rebuilt on every paint.
-Painting is already uncached for live rows, and the work per row is small.
+Live rows are the opposite: they are cached in `_live_rows` and converted only when pyte marks them dirty.
 
 **Styles.** `_style_for_key(key)` returns the cached `Style` for the key and builds it on the first use.
 `char_rich_style(char)` is `_style_for_key(_char_style_key(char))`, so the live path and the scrollback path share one table.
@@ -591,6 +618,7 @@ Both queues carry `list[object]` messages with a string command as the first ele
 | `disconnect` | `["disconnect", int]` | reader callback | Shell process exited or read error |
 
 The `recv()` loop drains up to `_RECV_DRAIN_LIMIT` (100) messages per wakeup to batch processing.
+The drain is also bounded in time: once `_FEED_BUDGET_S` (0.0015 s) of feeding is spent, it yields to the event loop and starts a new budget.
 When `_draining` is True, `stdout` messages are silently discarded.
 
 ---

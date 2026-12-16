@@ -178,3 +178,54 @@ def test_selection_highlights_a_compact_row_without_changing_it() -> None:
     assert selected.spans[:-1] == unselected.spans
     assert selected.spans[-1].style == highlight
     assert terminal._render_history_row(0, None, None).spans == unselected.spans
+
+
+def _cells(line: Mapping[int, Char]) -> list[Char]:
+    """Return the COLS cells of ``line`` in column order."""
+    return [line[x] for x in range(COLS)]
+
+
+def _padded(cells: list[Char]) -> dict[int, Char]:
+    """Return a row mapping of ``cells`` padded with default blanks to COLS."""
+    return dict(enumerate(cells + [Char(" ")] * (COLS - len(cells))))
+
+
+EDGE_ROWS: dict[str, dict[int, Char]] = {
+    "control_codes": _padded([Char("a"), Char("\x07"), Char("\x08"), Char("\r"), Char("\x0b"), Char("\x0c"), Char("b", fg="red")]),
+    "wide_with_stub": _padded([Char("中", fg="red"), Char("", fg="red"), Char("x")]),
+    "wide_in_last_column": dict(enumerate([Char(" ")] * (COLS - 1) + [Char("中", bold=True)])),
+    "combining": _padded([Char("é"), Char("x", bold=True)]),
+    "stub_and_combining_cancel_out": _padded([Char("中"), Char(""), Char("é")]),
+    "reverse_default": _padded([Char(" ", reverse=True)] * 5),
+    "null_style": _padded([Char("z", fg="brightred")]),
+}
+
+
+@pytest.mark.parametrize("data", list(WORKLOADS.values()) + list(TARGETED.values()), ids=list(WORKLOADS) + list(TARGETED))
+def test_compact_row_fast_path_equals_general_path(data: str) -> None:
+    terminal = _fed_terminal(data)
+    for line in _rows(terminal):
+        assert terminal._compact_row(line, COLS) == terminal._compact_cells(_cells(line), COLS)
+
+
+@pytest.mark.parametrize("name", list(EDGE_ROWS))
+def test_compact_row_paths_agree_on_edge_rows(name: str) -> None:
+    terminal = Terminal("/bin/sh")
+    line = EDGE_ROWS[name]
+    assert terminal._compact_row(line, COLS) == terminal._compact_cells(_cells(line), COLS)
+    _assert_same_text(terminal, line)
+
+
+def test_clean_single_width_rows_take_the_fast_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    terminal = _fed_terminal(sgr(20))
+    general_calls: list[int] = []
+    original = terminal._compact_cells
+
+    def _spy(cells: list[Char], columns: int) -> _ScrollbackRow:
+        general_calls.append(columns)
+        return original(cells, columns)
+
+    monkeypatch.setattr(terminal, "_compact_cells", _spy)
+    for line in _rows(terminal):
+        terminal._compact_row(line, COLS)
+    assert general_calls == []

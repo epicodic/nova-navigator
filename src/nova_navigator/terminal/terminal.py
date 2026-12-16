@@ -30,6 +30,7 @@ import itertools
 import logging
 import operator
 import re
+import time
 from asyncio import Future, Task, TimerHandle
 from collections import deque
 from collections.abc import Callable, Mapping
@@ -43,8 +44,9 @@ from rich.color import ColorParseError
 from rich.console import Console, ConsoleOptions, ConsoleRenderable, RenderableType
 from rich.console import RenderResult as RichRenderResult
 from rich.control import strip_control_codes
+from rich.segment import Segment
 from rich.style import Style
-from rich.text import Text
+from rich.text import Span, Text
 from textual import events
 from textual.app import log
 from textual.geometry import Offset, Size
@@ -65,6 +67,12 @@ _StyleKey = tuple[str, str, bool, bool, bool, bool, bool, bool]
 
 _STYLE_KEY_OF = operator.itemgetter(1, 2, 3, 4, 5, 6, 7, 8)
 """C-level equivalent of ``Terminal._char_style_key`` (pyte ``Char`` fields 1..8)."""
+
+_CHAR_DATA_OF = operator.itemgetter(0)
+"""Picks ``Char.data`` (index 0 of pyte's ``Char`` named tuple) at C level."""
+
+_NULL_STYLE = Style.null()
+"""Style ``Text.render`` gives the unstyled gaps between spans."""
 
 _STYLE_TABLE_LIMIT = 1024
 """Upper bound for the interned style keys and the style cache; both are cleared when one reaches it."""
@@ -98,6 +106,11 @@ _PRE_CMD_FROM_NN_IDX = 2  # index of the from_nn flag in a pre_cmd message
 _MOUSE_TRACKING_MODES: frozenset[str] = frozenset({"1000", "1002", "1003", "1006"})
 _BRACKETED_PASTE_MODE = "2004"
 _RECV_DRAIN_LIMIT: int = 100
+# Time-sliced feeding (see ``recv``): chars per pyte feed call, and the CPU budget per event-loop turn before
+# ``recv`` yields. The budget bounds the feed work per turn so the UI stays responsive at 60 fps; the slice bounds
+# a single pyte call, which cannot be interrupted. See docs/terminal.md.
+_FEED_SLICE: int = 512
+_FEED_BUDGET_S: float = 0.0015
 _DISPLAY_FPS: float = 60.0
 _ED_ERASE_SCROLLBACK = 3  # ED (erase in display) parameter for "erase saved lines"
 _NAV_WATCHDOG_TIMEOUT = 2.0
@@ -169,6 +182,16 @@ class TerminalPyteScreen(pyte.Screen):
         super().erase_in_display(how, *args, **kwargs)
         if how == _ED_ERASE_SCROLLBACK and self._on_clear_scrollback is not None:
             self._on_clear_scrollback()
+
+    def draw(self, data: str) -> None:
+        """Mark row y-1 dirty before a draw at column 0, then delegate to pyte.
+
+        pyte attaches a combining character drawn at column 0 to the last cell of the previous row without marking
+        that row dirty (pyte 0.8.2 ``Screen.draw``); the live-row cache relies on ``dirty`` being complete.
+        """
+        if self.cursor.x == 0 and self.cursor.y > 0:
+            self.dirty.add(self.cursor.y - 1)
+        super().draw(data)
 
 
 class TerminalDisplay(ConsoleRenderable):
@@ -380,6 +403,10 @@ class Terminal(ScrollView, can_focus=True):
         self.recv_task_t: Task[None] | None = None
         self._run_task: Task[None] | None = None
         self._rebuild_handle: TimerHandle | None = None
+        # Live-row cache: one converted ``Text`` per screen line, refreshed for pyte's dirty rows only.
+        self._live_rows: list[Text] = []
+        self._live_screen: TerminalPyteScreen | None = None
+        self._live_size: tuple[int, int] = (0, 0)
 
         self._display = self.initial_display()
         self._screen = TerminalPyteScreen(
@@ -534,10 +561,49 @@ class Terminal(ScrollView, can_focus=True):
 
         self._display.selection = selection
         self._display.selection_style = selection_style
-        line_text = self._display.render_row(live_y, row)
-        strip = Strip(line_text.render(self.app.console), cell_len(line_text.plain))
-        strip = strip.crop_extend(0, self.size.width, rich_style)
+        return self._live_row_strip(live_y, row, direct=True)
+
+    def _live_row_strip(self, live_y: int, row: int, *, direct: bool) -> Strip:
+        """Return the padded, offset-tagged strip for live row ``live_y`` at document row ``row``.
+
+        With ``direct`` set, a row that ``render_row`` returns unchanged (not the cursor row, no selection span)
+        is built straight from its cached ``Text`` spans. Other rows, and every row when ``direct`` is false (the
+        reference path), go through ``Text.render``. Both produce equal segments.
+        """
+        display = self._display
+        selection = display.selection
+        if direct and live_y != display.cursor_y and (selection is None or selection.get_span(row) is None):
+            strip = self._strip_from_spans(display.lines[live_y])
+        else:
+            line_text = display.render_row(live_y, row)
+            strip = Strip(line_text.render(self.app.console), cell_len(line_text.plain))
+        strip = strip.crop_extend(0, self.size.width, self.rich_style)
         return strip.apply_offsets(0, row)
+
+    def _strip_from_spans(self, text: Text) -> Strip:
+        """Build the strip of an unmodified cached row from its plain text and spans, without ``Text.render``.
+
+        Produces the segments ``Text.render`` yields: one per span, ``Style.null()`` for the gaps between spans,
+        and a single style-less segment when the row has no spans. Spans that are not ordered, disjoint and
+        inside the text (never the case for rows built by ``_scrollback_text``) use ``Text.render``.
+        """
+        plain = text.plain
+        spans = text.spans
+        length = len(plain)
+        if not spans:
+            return Strip([Segment(plain)], cell_len(plain))
+        segments: list[Segment] = []
+        position = 0
+        for start, end, style in spans:
+            if start < position or end > length or end <= start or not isinstance(style, Style):
+                return Strip(text.render(self.app.console), cell_len(plain))
+            if start > position:
+                segments.append(Segment(plain[position:start], _NULL_STYLE))
+            segments.append(Segment(plain[start:end], style))
+            position = end
+        if position < length:
+            segments.append(Segment(plain[position:], _NULL_STYLE))
+        return Strip(segments, cell_len(plain))
 
     def _render_history_row(self, row: int, selection: Selection | None, selection_style: Style | None) -> Text:
         """Return the scrollback line at document ``row`` with selection highlighting applied."""
@@ -1059,11 +1125,16 @@ class Terminal(ScrollView, can_focus=True):
         self.post_message(Terminal.PreCmd(self, cwd))
 
     async def recv(self) -> None:
-        """Process messages from recv_queue: stdout, pre_cmd, setup, disconnect."""
+        """Process messages from recv_queue: stdout, pre_cmd, setup, disconnect.
+
+        Stdout is fed in time-sliced pieces, and the drain yields to the event loop whenever ``_FEED_BUDGET_S`` is
+        spent.
+        """
         assert self.recv_queue is not None
         try:
             while True:
                 message = await self.recv_queue.get()
+                deadline = time.perf_counter() + _FEED_BUDGET_S
                 stdout_fed = False
                 disconnected = False
                 for _ in range(_RECV_DRAIN_LIMIT):
@@ -1076,12 +1147,19 @@ class Terminal(ScrollView, can_focus=True):
                         self._handle_pre_cmd(str(message[1]), from_nn)
                     elif cmd == "stdout":
                         if not self._draining:
-                            self._feed_stdout(str(message[1]))
+                            completed, deadline = await self._feed_stdout_sliced(str(message[1]), deadline)
                             stdout_fed = True
-                            self._refresh_prompt_snapshot()
+                            if completed:
+                                self._refresh_prompt_snapshot()
                     elif cmd == "disconnect":
                         disconnected = True
                         break
+                    if time.perf_counter() >= deadline:
+                        # The budget spans messages: yield inside the drain, not only at its limit.
+                        if stdout_fed and not self._draining:
+                            self._schedule_rebuild()
+                        await asyncio.sleep(0)
+                        deadline = time.perf_counter() + _FEED_BUDGET_S
                     try:
                         message = self.recv_queue.get_nowait()
                     except asyncio.QueueEmpty:
@@ -1113,8 +1191,8 @@ class Terminal(ScrollView, can_focus=True):
         self._rebuild_handle = None
         self._rebuild_display()
 
-    def _feed_stdout(self, chars: str) -> None:
-        """Scan for DECSET sequences and feed chars to the pyte stream."""
+    def _scan_modes(self, chars: str) -> None:
+        """Track DECSET mouse-tracking and bracketed-paste modes found in one stdout message."""
         for sep_match in re.finditer(_re_ansi_sequence, chars):
             sequence = sep_match.group(0)
             if sequence.startswith(_DECSET_PREFIX):
@@ -1126,16 +1204,73 @@ class Terminal(ScrollView, can_focus=True):
                 if _BRACKETED_PASTE_MODE in modes:
                     self.bracketed_paste = action == "h"
 
+    def _feed_stream(self, chars: str) -> None:
+        """Feed chars to the pyte stream, logging pyte's ``TypeError`` instead of raising it."""
         try:
             self._stream.feed(chars)
         except TypeError as error:
             log.warning("could not feed:", error)
 
+    def _feed_stdout(self, chars: str) -> None:
+        """Scan for DECSET sequences and feed chars to the pyte stream in one call."""
+        self._scan_modes(chars)
+        self._feed_stream(chars)
+
+    async def _feed_stdout_sliced(self, chars: str, deadline: float) -> tuple[bool, float]:
+        """Feed one stdout message in slices, yielding to the event loop whenever the turn budget is spent.
+
+        Modes are scanned once over the whole message, so a slice boundary cannot split a mode sequence. The first
+        slice is fed without a budget check, so a message of at most ``_FEED_SLICE`` chars never yields here. If the
+        pyte stream is replaced during a yield (``respawn``), the rest of the message belongs to the old process and
+        is dropped. Other synchronous feeds (for example ``_end_draining``) can run at a slice yield, exactly as they
+        could between two PTY reads.
+
+        Args:
+            chars: The message text.
+            deadline: ``time.perf_counter()`` value at which the current turn's budget is spent.
+
+        Returns:
+            Whether the whole message was fed, and the deadline of the turn the feed ended in.
+        """
+        self._scan_modes(chars)
+        stream = self._stream
+        for offset in range(0, len(chars), _FEED_SLICE):
+            if offset and time.perf_counter() >= deadline:
+                if not self._draining:
+                    self._schedule_rebuild()
+                await asyncio.sleep(0)
+                if self._stream is not stream:
+                    return False, deadline
+                deadline = time.perf_counter() + _FEED_BUDGET_S
+            self._feed_stream(chars[offset : offset + _FEED_SLICE])
+        return True, deadline
+
+    def _update_live_rows(self) -> list[Text]:
+        """Bring the cached live rows up to date and return a copy of the list.
+
+        Only rows in pyte's ``dirty`` set are converted; the whole screen is converted when the screen object or its
+        size changed (``respawn``, resize). Cached ``Text`` objects are never mutated: overlays copy (``render_row``).
+        """
+        screen = self._screen
+        lines, columns = screen.lines, screen.columns
+        buffer = screen.buffer
+        if self._live_screen is not screen or self._live_size != (lines, columns):
+            self._live_rows = [self._live_row_text(buffer[y], columns) for y in range(lines)]
+            self._live_screen = screen
+            self._live_size = (lines, columns)
+        else:
+            rows = self._live_rows
+            for y in screen.dirty:
+                if 0 <= y < lines:
+                    rows[y] = self._live_row_text(buffer[y], columns)
+        screen.dirty.clear()
+        return list(self._live_rows)
+
     def _rebuild_display(self, *, follow_output: bool = True) -> None:
         """Rebuild Rich Text lines from the current pyte screen state and schedule a repaint."""
         was_at_end = self.is_vertical_scroll_end
         follow_recent = follow_output and self._follow_offset is not None and self._follow_offset == self.scroll_offset.y
-        lines = [self._row_to_text(self._screen.buffer[y], self._screen.columns) for y in range(self._screen.lines)]
+        lines = self._update_live_rows()
         self._display = TerminalDisplay(lines, self._screen.cursor.x, self._screen.cursor.y)
         self._update_virtual_size()
         if follow_recent and self.is_mounted:
@@ -1152,7 +1287,11 @@ class Terminal(ScrollView, can_focus=True):
         self.refresh()
 
     def _row_to_text(self, line: Mapping[int, Char], columns: int) -> Text:
-        """Convert one pyte screen row into a styled ``Text``, run-length-encoding style spans."""
+        """Reference conversion of one pyte row into ``Text`` (per character, run-length style).
+
+        Not used in production: rows are converted by ``_live_row_text`` / ``_scrollback_text``. Tests use this as
+        the oracle.
+        """
         line_text = Text()
         style_change_pos = 0
         for x in range(columns):
@@ -1174,19 +1313,38 @@ class Terminal(ScrollView, can_focus=True):
         return line_text
 
     def _compact_row(self, line: Mapping[int, Char], columns: int) -> _ScrollbackRow:
-        """Return the compact scrollback form of one pyte row: its text and style runs, no Rich objects.
+        """Return the compact form of one pyte row: its text and style runs, no Rich objects.
 
         Each run records the arguments ``_row_to_text`` effectively gave ``Text.stylize``: the start column and the
-        end clamped to the text length at that moment (wide characters leave empty trailing cells, so the text can
-        be shorter than the column count). Runs that ``stylize`` would have dropped are omitted.
+        end clamped to the text length at that moment. Runs that ``stylize`` would have dropped are omitted. When
+        every cell holds exactly one character and none is a control code Rich strips, text offsets equal columns,
+        so the runs need no clamping (fast path); otherwise ``_compact_cells`` computes the clamps.
         """
-        cells = [line[x] for x in range(columns)]
+        cells = list(map(line.__getitem__, range(columns)))
+        data = list(map(_CHAR_DATA_OF, cells))
+        plain = strip_control_codes("".join(data))
+        if len(plain) == columns and max(map(len, data)) == 1:
+            return _ScrollbackRow(plain, self._unclamped_runs(cells))
+        return self._compact_cells(cells, columns)
+
+    def _unclamped_runs(self, cells: list[Char]) -> tuple[int | _StyleKey, ...]:
+        """Return the ``(start, end, key)`` runs of a row whose text offsets equal its columns."""
+        runs: list[int | _StyleKey] = []
+        start = 0
+        for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
+            end = start + len(list(group))
+            runs.extend((start, end, self._intern_style_key(key)))
+            start = end
+        return tuple(runs)
+
+    def _compact_cells(self, cells: list[Char], columns: int) -> _ScrollbackRow:
+        """General path of ``_compact_row``: per-cell stripping and clamped run ends (wide, combining, controls)."""
         pieces = [strip_control_codes(cell.data) for cell in cells]
         lengths = list(itertools.accumulate(map(len, pieces)))
         runs: list[int | _StyleKey] = []
         start = 0
         for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
-            end = start + sum(1 for _ in group)
+            end = start + len(list(group))
             # Text length once cell ``end`` is appended, i.e. the bound ``stylize`` clamps this run against.
             length = lengths[min(end, columns - 1)]
             if start < length:
@@ -1195,13 +1353,22 @@ class Terminal(ScrollView, can_focus=True):
         return _ScrollbackRow("".join(pieces), tuple(runs))
 
     def _scrollback_text(self, row: _ScrollbackRow) -> Text:
-        """Build the ``Text`` that ``_row_to_text`` produced for this row, replaying the same ``stylize`` calls."""
-        text = Text(row.plain)
+        """Build the ``Text`` that ``_row_to_text`` produces for this row, with all spans in one call.
+
+        The runs already hold the clamped arguments ``Text.stylize`` would receive and omit the runs it would drop;
+        the one remaining ``stylize`` rule, skipping a null style, is applied here.
+        """
         runs = row.runs
+        spans: list[Span] = []
         for index in range(0, len(runs), 3):
             style = self._style_for_key(cast("_StyleKey", runs[index + 2]))
-            text.stylize(style, cast("int", runs[index]), cast("int", runs[index + 1]))
-        return text
+            if style:
+                spans.append(Span(cast("int", runs[index]), cast("int", runs[index + 1]), style))
+        return Text(row.plain, spans=spans)
+
+    def _live_row_text(self, line: Mapping[int, Char], columns: int) -> Text:
+        """Convert one live pyte row to ``Text`` through the compact run path shared with the scrollback."""
+        return self._scrollback_text(self._compact_row(line, columns))
 
     def _intern_style_key(self, key: _StyleKey) -> _StyleKey:
         """Return the shared instance of ``key`` so equal keys in all rows are one object."""
