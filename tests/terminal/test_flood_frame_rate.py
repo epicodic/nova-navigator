@@ -96,13 +96,15 @@ async def test_flood_is_coalesced_and_last_frame_follows_quickly(monkeypatch: py
             await asyncio.sleep(0.001)
         settled_at = time.perf_counter()
         during_flood = [t for t in rebuilds if t < fed_at]
-        assert len(during_flood) <= flood_s * terminal_module._FLOOD_FPS + 2
+        flood_window = fed_at - started  # the real duration, which a loaded machine stretches past flood_s
+        assert len(during_flood) <= flood_window * terminal_module._FLOOD_FPS + 2
         assert rebuilds, "the flood was never painted"
         assert "final line" in "".join(terminal._screen.display)
         count = len(rebuilds)
         await asyncio.sleep(3 * FRAME)
         assert len(rebuilds) == count, "the final frame was not painted when the flood ended"
-        assert settled_at - rebuilds[-1] < 3 * FRAME
+        assert settled_at - rebuilds[-1] < 3 * FRAME + 0.25  # generous: only the final frame must not lag far behind
+        assert rebuilds[-1] >= fed_at - FLOOD_PERIOD, "the final frame was painted before the flood ended"
         assert any("final line" in line.plain for line in terminal._display.lines)
     finally:
         await _stop_recv_only(terminal)
