@@ -123,9 +123,22 @@ def _reference_strips(reference: ReferenceTerminal, terminal: Terminal) -> list[
     return [Strip(text.render(console), cell_len(text.plain)).crop_extend(0, terminal.size.width, terminal.rich_style) for text in reference.document_rows()]
 
 
+def _without_meta(style: Style | None) -> Style | None:
+    """Remove meta and links from ``style``; return ``None`` if nothing else is left."""
+    if style is None:
+        return None
+    cleaned = style.clear_meta_and_links()
+    # ``clear_meta_and_links`` leaves a style that is equal to, but not flagged as, the null style, so compare.
+    return None if cleaned == Style.null() else cleaned
+
+
 def _normalise(strip: Strip) -> list[Segment]:
-    """Drop the per-segment offset meta added by ``apply_offsets`` and merge equal-style neighbours."""
-    cleaned = [Segment(s.text, s.style.clear_meta_and_links() if s.style else None, s.control) for s in strip]
+    """Drop the per-segment offset meta added by ``apply_offsets`` and merge equal-style neighbours.
+
+    ``apply_offsets`` gives every production segment a ``Style(meta=...)``, even those that had no style. Once the
+    meta is removed such a style is empty, which is the same as no style, so it is mapped back to ``None``.
+    """
+    cleaned = [Segment(s.text, _without_meta(s.style), s.control) for s in strip]
     return list(Strip(cleaned).simplify())
 
 
@@ -170,6 +183,15 @@ async def test_comparator_detects_single_cell_style_difference() -> None:
             _assert_equivalent("self-test", production, reference)
 
 
+def test_comparator_distinguishes_colour_from_no_style() -> None:
+    """Mapping an empty style to ``None`` must not hide a real colour on one side and no style on the other."""
+    unstyled = [Strip([Segment("x", Style(meta={"offset": (0, 0)}))])]
+    coloured = [Strip([Segment("x", Style(color="red"))])]
+    _assert_equivalent("null style equals no style", unstyled, [Strip([Segment("x", None)])])
+    with pytest.raises(AssertionError, match="row 0 differs"):
+        _assert_equivalent("self-test", unstyled, coloured)
+
+
 @pytest.mark.parametrize(
     ("case", "workload", "expect_scrollback"),
     [
@@ -190,3 +212,65 @@ async def test_workload_rendering_equals_reference(case: str, workload: Callable
         if case == "sgr":
             assert any(isinstance(span.style, Style) and span.style.color is not None and span.style.color.name != "default" for text in harness.reference.document_rows() for span in text.spans)
         harness.assert_equivalent(case)
+
+
+def _targeted_cases() -> list[tuple[str, str, str]]:
+    """Return ``(id, prefix, payload)`` triples; ``prefix`` positions the cursor, ``payload`` is written after it."""
+    esc = "\x1b"
+
+    def code(*params: int | str) -> str:
+        return f"{esc}[{';'.join(str(p) for p in params)}m"
+
+    def run(codes: Iterable[int | str], reset: int | str = 0) -> str:
+        return " ".join(f"{code(c)}c{c}{code(reset)}" for c in codes)
+
+    cases: list[tuple[str, str, str]] = []
+    # Foreground and background: every code once in a row of its own (bright names include the Style() fallback).
+    cases.append(("fg-normal-30-37-39", "", run([*range(30, 38), 39])))
+    cases.append(("fg-bright-90-97", "", run(range(90, 98))))
+    cases.append(("bg-normal-40-47-49", "", run([*range(40, 48), 49])))
+    cases.append(("bg-bright-100-107", "", run(range(100, 108))))
+    # Attributes on and off.
+    for name, on, off in [("bold", 1, 22), ("italic", 3, 23), ("underscore", 4, 24), ("blink", 5, 25), ("reverse", 7, 27), ("strikethrough", 9, 29)]:
+        cases.append((f"attr-{name}-on-off", "", f"{code(on)}ON {code(off)}OFF {code(on)}ON{code(0)} reset"))
+    all_on = code(1, 3, 4, 5, 7, 9)
+    all_off = code(22, 23, 24, 25, 27, 29)
+    cases.append(("attr-all-combined", "", f"{all_on}ALL {code(31, 42)}COLOURED {all_off}OFF {all_on}AGAIN{code(0)} reset"))
+    cases.append(("attr-all-reset-0", "", f"{all_on}{code(33, 44)}styled{code(0)} after reset"))
+    # Default colours.
+    cases.append(("default-no-sgr", "", "plain text without any sgr"))
+    cases.append(("default-after-reset", "", f"{code(31, 1)}red{code(0)} default again{code(39, 49)} still default"))
+    # 256 colours.
+    indexes = (0, 7, 8, 15, 16, 123, 196, 231, 232, 255)
+    cases.append(("256-fg", "", " ".join(f"{code(38, 5, n)}f{n}" for n in indexes) + code(0)))
+    cases.append(("256-bg", "", " ".join(f"{code(48, 5, n)}b{n}" for n in indexes) + code(0)))
+    # Truecolour.
+    colours = ((0, 0, 0), (255, 128, 1), (18, 52, 86))
+    cases.append(("truecolour-fg", "", " ".join(f"{code(38, 2, *c)}f{c[0]}-{c[1]}-{c[2]}" for c in colours) + code(0)))
+    cases.append(("truecolour-bg", "", " ".join(f"{code(48, 2, *c)}b{c[0]}-{c[1]}-{c[2]}" for c in colours) + code(0)))
+    cases.append(("truecolour-fg-bg", "", f"{code(38, 2, 255, 128, 1)}{code(48, 2, 18, 52, 86)}both{code(0)}"))
+    # Wide characters.
+    cases.append(("wide-cjk-mid-row", "", f"ab {code(31)}日本語{code(0)} cd"))
+    cases.append(("wide-at-ncol-1", f"{esc}[1;{COLUMNS - 1}H", f"{code(1, 32)}日{code(0)}"))
+    cases.append(("wide-at-ncol", f"{esc}[1;{COLUMNS}H", f"{code(1, 32)}日{code(0)}x"))
+    cases.append(("wide-emoji", "", f"a😀b {code(34)}😀{code(0)}"))
+    cases.append(("wide-combining", "", f"é x{code(35)}é{code(0)}y"))
+    # Last column.
+    cases.append(("last-col-styled-char", f"{esc}[1;{COLUMNS}H", f"{code(1, 31, 44)}X{code(0)}"))
+    cases.append(("last-col-exactly-ncol-then-more", "", "x" * COLUMNS + "more"))
+    cases.append(("last-col-style-change", "", "y" * (COLUMNS - 1) + f"{code(31)}A{code(1, 42)}B{code(0)}C"))
+    return cases
+
+
+@pytest.mark.parametrize(("prefix", "payload"), [pytest.param(p, d, id=i) for i, p, d in _targeted_cases()])
+@pytest.mark.asyncio
+async def test_targeted_rendering_equals_reference(prefix: str, payload: str) -> None:
+    async with _mounted_terminal() as harness:
+        harness.feed(prefix + payload)
+        harness.assert_equivalent("live")
+        assert not harness.reference.history
+
+        harness.feed("\r\n" * LINES)
+        assert harness.reference.history, "targeted row did not move into scrollback"
+        assert int(harness.terminal.virtual_size.height) == len(harness.reference.history) + harness.reference.nrow
+        harness.assert_equivalent("scrollback")
