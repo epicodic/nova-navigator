@@ -54,6 +54,7 @@ from nova_navigator.dialogs.user_menu_input_dialog import InputField, UserMenuIn
 from nova_navigator.embedded_editor_keys import editor_key_actions
 from nova_navigator.filemanager.compare import CompareMode, compare_directories, identical_file_names
 from nova_navigator.filemanager.jobs import copy_or_move_files_job, delete_files_job
+from nova_navigator.gc_tuning import configure_gc
 from nova_navigator.local_copies.editor_session import EditorTarget, finish_editing, open_for_editing
 from nova_navigator.nova_navigator_core import (
     NovaNavigatorCore,
@@ -1243,10 +1244,11 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
     ENABLE_COMMAND_PALETTE = False
     _main_screen: MainScreen
 
-    def __init__(self, config_dir: Path | None = None) -> None:
+    def __init__(self, config_dir: Path | None = None, *, tune_gc: bool = False) -> None:
         apply_runtime_patches()
         super().__init__()
         self._config_dir = config_dir
+        self._tune_gc = tune_gc
         self._path_clipboard = PathClipboard(self)
         self._showing_exception_dialog = False
         self._editor_busy = False
@@ -1391,6 +1393,11 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         notices, self._pending_theme_notices = self._pending_theme_notices, []
         for notice in notices:
             self.call_after_refresh(self.notify, notice.message, title=notice.title, severity=notice.severity, timeout=15)
+
+    def on_ready(self) -> None:
+        """Configure the cyclic GC once the main screen is mounted (only when started by `nn`)."""
+        if self._tune_gc:
+            configure_gc()
 
     async def _notify_orphans(self) -> None:
         """Report local-copy directories left behind by processes that no longer run.
