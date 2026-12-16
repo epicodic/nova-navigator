@@ -173,13 +173,13 @@ Runs that Rich would not record are omitted.
 | `_nav_target` | `PurePath \| None` | Newest requested directory not yet confirmed by the shell |
 | `_nav_busy` | `bool` | A `cd` was written and its precmd is awaited |
 | `_nav_last_sent_target` | `PurePath \| None` | The target most recently written as a `cd`; used to tell a newer target from a repeated one |
-| `_history` | `deque[Text \| _ScrollbackRow]` | Scrolled-off rows, oldest first; `maxlen` is `scrollback_lines`. Production appends `_ScrollbackRow` only; `Text` rows are accepted so tests can inject them |
-| `_style_keys` | `dict[_StyleKey, _StyleKey]` | Interning table: equal style keys share one tuple object across stored rows |
-| `_styles` | `dict[_StyleKey, Style]` | Rich `Style` per style key; also used by `char_rich_style` |
 | `_nav_same_target_attempts` | `int` | Consecutive `cd` writes for `_nav_last_sent_target` without the shell reporting it as cwd |
 | `_nav_stashed` | `bool` | Typed text was killed and is yanked back on completion |
 | `_nav_future` | `Future[PurePath] \| None` | Resolved when the transaction chain completes |
 | `_nav_watchdog` | `TimerHandle \| None` | Fires when no precmd follows a `cd` |
+| `_history` | `deque[Text \| _ScrollbackRow]` | Scrolled-off rows, oldest first; `maxlen` is `scrollback_lines`. Production appends `_ScrollbackRow` only; `Text` rows are accepted so tests can inject them |
+| `_style_keys` | `dict[_StyleKey, _StyleKey]` | Interning table: equal style keys share one tuple object across stored rows |
+| `_styles` | `dict[_StyleKey, Style]` | Rich `Style` per style key; also used by `char_rich_style` |
 | `_hook_repaired` | `bool` | True after the precmd hook has been re-installed once this shell session |
 | `_cwd` | `PurePath \| None` | Last known working directory reported by the shell via precmd |
 | `_rebuild_handle` | `TimerHandle \| None` | Pending `call_later` for the next deferred display rebuild |
@@ -193,6 +193,7 @@ Runs that Rich would not record are omitted.
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
 | `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
 | `_STYLE_TABLE_LIMIT` | `1024` | Entries allowed in the style-key and style caches before both are cleared (see [Scrollback storage](#scrollback-storage)) |
+| `_STYLE_KEY_OF` | `operator.itemgetter(1..8)` | Extracts a `_StyleKey` (`tuple[str, str, bool, bool, bool, bool, bool, bool]`, the type alias for a pyte `Char` style) from a cell; C-level equivalent of `Terminal._char_style_key` |
 | `_DISPLAY_FPS` | `60.0` | Maximum display rebuild rate in frames per second |
 | `_NAV_WATCHDOG_TIMEOUT` | `2.0` | Seconds to wait for a precmd after a `cd` before repairing the hook |
 | `_NAV_MAX_SAME_TARGET_ATTEMPTS` | `3` | Consecutive `cd` attempts for one target before giving up on a mismatched cwd |

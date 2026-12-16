@@ -546,6 +546,7 @@ class Terminal(ScrollView, can_focus=True):
         span = selection.get_span(row) if selection is not None else None
         if span is None or selection_style is None:
             return line
+        # A stored Text row is shared and must be copied; a freshly built one is private.
         rendered_line = line.copy() if line is item else line
         start, end = span
         rendered_line.stylize(selection_style, start, end if end != -1 else len(rendered_line))
@@ -1186,6 +1187,7 @@ class Terminal(ScrollView, can_focus=True):
         start = 0
         for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
             end = start + sum(1 for _ in group)
+            # Text length once cell ``end`` is appended, i.e. the bound ``stylize`` clamps this run against.
             length = lengths[min(end, columns - 1)]
             if start < length:
                 runs.extend((start, min(length, end), self._intern_style_key(key)))
@@ -1270,7 +1272,7 @@ class Terminal(ScrollView, can_focus=True):
         self._style_keys.clear()
         self._styles.clear()
 
-    def _char_style_key(self, char: Char) -> tuple[str, str, bool, bool, bool, bool, bool, bool]:
+    def _char_style_key(self, char: Char) -> _StyleKey:
         """Return a tuple of visual style attributes for a pyte Char."""
         return (
             char.fg,

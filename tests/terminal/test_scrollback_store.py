@@ -131,6 +131,8 @@ def test_rows_render_equal_across_style_table_reset(monkeypatch: pytest.MonkeyPa
     lines = _rows(terminal)[:10]
     rows = [terminal._compact_row(line, COLS) for line in lines]
     assert len(terminal._style_keys) <= 2
+    # The first row's key was evicted by a reset, so the table no longer holds it.
+    assert rows[0].runs[2] not in terminal._style_keys
     for line, row in zip(lines, rows, strict=True):
         expected = terminal._row_to_text(line, COLS)
         built = terminal._scrollback_text(row)
