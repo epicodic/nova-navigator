@@ -38,6 +38,18 @@
     Button.-style-flat:disabled {
         color: auto 50%;
     }
+    Button.-style-flat.-primary:disabled {
+        color: $dialog-button-label-disabled-primary;
+    }
+    Button.-style-flat.-success:disabled {
+        color: $dialog-button-label-disabled-success;
+    }
+    Button.-style-flat.-warning:disabled {
+        color: $dialog-button-label-disabled-warning;
+    }
+    Button.-style-flat.-error:disabled {
+        color: $dialog-button-label-disabled-error;
+    }
     Button.-style-flat:focus {
         background: $dialog-button-focus-fill;
         color: $dialog-button-focus-label;

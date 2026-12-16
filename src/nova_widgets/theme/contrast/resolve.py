@@ -113,7 +113,7 @@ def _generated_panel(theme: ResolvedTheme) -> tuple[str, ...]:
     return ("ui.surface", "ui.primary", "ui.background") if theme.dark else ("ui.surface", "ui.primary")
 
 
-_DIALOG_BUTTON = re.compile(r"dialog-button-(?P<focus>focus-)?(?P<part>fill|label|edge)(?:-(?P<role>primary|success|warning|error))?")
+_DIALOG_BUTTON = re.compile(r"dialog-button-(?P<focus>focus-)?(?P<part>fill|label-disabled|label|edge)(?:-(?P<role>primary|success|warning|error))?")
 
 
 def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:

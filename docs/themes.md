@@ -149,6 +149,8 @@ When they are absent the button draws what it drew before the keys existed: Text
 The unfocused frame is `dialog-button-edge`; a theme whose original draws no button frame sets it to the fill.
 `dialog-edge` keeps framing the inputs, selects and lists of a dialog, so a button-only frame changes no other widget; without `dialog-button-edge` the button frame is `dialog-edge`, as before.
 Nova dark and Nova light set none of the four keys (no original), so their buttons keep the variant look.
+A disabled button of a theme that sets `dialog-button` or `on-dialog-button` has a label dimmed to 50% (`$dialog-button-label-disabled`, `-<role>`); without them it keeps Textual's disabled look.
+The originals' disabled look (KDE `[ColorEffects:Disabled]`) is not modelled (named gap).
 `focus-ring` is not reused, because it also switches inputs and selects to a ring.
 
 Named gaps: mc draws one-row buttons with brackets (`[< OK >]`); Nova keeps the three-row flat button with an invisible frame, so the colours equal the original and the shape does not.

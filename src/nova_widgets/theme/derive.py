@@ -129,7 +129,8 @@ def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str
     Per variant (``default`` carries no suffix, then ``-primary``, ``-success``, ``-warning``, ``-error``):
     ``dialog-button-fill`` / ``dialog-button-label`` are the unfocused fill and label (the keys ``dialog-button`` /
     ``on-dialog-button``, else the variant's muted fill and ``$text-<role>``; the default variant keeps ``$surface`` and
-    ``auto 90%``). ``dialog-button-edge`` is the unfocused frame (the key of that name, else the dialog edge,
+    ``auto 90%``). ``dialog-button-label-disabled`` is the label of a disabled button: ``auto 50%`` for the default variant or when either key is set, else the
+    unfocused label (Textual dims a role label itself). ``dialog-button-edge`` is the unfocused frame (the key of that name, else the dialog edge,
     ``dialog-edge`` / ``dialog-edge-<role>``; it frames buttons only). ``dialog-button-focus-fill`` / ``-focus-label`` / ``-focus-edge`` are the focused button: with a
     ``dialog-button-ring`` it keeps the unfocused fill and label and draws the ring, else the role fill, its text and the dialog edge.
     """
@@ -146,6 +147,8 @@ def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str
             label = _AUTO_BUTTON if role == "default" else _text_role(ui, role).hex
         variables[f"dialog-button-fill{suffix}"] = fill
         variables[f"dialog-button-label{suffix}"] = label
+        # A disabled button: dimmed when the theme sets the button colours, else the label as Textual dims it itself.
+        variables[f"dialog-button-label-disabled{suffix}"] = "auto 50%" if role == "default" or "dialog-button" in ui or "on-dialog-button" in ui else label
         # The unfocused frame: the key when given, else the dialog edge (`dialog-edge` / `dialog-edge-<role>`).
         edge_role = "" if role == "default" else f"-{role}"
         variables[f"dialog-button-edge{suffix}"] = parse(ui["dialog-button-edge"]).hex if "dialog-button-edge" in ui else out[f"dialog-edge{edge_role}"].hex

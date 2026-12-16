@@ -127,6 +127,11 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "dialog-button-label-primary": "#57A5E2",
         "dialog-button-label-success": "#8AD4A1",
         "dialog-button-label-warning": "#FFC473",
+        "dialog-button-label-disabled": "auto 50%",
+        "dialog-button-label-disabled-error": "#D17E92",
+        "dialog-button-label-disabled-primary": "#57A5E2",
+        "dialog-button-label-disabled-success": "#8AD4A1",
+        "dialog-button-label-disabled-warning": "#FFC473",
     },
     "nova-light": {
         "focus-edge": "#00457840",
@@ -247,5 +252,10 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "dialog-button-label-primary": "#002D4F",
         "dialog-button-label-success": "#0F451F",
         "dialog-button-label-warning": "#503000",
+        "dialog-button-label-disabled": "auto 50%",
+        "dialog-button-label-disabled-error": "#6E1226",
+        "dialog-button-label-disabled-primary": "#002D4F",
+        "dialog-button-label-disabled-success": "#0F451F",
+        "dialog-button-label-disabled-warning": "#503000",
     },
 }
