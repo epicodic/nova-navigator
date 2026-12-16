@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import operator
 import re
 from asyncio import Future, Task, TimerHandle
 from collections import deque
@@ -56,6 +57,15 @@ from nova_navigator.terminal.pty_backend import LocalPtyBackend, PtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, STASH_SEQUENCE, ShellDriver, detect_driver
 
 _logger = logging.getLogger(__name__)
+
+_StyleKey = tuple[str, str, bool, bool, bool, bool, bool, bool]
+"""Visual attributes of a pyte ``Char``: ``(fg, bg, bold, italics, underscore, strikethrough, reverse, blink)``."""
+
+_STYLE_KEY_OF = operator.itemgetter(1, 2, 3, 4, 5, 6, 7, 8)
+"""C-level equivalent of ``Terminal._char_style_key`` (pyte ``Char`` fields 1..8)."""
+
+_STYLE_TABLE_LIMIT = 1024
+"""Upper bound for the interned style keys and the style cache; both are cleared when one reaches it."""
 
 __all__ = [
     "Terminal",
@@ -341,6 +351,9 @@ class Terminal(ScrollView, can_focus=True):
         self._scrollback_lines = scrollback_lines
         # Lines scrolled off the top of the live screen, oldest first; bounded by scrollback_lines.
         self._history: deque[Text] = deque(maxlen=max(0, scrollback_lines))
+        # Style keys shared by scrollback rows, and Rich styles built per key; bounded by _STYLE_TABLE_LIMIT.
+        self._style_keys: dict[_StyleKey, _StyleKey] = {}
+        self._styles: dict[_StyleKey, Style] = {}
         self._follow_offset: int | None = None
 
         self.send_queue: asyncio.Queue[list[object]] | None = None
@@ -1163,22 +1176,39 @@ class Terminal(ScrollView, can_focus=True):
 
     def char_rich_style(self, char: Char) -> Style:
         """Return a Rich Style built from the visual attributes of a pyte Char."""
-        fg = _translate_terminal_color(char.fg)
-        bg = _translate_terminal_color(char.bg)
+        return self._style_for_key(self._char_style_key(char))
+
+    def _style_for_key(self, key: _StyleKey) -> Style:
+        """Return the cached Rich Style for a style key, building it on first use."""
+        style = self._styles.get(key)
+        if style is not None:
+            return style
+        if len(self._styles) >= _STYLE_TABLE_LIMIT:
+            self._reset_style_tables()
+        fg_name, bg_name, bold, italics, underscore, strikethrough, reverse, blink = key
+        fg = _translate_terminal_color(fg_name)
+        bg = _translate_terminal_color(bg_name)
         try:
-            return Style(
+            style = Style(
                 color=fg,
                 bgcolor=bg,
-                bold=char.bold,
-                italic=char.italics,
-                underline=char.underscore,
-                strike=char.strikethrough,
-                reverse=char.reverse,
-                blink=char.blink,
+                bold=bold,
+                italic=italics,
+                underline=underscore,
+                strike=strikethrough,
+                reverse=reverse,
+                blink=blink,
             )
         except ColorParseError as error:
             log.warning("color parse error:", error)
-            return Style()
+            style = Style()
+        self._styles[key] = style
+        return style
+
+    def _reset_style_tables(self) -> None:
+        """Drop the interned style keys and the style cache; stored rows keep their own key tuples."""
+        self._style_keys.clear()
+        self._styles.clear()
 
     def _char_style_key(self, char: Char) -> tuple[str, str, bool, bool, bool, bool, bool, bool]:
         """Return a tuple of visual style attributes for a pyte Char."""
