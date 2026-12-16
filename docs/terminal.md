@@ -201,6 +201,9 @@ Runs that Rich would not record are omitted.
 | `_STYLE_TABLE_LIMIT` | `1024` | Entries allowed in the style-key and style caches before both are cleared (see [Scrollback storage](#scrollback-storage)) |
 | `_STYLE_KEY_OF` | `operator.itemgetter(1..8)` | Extracts a `_StyleKey` (`tuple[str, str, bool, bool, bool, bool, bool, bool]`, the type alias for a pyte `Char` style) from a cell; C-level equivalent of `Terminal._char_style_key` |
 | `_DISPLAY_FPS` | `60.0` | Maximum display rebuild rate in frames per second |
+| `_FLOOD_FPS` | `20.0` | Repaint rate while a feed backlog is pending (a budget yield within the last frame); see the flood policy in Phase 2 |
+| `_FAST_DRAW_RUN` | `re.compile(r"[\x20-\x7e]+")` | Matches the printable-ASCII run that `TerminalPyteScreen.draw` may draw itself (see [Fast draw path](#fast-draw-path)) |
+| `_CELL_CACHE_ATTRS` | `64` | attrs values memoised by `TerminalPyteScreen._cells_for` before the memo is reset |
 | `_NAV_WATCHDOG_TIMEOUT` | `2.0` | Seconds to wait for a precmd after a `cd` before repairing the hook |
 | `_NAV_MAX_SAME_TARGET_ATTEMPTS` | `3` | Consecutive `cd` attempts for one target before giving up on a mismatched cwd |
 
@@ -264,9 +267,26 @@ Many consecutive reads cause only one rebuild per frame.
 `_feed_stdout(chars)` is the synchronous whole-message path: it scans and feeds the message in one call, without yielding.
 It is used by `_process_stdout` and `_end_draining`, not by `recv()`.
 
+### Fast draw path
+
+`TerminalPyteScreen.draw` draws the leading run of printable ASCII (0x20 to 0x7E) itself when the screen state allows it.
+The run is drawn by `_draw_fast`, which writes the same cells that pyte's `Screen.draw` would write.
+Each cell is an immutable `Char` built once per attrs value and shared through the memo returned by `_cells_for`.
+The memo is reset when it holds `_CELL_CACHE_ATTRS` (64) attrs values.
+
+The fast path is used only when all of these hold: DECAWM is on, IRM is off, the active charset is pyte's default `LAT1_MAP`, and the cursor lies inside the screen.
+Otherwise the whole `data` is delegated to pyte's `Screen.draw`.
+When the run is shorter than `data`, the rest of `data` is delegated in the same way, so wide characters, combining characters, control characters and non-ASCII text are drawn by pyte unchanged.
+
+The A4 mark (row y-1 when a draw starts at column 0) is applied once, at the start of `draw`, before the fast path is chosen, so the fast path keeps it.
+The delegated call goes to `pyte.Screen.draw`, which does not apply the mark again.
+
+The guard tests in `tests/terminal/test_fast_draw.py` pin the pyte version to 0.8.2 and check that printable ASCII has wcwidth 1.
+On a pyte or wcwidth upgrade, re-check `pyte.Screen.draw` against `_draw_fast` and update the version pin in `tests/terminal/test_fast_draw.py`.
+
 ### Phase 2 — rate-limited: `_rebuild_display()`
 
-Called by the event loop timer at most `_DISPLAY_FPS` (60) times per second:
+Called by the event loop timer at most `_DISPLAY_FPS` (60) times per second, or at `_FLOOD_FPS` (20) while a feed backlog is pending (see the flood policy after step 5):
 
 3. **Dirty-row conversion:** `_update_live_rows()` converts only the rows in pyte's `screen.dirty` set, through `_live_row_text`, and stores the results in `_live_rows`, one cached `Text` per screen line.
 The whole screen is converted when the screen object or its size changed (`respawn`, resize), as recorded in `_live_screen` and `_live_size`.
@@ -275,6 +295,7 @@ Cached `Text` objects are never mutated; overlays copy them.
 `_live_row_text` uses the same compact run path as the scrollback: `_compact_row` followed by `_scrollback_text`.
 `_row_to_text` is kept only as the test reference and is not called in production.
 The `TerminalPyteScreen.draw` override marks row y-1 dirty when a draw starts at column 0, because pyte attaches a combining character to the last cell of the previous row without marking that row dirty.
+The [fast draw path](#fast-draw-path) keeps this mark.
 After conversion, `dirty` is cleared.
 Scrollback rows are not converted here; they are built when painted (see [Scrollback storage](#scrollback-storage)).
 
@@ -283,6 +304,12 @@ Scrollback rows are not converted here; they are built when painted (see [Scroll
 5. **`refresh()`:** The widget is marked dirty.
 Textual calls `render()` which returns `self._display`.
 `TerminalDisplay.__rich_console__` yields the lines with cursor highlighting applied.
+
+**Flood policy.** `recv()` records the time of each budget yield (`_last_budget_yield_at`), and `_rebuild_display()` records the time of each rebuild (`_last_rebuild_at`).
+A feed backlog is pending while the last budget yield is less than one frame old.
+In that state `_on_rebuild_timer` defers the rebuild until `_FLOOD_FPS` allows the next one, re-checking at most once per frame, so the flood is painted at 20 fps.
+Typing echo without a backlog is not deferred, because no budget yield happened within the last frame.
+Once output stops, rebuilds are no longer deferred, so the display returns to 60 fps within one frame.
 
 ### Scrollback storage
 
