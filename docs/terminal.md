@@ -355,6 +355,15 @@ Rendering crops or pads it at the `Strip` stage, as it did for stored `Text` row
 
 ---
 
+## Measuring Performance
+
+The feed, fast draw path and rebuild described above are measured with the tools in `src/tools/`.
+`measure_terminal` times pyte feeding and display rebuilds (`phases`) and the end-to-end throughput and event-loop lag (`e2e`) for four deterministic workloads.
+`profile_summary` condenses a pyinstrument report.
+Use them to compare a change against its base; see [terminal_measurements.md](terminal_measurements.md) for options, metrics and caveats.
+
+---
+
 ## Precmd-Gated Draining
 
 Some data must be sent to the shell without its echo appearing in the terminal display.
