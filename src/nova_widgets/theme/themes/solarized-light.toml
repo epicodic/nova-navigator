@@ -29,7 +29,7 @@ on-input = "#586E75"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#AC9D57"  # button.background (Solarized VS Code port, solid: alpha stripped)
 on-dialog-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
-dialog-edge = "#AC9D57"  # no button.border in the port: the edge is the fill
+dialog-button-edge = "#AC9D57"  # no button.border in the port: the edge is the fill
 dialog-button-ring = "#B49471"  # focusBorder (Solarized VS Code port)
 on-error-box = "#FDF6E3"  # analogy (DEC-60): background (base3), the light text of the theme (on-fill is dark), on the unchanged dark red fill
 

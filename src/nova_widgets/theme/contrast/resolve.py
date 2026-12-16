@@ -123,6 +123,9 @@ def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
         raise KeyError(name)
     role, part, focused = match["role"], match["part"], match["focus"] is not None
     base = role or "primary"
+    if part == "edge" and not focused:
+        # the unfocused frame: the key, else the dialog edge (a button's own fill when `dialog-edge` is absent)
+        return _optional(theme, "dialog-button-edge", _derived_keys(f"dialog-edge-{role}" if role else "dialog-edge", theme) or ())
     fill = _optional(theme, "dialog-button", (f"ui.{role}", "ui.background") if role else ("ui.surface",))
     label = _optional(theme, "on-dialog-button", ("ui.foreground", *fill) if not role else ("ui.background", f"ui.{role}"))
     if focused and part == "edge":

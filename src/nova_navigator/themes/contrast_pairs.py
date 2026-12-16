@@ -164,7 +164,7 @@ def _buttons() -> Iterator[Pair]:
         sfx = _button_suffix(name)
         normal_bg = f"$dialog-button-fill{sfx}"
         states = (
-            ("normal", f"$dialog-button-label{sfx}", normal_bg, _T, textual, "$dialog-edge" if name == "default" else f"$dialog-edge-{role}"),
+            ("normal", f"$dialog-button-label{sfx}", normal_bg, _T, textual, f"$dialog-button-edge{sfx}"),
             ("focus", f"$dialog-button-focus-label{sfx}", f"$dialog-button-focus-fill{sfx}", _T, flat, f"$dialog-button-focus-edge{sfx}"),
             ("hover", "$text", f"${role}-lighten-2", _T, flat, f"$dialog-{role}-hover"),
         )
@@ -469,7 +469,7 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
     for name, role in _BUTTONS:
         sfx = _button_suffix(name)
         base = "Button.-style-flat" if name == "default" else f"Button.-style-flat.-{role}"
-        normal_edge = "$dialog-edge" if name == "default" else f"$dialog-edge-{role}"
+        normal_edge = f"$dialog-button-edge{sfx}"
         covers[f"button.{name}.normal"] = (
             f"*|#dialog_box {base}|background|$dialog-button-fill{sfx}",
             f"*|#dialog_box {base}|color|$dialog-button-label{sfx}",

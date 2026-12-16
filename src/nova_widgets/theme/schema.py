@@ -20,6 +20,7 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "dialog-error",
     "dialog-button",
     "on-dialog-button",
+    "dialog-button-edge",
     "dialog-button-ring",
     "compare-left-only",
     "compare-right-only",

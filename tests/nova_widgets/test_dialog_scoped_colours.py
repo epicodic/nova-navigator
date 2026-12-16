@@ -128,7 +128,7 @@ async def test_unfocused_role_button_edge_is_its_muted_fill_unless_dialog_edge_i
         assert button.styles.background == Color.parse(app.get_css_variables()[f"{variant}-muted"])
 
 
-BUTTON_KEYS = {"dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-edge": "#FCFCFC"}
+BUTTON_KEYS = {"dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-edge": "#FCFCFC"}
 RING = "#3DAEE9"
 
 
@@ -143,7 +143,7 @@ async def test_unfocused_button_takes_the_dialog_button_keys(variant: ButtonVari
         await pilot.pause()
         assert button.styles.background == Color.parse("#FCFCFC")
         assert button.styles.color == Color.parse("#232627")
-        assert button.styles.border_top[1] == Color.parse("#FCFCFC")  # dialog-edge = the fill: no visible frame
+        assert button.styles.border_top[1] == Color.parse("#FCFCFC")  # dialog-button-edge = the fill: no visible frame
 
 
 @pytest.mark.asyncio
@@ -215,3 +215,29 @@ async def test_without_a_ring_the_focused_button_keeps_the_role_fill(variant: Bu
         assert button.styles.background == Color.parse(variables[role])
         assert button.styles.color == Color.parse(variables[f"on-{role}"])
         assert button.styles.border_top[1] == Color.parse(variables[f"dialog-{role}"])
+
+
+@pytest.mark.asyncio
+async def test_button_edge_frames_buttons_only_and_dialog_edge_keeps_the_fields() -> None:
+    """`dialog-button-edge` colours the unfocused button frame; an input still takes `dialog-edge` (ACT16, DEC-77)."""
+    app = _App(_theme(**{"dialog-edge": "#030303", "dialog-button-edge": "#0A0B0C"}), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        box = app.screen.query_one("#dialog_box")
+        button, field = Button("Go"), Input()
+        await box.mount(button, field)
+        await pilot.pause()
+        assert button.styles.border_top[1] == Color.parse("#0A0B0C")
+        assert field.styles.border_top[1] == Color.parse("#030303")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_absent_button_edge_falls_back_to_the_dialog_edge(variant: ButtonVariant) -> None:
+    app = _App(_theme(**{"dialog-edge": "#030303"}), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        button = Button("Go", variant=variant)
+        await app.screen.query_one("#dialog_box").mount(button)
+        await pilot.pause()
+        assert button.styles.border_top[1] == Color.parse("#030303")

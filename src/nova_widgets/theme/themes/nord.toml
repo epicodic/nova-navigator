@@ -30,7 +30,7 @@ on-input = "#D8DEE9"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#88C0D0"  # button.background (Nord VS Code port, solid: alpha 88c0d0ee stripped)
 on-dialog-button = "#2E3440"  # button.foreground (Nord VS Code port)
-dialog-edge = "#88C0D0"  # no button.border in the port: the edge is the fill
+dialog-button-edge = "#88C0D0"  # no button.border in the port: the edge is the fill
 dialog-button-ring = "#3B4252"  # focusBorder (Nord VS Code port)
 
 [filetype]

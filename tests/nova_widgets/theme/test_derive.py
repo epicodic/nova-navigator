@@ -300,3 +300,24 @@ def test_ring_alone_keeps_the_default_unfocused_fill_on_focus() -> None:
     variables = derived_variables({**NOVA_DARK, "dialog-button-ring": "#3DAEE9"})
     assert variables["dialog-button-focus-fill-error"] == variables["dialog-button-fill-error"]
     assert variables["dialog-button-focus-label-error"] == variables["dialog-button-label-error"]
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_absent_button_edge_is_the_dialog_edge(name: str) -> None:
+    """Without `dialog-button-edge` an unfocused button frame is today's `dialog-edge` / `dialog-edge-<role>`."""
+    for extra in ({}, {"dialog-edge": "#030303"}):
+        variables = derived_variables({**THEMES[name], **extra})
+        assert variables["dialog-button-edge"] == variables["dialog-edge"]
+        for role in ("primary", "success", "warning", "error"):
+            assert variables[f"dialog-button-edge-{role}"] == variables[f"dialog-edge-{role}"]
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_given_button_edge_frames_every_unfocused_button_and_nothing_else(name: str) -> None:
+    ui = {**THEMES[name], "dialog-edge": "#030303"}
+    without = derived_variables(ui)
+    variables = derived_variables({**ui, "dialog-button-edge": "#FCFCFC"})
+    for suffix in ("", "-primary", "-success", "-warning", "-error"):
+        assert variables[f"dialog-button-edge{suffix}"] == "#FCFCFC"
+    for key in ("dialog-edge", "dialog-field-edge", "dialog-edge-primary", "dialog-edge-error"):
+        assert variables[key] == without[key]

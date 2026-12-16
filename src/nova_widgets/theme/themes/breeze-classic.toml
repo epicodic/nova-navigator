@@ -35,7 +35,7 @@ pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 on-error-box = "#FCFCFC"  # analogy (DEC-60): on-fill, the light text of the theme, on the unchanged dark red fill
 dialog-button = "#EFF0F1"  # Button background (BreezeClassic.colors [Colors:Button] BackgroundNormal)
 on-dialog-button = "#232627"  # ButtonText (BreezeClassic.colors [Colors:Button] ForegroundNormal)
-dialog-edge = "#C6C8C9"  # computed Breeze outline mix(Button, ButtonText, 0.2) (breezehelper.cpp:705-706, default frameContrast 0.2)
+dialog-button-edge = "#C6C8C9"  # computed Breeze outline mix(Button, ButtonText, 0.2) (breezehelper.cpp:705-706, default frameContrast 0.2)
 dialog-button-ring = "#3DAEE9"  # Highlight, focus ring (breezehelper.cpp:710-712; DecorationFocus)
 
 [filetype]

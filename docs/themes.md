@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button` and `dialog-button-ring`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge` and `dialog-button-ring`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 53 keys: the 20 base, dialog-scoped, compare and `response-background` keys, the three dialog button keys, the 15 menu and pane-header keys, the 11 input, footer, hint bar and focus keys, `pane-focus-tint`, and the three error-box keys.
+The optional set has 54 keys: the 20 base, dialog-scoped, compare and `response-background` keys, the four dialog button keys, the 15 menu and pane-header keys, the 11 input, footer, hint bar and focus keys, `pane-focus-tint`, and the three error-box keys.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -107,7 +107,7 @@ The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rul
 |---|---|---|---|
 | `dialog-border` | `$dialog-border` | frame of the dialog box | Textual's `$accent` |
 | `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | Textual's `$accent` |
-| `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of buttons, inputs, selects and lists, the dropdown frame; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
+| `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of inputs, selects and lists, the dropdown frame, and of buttons without `dialog-button-edge`; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
 | `dialog-field-edge` | `$dialog-field-edge` | blurred edge of a dialog text field (`Input.dialog-field`); a theme whose original draws no frame sets the field's own fill | `dialog-edge` |
 | `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
 | `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
@@ -122,7 +122,8 @@ Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`)
 |---|---|---|
 | `dialog-border` | black `#232627` | `[dialog]` `_default_`, foreground black |
 | `dialog-title` | blue `#1D99F3` | `[dialog]` `dtitle = blue;lightgray` |
-| `dialog-edge` | lightgray `#FCFCFC` | `[dialog]` `_default_ = black;lightgray`: mc draws no frame around a button, so the edge is the button fill (the dialog fill) |
+| `dialog-edge` | black `#232627` | `[dialog]` `_default_`, foreground black |
+| `dialog-button-edge` | lightgray `#FCFCFC` | `[dialog]` `_default_ = black;lightgray`: mc draws no frame around a button, so the button frame is the button fill (the dialog fill) |
 | `dialog-button` | lightgray `#FCFCFC` | `[dialog]` `_default_ = black;lightgray`: an unfocused button is drawn on the dialog fill |
 | `on-dialog-button` | black `#232627` | `[dialog]` `_default_`, foreground black |
 | `dialog-primary` | blue `#1D99F3` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
@@ -134,7 +135,7 @@ Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`)
 
 #### Dialog button keys
 
-These optional keys set the look of a button inside a dialog (`#dialog_box`); buttons outside a dialog keep Textual's look.
+These four optional keys set the look of a button inside a dialog (`#dialog_box`); buttons outside a dialog keep Textual's look.
 When they are absent the button draws what it drew before the keys existed: Textual's variant look (`$<role>-muted` fill, `$text-<role>` label; the default button `$surface` and `auto 90%`), and the role fill with its `$on-<role>` text when focused.
 `derive.py` always defines the variables, so the CSS has no branches.
 
@@ -142,18 +143,19 @@ When they are absent the button draws what it drew before the keys existed: Text
 |---|---|---|---|
 | `dialog-button` | `$dialog-button-fill`, `$dialog-button-fill-<role>` | fill of an unfocused button, every variant | the variant's muted fill (`$<role>-muted`; the default button `$surface`) |
 | `on-dialog-button` | `$dialog-button-label`, `$dialog-button-label-<role>` | label of an unfocused button, every variant | `$text-<role>` (the default button `auto 90%`) |
+| `dialog-button-edge` | `$dialog-button-edge`, `$dialog-button-edge-<role>` | frame of an unfocused button, every variant; buttons only | `dialog-edge` (`$dialog-edge`; each role variable `$dialog-edge-<role>`, the button's own muted fill without `dialog-edge`) |
 | `dialog-button-ring` | `$dialog-button-focus-fill`, `-focus-label`, `-focus-edge` (each also `-<role>`) | a focused button keeps its unfocused fill and label and draws this colour on its frame | the role fill, `$on-<role>` and `$dialog-<role>` (the focus look of before) |
 
-The unfocused frame is `dialog-edge`; a theme whose original draws no button frame sets it to the fill.
-The same key frames the inputs, selects and lists of a dialog, so setting it changes those frames too (see the mechanism gaps).
-Nova dark and Nova light set none of the three keys (no original), so their buttons keep the variant look.
+The unfocused frame is `dialog-button-edge`; a theme whose original draws no button frame sets it to the fill.
+`dialog-edge` keeps framing the inputs, selects and lists of a dialog, so a button-only frame changes no other widget; without `dialog-button-edge` the button frame is `dialog-edge`, as before.
+Nova dark and Nova light set none of the four keys (no original), so their buttons keep the variant look.
 `focus-ring` is not reused, because it also switches inputs and selects to a ring.
 
 Named gaps: mc draws one-row buttons with brackets (`[< OK >]`); Nova keeps the three-row flat button with an invisible frame, so the colours equal the original and the shape does not.
 
 The KDE themes set the keys from their originals; every value has its source key:
 
-| Theme | `dialog-button` | `on-dialog-button` | `dialog-edge` | `dialog-button-ring` |
+| Theme | `dialog-button` | `on-dialog-button` | `dialog-button-edge` | `dialog-button-ring` |
 |---|---|---|---|---|
 | `breeze-dark` | `#292C30` (`[Colors:Button]` `BackgroundNormal`) | `#FCFCFC` (`[Colors:Button]` `ForegroundNormal`) | `#535659` computed | `#3DAEE9` (Highlight, `breezehelper.cpp:710-712`) |
 | `breeze-classic` | `#EFF0F1` (`[Colors:Button]` `BackgroundNormal`) | `#232627` (`[Colors:Button]` `ForegroundNormal`) | `#C6C8C9` computed | `#3DAEE9` (Highlight, `breezehelper.cpp:710-712`) |
@@ -168,7 +170,7 @@ The VS Code ports set the buttons from `button.background`, `button.foreground` 
 Ports set no `button.border`, so the edge is the fill.
 Where a port leaves `button.foreground` unset, the label is VS Code's default, `buttonForeground = Color.white` (`src/vs/platform/theme/common/colors/inputColors.ts` in microsoft/vscode at commit `a38db49981ec29c165b17698ddd30ff44a9e2912`, line 113).
 
-| Theme | `dialog-button` | `on-dialog-button` | `dialog-edge` | `dialog-button-ring` |
+| Theme | `dialog-button` | `on-dialog-button` | `dialog-button-edge` | `dialog-button-ring` |
 |---|---|---|---|---|
 | `nord` | `#88C0D0` (`button.background`) | `#2E3440` (`button.foreground`) | `#88C0D0` = fill | `#3B4252` (`focusBorder`) |
 | `solarized-dark` | `#2AA198` (`button.background`) | `#FFFFFF` (`button.foreground` unset in the port: VS Code default `Color.white`, DEC-76 Q3) | `#2AA198` = fill | `#2AA198` (`focusBorder`, equal to the fill: `original renders it so`) |
@@ -180,12 +182,12 @@ Accepted findings on the dialog buttons and their frames (`nn --check-themes`):
 
 | Theme | Findings | Reason |
 |---|---|---|
-| `mc-classic` | unfocused edge of the five variants (`button.*.normal.edge`); the input, select and list frames | `mechanism gap`: mc draws no frame (one-row buttons, field fills) |
+| `mc-classic` | unfocused edge of the five variants (`button.*.normal.edge`) | `mechanism gap`: mc draws no frame (one-row buttons, field fills) |
 | `breeze-classic` | focused state of the five variants (`state.button.*.focus`): the fill is unchanged, the Highlight ring is the focus | `original renders it so` |
-| `oxygen` | unfocused edges and the input, select and list frames; focused state of the five variants | `mechanism gap`: bevel, shadow and glow are not drawable |
+| `oxygen` | unfocused edges of the five variants; focused state of the five variants | `mechanism gap`: bevel, shadow and glow are not drawable |
 | `solarized-dark` | unfocused label of the five variants (`#FFFFFF` on the port's fill); focused state (the ring equals the fill) | `original renders it so`: the port's fill with VS Code's default label (DEC-76 Q3); ring equal to fill (DEC-76 ruling 5) |
 | `solarized-light` | unfocused label of the five variants; focused state | `original renders it so`, as `solarized-dark` |
-| `nova-light` | unfocused edge and the input, select and list frames | `no original` |
+| `nova-light` | unfocused edge of the default button | `no original` |
 | `nord`, `breeze-dark`, `oxygen-dark` | none | |
 
 #### Derived variables
@@ -507,15 +509,15 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 16 | 0 | 0 | 0 | 16 | 0 |
-| `mc-classic` | 181 | 102 | 26 | 10 | 43 | 0 |
-| `nord` | 14 | 7 | 2 | 0 | 5 | 0 |
+| `mc-classic` | 177 | 102 | 26 | 6 | 43 | 0 |
+| `nord` | 19 | 12 | 2 | 0 | 5 | 0 |
 | `breeze-dark` | 27 | 5 | 15 | 0 | 7 | 0 |
 | `breeze-classic` | 46 | 12 | 19 | 0 | 15 | 0 |
-| `oxygen` | 48 | 10 | 13 | 16 | 9 | 0 |
-| `oxygen-dark` | 21 | 5 | 2 | 0 | 14 | 0 |
-| `solarized-dark` | 72 | 14 | 22 | 1 | 35 | 0 |
-| `solarized-light` | 159 | 61 | 26 | 1 | 71 | 0 |
-| Total | 584 | 216 | 125 | 28 | 215 | 0 |
+| `oxygen` | 43 | 10 | 13 | 11 | 9 | 0 |
+| `oxygen-dark` | 26 | 10 | 2 | 0 | 14 | 0 |
+| `solarized-dark` | 77 | 19 | 22 | 1 | 35 | 0 |
+| `solarized-light` | 164 | 66 | 26 | 1 | 71 | 0 |
+| Total | 595 | 236 | 125 | 19 | 215 | 0 |
 
 The state findings among the entries are two in `mc-classic`, seven in `breeze-classic`, eight in `oxygen`, five in `solarized-dark` and six in `solarized-light`.
 
@@ -529,7 +531,7 @@ These are the places where the theme draws the original's role in a different wa
   `Input` and `Select` keep the ring.
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
 - Rounded corners and drop shadows of the originals' frames: a terminal draws square cells, so they are not reproduced.
-- Dialog frames (`mc-classic`, `oxygen`): `dialog-edge` frames the unfocused button and also the input, select and list frames of a dialog. mc draws no frame, so the edge equals the dialog ground; Oxygen's bevel and shadow are not drawn, so the edge is the fill.
+- Dialog button frames (`mc-classic`, `oxygen`): `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws no frame around a button, so the button frame equals the dialog ground; Oxygen's bevel and shadow are not drawn, so the frame is the fill.
 - Oxygen focus glow (`oxygen`): drawn as a flat ring, so the focused button keeps its fill and the ring fails the frame threshold.
 - Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
 
