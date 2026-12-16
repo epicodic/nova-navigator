@@ -173,6 +173,16 @@ class TerminalPyteScreen(pyte.Screen):
         if how == _ED_ERASE_SCROLLBACK and self._on_clear_scrollback is not None:
             self._on_clear_scrollback()
 
+    def draw(self, data: str) -> None:
+        """Mark row y-1 dirty before a draw at column 0, then delegate to pyte.
+
+        pyte attaches a combining character drawn at column 0 to the last cell of the previous row without marking
+        that row dirty (pyte 0.8.2 ``Screen.draw``); the live-row cache relies on ``dirty`` being complete.
+        """
+        if self.cursor.x == 0 and self.cursor.y > 0:
+            self.dirty.add(self.cursor.y - 1)
+        super().draw(data)
+
 
 class TerminalDisplay(ConsoleRenderable):
     """Rich renderable for a single terminal frame."""
@@ -383,6 +393,10 @@ class Terminal(ScrollView, can_focus=True):
         self.recv_task_t: Task[None] | None = None
         self._run_task: Task[None] | None = None
         self._rebuild_handle: TimerHandle | None = None
+        # Live-row cache: one converted ``Text`` per screen line, refreshed for pyte's dirty rows only.
+        self._live_rows: list[Text] = []
+        self._live_screen: TerminalPyteScreen | None = None
+        self._live_size: tuple[int, int] = (0, 0)
 
         self._display = self.initial_display()
         self._screen = TerminalPyteScreen(
@@ -1134,11 +1148,32 @@ class Terminal(ScrollView, can_focus=True):
         except TypeError as error:
             log.warning("could not feed:", error)
 
+    def _update_live_rows(self) -> list[Text]:
+        """Bring the cached live rows up to date and return a copy of the list.
+
+        Only rows in pyte's ``dirty`` set are converted; the whole screen is converted when the screen object or its
+        size changed (``respawn``, resize). Cached ``Text`` objects are never mutated: overlays copy (``render_row``).
+        """
+        screen = self._screen
+        lines, columns = screen.lines, screen.columns
+        buffer = screen.buffer
+        if self._live_screen is not screen or self._live_size != (lines, columns):
+            self._live_rows = [self._live_row_text(buffer[y], columns) for y in range(lines)]
+            self._live_screen = screen
+            self._live_size = (lines, columns)
+        else:
+            rows = self._live_rows
+            for y in screen.dirty:
+                if 0 <= y < lines:
+                    rows[y] = self._live_row_text(buffer[y], columns)
+        screen.dirty.clear()
+        return list(self._live_rows)
+
     def _rebuild_display(self, *, follow_output: bool = True) -> None:
         """Rebuild Rich Text lines from the current pyte screen state and schedule a repaint."""
         was_at_end = self.is_vertical_scroll_end
         follow_recent = follow_output and self._follow_offset is not None and self._follow_offset == self.scroll_offset.y
-        lines = [self._live_row_text(self._screen.buffer[y], self._screen.columns) for y in range(self._screen.lines)]
+        lines = self._update_live_rows()
         self._display = TerminalDisplay(lines, self._screen.cursor.x, self._screen.cursor.y)
         self._update_virtual_size()
         if follow_recent and self.is_mounted:
