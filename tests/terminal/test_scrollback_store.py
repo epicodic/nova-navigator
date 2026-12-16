@@ -9,7 +9,8 @@ from pyte.screens import Char
 from rich.style import Style
 
 from nova_navigator.terminal import terminal as terminal_module
-from nova_navigator.terminal.terminal import Terminal
+from nova_navigator.terminal.terminal import Terminal, _ScrollbackRow
+from tests._utils.terminal_workloads import fullscreen, plain, sgr, unicode
 
 COLS = 118
 ROWS = 40
@@ -75,3 +76,67 @@ def test_style_tables_reset_when_limit_reached(monkeypatch: pytest.MonkeyPatch) 
         terminal._style_for_key(key)
     assert len(terminal._styles) <= 2
     assert keys[2] in terminal._styles
+
+
+TARGETED: dict[str, str] = {
+    "attributes": f"{ESC}[1;3;4;9;7;5;31;42mall{ESC}[0m plain",
+    "bright-fallback": f"{ESC}[91mfg{ESC}[0m {ESC}[101mbg{ESC}[0m",
+    "256-and-truecolor": f"{ESC}[38;5;196mI{ESC}[48;2;10;20;30mT{ESC}[0m",
+    "wide-cjk-emoji": f"ab日本語{ESC}[32m😀x{ESC}[0m",
+    "combining": f"é{ESC}[33mé{ESC}[0m",
+    "last-column": "x" * (COLS - 1) + f"{ESC}[31mZ{ESC}[0m",
+    "reverse-mode": f"{ESC}[?5hinverted screen",
+    "empty": "",
+}
+
+WORKLOADS: dict[str, str] = {
+    "plain": plain(60),
+    "sgr": sgr(60),
+    "unicode": unicode(60),
+    "fullscreen": fullscreen(2, ROWS, COLS),
+}
+
+
+def _assert_same_text(terminal: Terminal, line: Mapping[int, Char]) -> None:
+    """Assert the compact round trip equals ``_row_to_text`` exactly (plain and span list by value)."""
+    expected = terminal._row_to_text(line, COLS)
+    row = terminal._compact_row(line, COLS)
+    built = terminal._scrollback_text(row)
+    assert built.plain == expected.plain
+    assert built.spans == expected.spans
+    assert str(row) == row.plain == expected.plain
+
+
+@pytest.mark.parametrize("data", list(WORKLOADS.values()) + list(TARGETED.values()), ids=list(WORKLOADS) + list(TARGETED))
+def test_compact_row_rebuilds_the_exact_text(data: str) -> None:
+    terminal = _fed_terminal(data)
+    for line in _rows(terminal):
+        _assert_same_text(terminal, line)
+
+
+def test_equal_style_keys_are_shared_between_rows() -> None:
+    terminal = _fed_terminal(sgr(10))
+    rows = [terminal._compact_row(line, COLS) for line in _rows(terminal)[:10]]
+    first_seen: dict[object, object] = {}
+    for row in rows:
+        for key in row.runs[2::3]:
+            assert first_seen.setdefault(key, key) is key
+
+
+def test_rows_render_equal_across_style_table_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(terminal_module, "_STYLE_TABLE_LIMIT", 2)
+    terminal = _fed_terminal(sgr(10))
+    lines = _rows(terminal)[:10]
+    rows = [terminal._compact_row(line, COLS) for line in lines]
+    assert len(terminal._style_keys) <= 2
+    for line, row in zip(lines, rows, strict=True):
+        expected = terminal._row_to_text(line, COLS)
+        built = terminal._scrollback_text(row)
+        assert (built.plain, built.spans) == (expected.plain, expected.spans)
+
+
+def test_compact_row_holds_no_rich_objects() -> None:
+    terminal = _fed_terminal(sgr(1))
+    row = terminal._compact_row(_rows(terminal)[0], COLS)
+    assert isinstance(row, _ScrollbackRow)
+    assert all(isinstance(item, int | tuple) for item in row.runs)

@@ -26,6 +26,7 @@ Related modules:
 from __future__ import annotations
 
 import asyncio
+import itertools
 import logging
 import operator
 import re
@@ -33,7 +34,7 @@ from asyncio import Future, Task, TimerHandle
 from collections import deque
 from collections.abc import Callable, Mapping
 from pathlib import PurePath
-from typing import Any, Literal, cast
+from typing import Any, Literal, NamedTuple, cast
 
 import pyte
 from pyte.screens import Char, Margins
@@ -41,6 +42,7 @@ from rich.cells import cell_len
 from rich.color import ColorParseError
 from rich.console import Console, ConsoleOptions, ConsoleRenderable, RenderableType
 from rich.console import RenderResult as RichRenderResult
+from rich.control import strip_control_codes
 from rich.style import Style
 from rich.text import Text
 from textual import events
@@ -66,6 +68,22 @@ _STYLE_KEY_OF = operator.itemgetter(1, 2, 3, 4, 5, 6, 7, 8)
 
 _STYLE_TABLE_LIMIT = 1024
 """Upper bound for the interned style keys and the style cache; both are cleared when one reaches it."""
+
+
+class _ScrollbackRow(NamedTuple):
+    """A row scrolled off the live screen, stored without Rich objects.
+
+    ``runs`` is flat: ``(start_0, end_0, key_0, start_1, end_1, key_1, ...)``, the exact ``start``/``end`` arguments
+    of the original ``Text.stylize`` calls (``end`` already clamped to the text length at that time). Keys are
+    interned per terminal.
+    """
+
+    plain: str
+    runs: tuple[int | _StyleKey, ...]
+
+    def __str__(self) -> str:
+        return self.plain
+
 
 __all__ = [
     "Terminal",
@@ -1151,6 +1169,45 @@ class Terminal(ScrollView, can_focus=True):
                 line_text.stylize(cur_style, style_change_pos, x + 1)
 
         return line_text
+
+    def _compact_row(self, line: Mapping[int, Char], columns: int) -> _ScrollbackRow:
+        """Return the compact scrollback form of one pyte row: its text and style runs, no Rich objects.
+
+        Each run records the arguments ``_row_to_text`` effectively gave ``Text.stylize``: the start column and the
+        end clamped to the text length at that moment (wide characters leave empty trailing cells, so the text can
+        be shorter than the column count). Runs that ``stylize`` would have dropped are omitted.
+        """
+        cells = [line[x] for x in range(columns)]
+        pieces = [strip_control_codes(cell.data) for cell in cells]
+        lengths = list(itertools.accumulate(map(len, pieces)))
+        runs: list[int | _StyleKey] = []
+        start = 0
+        for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
+            end = start + sum(1 for _ in group)
+            length = lengths[min(end, columns - 1)]
+            if start < length:
+                runs.extend((start, min(length, end), self._intern_style_key(key)))
+            start = end
+        return _ScrollbackRow("".join(pieces), tuple(runs))
+
+    def _scrollback_text(self, row: _ScrollbackRow) -> Text:
+        """Build the ``Text`` that ``_row_to_text`` produced for this row, replaying the same ``stylize`` calls."""
+        text = Text(row.plain)
+        runs = row.runs
+        for index in range(0, len(runs), 3):
+            style = self._style_for_key(cast("_StyleKey", runs[index + 2]))
+            text.stylize(style, cast("int", runs[index]), cast("int", runs[index + 1]))
+        return text
+
+    def _intern_style_key(self, key: _StyleKey) -> _StyleKey:
+        """Return the shared instance of ``key`` so equal keys in all rows are one object."""
+        interned = self._style_keys.get(key)
+        if interned is not None:
+            return interned
+        if len(self._style_keys) >= _STYLE_TABLE_LIMIT:
+            self._reset_style_tables()
+        self._style_keys[key] = key
+        return key
 
     def _on_history_line(self, row: Mapping[int, Char]) -> None:
         """Append a row scrolled off the top of the live screen to the scrollback buffer."""
