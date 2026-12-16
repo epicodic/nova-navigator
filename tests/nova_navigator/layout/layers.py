@@ -11,6 +11,7 @@ import asyncio
 import fcntl
 import shutil
 import tempfile
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -27,51 +28,133 @@ from tools._layout_matrix import STATE_BY_NAME, State
 
 SIZE = ts.SIZE
 SAMPLE_ROOT = Path(tempfile.gettempdir()) / "nn-layout-sample"  # fixed: /tmp unless TMPDIR is set
-LOCK_PATH = SAMPLE_ROOT.with_name(SAMPLE_ROOT.name + ".lock")  # kept between runs: deleting a lock file another run waits on races
+# Kept between runs: deleting a lock file that another run waits on races.
+LOCK_PATH = SAMPLE_ROOT.with_name(SAMPLE_ROOT.name + ".lock")
 REFERENCE_THEME = "nova-dark"
 # Other themes are compared on this subset (Copy, message box, settings, gear menu). The full matrix took 224.7 s
-# for the ten themes, over the three-minute budget; see AD/evidence/act17/timing.txt.
+# for the ten themes, over the three-minute budget of the layout tests.
 REDUCED_STATE_PREFIXES = ("copy--", "message--", "settings--", "main--menu-")
 
+
+def sentence(*parts: str) -> str:
+    """Join *parts* with spaces: a long reason text, written as several lines of at most 120 columns."""
+    return " ".join(parts)
+
+
+# Causes of the allowed differences (one constant per cause).
+CAUSE_MENU_THEME_ROW = sentence(
+    "story 008 e1276e3 adds the 'Theme...' row to the gear menu: the menu is one row taller (8 -> 9)",
+    "and the background rows below it shift",
+)
+CAUSE_MENU_BEHIND_DIALOG = "story 008 e1276e3 gear menu 'Theme...' row behind the dialog (rows 4-9)"
+CAUSE_NAME_FIELD_CLASS = sentence(
+    "the name input carries the class dialog-field (story 008 a056939/3f21a78/46503eb);",
+    "class only, geometry unchanged",
+)
+CAUSE_NAME_FIELD_INNER = sentence(
+    "the unfocused name input draws the inner border of the dialog-field look (rows 17-19;",
+    "story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border;",
+    "the input carries class dialog-field",
+)
+CAUSE_COPY_FIELD_CLASS = sentence(
+    "the filter input carries class dialog-field",
+    "(story 008 46503eb: copy and move dialog fields take the dialog field look);",
+    "rows and geometry unchanged",
+)
+COPY_STATES = (
+    "copy--initial",
+    "copy--none",
+    "copy--filename-input",
+    "copy--follow-links",
+    "copy--stable-symlinks",
+    "copy--filter-title",
+    "copy--ok",
+    "copy--cancel",
+)
+
+
+@dataclass(frozen=True)
+class Pinned:
+    """The exact difference of a fixture from its golden fixture.
+
+    Attributes:
+        rows: Numbers of the rows of the screen that differ.
+        removed: Region lines (``Region.line()``, or the focused line) only the golden fixture has.
+        added: Region lines only the actual layer has.
+    """
+
+    rows: tuple[int, ...]
+    removed: tuple[str, ...]
+    added: tuple[str, ...]
+
+
+_MENU_ROWS = (4, 5, 6, 7, 8, 9)
+_MENU_REMOVED = ("Menu id=- classes=- x=0 y=1 w=27 h=8",) * 2
+_MENU_ADDED = ("Menu id=- classes=- x=0 y=1 w=27 h=9",) * 2
+_NAME_INPUT = "Input id=name_input classes=-valid{} x=37 y=17 w=46 h=3"
+_NAME_REMOVED = (_NAME_INPUT.format(""),)
+_NAME_ADDED = (_NAME_INPUT.format(" dialog-field"),)
+_COPY_REMOVED = ("Input id=filter_pattern classes=-valid x=0 y=0 w=0 h=0",)
+_COPY_ADDED = ("Input id=filter_pattern classes=-valid dialog-field x=0 y=0 w=0 h=0",)
+
 # Nova dark differs from the golden fixtures of 732fa39 (test_layout_golden.py) only in these fixtures, each for a
-# story 008 feature (or a Textual version change, none so far: base and head both pin textual 8.2.8). The value is the
-# cause. A fixture listed here must still differ from its golden fixture; the test fails when it stops differing.
-# Coarse by design: a listed fixture is not compared line by line, so its cause must cover every difference in it.
+# story 008 feature (or a Textual version change, none so far: base and head both pin textual 8.2.8). A fixture
+# listed here must still differ from its golden fixture, and in exactly the rows and region lines pinned in
+# PINNED_DIFFERENCES: the test fails when it stops differing and when it differs anywhere else.
 ALLOWED_DIFFERENCES: dict[str, str] = {
-    "main--menu-open": ("story 008 e1276e3 adds the 'Theme...' row to the gear menu: the menu is one row taller (8 -> 9) and the background rows below it shift"),
-    "main--menu-highlight": ("story 008 e1276e3 adds the 'Theme...' row to the gear menu: the menu is one row taller (8 -> 9) and the background rows below it shift"),
-    "create-dir--focused": (
-        "story 008 e1276e3 gear menu 'Theme...' row behind the dialog (rows 4-9), and the name input carries the class dialog-field (story 008 a056939/3f21a78/46503eb; class only, geometry unchanged)"
-    ),
-    "create-dir--none": (
-        "story 008 e1276e3 gear menu 'Theme...' row behind the dialog (rows 4-9); the unfocused name input draws the "
-        "inner border of the dialog-field look (rows 17-19; story 008 a056939/3f21a78/46503eb) instead of 732fa39's "
-        "tall border"
-    ),
-    "create-dir--blurred": (
-        "the unfocused name input draws the inner border of the dialog-field look (rows 17-19; story 008 "
-        "a056939/3f21a78/46503eb) instead of 732fa39's tall border; the input carries class dialog-field"
-    ),
-    "copy--initial": ("the destination and filter inputs carry class dialog-field (story 008 46503eb: copy and move dialog fields take the dialog field look); rows and geometry unchanged"),
-    "copy--none": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
-    "copy--filename-input": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
-    "copy--follow-links": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
-    "copy--stable-symlinks": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
-    "copy--filter-title": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
-    "copy--ok": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
-    "copy--cancel": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "main--menu-open": CAUSE_MENU_THEME_ROW,
+    "main--menu-highlight": CAUSE_MENU_THEME_ROW,
+    "create-dir--focused": f"{CAUSE_MENU_BEHIND_DIALOG}; {CAUSE_NAME_FIELD_CLASS}",
+    "create-dir--none": f"{CAUSE_MENU_BEHIND_DIALOG}; {CAUSE_NAME_FIELD_INNER}",
+    "create-dir--blurred": CAUSE_NAME_FIELD_INNER,
+    **dict.fromkeys(COPY_STATES, CAUSE_COPY_FIELD_CLASS),
 }
 
-# Fixtures with a difference no feature explains (listed in AD/evidence/act17/other-regressions.md). Each is an
-# xfail(strict=True) case: it stays out of ALLOWED_DIFFERENCES, and it turns into a failure once the difference is
-# gone, so the marker is removed then.
-OTHER_REGRESSIONS: dict[str, str] = {
-    "copy--filter-pattern": "focused filter field draws tall where 732fa39 draws inner; see other-regressions.md #1",
-    "settings--plain": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
-    "settings--none": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
-    "settings--select": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
-    "settings--checkbox": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
+PINNED_DIFFERENCES: dict[str, Pinned] = {
+    "main--menu-open": Pinned(_MENU_ROWS, _MENU_REMOVED, _MENU_ADDED),
+    "main--menu-highlight": Pinned(_MENU_ROWS, _MENU_REMOVED, _MENU_ADDED),
+    "create-dir--focused": Pinned(_MENU_ROWS, _NAME_REMOVED * 2, _NAME_ADDED * 2),
+    "create-dir--none": Pinned((*_MENU_ROWS, 17, 18, 19), _NAME_REMOVED, _NAME_ADDED),
+    "create-dir--blurred": Pinned((17, 18, 19), _NAME_REMOVED, _NAME_ADDED),
+    **dict.fromkeys(COPY_STATES, Pinned((), _COPY_REMOVED, _COPY_ADDED)),
 }
+
+# Fixtures with a difference no feature explains. Each is an xfail(strict=True) case: it stays out of
+# ALLOWED_DIFFERENCES, and it turns into a failure once the difference is gone, so the marker is removed then.
+REGRESSION_SETTINGS_THEME_ROW = sentence(
+    "the theme row of the settings dialog is laid out below the OK/Cancel buttons;",
+    "story 008 regression, reported not fixed",
+)
+OTHER_REGRESSIONS: dict[str, str] = {
+    "copy--filter-pattern": sentence(
+        "the focused filter field draws a tall border where 732fa39 draws an inner one;",
+        "story 008 regression, reported not fixed",
+    ),
+    **dict.fromkeys(
+        ("settings--plain", "settings--none", "settings--select", "settings--checkbox"),
+        REGRESSION_SETTINGS_THEME_ROW,
+    ),
+}
+
+
+def difference(golden: str, actual: str) -> Pinned:
+    """Return the exact difference between two dumped layers (see :func:`tools._layout_layer.dump`).
+
+    Args:
+        golden: The fixture text of the golden layer.
+        actual: The fixture text of the layer under test.
+
+    Returns:
+        The differing row numbers and the region lines that only one of the two has.
+    """
+    want, got = golden.splitlines(), actual.splitlines()
+    split = want.index("# regions")
+    if got.index("# regions") != split:
+        return Pinned((-1,), (), ())  # different row counts: no pin can match
+    rows = tuple(index - 1 for index in range(1, split) if want[index] != got[index])
+    removed = Counter(want[split + 1 :]) - Counter(got[split + 1 :])
+    added = Counter(got[split + 1 :]) - Counter(want[split + 1 :])
+    return Pinned(rows, tuple(sorted(removed.elements())), tuple(sorted(added.elements())))
 
 
 @contextmanager

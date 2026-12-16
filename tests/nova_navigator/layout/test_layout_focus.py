@@ -67,7 +67,12 @@ def _rows_outside(layer: Layer, regions: list[Region]) -> list[str]:
 
 @pytest.mark.parametrize(("focused_state", "reference_state"), FOCUS_PAIRS)
 @pytest.mark.parametrize("theme", SHIPPED_ORDER)
-def test_focus_keeps_region_and_surroundings(layers: LayerStore, theme: str, focused_state: str, reference_state: str) -> None:
+def test_focus_keeps_region_and_surroundings(
+    layers: LayerStore,
+    theme: str,
+    focused_state: str,
+    reference_state: str,
+) -> None:
     focused = layers.get(theme, focused_state)
     reference = layers.get(theme, reference_state)
     assert focused.focused is not None, f"nothing has the focus in {focused_state}"

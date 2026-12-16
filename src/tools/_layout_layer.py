@@ -22,7 +22,10 @@ DOUBLE_WIDTH = 2  # cells taken by an East Asian wide or fullwidth character
 CELL_WIDTH = 12.2  # Textual's SVG export: width of one character cell in SVG units
 LINE_HEIGHT = 24.4  # height of one line in SVG units
 TEXT_BASELINE_Y = 20.0  # y of the text of line 0; each following line adds LINE_HEIGHT
-_TEXT = re.compile(r'<text class="terminal-\d+-r\d+" x="([\d.]+)" y="([\d.]+)" textLength="[\d.]+" clip-path[^>]*>([^<]*)</text>')
+_TEXT = re.compile(
+    r'<text class="terminal-\d+-r\d+" x="([\d.]+)" y="([\d.]+)"'  # the class, then the position of the run
+    r' textLength="[\d.]+" clip-path[^>]*>([^<]*)</text>',
+)
 # Widgets that change from one frame to the next without being part of the view's layout.
 IGNORED_KINDS = frozenset({"ScrollBar", "ScrollBarCorner", "Tooltip", "Toast", "LoadingIndicator"})
 
@@ -41,7 +44,9 @@ class Region:
 
     def line(self) -> str:
         """Return the one-line text form used in the golden fixtures."""
-        return f"{self.kind} id={self.widget_id or '-'} classes={self.classes or '-'} x={self.x} y={self.y} w={self.width} h={self.height}"
+        widget_id = self.widget_id or "-"
+        classes = self.classes or "-"
+        return f"{self.kind} id={widget_id} classes={classes} x={self.x} y={self.y} w={self.width} h={self.height}"
 
 
 @dataclass(frozen=True)
@@ -115,7 +120,9 @@ def collect_regions(screen: Screen[Any]) -> tuple[tuple[Region, ...], Region | N
     Returns:
         ``(regions, focused)``; ``focused`` is None when nothing has the focus.
     """
-    regions = [_region(widget) for widget in screen.walk_children(with_self=False) if isinstance(widget, Widget) and widget.display and type(widget).__name__ not in IGNORED_KINDS]
+    widgets = [widget for widget in screen.walk_children(with_self=False) if isinstance(widget, Widget)]
+    shown = [widget for widget in widgets if widget.display and type(widget).__name__ not in IGNORED_KINDS]
+    regions = [_region(widget) for widget in shown]
     regions.sort(key=lambda r: (r.y, r.x, r.kind, r.widget_id, r.classes, r.width, r.height))
     focused = screen.focused
     return tuple(regions), (_region(focused) if focused is not None else None)

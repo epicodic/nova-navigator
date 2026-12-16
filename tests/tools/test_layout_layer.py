@@ -30,4 +30,5 @@ def test_dump_lists_rows_regions_and_focus() -> None:
         regions=(Region("Input", "name", "dialog-field", 1, 0, 20, 3),),
         focused=Region("Input", "name", "dialog-field", 1, 0, 20, 3),
     )
-    assert dump(layer) == ("# rows\n00|ok\n# regions\nInput id=name classes=dialog-field x=1 y=0 w=20 h=3\n# focused\nInput id=name classes=dialog-field x=1 y=0 w=20 h=3\n")
+    line = "Input id=name classes=dialog-field x=1 y=0 w=20 h=3"
+    assert dump(layer) == f"# rows\n00|ok\n# regions\n{line}\n# focused\n{line}\n"

@@ -975,13 +975,15 @@ Regenerate them only when the reference fixtures are wrong, and follow these ste
 5. Check `absent.txt`: it lists the states whose view does not exist at `732fa39` (`theme-picker` at the time of writing), and `test_layout_golden.py` skips them as "not at base".
 
 The script writes one `<state>.txt` per matrix state and imports nothing from `tests` or `tools.theme_screenshots`, because neither exists at `732fa39`.
+Regenerate the golden data against the base checkout only, never by running the script in the current tree, because the current tree is the one under test.
+`tools/layout_dump.py` repeats the sample builder and the view code of `tools/theme_screenshots.py`, so the two must be kept in step; `tests/tools/test_layout_dump.py` fails when the sample or the terminal payload drift apart.
 
 ### Allowed differences
 
 `ALLOWED_DIFFERENCES` in `tests/nova_navigator/layout/layers.py` maps a state to the cause of its difference from the golden fixture.
 Add an entry only when a feature of this story or a Textual version change explains the difference, and write the cause in the entry.
-The cause must cover every line that differs, because a listed fixture is not compared line by line.
-A listed fixture must still differ from its golden fixture: `test_allowed_difference_really_differs` fails when the entry is stale.
+The cause must cover every difference, and each entry is pinned in `PINNED_DIFFERENCES`: the numbers of the differing rows and the region lines that only one side has.
+A listed fixture must still differ from its golden fixture, and exactly as pinned: `test_allowed_difference_really_differs` fails when the entry is stale or when the fixture differs anywhere else.
 A difference that no feature explains goes to `OTHER_REGRESSIONS` as a strict expected failure, and the marker is removed when the difference is fixed.
 
 ### Focus drawing rule
@@ -990,8 +992,9 @@ The rules below apply to every shipped theme, except where a bullet names an exc
 
 - Theme CSS never changes geometry.
   A theme sets colours only, so a theme never adds a row, a border cell or a moved region.
-- Focus is shown by colour only.
-  A focused control keeps its region, and no frame glyph appears on focus.
+- Focus never changes the region of a control.
+  A focused flat Input or Checkbox draws the same frame glyphs as unfocused, so focus shows by colour only.
+  A dialog text field and a Select go from the flat `inner` frame to Textual's `tall $dialog-primary` border on focus, as at `732fa39`.
 - A focused flat Input draws its frame in the field colour.
   `inner $focus-edge` is the frame, and `$focus-edge` equals the focus fill (`$focus-fill`) unless the theme sets `focus-ring`.
   The four themes with their own focus ring (`breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`) keep that ring as the frame colour, and their focused Input is an expected failure.

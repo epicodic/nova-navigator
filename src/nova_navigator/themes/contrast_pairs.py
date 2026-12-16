@@ -310,7 +310,16 @@ def _extra() -> Iterator[Pair]:
     yield Pair("select.edge", "select: edge, blurred", "$dialog-edge", _DLG, _G, flat, tag="boundary")
     yield Pair("select.focus.edge", "select: edge, focused (tall border)", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("checkbox.focus", "checkbox: label, focused", "$foreground", _layers("$primary 25%"), _T, flat)
-    yield Pair("checkbox.focus.edge", "checkbox: edge, focused", "$dialog-primary", _DLG, _G, flat, tag="boundary")
+    # The focused checkbox draws an inner frame in its own focus fill, so the edge is the fill colour itself.
+    yield Pair(
+        "checkbox.focus.edge",
+        "checkbox: edge, focused",
+        "$primary 25%",
+        _DLG,
+        _G,
+        flat,
+        tag="boundary",
+    )
     yield Pair("listing.text", "file listing: row text", "$foreground", _layers("$surface"), _T, "nova_navigator/dialogs/files_dialog.py:29-50")
     yield Pair("dialog.muted", "dialog: muted status text", "$on-dialog 75%", _DLG, _D, "nova_navigator/dialogs/icon_picker_dialog.py:76-78")
     goto = "nova_editor/goto_popup.py:131-137"

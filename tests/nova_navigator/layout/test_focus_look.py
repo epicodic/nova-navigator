@@ -1,7 +1,8 @@
-"""A focused Input, Select or Checkbox keeps its place and size and draws no bright frame (DEC-87).
+"""A focused Input, Select or Checkbox keeps its place and size and draws no bright frame.
 
 The target is the drawing of commit 732fa39: a focused Input is one field (its frame differs from the interior only
-by the focus tint), a focused Checkbox stays one row with box and label drawn, a focused Select keeps its ``tall`` border.
+by the focus tint), a focused Checkbox stays one row with box and label drawn, a focused Select keeps its
+``tall`` border.
 Only colour relations are asserted (contrast ratios against test-local tolerances), never colour values, so the tests
 hold for every shipped theme whatever its palette. The tolerances are not theme-check thresholds.
 """
@@ -13,42 +14,46 @@ from collections import Counter
 import pytest
 
 from nova_widgets.theme import SHIPPED_ORDER
-from tests.nova_navigator.layout.layers import LayerStore, Look
+from nova_widgets.theme.wcag import contrast_ratio
+from tests.nova_navigator.layout.layers import LayerStore, Look, sentence
 from tests.nova_navigator.themes.svg_cells import Cell
 from tools._layout_layer import Region
 
 FIELD_TOLERANCE = 1.15  # test-local: a frame this close to the interior reads as one field (732fa39: about 1.03)
 READABLE = 3.0  # test-local: label text against its row fill
-FRAME_GLYPHS = frozenset("▗▖▝▘▄▀▐▌")  # the half blocks of the flat "inner" border; drawn with the frame colour as text colour
+# The half blocks of the flat "inner" border; drawn with the frame colour as text colour.
+FRAME_GLYPHS = frozenset("▗▖▝▘▄▀▐▌")
 TALL_GLYPH = "▊"  # the left edge of the "tall" border
-FOCUS_EDGE_REASON = "original focus-edge colour of this theme differs from its fill (DEC-87 item 4); reported, not fixed"
-# themes whose original focus edge differs from the fill: the flat-input check is expected to fail for them
-FOCUS_EDGE_XFAIL: dict[str, str] = {
-    "breeze-dark": FOCUS_EDGE_REASON,
-    "breeze-classic": FOCUS_EDGE_REASON,
-    "oxygen": FOCUS_EDGE_REASON,
-    "oxygen-dark": FOCUS_EDGE_REASON,
-}
-INPUT_THEMES = [pytest.param(theme, marks=pytest.mark.xfail(strict=True, reason=FOCUS_EDGE_XFAIL[theme])) if theme in FOCUS_EDGE_XFAIL else theme for theme in SHIPPED_ORDER]
+FOCUS_EDGE_REASON = sentence(
+    "the focus edge colour of the original theme differs from its fill, and the theme keeps it;",
+    "reported, not fixed",
+)
+# Themes whose original focus edge differs from the fill: the flat-input check is expected to fail for them.
+FOCUS_EDGE_XFAIL = frozenset({"breeze-dark", "breeze-classic", "oxygen", "oxygen-dark"})
+_XFAIL_EDGE = pytest.mark.xfail(strict=True, reason=FOCUS_EDGE_REASON)
 
 
-def _luminance(colour: str) -> float:
-    def channel(value: int) -> float:
-        unit = value / 255
-        return unit / 12.92 if unit <= 0.04045 else ((unit + 0.055) / 1.055) ** 2.4
+def _input_theme(theme: str) -> object:
+    """The parameter of *theme* for the flat-input check, expected to fail for the themes with their own ring."""
+    return pytest.param(theme, marks=_XFAIL_EDGE) if theme in FOCUS_EDGE_XFAIL else theme
 
-    red, green, blue = (int(colour[index : index + 2], 16) for index in (1, 3, 5))
-    return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+
+INPUT_THEMES = [_input_theme(theme) for theme in SHIPPED_ORDER]
+
+
+def _rgb(colour: str) -> tuple[int, int, int]:
+    return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
 def _contrast(first: str, second: str) -> float:
-    bright, dark = sorted((_luminance(first), _luminance(second)), reverse=True)
-    return (bright + 0.05) / (dark + 0.05)
+    return contrast_ratio(_rgb(first), _rgb(second))
 
 
 def _region_cells(look: Look, region: Region) -> list[tuple[tuple[int, int], Cell]]:
     """The painted cells inside *region*, in reading order; a cell the SVG does not paint is left out."""
-    positions = [(line, column) for line in range(region.y, region.y + region.height) for column in range(region.x, region.x + region.width)]
+    lines = range(region.y, region.y + region.height)
+    columns = range(region.x, region.x + region.width)
+    positions = [(line, column) for line in lines for column in columns]
     return [(position, look.cells[position]) for position in positions if position in look.cells]
 
 
@@ -61,13 +66,14 @@ def _focused(look: Look, kind: str) -> Region:
 
 def _unfocused(layers: LayerStore, theme: str, region: Region) -> Region:
     reference = layers.look(theme, "copy--none" if region.kind != "Select" else "settings--none").layer
-    return next(r for r in reference.regions if (r.kind, r.widget_id, r.classes) == (region.kind, region.widget_id, region.classes))
+    wanted = (region.kind, region.widget_id, region.classes)
+    return next(r for r in reference.regions if (r.kind, r.widget_id, r.classes) == wanted)
 
 
 def _assert_same_place(region: Region, unfocused: Region) -> None:
-    assert (region.x, region.y, region.width, region.height) == (unfocused.x, unfocused.y, unfocused.width, unfocused.height), (
-        f"focus changes the region: focused {region.line()} / unfocused {unfocused.line()}"
-    )
+    placed = (region.x, region.y, region.width, region.height)
+    message = f"focus changes the region: focused {region.line()} / unfocused {unfocused.line()}"
+    assert placed == (unfocused.x, unfocused.y, unfocused.width, unfocused.height), message
 
 
 @pytest.mark.parametrize("theme", INPUT_THEMES)
@@ -83,7 +89,8 @@ def test_focused_input_frame_is_one_field_with_interior(layers: LayerStore, them
     interior_bg = interior[0][0]
     ratios = {cell.fg: _contrast(cell.fg, interior_bg) for cell in frame}
     worst = max(ratios.items(), key=lambda item: item[1])
-    assert worst[1] <= FIELD_TOLERANCE, f"input frame {worst[0]} against interior {interior_bg}: contrast {worst[1]:.2f} > {FIELD_TOLERANCE}"
+    message = f"input frame {worst[0]} against interior {interior_bg}: contrast {worst[1]:.2f} > {FIELD_TOLERANCE}"
+    assert worst[1] <= FIELD_TOLERANCE, message
 
 
 def _checkbox(layers: LayerStore, theme: str, state_name: str) -> tuple[Look, Region, Region]:

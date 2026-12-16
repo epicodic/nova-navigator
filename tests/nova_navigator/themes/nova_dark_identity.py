@@ -1,12 +1,12 @@
-"""Nova dark SVG hashes (DEC-58, DEC-65 R5).
+"""Nova dark SVG hashes.
 
-The SHA-256 of each Nova dark view rendered at the fixed root ``/tmp/nova-theme-identity`` on ACT14's
-merge ``b176d08`` (the look of ``732fa39``). They change only by a Story Lead decision; a failing identity test
-is a stop, never a reason to regenerate them.
+The SHA-256 of each Nova dark view rendered at the fixed root ``/tmp/nova-theme-identity`` on the merge ``b176d08``
+(the look of ``732fa39``). They change only by an explicit decision of the story owner; a failing identity test is a
+stop, never a reason to regenerate them.
 
-``menu-input`` was re-pinned once (DEC-87, DEC-88, ACT17): the earlier value had been taken with the bright inner
-frame of a focused dialog field, which ``732fa39`` does not draw (it draws Textual's ``tall`` border). Only the three
-rows of the focused input differ; the other cells are unchanged.
+``menu-input`` was re-pinned once, when the focused dialog field was restored to the base look: the earlier value had
+been taken with the bright inner frame of a focused dialog field, which ``732fa39`` does not draw (it draws Textual's
+``tall`` border). Only the three rows of the focused input differ; the other cells are unchanged.
 """
 
 NOVA_DARK_SVG_SHA256: dict[str, str] = {

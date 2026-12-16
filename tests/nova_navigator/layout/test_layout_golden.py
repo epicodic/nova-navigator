@@ -1,9 +1,9 @@
 """Nova dark draws the character layer of commit 732fa39 for every matrix state, except the listed differences.
 
-The golden fixtures in ``golden/732fa39`` are written by ``tools.layout_dump`` at 732fa39 (see
-AD/evidence/act17/golden-generation.txt). A state whose view does not exist at 732fa39 is skipped as "not at base".
-Differences are either allowed with a cause (``ALLOWED_DIFFERENCES``) or marked as other regressions
-(``OTHER_REGRESSIONS``, strict xfail).
+The golden fixtures in ``golden/732fa39`` are written by ``tools.layout_dump`` run against a checkout of 732fa39
+(see docs/themes.md). A state whose view does not exist at 732fa39 is skipped as "not at base".
+Differences are either allowed with a cause and pinned to exact rows and region lines (``ALLOWED_DIFFERENCES``,
+``PINNED_DIFFERENCES``) or marked as other regressions (``OTHER_REGRESSIONS``, strict xfail).
 """
 
 from __future__ import annotations
@@ -13,7 +13,14 @@ from pathlib import Path
 
 import pytest
 
-from tests.nova_navigator.layout.layers import ALLOWED_DIFFERENCES, OTHER_REGRESSIONS, REFERENCE_THEME, LayerStore
+from tests.nova_navigator.layout.layers import (
+    ALLOWED_DIFFERENCES,
+    OTHER_REGRESSIONS,
+    PINNED_DIFFERENCES,
+    REFERENCE_THEME,
+    LayerStore,
+    difference,
+)
 from tools._layout_layer import dump
 from tools._layout_matrix import STATE_BY_NAME, STATES
 
@@ -43,7 +50,7 @@ def _state_params() -> list[object]:
     for state in STATES:
         marks = []
         if state.name in OTHER_REGRESSIONS:
-            marks.append(pytest.mark.xfail(strict=True, reason="other regression, see other-regressions.md"))
+            marks.append(pytest.mark.xfail(strict=True, reason=OTHER_REGRESSIONS[state.name]))
         params.append(pytest.param(state.name, marks=marks, id=state.name))
     return params
 
@@ -58,6 +65,7 @@ def test_nova_dark_matches_base(layers: LayerStore, state: str) -> None:
     actual = dump(layers.get(REFERENCE_THEME, state))
     if state in ALLOWED_DIFFERENCES:
         assert actual != _golden(state), f"{state} is listed in ALLOWED_DIFFERENCES but equals 732fa39"
+        assert difference(_golden(state), actual) == PINNED_DIFFERENCES[state], f"{state} differs beyond its pin"
         return
     diff = "".join(
         difflib.unified_diff(
@@ -82,7 +90,13 @@ def test_every_fixture_belongs_to_the_matrix() -> None:
 def test_allowed_difference_really_differs(layers: LayerStore, state: str) -> None:
     assert state in STATE_BY_NAME, f"{state} is not a matrix state"
     assert (GOLDEN_DIR / f"{state}.txt").exists(), f"{state} has no golden fixture"
-    assert dump(layers.get(REFERENCE_THEME, state)) != _golden(state), "stale entry: the fixture no longer differs"
+    actual = dump(layers.get(REFERENCE_THEME, state))
+    assert actual != _golden(state), "stale entry: the fixture no longer differs"
+    assert difference(_golden(state), actual) == PINNED_DIFFERENCES[state], "the difference is not the pinned one"
+
+
+def test_every_allowed_difference_is_pinned() -> None:
+    assert set(PINNED_DIFFERENCES) == set(ALLOWED_DIFFERENCES)
 
 
 @pytest.mark.parametrize("state", sorted(ALLOWED_DIFFERENCES))

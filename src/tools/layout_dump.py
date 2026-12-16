@@ -9,6 +9,11 @@ listed in ``absent.txt`` with the reason. The script only imports APIs of the co
 commit ``732fa39`` (copy this file and ``_layout_layer.py``/``_layout_matrix.py`` into its ``src/tools``). It imports
 neither ``tests`` nor ``tools.theme_screenshots``, because those are absent or different at the base commit.
 
+The sample builder, the terminal payload and the view functions below are copies of the ones in
+``tools.theme_screenshots``: the copy is unavoidable, because the base commit has no such module and this file must run
+there. Whoever changes the head renderer must change this generator in step; ``tests/tools/test_layout_dump.py``
+compares the sample and the payload.
+
 The views and the sample are the ones of ``tools.theme_screenshots`` at the head: the same fixed sample path
 (``<tmp>/nn-layout-sample``, with the same fixed names and mtimes), the same isolated config, time zone and working
 directory. Concurrent runs share the sample path, so the run holds the same ``fcntl`` lock as the tests.
