@@ -26,6 +26,10 @@ on-menu = "#FFE8DF"
 menu-shortcut = "#FFE8DF"
 menu-disabled = "#898887"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#393532"  # Button BackgroundNormal (OxygenDark.colors), the flat value of the gradient
+on-dialog-button = "#FFEAE1"  # ButtonText (OxygenDark.colors [Colors:Button] ForegroundNormal)
+dialog-edge = "#393532"  # edge = fill: bevel gradient and shadow are a named gap
+dialog-button-ring = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors), the glow drawn as a flat ring (named gap)
 
 [filetype]
 default = "#FFE6DE"

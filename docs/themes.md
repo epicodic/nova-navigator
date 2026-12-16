@@ -150,7 +150,20 @@ Nova dark and Nova light set none of the three keys (no original), so their butt
 
 Named gaps: mc draws one-row buttons with brackets (`[< OK >]`); Nova keeps the three-row flat button with an invisible frame, so the colours equal the original and the shape does not.
 
-The other themes leave the keys unset: Nord, Solarized, Breeze Dark and the Nova themes name no dialog role in their published guidance.
+The KDE themes set the keys from their originals; every value has its source key:
+
+| Theme | `dialog-button` | `on-dialog-button` | `dialog-edge` | `dialog-button-ring` |
+|---|---|---|---|---|
+| `breeze-dark` | `#292C30` (`[Colors:Button]` `BackgroundNormal`) | `#FCFCFC` (`[Colors:Button]` `ForegroundNormal`) | `#535659` computed | `#3DAEE9` (Highlight, `breezehelper.cpp:710-712`) |
+| `breeze-classic` | `#EFF0F1` (`[Colors:Button]` `BackgroundNormal`) | `#232627` (`[Colors:Button]` `ForegroundNormal`) | `#C6C8C9` computed | `#3DAEE9` (Highlight, `breezehelper.cpp:710-712`) |
+| `oxygen` | `#DFDCD9` (`[Colors:Button]` `BackgroundNormal`) | `#221F1E` (`[Colors:Button]` `ForegroundNormal`) | `#DFDCD9` = fill | `#3AA7DD` (View `DecorationFocus`) |
+| `oxygen-dark` | `#393532` (`[Colors:Button]` `BackgroundNormal`) | `#FFEAE1` (`[Colors:Button]` `ForegroundNormal`) | `#393532` = fill | `#F0D5C2` (View `DecorationFocus`) |
+
+The Breeze frame is computed, not stated: `mix(Button, ButtonText, 0.2)` (`breezehelper.cpp:705-706`, the default `frameContrast` 0.2, because the `.colors` files have no key for it).
+Named gaps: Oxygen draws the button as a gradient with a bevel and a shadow and the focus as a glow, so Nova draws the flat `Button` value, the edge equals the fill, and the glow is a flat ring (`mechanism gap`).
+Breeze rounded corners, the default-button tint (`breezehelper.cpp:700-702`) and the hover shade are not drawn (`mechanism gap`).
+
+Nord, Solarized and the Nova themes leave the keys unset in this release.
 
 #### Derived variables
 
@@ -787,7 +800,7 @@ Kept, named analogy (no original role): `selected` `#4C566A`, the port has no ma
 The open menu body is `#1C1F22` (the window and view colours mixed), its frame `#4C4E51`, and the highlighted row fill `#264A5E` with outline `#5ABAEC`.
 The menu bar is the window colour `#202326`; the focus ring of inputs and selects is `#3DAEE9`.
 The blurred cursor is `#1B4155`: the inactive selection is the window colour tinted 40 percent toward the selection colour, computed from the scheme (see the blurred cursor paragraph above).
-Named gaps: the highlight frame is drawn only on the row's left and right cells, not around the whole row; Buttons and Checkboxes keep their focus fill, with no focus ring; the blurred row has no text key of its own, so its text is the best readable colour.
+Named gaps: the highlight frame is drawn only on the row's left and right cells, not around the whole row; the dialog buttons draw the Button fill with the Highlight ring (see "Dialog button keys"); the blurred row has no text key of its own, so its text is the best readable colour.
 
 **Error message box text (analogy, DEC-60).** Five themes drew the error box's text in a dark `$on-dialog` on the dark `error-darken-3` fill, which could not be read; they keep the fill (no `error-box`) and set only `on-error-box`, a colour already in their own palette, the light role nearest to the on-fill text (no original draws this box: "no original", REQ-21).
 The ratio is against the fill the theme draws (`error-darken-3`); `nova-dark`, `nord`, `breeze-dark` and `oxygen-dark` read already (8.70, 6.97, 8.97 and 9.85) and set nothing.

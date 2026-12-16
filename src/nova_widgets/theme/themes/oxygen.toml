@@ -26,6 +26,10 @@ menu-shortcut = "#221F1E"
 menu-disabled = "#898887"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 on-error-box = "#FFFFFF"  # analogy (DEC-60): surface / on-cursor, the light text of the theme (on-fill is black), on the unchanged dark red fill
+dialog-button = "#DFDCD9"  # Button BackgroundNormal (Oxygen.colors), the flat value of the gradient
+on-dialog-button = "#221F1E"  # ButtonText (Oxygen.colors [Colors:Button] ForegroundNormal)
+dialog-edge = "#DFDCD9"  # edge = fill: bevel gradient and shadow are a named gap
+dialog-button-ring = "#3AA7DD"  # View DecorationFocus (Oxygen.colors), the glow drawn as a flat ring (named gap)
 
 [filetype]
 default = "#1F1C1B"

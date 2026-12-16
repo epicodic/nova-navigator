@@ -310,6 +310,20 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
     },
 }
 
+# ACT16: the dialog button keys of the KDE themes (docs/themes.md "Dialog button keys"): fill and label are Button / ButtonText,
+# the frame is the computed Breeze outline mix(Button, ButtonText, 0.2) (breezehelper.cpp:705-706) or, for Oxygen, the fill
+# (bevel and shadow are a named gap), the ring is the focus colour (Breeze Highlight, Oxygen View DecorationFocus).
+DIALOG_BUTTONS: dict[str, dict[str, str]] = {
+    "breeze-dark": {"dialog-button": "#292C30", "on-dialog-button": "#FCFCFC", "dialog-edge": "#535659", "dialog-button-ring": "#3DAEE9"},
+    "breeze-classic": {"dialog-button": "#EFF0F1", "on-dialog-button": "#232627", "dialog-edge": "#C6C8C9", "dialog-button-ring": "#3DAEE9"},
+    "oxygen": {"dialog-button": "#DFDCD9", "on-dialog-button": "#221F1E", "dialog-edge": "#DFDCD9", "dialog-button-ring": "#3AA7DD"},
+    "oxygen-dark": {"dialog-button": "#393532", "on-dialog-button": "#FFEAE1", "dialog-edge": "#393532", "dialog-button-ring": "#F0D5C2"},
+}
+
+
+for _name, _buttons in DIALOG_BUTTONS.items():
+    ORIGINAL_ROLES[_name].update(_buttons)
+
 for _name in ("breeze-dark", "breeze-classic", "oxygen-dark"):
     ORIGINAL_ROLES[_name].update(_KONSOLE_BREEZE)
 
