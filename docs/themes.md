@@ -146,6 +146,8 @@ When they are absent the button draws what it drew before the keys existed: Text
 | `dialog-button-edge` | `$dialog-button-edge`, `$dialog-button-edge-<role>` | frame of an unfocused button, every variant; buttons only | `dialog-edge` (`$dialog-edge`; each role variable `$dialog-edge-<role>`, the button's own muted fill without `dialog-edge`) |
 | `dialog-button-ring` | `$dialog-button-focus-fill`, `-focus-label`, `-focus-edge` (each also `-<role>`) | a focused button keeps its unfocused fill and label and draws this colour on its frame | the role fill, `$on-<role>` and `$dialog-<role>` (the focus look of before) |
 
+The disabled label is dimmed (`auto 50%`) when `dialog-button` or `on-dialog-button` is set; `dialog-button-ring` and `dialog-button-edge` alone do not trigger it.
+
 The unfocused frame is `dialog-button-edge`; a theme whose original draws no button frame sets it to the fill.
 `dialog-edge` keeps framing the inputs, selects and lists of a dialog, so a button-only frame changes no other widget; without `dialog-button-edge` the button frame is `dialog-edge`, as before.
 Nova dark and Nova light set none of the four keys (no original), so their buttons keep the variant look.

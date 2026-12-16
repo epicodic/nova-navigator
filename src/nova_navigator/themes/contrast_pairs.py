@@ -171,7 +171,8 @@ def _buttons() -> Iterator[Pair]:
         for state, fg, bg, kind, source, edge in states:
             yield Pair(f"button.{name}.{state}", f"button {name}, {state}: label", fg, _layers(bg), kind, source)
             yield Pair(f"button.{name}.{state}.edge", f"button {name}, {state}: edge against the dialog", edge, _DLG, _G, source, tag="boundary")
-        yield Pair(f"button.{name}.disabled", f"button {name}, disabled: label", "auto 50%" if name == "default" else f"$dialog-button-label-disabled{sfx}", _layers(normal_bg), _D, textual)
+        # Always the dimmed auto label: without the button keys Textual dims the role label itself, with them the variable is `auto 50%`.
+        yield Pair(f"button.{name}.disabled", f"button {name}, disabled: label", "auto 50%", _layers(normal_bg), _D, textual)
 
 
 def _inputs() -> Iterator[Pair]:
