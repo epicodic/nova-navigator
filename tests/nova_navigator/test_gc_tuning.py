@@ -3,7 +3,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from nova_navigator import gc_tuning
+from nova_navigator import debug_analytics, gc_tuning
+from nova_navigator import main as main_module
 
 
 class _RecordingGc:
@@ -36,3 +37,20 @@ def test_configure_gc_moves_objects_to_permanent_generation() -> None:
     before = gc.get_freeze_count()
     gc_tuning.configure_gc()
     assert gc.get_freeze_count() > before
+
+
+def test_main_enables_gc_tuning(monkeypatch: pytest.MonkeyPatch) -> None:
+    created: list[bool] = []
+
+    class _FakeApp:
+        def __init__(self, *, tune_gc: bool = False) -> None:
+            created.append(tune_gc)
+
+        def run(self) -> None:
+            pass
+
+    monkeypatch.delenv("NN_PROFILE", raising=False)
+    monkeypatch.setattr(main_module, "NovaNavigator", _FakeApp)
+    monkeypatch.setattr(debug_analytics, "cleanup", lambda: None)
+    main_module.main()
+    assert created == [True]
