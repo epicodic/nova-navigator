@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button` and `dialog-button-ring`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 50 keys: the 20 base, dialog-scoped, compare and `response-background` keys, the 15 menu and pane-header keys, the 11 input, footer, hint bar and focus keys, `pane-focus-tint`, and the three error-box keys.
+The optional set has 53 keys: the 20 base, dialog-scoped, compare and `response-background` keys, the three dialog button keys, the 15 menu and pane-header keys, the 11 input, footer, hint bar and focus keys, `pane-focus-tint`, and the three error-box keys.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -122,11 +122,33 @@ Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`)
 |---|---|---|
 | `dialog-border` | black `#232627` | `[dialog]` `_default_`, foreground black |
 | `dialog-title` | blue `#1D99F3` | `[dialog]` `dtitle = blue;lightgray` |
-| `dialog-edge` | black `#232627` | `[dialog]` `_default_`, foreground black |
+| `dialog-edge` | lightgray `#FCFCFC` | `[dialog]` `_default_ = black;lightgray`: mc draws no frame around a button, so the edge is the button fill (the dialog fill) |
+| `dialog-button` | lightgray `#FCFCFC` | `[dialog]` `_default_ = black;lightgray`: an unfocused button is drawn on the dialog fill |
+| `on-dialog-button` | black `#232627` | `[dialog]` `_default_`, foreground black |
 | `dialog-primary` | blue `#1D99F3` | `[dialog]` `dhotfocus = blue;cyan` (and `dhotnormal`) |
 | `dialog-error` | red `#ED1515` | `[error]` `_default_ = white;red`, the red of the error dialog |
 | `dialog-warning` | yellow `#FDBC4B` | no skin entry (mc has no warning box); the skin's yellow (`[core]` `header`), contrast 1.64 on the dialog fill |
 | `dialog-success` | green `#1CDC9A` | no skin entry (mc has no success box); the skin's brightgreen, contrast 1.74 on the dialog fill |
+
+`dialog-button-ring` is unset in `mc-classic`: its focused button is black on cyan (`dfocus = black;cyan`, the `dialog-primary` fill), with no ring.
+
+#### Dialog button keys
+
+These optional keys set the look of a button inside a dialog (`#dialog_box`); buttons outside a dialog keep Textual's look.
+When they are absent the button draws what it drew before the keys existed: Textual's variant look (`$<role>-muted` fill, `$text-<role>` label; the default button `$surface` and `auto 90%`), and the role fill with its `$on-<role>` text when focused.
+`derive.py` always defines the variables, so the CSS has no branches.
+
+| Key | Variables | Meaning | Default when absent |
+|---|---|---|---|
+| `dialog-button` | `$dialog-button-fill`, `$dialog-button-fill-<role>` | fill of an unfocused button, every variant | the variant's muted fill (`$<role>-muted`; the default button `$surface`) |
+| `on-dialog-button` | `$dialog-button-label`, `$dialog-button-label-<role>` | label of an unfocused button, every variant | `$text-<role>` (the default button `auto 90%`) |
+| `dialog-button-ring` | `$dialog-button-focus-fill`, `-focus-label`, `-focus-edge` (each also `-<role>`) | a focused button keeps its unfocused fill and label and draws this colour on its frame | the role fill, `$on-<role>` and `$dialog-<role>` (the focus look of before) |
+
+The unfocused frame is `dialog-edge`; a theme whose original draws no button frame sets it to the fill.
+Nova dark and Nova light set none of the three keys (no original), so their buttons keep the variant look.
+`focus-ring` is not reused, because it also switches inputs and selects to a ring.
+
+Named gaps: mc draws one-row buttons with brackets (`[< OK >]`); Nova keeps the three-row flat button with an invisible frame, so the colours equal the original and the shape does not.
 
 The other themes leave the keys unset: Nord, Solarized, Breeze Dark and the Nova themes name no dialog role in their published guidance.
 
@@ -310,6 +332,7 @@ Its blurred edge is `$dialog-field-edge` and its selected text `$field-selection
 `mc-classic` sets them to what mc draws: no frame (the edge is the field's cyan) and the initial text as `inputunchanged` (`#7F8C8D` on cyan, the real render of `mc-real-c-dialog-mkdir` row 17; `inputmark` is only the text the user marks).
 `mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
 Named gap: `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
+A button in a dialog takes its fill, label and focus edge from the dialog button keys (see "Dialog button keys").
 A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box` and its text `$on-error-box`.
 
 ### Running the check

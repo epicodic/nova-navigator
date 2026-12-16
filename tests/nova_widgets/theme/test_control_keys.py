@@ -87,6 +87,29 @@ def test_given_focus_ring_is_the_edge_and_the_fill_stays_the_unfocused_input() -
     assert variables["focus-frame"] == Color.parse(RING).hex
 
 
+BUTTON_KEYS = ("dialog-button", "on-dialog-button", "dialog-button-ring")
+BUTTON_VARIABLES = tuple(f"dialog-button-{part}{role}" for part in ("fill", "label", "focus-fill", "focus-label", "focus-edge") for role in ("", "-primary", "-success", "-warning", "-error"))
+
+
+def test_the_dialog_button_keys_are_optional() -> None:
+    assert set(BUTTON_KEYS) <= set(UI_OPTIONAL_KEYS)
+
+
+@pytest.mark.parametrize("key", BUTTON_KEYS)
+def test_each_dialog_button_key_is_read_from_the_ui_section(key: str) -> None:
+    variable = {"dialog-button": "dialog-button-fill", "on-dialog-button": "dialog-button-label", "dialog-button-ring": "dialog-button-focus-edge"}[key]
+    assert derived_variables({**NOVA_DARK.ui, key: "#123456"})[variable] == "#123456"
+
+
+@pytest.mark.parametrize("variable", BUTTON_VARIABLES)
+@pytest.mark.parametrize("keys", [{}, {"dialog-button": "#111111", "on-dialog-button": "#222222"}, {"dialog-button-ring": "#333333"}])
+def test_every_dialog_button_variable_maps_to_its_theme_keys(variable: str, keys: dict[str, str]) -> None:
+    theme = dataclasses.replace(NOVA_DARK, ui={**NOVA_DARK.ui, **keys})
+    resolved = theme_keys(variable, theme)
+    assert resolved != ()
+    assert all(key.removeprefix("ui.") in theme.ui for key in resolved)
+
+
 @pytest.mark.parametrize("variable", NEW_VARIABLES)
 def test_every_new_variable_maps_to_its_theme_key(variable: str) -> None:
     assert theme_keys(variable, NOVA_DARK) != ()

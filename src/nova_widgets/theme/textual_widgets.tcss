@@ -15,34 +15,77 @@
     Button.-style-flat.-error {
         border: block $dialog-edge-error;
     }
+    Button.-style-flat {
+        background: $dialog-button-fill;
+        color: $dialog-button-label;
+    }
+    Button.-style-flat:disabled {
+        color: auto 50%;
+    }
+    Button.-style-flat.-primary {
+        background: $dialog-button-fill-primary;
+        color: $dialog-button-label-primary;
+    }
+    Button.-style-flat.-success {
+        background: $dialog-button-fill-success;
+        color: $dialog-button-label-success;
+    }
+    Button.-style-flat.-warning {
+        background: $dialog-button-fill-warning;
+        color: $dialog-button-label-warning;
+    }
+    Button.-style-flat.-error {
+        background: $dialog-button-fill-error;
+        color: $dialog-button-label-error;
+    }
     Button.-style-flat:focus {
-        border: block $dialog-primary;
+        background: $dialog-button-focus-fill;
+        color: $dialog-button-focus-label;
+        border: block $dialog-button-focus-edge;
     }
     Button.-style-flat.-primary:focus {
-        border: block $dialog-primary;
+        background: $dialog-button-focus-fill-primary;
+        color: $dialog-button-focus-label-primary;
+        border: block $dialog-button-focus-edge-primary;
     }
     Button.-style-flat.-success:focus {
-        border: block $dialog-success;
+        background: $dialog-button-focus-fill-success;
+        color: $dialog-button-focus-label-success;
+        border: block $dialog-button-focus-edge-success;
     }
     Button.-style-flat.-warning:focus {
-        border: block $dialog-warning;
+        background: $dialog-button-focus-fill-warning;
+        color: $dialog-button-focus-label-warning;
+        border: block $dialog-button-focus-edge-warning;
     }
     Button.-style-flat.-error:focus {
-        border: block $dialog-error;
+        background: $dialog-button-focus-fill-error;
+        color: $dialog-button-focus-label-error;
+        border: block $dialog-button-focus-edge-error;
     }
     Button.-style-flat:hover {
+        background: $primary-lighten-2;
+        color: $text;
         border: block $dialog-primary-hover;
     }
     Button.-style-flat.-primary:hover {
+        background: $primary-lighten-2;
+        color: $text;
         border: block $dialog-primary-hover;
     }
     Button.-style-flat.-success:hover {
+        background: $success-lighten-2;
+        color: $text;
         border: block $dialog-success-hover;
     }
     Button.-style-flat.-warning:hover {
+        background: $warning-lighten-2;
+        color: $text;
         border: block $dialog-warning-hover;
     }
     Button.-style-flat.-error:hover {
+        background: $error-lighten-2;
+        color: $text;
         border: block $dialog-error-hover;
     }
     Input {

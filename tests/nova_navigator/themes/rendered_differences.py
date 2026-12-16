@@ -40,11 +40,6 @@ DIFFERENCES: dict[str, dict[str, tuple[str, str]]] = {
         "btn-n-t": ("#D45858", "ACT16 task 3: the unfocused label is the variant's error text; task 3 sets on-dialog-button to ButtonText #FFEAE1"),
         "btn-n-e": ("#531A19", "ACT16 task 3: the frame is drawn in the variant edge; task 3 sets dialog-edge to the fill (the bevel and shadow are a named gap)"),
     },
-    "mc-classic": {
-        "btn-n": ("#4D7CB7", "ACT16 task 2: the unfocused button takes the variant's muted fill; task 2 sets dialog-button to the original's light fill #FCFCFC"),
-        "btn-n-t": ("#D57C73", "ACT16 task 2: the unfocused label is the variant's error text; task 2 sets on-dialog-button to black #232627"),
-        "btn-n-e": ("#232627", "ACT16 task 2: the frame is drawn in dialog-edge #232627; the original has no frame, task 2 sets dialog-edge to the fill"),
-    },
     "breeze-dark": {
         "btn-f": ("#3DAEE9", "ACT16 task 3: the focused fill is the Highlight; task 3 keeps the Button fill #292C30 on focus, the focus is the ring"),
         "btn-f-t": ("#000000", "ACT16 task 3: the focused label is black; task 3 sets on-dialog-button to ButtonText #FCFCFC on focus"),

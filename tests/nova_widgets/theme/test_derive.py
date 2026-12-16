@@ -253,3 +253,50 @@ def test_given_compare_keys_win() -> None:
         "#58d1eb",
         "#f4005f",
     )
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_absent_button_keys_give_textuals_muted_fill_and_role_text(name: str) -> None:
+    """Without `dialog-button` / `on-dialog-button` a role button draws `$<role>-muted` and `$text-<role>`, the default one `$surface`."""
+    ui = THEMES[name]
+    variables = derived_variables(ui)
+    textual = _textual(ui)
+    for role in ("primary", "success", "warning", "error"):
+        assert variables[f"dialog-button-fill-{role}"].lower() == textual[f"{role}-muted"].lower(), role
+        assert variables[f"dialog-button-label-{role}"].lower() == textual[f"text-{role}"].lower(), role
+    assert variables["dialog-button-fill"].lower() == textual["surface"].lower()
+    assert variables["dialog-button-label"] == "auto 90%"
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_given_button_keys_set_fill_and_label_of_every_variant(name: str) -> None:
+    variables = derived_variables({**THEMES[name], "dialog-button": "#FCFCFC", "on-dialog-button": "#232627"})
+    for suffix in ("", "-primary", "-success", "-warning", "-error"):
+        assert variables[f"dialog-button-fill{suffix}"] == "#FCFCFC"
+        assert variables[f"dialog-button-label{suffix}"] == "#232627"
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_absent_ring_keeps_the_role_focus_look(name: str) -> None:
+    ui = THEMES[name]
+    variables = derived_variables({**ui, "dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-primary": "#1ABC9C"})
+    textual = _textual(ui)
+    assert variables["dialog-button-focus-fill-error"].lower() == textual["error"].lower()
+    assert variables["dialog-button-focus-label-error"].lower() == variables["on-error"].lower()
+    assert variables["dialog-button-focus-edge"] == variables["dialog-button-focus-edge-primary"] == "#1ABC9C"
+    assert variables["dialog-button-focus-fill"].lower() == textual["primary"].lower()
+
+
+@pytest.mark.parametrize("name", THEMES)
+def test_given_ring_keeps_fill_and_label_and_sets_the_edge_of_every_variant(name: str) -> None:
+    variables = derived_variables({**THEMES[name], "dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-ring": "#3DAEE9"})
+    for suffix in ("", "-primary", "-success", "-warning", "-error"):
+        assert variables[f"dialog-button-focus-fill{suffix}"] == "#FCFCFC"
+        assert variables[f"dialog-button-focus-label{suffix}"] == "#232627"
+        assert variables[f"dialog-button-focus-edge{suffix}"] == "#3DAEE9"
+
+
+def test_ring_alone_keeps_the_default_unfocused_fill_on_focus() -> None:
+    variables = derived_variables({**NOVA_DARK, "dialog-button-ring": "#3DAEE9"})
+    assert variables["dialog-button-focus-fill-error"] == variables["dialog-button-fill-error"]
+    assert variables["dialog-button-focus-label-error"] == variables["dialog-button-label-error"]
