@@ -12,6 +12,7 @@ in everything except ``dirty`` and the history (``P`` has neither the A4 mark no
 
 from __future__ import annotations
 
+import importlib.metadata
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
@@ -451,3 +452,82 @@ def test_comparator_accepts_a_correct_fast_path() -> None:
 def test_comparator_rejects_a_defective_fast_path(defective: type[TerminalPyteScreen]) -> None:
     with pytest.raises(AssertionError):
         _run_sensitivity(defective)
+
+
+# --- engagement and upgrade guards -------------------------------------------------------------------------------
+
+
+def _count_pyte_draws(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Wrap ``pyte.Screen.draw`` and return the list that records every ``data`` it receives."""
+    calls: list[str] = []
+    original = pyte.Screen.draw
+
+    def counting(self: pyte.Screen, data: str) -> None:
+        calls.append(data)
+        original(self, data)
+
+    monkeypatch.setattr(pyte.Screen, "draw", counting)
+    return calls
+
+
+def _screen(columns: int = 10, lines: int = 4) -> TerminalPyteScreen:
+    return TerminalPyteScreen(columns, lines)
+
+
+def test_ascii_run_does_not_reach_pyte_draw(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _count_pyte_draws(monkeypatch)
+    _screen().draw("hello world, this wraps")
+    assert calls == []
+
+
+def test_ascii_prefix_is_drawn_fast_and_rest_is_delegated(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _count_pyte_draws(monkeypatch)
+    _screen().draw("ab中cd")
+    assert calls == ["中cd"]
+
+
+def test_non_ascii_run_is_delegated_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _count_pyte_draws(monkeypatch)
+    _screen().draw("\x01ab")
+    assert calls == ["\x01ab"]
+
+
+def test_irm_delegates_whole_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    screen = _screen()
+    screen.set_mode(mo.IRM)
+    calls = _count_pyte_draws(monkeypatch)
+    screen.draw("abc")
+    assert calls == ["abc"]
+
+
+def test_decawm_off_delegates_whole_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    screen = _screen()
+    screen.reset_mode(mo.DECAWM)
+    calls = _count_pyte_draws(monkeypatch)
+    screen.draw("abc")
+    assert calls == ["abc"]
+
+
+def test_vt100_charset_delegates_whole_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    screen = _screen()
+    screen.define_charset("0", "(")
+    calls = _count_pyte_draws(monkeypatch)
+    screen.draw("abc")
+    assert calls == ["abc"]
+
+
+def test_cursor_beyond_columns_delegates_whole_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    screen = _screen(10, 4)
+    screen.cursor.x = 12
+    calls = _count_pyte_draws(monkeypatch)
+    screen.draw("abc")
+    assert calls == ["abc"]
+
+
+def test_pyte_version_pinned() -> None:
+    assert importlib.metadata.version("pyte") == "0.8.2", "re-check the fast draw path, see docs/terminal.md"
+
+
+def test_ascii_printable_is_width_one() -> None:
+    for code in range(0x20, 0x7F):
+        assert pyte.screens.wcwidth(chr(code)) == 1, hex(code)

@@ -38,6 +38,8 @@ from pathlib import PurePath
 from typing import Any, Literal, NamedTuple, cast
 
 import pyte
+import pyte.charsets as cs
+import pyte.modes as mo
 from pyte.screens import Char, Margins
 from rich.cells import cell_len
 from rich.color import ColorParseError
@@ -118,6 +120,25 @@ _NAV_MAX_SAME_TARGET_ATTEMPTS = 3
 
 _re_ansi_sequence = re.compile(r"(\x1b\[\??[\d;]*[a-zA-Z])")
 _DECSET_PREFIX = "\x1b[?"
+# Printable ASCII: every code point has wcwidth 1 and is not combining, so pyte's ``Screen.draw`` writes it as a
+# plain width-1 cell (see ``TerminalPyteScreen.draw`` and docs/terminal.md).
+_FAST_DRAW_RUN = re.compile(r"[\x20-\x7e]+")
+_CELL_CACHE_ATTRS: int = 64  # attrs values memoised by ``TerminalPyteScreen._cells_for`` before the memo is reset
+
+
+class _CellsForAttrs(dict[str, Char]):
+    """Memo of cells for one attrs value; each cell is built exactly as pyte's Screen.draw builds it."""
+
+    __slots__ = ("_attrs",)
+
+    def __init__(self, attrs: Char) -> None:
+        super().__init__()
+        self._attrs = attrs
+
+    def __missing__(self, char: str) -> Char:
+        cell = self._attrs._replace(data=char)
+        self[char] = cell
+        return cell
 
 
 class TerminalPyteScreen(pyte.Screen):
@@ -140,6 +161,7 @@ class TerminalPyteScreen(pyte.Screen):
         super().__init__(columns, lines)
         self._on_scroll_off = on_scroll_off
         self._on_clear_scrollback = on_clear_scrollback
+        self._cell_cache: dict[Char, _CellsForAttrs] = {}
 
     def set_margins(self, *args: Any, **kwargs: Any) -> None:
         kwargs.pop("private", None)
@@ -183,15 +205,70 @@ class TerminalPyteScreen(pyte.Screen):
         if how == _ED_ERASE_SCROLLBACK and self._on_clear_scrollback is not None:
             self._on_clear_scrollback()
 
+    def _cells_for(self, attrs: Char) -> _CellsForAttrs:
+        """Return the cell memo for ``attrs``, resetting the cache when it holds too many attrs values."""
+        cache = self._cell_cache
+        cells = cache.get(attrs)
+        if cells is None:
+            if len(cache) >= _CELL_CACHE_ATTRS:
+                cache.clear()
+            cells = cache[attrs] = _CellsForAttrs(attrs)
+        return cells
+
+    def _fast_prefix_len(self, data: str) -> int:
+        """Return the length of the prefix of ``data`` that ``_draw_fast`` may draw, or 0 to delegate everything."""
+        cursor = self.cursor
+        columns = self.columns
+        if (
+            mo.DECAWM not in self.mode
+            or mo.IRM in self.mode
+            or (self.g1_charset if self.charset else self.g0_charset) is not cs.LAT1_MAP
+            or columns < 1
+            or not 0 <= cursor.x <= columns
+            or not 0 <= cursor.y < self.lines
+        ):
+            return 0
+        match = _FAST_DRAW_RUN.match(data)
+        return match.end() if match else 0
+
+    def _draw_fast(self, data: str, end: int) -> None:
+        """Draw ``data[:end]`` (printable ASCII) with the same effect as pyte's per-character loop."""
+        cursor = self.cursor
+        columns = self.columns
+        cell = self._cells_for(cursor.attrs).__getitem__
+        i = 0
+        while i < end:
+            if cursor.x == columns:  # pending wrap (pyte 0.8.2 Screen.draw, DECAWM is set)
+                self.dirty.add(cursor.y)
+                self.carriage_return()
+                self.linefeed()
+            x = cursor.x
+            k = min(end - i, columns - x)
+            self.buffer[cursor.y].update(zip(range(x, x + k), map(cell, data[i : i + k]), strict=True))
+            cursor.x = x + k
+            i += k
+
     def draw(self, data: str) -> None:
-        """Mark row y-1 dirty before a draw at column 0, then delegate to pyte.
+        """Mark row y-1 dirty before a draw at column 0, then draw ``data``.
 
         pyte attaches a combining character drawn at column 0 to the last cell of the previous row without marking
         that row dirty (pyte 0.8.2 ``Screen.draw``); the live-row cache relies on ``dirty`` being complete.
+
+        The leading run of printable ASCII is drawn by ``_draw_fast`` when the screen state allows it (DECAWM on, IRM
+        off, default charset, cursor inside the screen); the rest of ``data`` -- or all of it, when the state does
+        not allow the fast path -- is delegated to pyte's ``Screen.draw``. See docs/terminal.md.
         """
         if self.cursor.x == 0 and self.cursor.y > 0:
             self.dirty.add(self.cursor.y - 1)
-        super().draw(data)
+        end = self._fast_prefix_len(data)
+        if end == 0:
+            super().draw(data)
+            return
+        self._draw_fast(data, end)
+        if end == len(data):
+            self.dirty.add(self.cursor.y)
+        else:
+            super().draw(data[end:])
 
 
 class TerminalDisplay(ConsoleRenderable):
