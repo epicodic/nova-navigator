@@ -155,8 +155,6 @@ A disabled button of a theme that sets `dialog-button` or `on-dialog-button` has
 The originals' disabled look (KDE `[ColorEffects:Disabled]`) is not modelled (named gap).
 `focus-ring` is not reused, because it also switches inputs and selects to a ring.
 
-Named gaps: mc draws one-row buttons with brackets (`[< OK >]`); Nova keeps the three-row flat button with an invisible frame, so the colours equal the original and the shape does not.
-
 The KDE themes set the keys from their originals; every value has its source key:
 
 | Theme | `dialog-button` | `on-dialog-button` | `dialog-button-edge` | `dialog-button-ring` |
@@ -167,8 +165,8 @@ The KDE themes set the keys from their originals; every value has its source key
 | `oxygen-dark` | `#393532` (`[Colors:Button]` `BackgroundNormal`) | `#FFEAE1` (`[Colors:Button]` `ForegroundNormal`) | `#393532` = fill | `#F0D5C2` (View `DecorationFocus`) |
 
 The Breeze frame is computed, not stated: `mix(Button, ButtonText, 0.2)` (`breezehelper.cpp:705-706`, the default `frameContrast` 0.2, because the `.colors` files have no key for it).
-Named gaps: Oxygen draws the button as a gradient with a bevel and a shadow and the focus as a glow, so Nova draws the flat `Button` value, the edge equals the fill, and the glow is a flat ring (`mechanism gap`).
-Breeze rounded corners, the default-button tint (`breezehelper.cpp:700-702`) and the hover shade are not drawn (`mechanism gap`).
+Named gaps: Oxygen draws the button as a gradient and the focus as a glow, so Nova draws the flat `Button` value, the edge equals the fill, and the glow is a flat ring (`mechanism gap`).
+The Breeze default-button tint (`breezehelper.cpp:700-702`) and the hover shade are not drawn (`mechanism gap`).
 
 The VS Code ports set the buttons from `button.background`, `button.foreground` and `focusBorder`, with the alpha stripped so the colour is solid (`original renders it so`, DEC-70.1).
 Ports set no `button.border`, so the edge is the fill.
@@ -186,9 +184,9 @@ Accepted findings on the dialog buttons and their frames (`nn --check-themes`):
 
 | Theme | Findings | Reason |
 |---|---|---|
-| `mc-classic` | unfocused edge of the five variants (`button.*.normal.edge`) | `mechanism gap`: mc draws no frame (one-row buttons, field fills) |
+| `mc-classic` | unfocused edge of the five variants (`button.*.normal.edge`) | `mechanism gap`: mc draws no frame |
 | `breeze-classic` | focused state of the five variants (`state.button.*.focus`): the fill is unchanged, the Highlight ring is the focus | `original renders it so` |
-| `oxygen` | unfocused edges of the five variants; focused state of the five variants | `mechanism gap`: bevel, shadow and glow are not drawable |
+| `oxygen` | unfocused edges of the five variants; focused state of the five variants | `mechanism gap`: gradient and glow are not drawable |
 | `solarized-dark` | unfocused label of the five variants (`#FFFFFF` on the port's fill); focused state (the ring equals the fill) | `original renders it so`: the port's fill with VS Code's default label (DEC-76 Q3); ring equal to fill (DEC-76 ruling 5) |
 | `solarized-light` | unfocused label of the five variants; focused state | `original renders it so`, as `solarized-dark` |
 | `nova-light` | unfocused edge of the default button | `no original` |
@@ -534,8 +532,7 @@ These are the places where the theme draws the original's role in a different wa
 - The focus ring of `Checkbox` and of a `Button` outside a dialog or in a theme without `dialog-button-ring` (every theme that sets `focus-ring`, and the state `checkbox.focus` of `mc-classic`, `oxygen`, `solarized-dark` and `solarized-light`): not drawn, because a flat button's focus fill is its variant colour, not the field fill.
   `Input` and `Select` keep the ring.
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
-- Rounded corners and drop shadows of the originals' frames: a terminal draws square cells, so they are not reproduced.
-- Dialog button frames (`mc-classic`, `oxygen`): `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws no frame around a button, so the button frame equals the dialog ground; Oxygen's bevel and shadow are not drawn, so the frame is the fill.
+- Dialog button frames (`mc-classic`, `oxygen`): `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws no frame around a button, so the button frame equals the dialog ground; Oxygen's button frame is the fill.
 - Oxygen focus glow (`oxygen`): drawn as a flat ring, so the focused button keeps its fill and the ring fails the frame threshold.
 - Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
 
