@@ -44,7 +44,7 @@ from rich.console import Console, ConsoleOptions, ConsoleRenderable, RenderableT
 from rich.console import RenderResult as RichRenderResult
 from rich.control import strip_control_codes
 from rich.style import Style
-from rich.text import Text
+from rich.text import Span, Text
 from textual import events
 from textual.app import log
 from textual.geometry import Offset, Size
@@ -65,6 +65,9 @@ _StyleKey = tuple[str, str, bool, bool, bool, bool, bool, bool]
 
 _STYLE_KEY_OF = operator.itemgetter(1, 2, 3, 4, 5, 6, 7, 8)
 """C-level equivalent of ``Terminal._char_style_key`` (pyte ``Char`` fields 1..8)."""
+
+_CHAR_DATA_OF = operator.itemgetter(0)
+"""Picks ``Char.data`` (index 0 of pyte's ``Char`` named tuple) at C level."""
 
 _STYLE_TABLE_LIMIT = 1024
 """Upper bound for the interned style keys and the style cache; both are cleared when one reaches it."""
@@ -1135,7 +1138,7 @@ class Terminal(ScrollView, can_focus=True):
         """Rebuild Rich Text lines from the current pyte screen state and schedule a repaint."""
         was_at_end = self.is_vertical_scroll_end
         follow_recent = follow_output and self._follow_offset is not None and self._follow_offset == self.scroll_offset.y
-        lines = [self._row_to_text(self._screen.buffer[y], self._screen.columns) for y in range(self._screen.lines)]
+        lines = [self._live_row_text(self._screen.buffer[y], self._screen.columns) for y in range(self._screen.lines)]
         self._display = TerminalDisplay(lines, self._screen.cursor.x, self._screen.cursor.y)
         self._update_virtual_size()
         if follow_recent and self.is_mounted:
@@ -1152,7 +1155,11 @@ class Terminal(ScrollView, can_focus=True):
         self.refresh()
 
     def _row_to_text(self, line: Mapping[int, Char], columns: int) -> Text:
-        """Convert one pyte screen row into a styled ``Text``, run-length-encoding style spans."""
+        """Reference conversion of one pyte row into ``Text`` (per character, run-length style).
+
+        Not used in production: rows are converted by ``_live_row_text`` / ``_scrollback_text``. Tests use this as
+        the oracle.
+        """
         line_text = Text()
         style_change_pos = 0
         for x in range(columns):
@@ -1174,19 +1181,38 @@ class Terminal(ScrollView, can_focus=True):
         return line_text
 
     def _compact_row(self, line: Mapping[int, Char], columns: int) -> _ScrollbackRow:
-        """Return the compact scrollback form of one pyte row: its text and style runs, no Rich objects.
+        """Return the compact form of one pyte row: its text and style runs, no Rich objects.
 
         Each run records the arguments ``_row_to_text`` effectively gave ``Text.stylize``: the start column and the
-        end clamped to the text length at that moment (wide characters leave empty trailing cells, so the text can
-        be shorter than the column count). Runs that ``stylize`` would have dropped are omitted.
+        end clamped to the text length at that moment. Runs that ``stylize`` would have dropped are omitted. When
+        every cell holds exactly one character and none is a control code Rich strips, text offsets equal columns,
+        so the runs need no clamping (fast path); otherwise ``_compact_cells`` computes the clamps.
         """
-        cells = [line[x] for x in range(columns)]
+        cells = list(map(line.__getitem__, range(columns)))
+        data = list(map(_CHAR_DATA_OF, cells))
+        plain = strip_control_codes("".join(data))
+        if len(plain) == columns and max(map(len, data)) == 1:
+            return _ScrollbackRow(plain, self._unclamped_runs(cells))
+        return self._compact_cells(cells, columns)
+
+    def _unclamped_runs(self, cells: list[Char]) -> tuple[int | _StyleKey, ...]:
+        """Return the ``(start, end, key)`` runs of a row whose text offsets equal its columns."""
+        runs: list[int | _StyleKey] = []
+        start = 0
+        for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
+            end = start + len(list(group))
+            runs.extend((start, end, self._intern_style_key(key)))
+            start = end
+        return tuple(runs)
+
+    def _compact_cells(self, cells: list[Char], columns: int) -> _ScrollbackRow:
+        """General path of ``_compact_row``: per-cell stripping and clamped run ends (wide, combining, controls)."""
         pieces = [strip_control_codes(cell.data) for cell in cells]
         lengths = list(itertools.accumulate(map(len, pieces)))
         runs: list[int | _StyleKey] = []
         start = 0
         for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
-            end = start + sum(1 for _ in group)
+            end = start + len(list(group))
             # Text length once cell ``end`` is appended, i.e. the bound ``stylize`` clamps this run against.
             length = lengths[min(end, columns - 1)]
             if start < length:
@@ -1195,13 +1221,22 @@ class Terminal(ScrollView, can_focus=True):
         return _ScrollbackRow("".join(pieces), tuple(runs))
 
     def _scrollback_text(self, row: _ScrollbackRow) -> Text:
-        """Build the ``Text`` that ``_row_to_text`` produced for this row, replaying the same ``stylize`` calls."""
-        text = Text(row.plain)
+        """Build the ``Text`` that ``_row_to_text`` produces for this row, with all spans in one call.
+
+        The runs already hold the clamped arguments ``Text.stylize`` would receive and omit the runs it would drop;
+        the one remaining ``stylize`` rule, skipping a null style, is applied here.
+        """
         runs = row.runs
+        spans: list[Span] = []
         for index in range(0, len(runs), 3):
             style = self._style_for_key(cast("_StyleKey", runs[index + 2]))
-            text.stylize(style, cast("int", runs[index]), cast("int", runs[index + 1]))
-        return text
+            if style:
+                spans.append(Span(cast("int", runs[index]), cast("int", runs[index + 1]), style))
+        return Text(row.plain, spans=spans)
+
+    def _live_row_text(self, line: Mapping[int, Char], columns: int) -> Text:
+        """Convert one live pyte row to ``Text`` through the compact run path shared with the scrollback."""
+        return self._scrollback_text(self._compact_row(line, columns))
 
     def _intern_style_key(self, key: _StyleKey) -> _StyleKey:
         """Return the shared instance of ``key`` so equal keys in all rows are one object."""
