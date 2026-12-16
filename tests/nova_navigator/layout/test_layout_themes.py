@@ -5,8 +5,9 @@ from __future__ import annotations
 import pytest
 
 from nova_widgets.theme import SHIPPED_ORDER
-from tests.nova_navigator.layout.layers import REDUCED_STATE_PREFIXES, REFERENCE_THEME, STATES, LayerStore
+from tests.nova_navigator.layout.layers import REDUCED_STATE_PREFIXES, REFERENCE_THEME, LayerStore
 from tools._layout_layer import describe_difference
+from tools._layout_matrix import STATES
 
 OTHER_THEMES = [theme for theme in SHIPPED_ORDER if theme != REFERENCE_THEME]
 OTHER_THEME_STATES = [state.name for state in STATES if state.name.startswith(REDUCED_STATE_PREFIXES)]

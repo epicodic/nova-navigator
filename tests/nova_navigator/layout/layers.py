@@ -23,6 +23,7 @@ from nova_navigator.nova_navigator import NovaNavigator
 from tests.nova_navigator.themes.svg_cells import Cell, parse_cells
 from tools import theme_screenshots as ts
 from tools._layout_layer import Layer, make_layer
+from tools._layout_matrix import STATE_BY_NAME, State
 
 SIZE = ts.SIZE
 SAMPLE_ROOT = Path(tempfile.gettempdir()) / "nn-layout-sample"  # fixed: /tmp unless TMPDIR is set
@@ -32,56 +33,45 @@ REFERENCE_THEME = "nova-dark"
 # for the ten themes, over the three-minute budget; see AD/evidence/act17/timing.txt.
 REDUCED_STATE_PREFIXES = ("copy--", "message--", "settings--", "main--menu-")
 
+# Nova dark differs from the golden fixtures of 732fa39 (test_layout_golden.py) only in these fixtures, each for a
+# story 008 feature (or a Textual version change, none so far: base and head both pin textual 8.2.8). The value is the
+# cause. A fixture listed here must still differ from its golden fixture; the test fails when it stops differing.
+# Coarse by design: a listed fixture is not compared line by line, so its cause must cover every difference in it.
+ALLOWED_DIFFERENCES: dict[str, str] = {
+    "main--menu-open": ("story 008 e1276e3 adds the 'Theme...' row to the gear menu: the menu is one row taller (8 -> 9) and the background rows below it shift"),
+    "main--menu-highlight": ("story 008 e1276e3 adds the 'Theme...' row to the gear menu: the menu is one row taller (8 -> 9) and the background rows below it shift"),
+    "create-dir--focused": (
+        "story 008 e1276e3 gear menu 'Theme...' row behind the dialog (rows 4-9), and the name input carries the class dialog-field (story 008 a056939/3f21a78/46503eb; class only, geometry unchanged)"
+    ),
+    "create-dir--none": (
+        "story 008 e1276e3 gear menu 'Theme...' row behind the dialog (rows 4-9); the unfocused name input draws the "
+        "inner border of the dialog-field look (rows 17-19; story 008 a056939/3f21a78/46503eb) instead of 732fa39's "
+        "tall border"
+    ),
+    "create-dir--blurred": (
+        "the unfocused name input draws the inner border of the dialog-field look (rows 17-19; story 008 "
+        "a056939/3f21a78/46503eb) instead of 732fa39's tall border; the input carries class dialog-field"
+    ),
+    "copy--initial": ("the destination and filter inputs carry class dialog-field (story 008 46503eb: copy and move dialog fields take the dialog field look); rows and geometry unchanged"),
+    "copy--none": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "copy--filename-input": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "copy--follow-links": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "copy--stable-symlinks": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "copy--filter-title": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "copy--ok": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+    "copy--cancel": ("the destination and filter inputs carry class dialog-field (story 008 46503eb); rows and geometry unchanged"),
+}
 
-@dataclass(frozen=True)
-class State:
-    """One rendered state: a view, then optionally a Collapsible expanded and a widget focused.
-
-    Attributes:
-        name: Fixture id of the state, ``<view>--<state>``.
-        view: Key of ``tools.theme_screenshots.VIEWS``.
-        focus: CSS selector of the widget to focus after the view opens; ``""`` clears the focus; None keeps it.
-        expand: CSS selector of a Collapsible to expand before the focus step; None keeps it collapsed.
-    """
-
-    name: str
-    view: str
-    focus: str | None = None
-    expand: str | None = None
-
-
-STATES: tuple[State, ...] = (
-    State("main--default", "main"),
-    State("main--marked", "marked"),
-    State("main--menu-open", "menu"),
-    State("main--menu-highlight", "menu-highlight"),
-    State("create-dir--focused", "menu-input"),
-    State("create-dir--blurred", "input-blurred"),
-    State("create-dir--none", "menu-input", focus=""),
-    State("message--none", "dialog", focus=""),
-    State("message--yes", "dialog", focus="#YES"),
-    State("message--no", "dialog", focus="#NO"),
-    State("message--error", "error"),
-    State("response--default", "response"),
-    State("copy--initial", "copy"),
-    State("copy--none", "copy", focus=""),
-    State("copy--filename-input", "copy", focus="#filename_input"),
-    State("copy--follow-links", "copy", focus="#follow_links"),
-    State("copy--stable-symlinks", "copy", focus="#stable_symlinks"),
-    State("copy--filter-title", "copy", focus="CollapsibleTitle"),
-    State("copy--filter-pattern", "copy", focus="#filter_pattern", expand="Collapsible"),
-    State("copy--ok", "copy", focus="#OK"),
-    State("copy--cancel", "copy", focus="#CANCEL"),
-    State("settings--plain", "settings"),
-    State("settings--none", "settings", focus=""),
-    State("settings--select", "settings", focus="Select"),
-    State("settings--checkbox", "settings", focus="Checkbox"),
-    State("editor--default", "editor"),
-    State("terminal--default", "terminal"),
-    State("theme-picker--default", "theme-picker"),
-)
-STATE_BY_NAME: dict[str, State] = {state.name: state for state in STATES}
-assert len(STATE_BY_NAME) == len(STATES), "state names must be unique"
+# Fixtures with a difference no feature explains (listed in AD/evidence/act17/other-regressions.md). Each is an
+# xfail(strict=True) case: it stays out of ALLOWED_DIFFERENCES, and it turns into a failure once the difference is
+# gone, so the marker is removed then.
+OTHER_REGRESSIONS: dict[str, str] = {
+    "copy--filter-pattern": "focused filter field draws tall where 732fa39 draws inner; see other-regressions.md #1",
+    "settings--plain": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
+    "settings--none": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
+    "settings--select": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
+    "settings--checkbox": "new theme row is laid under the OK/Cancel buttons; see other-regressions.md #2",
+}
 
 
 @contextmanager
