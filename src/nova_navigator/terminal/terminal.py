@@ -30,6 +30,7 @@ import itertools
 import logging
 import operator
 import re
+import time
 from asyncio import Future, Task, TimerHandle
 from collections import deque
 from collections.abc import Callable, Mapping
@@ -101,6 +102,10 @@ _PRE_CMD_FROM_NN_IDX = 2  # index of the from_nn flag in a pre_cmd message
 _MOUSE_TRACKING_MODES: frozenset[str] = frozenset({"1000", "1002", "1003", "1006"})
 _BRACKETED_PASTE_MODE = "2004"
 _RECV_DRAIN_LIMIT: int = 100
+# Time-sliced feeding (see ``recv``): chars per pyte feed call, and the CPU budget per event-loop turn before
+# ``recv`` yields. Values from the ACT3 e2e evidence; see docs/terminal.md.
+_FEED_SLICE: int = 1024
+_FEED_BUDGET_S: float = 0.002
 _DISPLAY_FPS: float = 60.0
 _ED_ERASE_SCROLLBACK = 3  # ED (erase in display) parameter for "erase saved lines"
 _NAV_WATCHDOG_TIMEOUT = 2.0
@@ -1076,11 +1081,16 @@ class Terminal(ScrollView, can_focus=True):
         self.post_message(Terminal.PreCmd(self, cwd))
 
     async def recv(self) -> None:
-        """Process messages from recv_queue: stdout, pre_cmd, setup, disconnect."""
+        """Process messages from recv_queue: stdout, pre_cmd, setup, disconnect.
+
+        Stdout is fed in time-sliced pieces, and the drain yields to the event loop whenever ``_FEED_BUDGET_S`` is
+        spent.
+        """
         assert self.recv_queue is not None
         try:
             while True:
                 message = await self.recv_queue.get()
+                deadline = time.perf_counter() + _FEED_BUDGET_S
                 stdout_fed = False
                 disconnected = False
                 for _ in range(_RECV_DRAIN_LIMIT):
@@ -1093,12 +1103,19 @@ class Terminal(ScrollView, can_focus=True):
                         self._handle_pre_cmd(str(message[1]), from_nn)
                     elif cmd == "stdout":
                         if not self._draining:
-                            self._feed_stdout(str(message[1]))
+                            completed, deadline = await self._feed_stdout_sliced(str(message[1]), deadline)
                             stdout_fed = True
-                            self._refresh_prompt_snapshot()
+                            if completed:
+                                self._refresh_prompt_snapshot()
                     elif cmd == "disconnect":
                         disconnected = True
                         break
+                    if time.perf_counter() >= deadline:
+                        # The budget spans messages: yield inside the drain, not only at its limit.
+                        if stdout_fed and not self._draining:
+                            self._schedule_rebuild()
+                        await asyncio.sleep(0)
+                        deadline = time.perf_counter() + _FEED_BUDGET_S
                     try:
                         message = self.recv_queue.get_nowait()
                     except asyncio.QueueEmpty:
@@ -1130,8 +1147,8 @@ class Terminal(ScrollView, can_focus=True):
         self._rebuild_handle = None
         self._rebuild_display()
 
-    def _feed_stdout(self, chars: str) -> None:
-        """Scan for DECSET sequences and feed chars to the pyte stream."""
+    def _scan_modes(self, chars: str) -> None:
+        """Track DECSET mouse-tracking and bracketed-paste modes found in one stdout message."""
         for sep_match in re.finditer(_re_ansi_sequence, chars):
             sequence = sep_match.group(0)
             if sequence.startswith(_DECSET_PREFIX):
@@ -1143,10 +1160,45 @@ class Terminal(ScrollView, can_focus=True):
                 if _BRACKETED_PASTE_MODE in modes:
                     self.bracketed_paste = action == "h"
 
+    def _feed_stream(self, chars: str) -> None:
+        """Feed chars to the pyte stream, logging pyte's ``TypeError`` instead of raising it."""
         try:
             self._stream.feed(chars)
         except TypeError as error:
             log.warning("could not feed:", error)
+
+    def _feed_stdout(self, chars: str) -> None:
+        """Scan for DECSET sequences and feed chars to the pyte stream in one call."""
+        self._scan_modes(chars)
+        self._feed_stream(chars)
+
+    async def _feed_stdout_sliced(self, chars: str, deadline: float) -> tuple[bool, float]:
+        """Feed one stdout message in slices, yielding to the event loop whenever the turn budget is spent.
+
+        Modes are scanned once over the whole message, so a slice boundary cannot split a mode sequence. The first
+        slice is fed without a budget check, so a message of at most ``_FEED_SLICE`` chars never yields here. If the
+        pyte stream is replaced during a yield (``respawn``), the rest of the message belongs to the old process and
+        is dropped.
+
+        Args:
+            chars: The message text.
+            deadline: ``time.perf_counter()`` value at which the current turn's budget is spent.
+
+        Returns:
+            Whether the whole message was fed, and the deadline of the turn the feed ended in.
+        """
+        self._scan_modes(chars)
+        stream = self._stream
+        for offset in range(0, len(chars), _FEED_SLICE):
+            if offset and time.perf_counter() >= deadline:
+                if not self._draining:
+                    self._schedule_rebuild()
+                await asyncio.sleep(0)
+                if self._stream is not stream:
+                    return False, deadline
+                deadline = time.perf_counter() + _FEED_BUDGET_S
+            self._feed_stream(chars[offset : offset + _FEED_SLICE])
+        return True, deadline
 
     def _update_live_rows(self) -> list[Text]:
         """Bring the cached live rows up to date and return a copy of the list.
