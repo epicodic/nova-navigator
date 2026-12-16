@@ -27,7 +27,6 @@ from nova_navigator.terminal.terminal import (
     TerminalDisplay,
     TerminalPyteScreen,
     _encode_mouse,
-    _Run,
 )
 from nova_navigator.terminal.vfs_shell.virtual_pty_backend import VfsShellDriver
 from nova_widgets.theme import variable_defaults
@@ -123,9 +122,9 @@ def test_encode_mouse_unknown_type_returns_empty_bytes() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _plain_row(text: str) -> tuple[_Run, ...]:
+def _plain_row(text: str) -> Text:
     """Return a scrollback row holding ``text`` in the default style."""
-    return ((text, ("default", "default", False, False, False, False, False, False)),)
+    return Text(text)
 
 
 def _render_display(display: TerminalDisplay) -> list[Any]:

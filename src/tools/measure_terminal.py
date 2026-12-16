@@ -23,6 +23,7 @@ from textual.app import App, ComposeResult
 
 from nova_navigator.profiling import DEFAULT_PROFILE_DIR, profile_session
 from nova_navigator.terminal.terminal import Terminal
+from nova_widgets.theme import variable_defaults
 from tools._terminal_workloads import WORKLOADS
 
 REBUILD_SAMPLES = 50
@@ -78,6 +79,10 @@ class _TerminalApp(App[None]):
     def __init__(self, terminal: Terminal) -> None:
         super().__init__()
         self._terminal = terminal
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Provide the Nova theme variables (``$term-*``) the Terminal stylesheet refers to."""
+        return variable_defaults()
 
     def compose(self) -> ComposeResult:
         yield self._terminal
