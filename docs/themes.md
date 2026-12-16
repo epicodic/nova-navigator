@@ -932,6 +932,79 @@ The generator is the one from the new tree, but it runs against the old tree's p
 Run it from the new tree's script against the old tree's environment: `uv run --project <old-tree> python <new-tree>/src/tools/theme_screenshots.py --today --out DIR`.
 If the script cannot be pointed at by path, copy `src/tools/theme_screenshots.py` into the old tree and run it there.
 
+## Layout tests
+
+The layout tests compare the character layer of the key views: the text of every cell and the region of every widget, without colours.
+A layer is built by `tools/_layout_layer.py`, and the views and states come from `tools/_layout_matrix.py`.
+The tests are in `tests/nova_navigator/layout/`.
+
+### Running the tests
+
+```sh
+uv run pytest tests/nova_navigator/layout/                          # all layout tests
+uv run pytest tests/nova_navigator/layout/test_focus_look.py        # one file
+uv run pytest tests/nova_navigator/layout/test_layout_golden.py::test_nova_dark_matches_base  # one test family
+```
+
+Every state is rendered with the real app at 120x40, on a sample directory with fixed names and mtimes.
+The theme comparison renders a reduced set of states for the nine other themes, because the full matrix for all ten themes took over three minutes.
+The sample directory is `nn-layout-sample` in the temporary directory, and a test run holds an `fcntl` lock on `nn-layout-sample.lock` next to it, so two runs wait for each other.
+
+### What the tests compare
+
+| File | What it checks |
+|---|---|
+| `test_layout_themes.py` | Every shipped theme draws the same layer as nova-dark for the reduced states (`copy--`, `message--`, `settings--`, `main--menu-`). |
+| `test_layout_focus.py` | A focused control keeps its region, and everything outside it (except the footer) is the same as in the unfocused view. |
+| `test_layout_golden.py` | Nova dark draws the layer of commit `732fa39` for every matrix state, except the states listed in `ALLOWED_DIFFERENCES` and `OTHER_REGRESSIONS`. |
+| `test_focus_look.py` | A focused Input is one field, a focused Checkbox stays one row with a readable label, and a focused Select keeps its `tall` border. |
+
+`test_focus_look.py` uses test-local tolerances (a frame contrast of at most 1.15 against the interior, and a label contrast of at least 3.0), not the thresholds of `nn --check-themes`.
+The four themes with their own focus ring are expected failures of the Input check (`FOCUS_EDGE_XFAIL`), see [Focus drawing rule](#focus-drawing-rule).
+
+### Regenerating the golden fixtures
+
+The fixtures in `tests/nova_navigator/layout/golden/732fa39/` come from commit `732fa39`, which has no `tools/layout_dump.py` of its own.
+Regenerate them only when the reference fixtures are wrong, and follow these steps:
+
+1. Create a detached checkout of `732fa39` in a scratch directory: `git worktree add --detach <scratch>/base-732fa39 732fa39`.
+2. Copy `src/tools/layout_dump.py`, `src/tools/_layout_layer.py` and `src/tools/_layout_matrix.py` from the current tree into the checkout's `src/tools/`.
+3. In the checkout, run `uv run --offline python -m tools.layout_dump --out <tree>/tests/nova_navigator/layout/golden/732fa39`.
+   `--offline` keeps the run from downloading anything, and the checkout's `uv.lock` pins the same Textual version as the current tree.
+4. Delete the three copied files from the checkout, and remove the checkout with `git worktree remove`.
+5. Check `absent.txt`: it lists the states whose view does not exist at `732fa39` (`theme-picker` at the time of writing), and `test_layout_golden.py` skips them as "not at base".
+
+The script writes one `<state>.txt` per matrix state and imports nothing from `tests` or `tools.theme_screenshots`, because neither exists at `732fa39`.
+
+### Allowed differences
+
+`ALLOWED_DIFFERENCES` in `tests/nova_navigator/layout/layers.py` maps a state to the cause of its difference from the golden fixture.
+Add an entry only when a feature of this story or a Textual version change explains the difference, and write the cause in the entry.
+The cause must cover every line that differs, because a listed fixture is not compared line by line.
+A listed fixture must still differ from its golden fixture: `test_allowed_difference_really_differs` fails when the entry is stale.
+A difference that no feature explains goes to `OTHER_REGRESSIONS` as a strict expected failure, and the marker is removed when the difference is fixed.
+
+### Focus drawing rule
+
+The rules below apply to every shipped theme, except where a bullet names an exception; the test suite enforces the first two.
+
+- Theme CSS never changes geometry.
+  A theme sets colours only, so a theme never adds a row, a border cell or a moved region.
+- Focus is shown by colour only.
+  A focused control keeps its region, and no frame glyph appears on focus.
+- A focused flat Input draws its frame in the field colour.
+  `inner $focus-edge` is the frame, and `$focus-edge` equals the focus fill (`$focus-fill`) unless the theme sets `focus-ring`.
+  The four themes with their own focus ring (`breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`) keep that ring as the frame colour, and their focused Input is an expected failure.
+  No colour value is changed to remove it, because the colour is the theme's original.
+- App-level rules in `src/nova_widgets/theme/textual_widgets.tcss` beat the `DEFAULT_CSS` of a widget.
+  A focus border written there therefore replaces the widget's own focus drawing, and it can change the region of a short control: a Checkbox with `height: 1` grew to two rows that way.
+- Dialog-scoped blurred rules need matching focus rules.
+  The rules under `#dialog_box` have id specificity, so `Input.dialog-field` (blurred `inner $dialog-field-edge`) and `Select > SelectCurrent` win over the widget's `:focus` rule unless the same scope has a focus rule.
+  The focus rules are `Input.dialog-field:focus` and `Select:focus > SelectCurrent` in `textual_widgets.tcss`.
+- Dialog text fields keep Textual's own focus border.
+  `Input.dialog-field:focus` draws `tall $dialog-primary`, so a focused dialog text field (the filter pattern, the user-menu fields and the name input of `InputNameDialog`) has a frame in the primary colour that differs from its field.
+  The Copy dialog's filename input is a flat Input and follows the flat rule.
+
 ## Extending
 
 Adding a color key to `[filetype]`, `[terminal]` or `[syntax]` is a contract extension.
