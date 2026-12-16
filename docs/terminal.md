@@ -142,6 +142,13 @@ This is a compatibility shim for a pyte bug triggered by certain escape sequence
 Its `__rich_console__` method copies the cursor row and applies a `"reverse"` style span at the cursor character before yielding.
 The stored lines in `_display` are never mutated.
 
+**`_ScrollbackRow`** — a private immutable `NamedTuple` holding one row that scrolled off the live screen, without any Rich objects.
+Its fields are `plain`, the row text, and `runs`, a flat tuple of triples `(start, end, key)`.
+Each triple holds the arguments of one `Text.stylize` call that `_row_to_text` would have made: `start` and `end` are column offsets, and `end` is clamped to the text length at that moment.
+Runs that Rich would not record are omitted.
+`key` is an interned style key, a tuple of the same eight fields that `_char_style_key` returns.
+`str(row)` returns `plain`, so code that only needs the text can treat a row like a `Text`.
+
 ### Key Attributes
 
 | Attribute | Type | Purpose |
@@ -170,6 +177,9 @@ The stored lines in `_display` are never mutated.
 | `_nav_stashed` | `bool` | Typed text was killed and is yanked back on completion |
 | `_nav_future` | `Future[PurePath] \| None` | Resolved when the transaction chain completes |
 | `_nav_watchdog` | `TimerHandle \| None` | Fires when no precmd follows a `cd` |
+| `_history` | `deque[Text \| _ScrollbackRow]` | Scrolled-off rows, oldest first; `maxlen` is `scrollback_lines`. Production appends `_ScrollbackRow` only; `Text` rows are accepted so tests can inject them |
+| `_style_keys` | `dict[_StyleKey, _StyleKey]` | Interning table: equal style keys share one tuple object across stored rows |
+| `_styles` | `dict[_StyleKey, Style]` | Rich `Style` per style key; also used by `char_rich_style` |
 | `_hook_repaired` | `bool` | True after the precmd hook has been re-installed once this shell session |
 | `_cwd` | `PurePath \| None` | Last known working directory reported by the shell via precmd |
 | `_rebuild_handle` | `TimerHandle \| None` | Pending `call_later` for the next deferred display rebuild |
@@ -182,6 +192,8 @@ The stored lines in `_display` are never mutated.
 | `_TERMINAL_COLORS` | `dict[str, str]` | Maps 10 named pyte colors plus `"default"` to hex values |
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
 | `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
+| `_STYLE_TABLE_LIMIT` | `1024` | Entries allowed in the style-key and style caches before both are cleared (see [Scrollback storage](#scrollback-storage)) |
+| `_STYLE_KEY_OF` | `operator.itemgetter(1..8)` | Extracts a `_StyleKey` (`tuple[str, str, bool, bool, bool, bool, bool, bool]`, the type alias for a pyte `Char` style) from a cell; C-level equivalent of `Terminal._char_style_key` |
 | `_DISPLAY_FPS` | `60.0` | Maximum display rebuild rate in frames per second |
 | `_NAV_WATCHDOG_TIMEOUT` | `2.0` | Seconds to wait for a precmd after a `cd` before repairing the hook |
 | `_NAV_MAX_SAME_TARGET_ATTEMPTS` | `3` | Consecutive `cd` attempts for one target before giving up on a mismatched cwd |
@@ -212,6 +224,8 @@ Called once per `stdout` message received from the PTY, at full read rate:
 Any sequence whose mode numbers intersect `_MOUSE_TRACKING_MODES` updates `mouse_tracking` — `h` enables, `l` disables.
 
 2. **pyte feed:** `self._stream.feed(chars)` parses the ANSI escape sequences and updates the pyte `TerminalPyteScreen` buffer.
+When a row is scrolled off the top of the screen, the scroll-off hook appends `_compact_row(...)` to `_history`.
+No `rich.text.Text` or `Style` is built during the feed; see [Scrollback storage](#scrollback-storage).
 
 After `_feed_stdout` returns, `recv()` calls `_schedule_rebuild()`, which posts a `call_later(1 / _DISPLAY_FPS)` timer if one is not already pending.
 Many consecutive reads cause only one rebuild per frame.
@@ -220,16 +234,57 @@ Many consecutive reads cause only one rebuild per frame.
 
 Called by the event loop timer at most `_DISPLAY_FPS` (60) times per second:
 
-3. **Rich Text conversion:** For each row in the pyte buffer, a `rich.text.Text` object is built.
+3. **Rich Text conversion:** For each live row in the pyte buffer, a `rich.text.Text` object is built by `_row_to_text`.
 Characters are appended one by one.
 A run-length encoding approach tracks where the current style run started.
 When the style of character `x` differs from character `x-1`, `Text.stylize` is called on the completed run.
+Scrollback rows are not converted here; they are built when painted (see [Scrollback storage](#scrollback-storage)).
 
 4. **`TerminalDisplay` creation:** The list of `Text` lines and cursor position are wrapped in a new `TerminalDisplay` and stored as `self._display`.
 
 5. **`refresh()`:** The widget is marked dirty.
 Textual calls `render()` which returns `self._display`.
 `TerminalDisplay.__rich_console__` yields the lines with cursor highlighting applied.
+
+### Scrollback storage
+
+Rows that scroll off the live screen are kept in `_history` in compact form, so a full scrollback costs little memory and no Rich objects are built while pyte parses output.
+
+**Storing a row.** `_on_history_line` calls `_compact_row(line, columns)`.
+It reads the cells `line[x]` for `x` in `range(columns)`, the same cells `_row_to_text` reads, so pyte's default cell and reverse-mode defaults are preserved.
+The text is `plain`, with control characters stripped as `Text` would strip them.
+Consecutive cells with equal style keys form one run, where the key is `_char_style_key` of the cell.
+Each run is stored as `(start, end, key)`, where `start` and `end` are the column offsets `_row_to_text` passed to `stylize`.
+The `end` is clamped to the text length at that moment, because a wide character leaves an empty trailing cell and so the text can be shorter than `columns`.
+Runs that `stylize` would have dropped are omitted.
+Each key is passed through `_intern_style_key`, so equal keys in all stored rows are one tuple object.
+
+**Building a row for display.** `render_line` paints a scrollback row through `_render_history_row`, which calls `_scrollback_text(row)`.
+That builds `Text(row.plain)` and replays each stored triple as `text.stylize(self._style_for_key(key), start, end)`, in the original order.
+Because the plain text, the offsets and the `stylize` order are the same as in `_row_to_text`, the built `Text` renders identically to the one the eager path produced.
+Selection highlighting is applied to the freshly built `Text`, so it needs no copy.
+There is no cache of built `Text` objects, so a visible scrollback row is rebuilt on every paint.
+Painting is already uncached for live rows, and the work per row is small.
+
+**Styles.** `_style_for_key(key)` returns the cached `Style` for the key and builds it on the first use.
+`char_rich_style(char)` is `_style_for_key(_char_style_key(char))`, so the live path and the scrollback path share one table.
+If Rich rejects a colour, `_style_for_key` logs a warning and caches `Style()` for that key.
+The warning is therefore logged once per style key per table lifetime, at the first render that uses the key, not once per run at scroll-off.
+
+**Bounds and reset.**
+
+- `_history` is a `deque` with `maxlen = scrollback_lines`, so the oldest rows are evicted as before.
+- `_style_keys` and `_styles` are cleared together when either reaches `_STYLE_TABLE_LIMIT` (1024) entries, which protects against truecolour output such as gradients.
+- `_clear_scrollback` empties `_history` and both tables.
+  It runs on ED 3 (`clear -x`, `erase_in_display(3)`), on `stop()` and on `respawn()`.
+- Clearing a table does not change stored rows, because each row keeps its own key tuples.
+  Rows stored before a reset still build the same `Text`; they just stop sharing key objects with rows stored later.
+
+**Width.** A stored row keeps the width it had when it scrolled off.
+Rendering crops or pads it at the `Strip` stage, as it did for stored `Text` rows.
+
+**`scrollback_lines = 0`.** No scroll-off hook is wired, so `_compact_row` never runs and nothing is stored.
+`overflow_y` is `hidden`, so there is no scrollbar.
 
 ---
 
@@ -476,7 +531,7 @@ A middle-click always pastes the clipboard, regardless of `mouse_tracking`, the 
    A widget whose `render()` returns a raw `ConsoleRenderable` never gets this metadata through the generic rendering path, so a click-drag would start `_selecting` but never actually populate `Screen.selections` — nothing appeared selected.
    `Terminal` fixes this by overriding `render_line(y)` directly (bypassing `render()`/the generic `Visual` pipeline for on-screen painting, mirroring Textual's own `Log` widget): it renders row `y` from `TerminalDisplay.render_row()`, converts it to a `Strip`, and calls `Strip.apply_offsets(0, y)` to tag every segment with the offset metadata the compositor needs.
 2. **Extracting and highlighting the selected text.**
-   `Terminal.get_selection()` builds the copyable text from the current screen buffer, right-stripping each row's trailing pyte padding spaces.
+   `Terminal.get_selection()` builds the copyable text from the scrollback history and the current screen buffer, right-stripping each row's trailing padding spaces.
    `TerminalDisplay.render_row()` paints the `screen--selection` component style over the selected span of a row (alongside the existing cursor reverse-video highlight); `render_line()` reads the current selection from `self.text_selection` on every call, so highlighting stays in sync as the drag progresses.
    `Terminal.render()` (used only for direct calls, e.g. in tests) still returns the same `TerminalDisplay` but is no longer part of the on-screen paint path once `render_line` is overridden.
 
@@ -494,7 +549,9 @@ Copying happens two ways:
 - **Explicitly** — pressing `ctrl+shift+c` re-copies the current selection.
   `ctrl+c` is not used for this because it is always forwarded to the shell as SIGINT.
 
-There is no scrollback buffer (pyte only tracks the visible grid), so selection and copy only ever cover what is currently on screen.
+Selection, word selection and copy span scrollback and live rows.
+The document rows run from the oldest scrollback row down to the live screen, and `get_selection()` joins `str(row)` for each history row and for the live lines.
+Highlighting a scrollback row builds its `Text` on paint, as described in [Scrollback storage](#scrollback-storage).
 
 ---
 
@@ -507,7 +564,7 @@ pyte represents character colors as either:
 `_translate_terminal_color` maps these to Rich-compatible color strings:
 - Hex strings → `"#rrggbb"`.
 - Named colors → the hex values in `_TERMINAL_COLORS`.
-- Unknown strings → passed through as-is (may raise `ColorParseError` in `char_rich_style`, which logs a warning and falls back to `Style()`).
+- Unknown strings → passed through as-is (may raise `ColorParseError` in `_style_for_key`, which logs a warning and falls back to `Style()`).
 
 ---
 

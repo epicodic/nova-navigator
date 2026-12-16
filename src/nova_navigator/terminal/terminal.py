@@ -26,13 +26,15 @@ Related modules:
 from __future__ import annotations
 
 import asyncio
+import itertools
 import logging
+import operator
 import re
 from asyncio import Future, Task, TimerHandle
 from collections import deque
 from collections.abc import Callable, Mapping
 from pathlib import PurePath
-from typing import Any, Literal, cast
+from typing import Any, Literal, NamedTuple, cast
 
 import pyte
 from pyte.screens import Char, Margins
@@ -40,6 +42,7 @@ from rich.cells import cell_len
 from rich.color import ColorParseError
 from rich.console import Console, ConsoleOptions, ConsoleRenderable, RenderableType
 from rich.console import RenderResult as RichRenderResult
+from rich.control import strip_control_codes
 from rich.style import Style
 from rich.text import Text
 from textual import events
@@ -56,6 +59,31 @@ from nova_navigator.terminal.pty_backend import LocalPtyBackend, PtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, STASH_SEQUENCE, ShellDriver, detect_driver
 
 _logger = logging.getLogger(__name__)
+
+_StyleKey = tuple[str, str, bool, bool, bool, bool, bool, bool]
+"""Visual attributes of a pyte ``Char``: ``(fg, bg, bold, italics, underscore, strikethrough, reverse, blink)``."""
+
+_STYLE_KEY_OF = operator.itemgetter(1, 2, 3, 4, 5, 6, 7, 8)
+"""C-level equivalent of ``Terminal._char_style_key`` (pyte ``Char`` fields 1..8)."""
+
+_STYLE_TABLE_LIMIT = 1024
+"""Upper bound for the interned style keys and the style cache; both are cleared when one reaches it."""
+
+
+class _ScrollbackRow(NamedTuple):
+    """A row scrolled off the live screen, stored without Rich objects.
+
+    ``runs`` is flat: ``(start_0, end_0, key_0, start_1, end_1, key_1, ...)``, the exact ``start``/``end`` arguments
+    of the original ``Text.stylize`` calls (``end`` already clamped to the text length at that time). Keys are
+    interned per terminal.
+    """
+
+    plain: str
+    runs: tuple[int | _StyleKey, ...]
+
+    def __str__(self) -> str:
+        return self.plain
+
 
 __all__ = [
     "Terminal",
@@ -340,7 +368,11 @@ class Terminal(ScrollView, can_focus=True):
         self.bracketed_paste = False
         self._scrollback_lines = scrollback_lines
         # Lines scrolled off the top of the live screen, oldest first; bounded by scrollback_lines.
-        self._history: deque[Text] = deque(maxlen=max(0, scrollback_lines))
+        # Production appends compact rows only; Text rows are accepted (tests inject them).
+        self._history: deque[Text | _ScrollbackRow] = deque(maxlen=max(0, scrollback_lines))
+        # Style keys shared by scrollback rows, and Rich styles built per key; bounded by _STYLE_TABLE_LIMIT.
+        self._style_keys: dict[_StyleKey, _StyleKey] = {}
+        self._styles: dict[_StyleKey, Style] = {}
         self._follow_offset: int | None = None
 
         self.send_queue: asyncio.Queue[list[object]] | None = None
@@ -509,11 +541,13 @@ class Terminal(ScrollView, can_focus=True):
 
     def _render_history_row(self, row: int, selection: Selection | None, selection_style: Style | None) -> Text:
         """Return the scrollback line at document ``row`` with selection highlighting applied."""
-        line = self._history[row]
+        item = self._history[row]
+        line = item if isinstance(item, Text) else self._scrollback_text(item)
         span = selection.get_span(row) if selection is not None else None
         if span is None or selection_style is None:
             return line
-        rendered_line = line.copy()
+        # A stored Text row is shared and must be copied; a freshly built one is private.
+        rendered_line = line.copy() if line is item else line
         start, end = span
         rendered_line.stylize(selection_style, start, end if end != -1 else len(rendered_line))
         return rendered_line
@@ -1139,13 +1173,54 @@ class Terminal(ScrollView, can_focus=True):
 
         return line_text
 
+    def _compact_row(self, line: Mapping[int, Char], columns: int) -> _ScrollbackRow:
+        """Return the compact scrollback form of one pyte row: its text and style runs, no Rich objects.
+
+        Each run records the arguments ``_row_to_text`` effectively gave ``Text.stylize``: the start column and the
+        end clamped to the text length at that moment (wide characters leave empty trailing cells, so the text can
+        be shorter than the column count). Runs that ``stylize`` would have dropped are omitted.
+        """
+        cells = [line[x] for x in range(columns)]
+        pieces = [strip_control_codes(cell.data) for cell in cells]
+        lengths = list(itertools.accumulate(map(len, pieces)))
+        runs: list[int | _StyleKey] = []
+        start = 0
+        for key, group in itertools.groupby(map(_STYLE_KEY_OF, cells)):
+            end = start + sum(1 for _ in group)
+            # Text length once cell ``end`` is appended, i.e. the bound ``stylize`` clamps this run against.
+            length = lengths[min(end, columns - 1)]
+            if start < length:
+                runs.extend((start, min(length, end), self._intern_style_key(key)))
+            start = end
+        return _ScrollbackRow("".join(pieces), tuple(runs))
+
+    def _scrollback_text(self, row: _ScrollbackRow) -> Text:
+        """Build the ``Text`` that ``_row_to_text`` produced for this row, replaying the same ``stylize`` calls."""
+        text = Text(row.plain)
+        runs = row.runs
+        for index in range(0, len(runs), 3):
+            style = self._style_for_key(cast("_StyleKey", runs[index + 2]))
+            text.stylize(style, cast("int", runs[index]), cast("int", runs[index + 1]))
+        return text
+
+    def _intern_style_key(self, key: _StyleKey) -> _StyleKey:
+        """Return the shared instance of ``key`` so equal keys in all rows are one object."""
+        interned = self._style_keys.get(key)
+        if interned is not None:
+            return interned
+        if len(self._style_keys) >= _STYLE_TABLE_LIMIT:
+            self._reset_style_tables()
+        self._style_keys[key] = key
+        return key
+
     def _on_history_line(self, row: Mapping[int, Char]) -> None:
-        """Append a row scrolled off the top of the live screen to the scrollback buffer."""
-        self._history.append(self._row_to_text(row, self._screen.columns))
+        """Append a row scrolled off the top of the live screen to the scrollback buffer, in compact form."""
+        self._history.append(self._compact_row(row, self._screen.columns))
 
     def _clear_scrollback(self) -> None:
-        """Discard all scrollback content and reset the virtual size accordingly."""
+        """Discard all scrollback content, the style tables, and reset the virtual size accordingly."""
         self._history.clear()
+        self._reset_style_tables()
         self._update_virtual_size()
 
     def _update_virtual_size(self) -> None:
@@ -1163,24 +1238,41 @@ class Terminal(ScrollView, can_focus=True):
 
     def char_rich_style(self, char: Char) -> Style:
         """Return a Rich Style built from the visual attributes of a pyte Char."""
-        fg = _translate_terminal_color(char.fg)
-        bg = _translate_terminal_color(char.bg)
+        return self._style_for_key(self._char_style_key(char))
+
+    def _style_for_key(self, key: _StyleKey) -> Style:
+        """Return the cached Rich Style for a style key, building it on first use."""
+        style = self._styles.get(key)
+        if style is not None:
+            return style
+        if len(self._styles) >= _STYLE_TABLE_LIMIT:
+            self._reset_style_tables()
+        fg_name, bg_name, bold, italics, underscore, strikethrough, reverse, blink = key
+        fg = _translate_terminal_color(fg_name)
+        bg = _translate_terminal_color(bg_name)
         try:
-            return Style(
+            style = Style(
                 color=fg,
                 bgcolor=bg,
-                bold=char.bold,
-                italic=char.italics,
-                underline=char.underscore,
-                strike=char.strikethrough,
-                reverse=char.reverse,
-                blink=char.blink,
+                bold=bold,
+                italic=italics,
+                underline=underscore,
+                strike=strikethrough,
+                reverse=reverse,
+                blink=blink,
             )
         except ColorParseError as error:
             log.warning("color parse error:", error)
-            return Style()
+            style = Style()
+        self._styles[key] = style
+        return style
 
-    def _char_style_key(self, char: Char) -> tuple[str, str, bool, bool, bool, bool, bool, bool]:
+    def _reset_style_tables(self) -> None:
+        """Drop the interned style keys and the style cache; stored rows keep their own key tuples."""
+        self._style_keys.clear()
+        self._styles.clear()
+
+    def _char_style_key(self, char: Char) -> _StyleKey:
         """Return a tuple of visual style attributes for a pyte Char."""
         return (
             char.fg,
