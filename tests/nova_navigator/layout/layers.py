@@ -20,6 +20,7 @@ from textual.pilot import Pilot
 from textual.widgets import Collapsible
 
 from nova_navigator.nova_navigator import NovaNavigator
+from tests.nova_navigator.themes.svg_cells import Cell, parse_cells
 from tools import theme_screenshots as ts
 from tools._layout_layer import Layer, make_layer
 
@@ -113,16 +114,29 @@ async def _apply(state: State, app: NovaNavigator, pilot: Pilot[None]) -> None:
     await pilot.pause()
 
 
-async def render_layer(theme: str, state: State, sample: Path, config_dir: Path) -> Layer:
-    """Render *state* with *theme* and return its character layer."""
+@dataclass(frozen=True)
+class Look:
+    """A rendered state: its character layer and the painted cells (character, text colour, fill colour)."""
+
+    layer: Layer
+    cells: dict[tuple[int, int], Cell]
+
+
+async def render_look(theme: str, state: State, sample: Path, config_dir: Path) -> Look:
+    """Render *state* with *theme* and return its character layer and its cells."""
 
     async def apply(app: NovaNavigator, pilot: Pilot[None]) -> None:
         await _apply(state, app, pilot)
 
-    def inspect(app: NovaNavigator, svg: str) -> Layer:
-        return make_layer(svg, app.screen, SIZE[1], SIZE[0])
+    def inspect(app: NovaNavigator, svg: str) -> Look:
+        return Look(make_layer(svg, app.screen, SIZE[1], SIZE[0]), parse_cells(svg))
 
     return await ts.render_session(theme, state.view, sample, config_dir, inspect, after_view=apply)
+
+
+async def render_layer(theme: str, state: State, sample: Path, config_dir: Path) -> Layer:
+    """Render *state* with *theme* and return its character layer."""
+    return (await render_look(theme, state, sample, config_dir)).layer
 
 
 class LayerStore:
@@ -131,12 +145,16 @@ class LayerStore:
     def __init__(self, sample: Path, config_dir: Path) -> None:
         self._sample = sample
         self._config_dir = config_dir
-        self._layers: dict[tuple[str, str], Layer] = {}
+        self._looks: dict[tuple[str, str], Look] = {}
+
+    def look(self, theme: str, state_name: str) -> Look:
+        """Return the layer and cells of *state_name* under *theme*, rendering it on first use."""
+        key = (theme, state_name)
+        if key not in self._looks:
+            state = STATE_BY_NAME[state_name]
+            self._looks[key] = asyncio.run(render_look(theme, state, self._sample, self._config_dir))
+        return self._looks[key]
 
     def get(self, theme: str, state_name: str) -> Layer:
         """Return the layer of *state_name* under *theme*, rendering it on first use."""
-        key = (theme, state_name)
-        if key not in self._layers:
-            state = STATE_BY_NAME[state_name]
-            self._layers[key] = asyncio.run(render_layer(theme, state, self._sample, self._config_dir))
-        return self._layers[key]
+        return self.look(theme, state_name).layer

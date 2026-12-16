@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from nova_widgets.theme import SHIPPED_ORDER
 from tests.nova_navigator.layout.layers import LayerStore
 from tools._layout_layer import Layer, Region
 
+BUG = pytest.mark.xfail(strict=True, reason="ACT17 bug 1/2")  # removed by the fix commit
+
 # (focused state, unfocused reference state): the focused widget is the one the focused state has focus on.
-FOCUS_PAIRS: tuple[tuple[str, str], ...] = (
+FOCUS_PAIRS: tuple[Any, ...] = (
     ("copy--filename-input", "copy--none"),
+    pytest.param("copy--follow-links", "copy--none", marks=BUG),
+    pytest.param("copy--stable-symlinks", "copy--none", marks=BUG),
     ("copy--filter-title", "copy--none"),
     ("copy--ok", "copy--none"),
     ("copy--cancel", "copy--none"),
