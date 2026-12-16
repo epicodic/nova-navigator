@@ -44,6 +44,7 @@ from rich.color import ColorParseError
 from rich.console import Console, ConsoleOptions, ConsoleRenderable, RenderableType
 from rich.console import RenderResult as RichRenderResult
 from rich.control import strip_control_codes
+from rich.segment import Segment
 from rich.style import Style
 from rich.text import Span, Text
 from textual import events
@@ -69,6 +70,9 @@ _STYLE_KEY_OF = operator.itemgetter(1, 2, 3, 4, 5, 6, 7, 8)
 
 _CHAR_DATA_OF = operator.itemgetter(0)
 """Picks ``Char.data`` (index 0 of pyte's ``Char`` named tuple) at C level."""
+
+_NULL_STYLE = Style.null()
+"""Style ``Text.render`` gives the unstyled gaps between spans."""
 
 _STYLE_TABLE_LIMIT = 1024
 """Upper bound for the interned style keys and the style cache; both are cleared when one reaches it."""
@@ -556,10 +560,49 @@ class Terminal(ScrollView, can_focus=True):
 
         self._display.selection = selection
         self._display.selection_style = selection_style
-        line_text = self._display.render_row(live_y, row)
-        strip = Strip(line_text.render(self.app.console), cell_len(line_text.plain))
-        strip = strip.crop_extend(0, self.size.width, rich_style)
+        return self._live_row_strip(live_y, row, direct=True)
+
+    def _live_row_strip(self, live_y: int, row: int, *, direct: bool) -> Strip:
+        """Return the padded, offset-tagged strip for live row ``live_y`` at document row ``row``.
+
+        With ``direct`` set, a row that ``render_row`` returns unchanged (not the cursor row, no selection span)
+        is built straight from its cached ``Text`` spans. Other rows, and every row when ``direct`` is false (the
+        reference path), go through ``Text.render``. Both produce equal segments.
+        """
+        display = self._display
+        selection = display.selection
+        if direct and live_y != display.cursor_y and (selection is None or selection.get_span(row) is None):
+            strip = self._strip_from_spans(display.lines[live_y])
+        else:
+            line_text = display.render_row(live_y, row)
+            strip = Strip(line_text.render(self.app.console), cell_len(line_text.plain))
+        strip = strip.crop_extend(0, self.size.width, self.rich_style)
         return strip.apply_offsets(0, row)
+
+    def _strip_from_spans(self, text: Text) -> Strip:
+        """Build the strip of an unmodified cached row from its plain text and spans, without ``Text.render``.
+
+        Produces the segments ``Text.render`` yields: one per span, ``Style.null()`` for the gaps between spans,
+        and a single style-less segment when the row has no spans. Spans that are not ordered, disjoint and
+        inside the text (never the case for rows built by ``_scrollback_text``) use ``Text.render``.
+        """
+        plain = text.plain
+        spans = text.spans
+        length = len(plain)
+        if not spans:
+            return Strip([Segment(plain)], cell_len(plain))
+        segments: list[Segment] = []
+        position = 0
+        for start, end, style in spans:
+            if start < position or end > length or end <= start or not isinstance(style, Style):
+                return Strip(text.render(self.app.console), cell_len(plain))
+            if start > position:
+                segments.append(Segment(plain[position:start], _NULL_STYLE))
+            segments.append(Segment(plain[start:end], style))
+            position = end
+        if position < length:
+            segments.append(Segment(plain[position:], _NULL_STYLE))
+        return Strip(segments, cell_len(plain))
 
     def _render_history_row(self, row: int, selection: Selection | None, selection_style: Style | None) -> Text:
         """Return the scrollback line at document ``row`` with selection highlighting applied."""

@@ -7,7 +7,11 @@ from collections.abc import Mapping
 import pyte
 import pytest
 from pyte.screens import Char
+from rich.style import Style
 from rich.text import Span, Text
+from textual.geometry import Offset
+from textual.selection import Selection
+from textual.strip import Strip
 
 from nova_navigator.terminal.terminal import Terminal, TerminalPyteScreen
 from tests._utils.terminal_workloads import fullscreen, plain, sgr, unicode
@@ -168,3 +172,52 @@ async def test_rendering_does_not_mutate_cached_rows() -> None:
         assert _displayed(terminal) == before == _reference_live(terminal)
         terminal._process_stdout("x")
         assert _displayed(terminal) == _reference_live(terminal)
+
+
+def _segments(strip: Strip) -> list[tuple[str, Style | None, object]]:
+    """Return the comparable segments of a strip: text, style and control."""
+    return [(segment.text, segment.style, segment.control) for segment in strip]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", list(WORKLOADS))
+async def test_direct_live_strips_equal_text_rendering(name: str) -> None:
+    terminal = Terminal("/bin/sh", scrollback_lines=1000)
+    app = TerminalTestApp(terminal)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        terminal._process_stdout(WORKLOADS[name])
+        history_len = len(terminal._history)
+        for live_y in range(len(terminal._display.lines)):
+            row = history_len + live_y
+            new = terminal._live_row_strip(live_y, row, direct=True)
+            old = terminal._live_row_strip(live_y, row, direct=False)
+            assert _segments(new) == _segments(old), live_y
+            assert new.cell_length == old.cell_length
+
+
+@pytest.mark.asyncio
+async def test_cursor_and_selection_rows_keep_the_text_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    terminal = Terminal("/bin/sh", scrollback_lines=1000)
+    app = TerminalTestApp(terminal)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        terminal._process_stdout(sgr(60))
+        history_len = len(terminal._history)
+        cursor_y = terminal._display.cursor_y
+        other_y = (cursor_y + 3) % len(terminal._display.lines)
+        expected_cursor = _segments(terminal._live_row_strip(cursor_y, history_len + cursor_y, direct=False))
+        terminal.screen.selections[terminal] = Selection(Offset(2, history_len + other_y), Offset(9, history_len + other_y))
+        terminal._display.selection = terminal.screen.selections[terminal]
+        terminal._display.selection_style = terminal.screen.get_component_rich_style("screen--selection")
+        expected_selected = _segments(terminal._live_row_strip(other_y, history_len + other_y, direct=False))
+
+        def _fail(_text: Text) -> Strip:
+            raise AssertionError("direct path used")
+
+        monkeypatch.setattr(terminal, "_strip_from_spans", _fail)
+        y_cursor = history_len + cursor_y - int(terminal.scroll_offset.y)
+        y_selected = history_len + other_y - int(terminal.scroll_offset.y)
+        assert _segments(terminal.render_line(y_cursor)) == expected_cursor
+        assert _segments(terminal.render_line(y_selected)) == expected_selected
+        assert any(style is not None and style.reverse is True for _, style, _ in expected_cursor)

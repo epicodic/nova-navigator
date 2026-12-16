@@ -256,6 +256,7 @@ Called by the event loop timer at most `_DISPLAY_FPS` (60) times per second:
 3. **Dirty-row conversion:** `_update_live_rows()` converts only the rows in pyte's `screen.dirty` set, through `_live_row_text`, and stores the results in `_live_rows`, one cached `Text` per screen line.
 The whole screen is converted when the screen object or its size changed (`respawn`, resize), as recorded in `_live_screen` and `_live_size`.
 Cached `Text` objects are never mutated; overlays copy them.
+`render_line` builds the strip of a live row without cursor or selection overlay directly from the cached `Text`'s plain string and spans (`_strip_from_spans`), skipping `Text.render`; the cursor row and rows with a selection span still take the `Text.render` path, which stays callable as the reference (`_live_row_strip(..., direct=False)`).
 `_live_row_text` uses the same compact run path as the scrollback: `_compact_row` followed by `_scrollback_text`.
 `_row_to_text` is kept only as the test reference and is not called in production.
 The `TerminalPyteScreen.draw` override marks row y-1 dirty when a draw starts at column 0, because pyte attaches a combining character to the last cell of the previous row without marking that row dirty.
