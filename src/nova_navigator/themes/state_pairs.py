@@ -17,6 +17,10 @@ def _l(*exprs: str) -> tuple[Layer, ...]:
     return tuple(Layer(expr) for expr in exprs)
 
 
+# (name, derived-variable suffix, role) for the flat dialog buttons; ``default`` has no suffix.
+_BUTTON_VARIANTS = (("default", "", "primary"), ("primary", "-primary", "primary"), ("success", "-success", "success"), ("warning", "-warning", "warning"), ("error", "-error", "error"))
+
+
 STATE_PAIRS: tuple[StatePair, ...] = (
     StatePair(
         "state.menu.highlight",
@@ -122,17 +126,27 @@ STATE_PAIRS: tuple[StatePair, ...] = (
     StatePair("state.checkbox.focus", "checkbox: focused vs blurred", _l("$primary 25%"), _l("$dialog"), _A, "nova_widgets/flat_widgets.py:Checkbox:focus", "$primary"),
     StatePair("state.icon.hover", "icon picker: hovered cell vs dialog", _l("$accent 15%"), _l("$dialog"), _W, "nova_navigator/dialogs/icon_picker_dialog.py:68-70"),
     *(
-        StatePair(f"state.button.{name}.focus", f"button {name}: focused vs normal", _l(f"${role}"), normal, _A, "nova_widgets/flat_widgets.py:Button:focus", f"${role}")
-        for name, role, normal in (
-            ("default", "primary", SURFACE), ("primary", "primary", _l("$primary-tint")), ("success", "success", _l("$success-tint")),
-            ("warning", "warning", _l("$warning-tint")), ("error", "error", _l("$error-tint")),
+        StatePair(
+            f"state.button.{name}.focus",
+            f"button {name}: focused vs normal",
+            _l(f"$dialog-button-focus-fill{sfx}"),
+            _l(f"$dialog-button-fill{sfx}"),
+            _A,
+            "nova_widgets/flat_widgets.py:Button:focus; nova_widgets/theme/textual_widgets.tcss:#dialog_box",
+            f"$dialog-button-focus-edge{sfx}",
         )
+        for name, sfx, role in _BUTTON_VARIANTS
     ),
     *(
-        StatePair(f"state.button.{name}.hover", f"button {name}: hovered vs normal", _l(f"${role}-lighten-2"), normal, _A, "nova_widgets/flat_widgets.py:Button:hover", f"${role}-lighten-2")
-        for name, role, normal in (
-            ("default", "primary", SURFACE), ("primary", "primary", _l("$primary-tint")), ("success", "success", _l("$success-tint")),
-            ("warning", "warning", _l("$warning-tint")), ("error", "error", _l("$error-tint")),
+        StatePair(
+            f"state.button.{name}.hover",
+            f"button {name}: hovered vs normal",
+            _l(f"${role}-lighten-2"),
+            _l(f"$dialog-button-fill{sfx}"),
+            _A,
+            "nova_widgets/flat_widgets.py:Button:hover",
+            f"${role}-lighten-2",
         )
+        for name, sfx, role in _BUTTON_VARIANTS
     ),
 )  # fmt: skip

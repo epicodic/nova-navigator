@@ -145,6 +145,7 @@ When they are absent the button draws what it drew before the keys existed: Text
 | `dialog-button-ring` | `$dialog-button-focus-fill`, `-focus-label`, `-focus-edge` (each also `-<role>`) | a focused button keeps its unfocused fill and label and draws this colour on its frame | the role fill, `$on-<role>` and `$dialog-<role>` (the focus look of before) |
 
 The unfocused frame is `dialog-edge`; a theme whose original draws no button frame sets it to the fill.
+The same key frames the inputs, selects and lists of a dialog, so setting it changes those frames too (see the mechanism gaps).
 Nova dark and Nova light set none of the three keys (no original), so their buttons keep the variant look.
 `focus-ring` is not reused, because it also switches inputs and selects to a ring.
 
@@ -174,6 +175,18 @@ Where a port leaves `button.foreground` unset, the label is VS Code's default, `
 | `solarized-light` | `#AC9D57` (`button.background`) | `#FFFFFF` (VS Code default, DEC-76 Q3) | `#AC9D57` = fill | `#B49471` (`focusBorder`) |
 
 The Nova themes leave the keys unset in this release (no original).
+
+Accepted findings on the dialog buttons and their frames (`nn --check-themes`):
+
+| Theme | Findings | Reason |
+|---|---|---|
+| `mc-classic` | unfocused edge of the five variants (`button.*.normal.edge`); the input, select and list frames | `mechanism gap`: mc draws no frame (one-row buttons, field fills) |
+| `breeze-classic` | focused state of the five variants (`state.button.*.focus`): the fill is unchanged, the Highlight ring is the focus | `original renders it so` |
+| `oxygen` | unfocused edges and the input, select and list frames; focused state of the five variants | `mechanism gap`: bevel, shadow and glow are not drawable |
+| `solarized-dark` | unfocused label of the five variants (`#FFFFFF` on the port's fill); focused state (the ring equals the fill) | `original renders it so`: the port's fill with VS Code's default label (DEC-76 Q3); ring equal to fill (DEC-76 ruling 5) |
+| `solarized-light` | unfocused label of the five variants; focused state | `original renders it so`, as `solarized-dark` |
+| `nova-light` | unfocused edge and the input, select and list frames | `no original` |
+| `nord`, `breeze-dark`, `oxygen-dark` | none | |
 
 #### Derived variables
 
@@ -493,18 +506,18 @@ The table counts both, and every row is `accepted`.
 | Theme | Entries | original renders it so | hidden row drawn dim | mechanism gap | no original | proposed |
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
-| `nova-light` | 15 | 0 | 0 | 0 | 15 | 0 |
-| `mc-classic` | 176 | 101 | 26 | 1 | 48 | 0 |
-| `nord` | 19 | 9 | 2 | 0 | 8 | 0 |
-| `breeze-dark` | 26 | 3 | 15 | 0 | 8 | 0 |
-| `breeze-classic` | 42 | 5 | 19 | 0 | 18 | 0 |
-| `oxygen` | 36 | 10 | 13 | 1 | 12 | 0 |
-| `oxygen-dark` | 26 | 8 | 2 | 0 | 16 | 0 |
-| `solarized-dark` | 69 | 9 | 22 | 1 | 37 | 0 |
-| `solarized-light` | 156 | 56 | 26 | 1 | 73 | 0 |
-| Total | 565 | 201 | 125 | 4 | 235 | 0 |
+| `nova-light` | 16 | 0 | 0 | 0 | 16 | 0 |
+| `mc-classic` | 181 | 102 | 26 | 10 | 43 | 0 |
+| `nord` | 14 | 7 | 2 | 0 | 5 | 0 |
+| `breeze-dark` | 27 | 5 | 15 | 0 | 7 | 0 |
+| `breeze-classic` | 46 | 12 | 19 | 0 | 15 | 0 |
+| `oxygen` | 48 | 10 | 13 | 16 | 9 | 0 |
+| `oxygen-dark` | 21 | 5 | 2 | 0 | 14 | 0 |
+| `solarized-dark` | 72 | 14 | 22 | 1 | 35 | 0 |
+| `solarized-light` | 159 | 61 | 26 | 1 | 71 | 0 |
+| Total | 584 | 216 | 125 | 28 | 215 | 0 |
 
-The state findings among the entries are two in `mc-classic`, two in `breeze-classic`, three in `oxygen` and one in `solarized-light`.
+The state findings among the entries are two in `mc-classic`, seven in `breeze-classic`, eight in `oxygen`, five in `solarized-dark` and six in `solarized-light`.
 
 #### Named mechanism gaps
 
@@ -516,6 +529,8 @@ These are the places where the theme draws the original's role in a different wa
   `Input` and `Select` keep the ring.
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
 - Rounded corners and drop shadows of the originals' frames: a terminal draws square cells, so they are not reproduced.
+- Dialog frames (`mc-classic`, `oxygen`): `dialog-edge` frames the unfocused button and also the input, select and list frames of a dialog. mc draws no frame, so the edge equals the dialog ground; Oxygen's bevel and shadow are not drawn, so the edge is the fill.
+- Oxygen focus glow (`oxygen`): drawn as a flat ring, so the focused button keeps its fill and the ring fails the frame threshold.
 - Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
 
 The analogies kept where the original has no role for the key are these: `nord` `selected`, the menu shortcut and disabled text of `nord` and `solarized-dark` (Textual's defaults), and the editor selection colour that `solarized-light` uses for the pane selection.
@@ -526,14 +541,9 @@ Group B is the `no original` family.
 Each pair is a Nova-only widget or state, or a row of a theme without an external original; the list names the themes that have the pair.
 The rows and headers of the file pane and the terminal palette are not in Group B where both colours are the original's own values: the original draws them (the focused pane draws no tint in these themes, `pane-focus-tint = 0`), so they are `original renders it so`.
 
-**Buttons and checkboxes** (22 entries)
+**Buttons and checkboxes** (1 entry)
 
-- `button.default.normal`: mc-classic
 - `button.default.normal.edge`: nova-light
-- `button.error.normal`: mc-classic, nord, breeze-dark, oxygen, oxygen-dark, solarized-dark
-- `button.primary.normal`: mc-classic, nord, breeze-classic, oxygen, solarized-dark, solarized-light
-- `button.success.normal`: mc-classic, nord, breeze-classic, oxygen-dark, solarized-light
-- `button.warning.normal`: mc-classic, breeze-classic, oxygen
 
 **Dialogs and popups** (19 entries)
 
