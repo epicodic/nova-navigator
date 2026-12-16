@@ -41,6 +41,7 @@ _FOCUS_TINT_DEFAULT = "5"
 _PANEL_BLEND = 0.1
 _AUTO_MUTED = "auto 60%"
 _AUTO_DISABLED = "auto 38%"
+_AUTO_BUTTON = "auto 90%"  # Textual's label of a flat default button
 
 
 def _ratio(first: Color, second: Color) -> float:
@@ -114,6 +115,47 @@ def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Colo
         # (732fa39: `block $<role>-muted`).
         scoped[f"dialog-edge-{role}"] = scoped["dialog-edge"] if "dialog-edge" in ui else _muted(ui, role)
     return scoped
+
+
+def _text_role(ui: Mapping[str, str], role: str) -> Color:
+    """Return Textual's ``$text-<role>``: the contrast text of the background tinted 66% with the role (a flat role button's label)."""
+    contrast_text = Color.parse(ui["background"]).get_contrast_text(1.0)
+    return contrast_text.tint(Color.parse(ui[role]).with_alpha(0.66))
+
+
+def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str, str]:
+    """Return the dialog button variables; absent keys give the colours Textual and the focus rules drew before the keys existed.
+
+    Per variant (``default`` carries no suffix, then ``-primary``, ``-success``, ``-warning``, ``-error``):
+    ``dialog-button-fill`` / ``dialog-button-label`` are the unfocused fill and label (the keys ``dialog-button`` /
+    ``on-dialog-button``, else the variant's muted fill and ``$text-<role>``; the default variant keeps ``$surface`` and
+    ``auto 90%``). ``dialog-button-label-disabled`` is the label of a disabled button: ``auto 50%`` for the default variant or when either key is set, else the
+    unfocused label (Textual dims a role label itself). ``dialog-button-edge`` is the unfocused frame (the key of that name, else the dialog edge,
+    ``dialog-edge`` / ``dialog-edge-<role>``; it frames buttons only). ``dialog-button-focus-fill`` / ``-focus-label`` / ``-focus-edge`` are the focused button: with a
+    ``dialog-button-ring`` it keeps the unfocused fill and label and draws the ring, else the role fill, its text and the dialog edge.
+    """
+    parse = Color.parse
+    variables: dict[str, str] = {}
+    ring = parse(ui["dialog-button-ring"]).hex if "dialog-button-ring" in ui else None
+    for role in ("default", "primary", "success", "warning", "error"):
+        suffix = "" if role == "default" else f"-{role}"
+        base = "primary" if role == "default" else role
+        fill = parse(ui["dialog-button"]).hex if "dialog-button" in ui else (_role(ui, "surface") if role == "default" else _muted(ui, role)).hex
+        if "on-dialog-button" in ui:
+            label = parse(ui["on-dialog-button"]).hex
+        else:
+            label = _AUTO_BUTTON if role == "default" else _text_role(ui, role).hex
+        variables[f"dialog-button-fill{suffix}"] = fill
+        variables[f"dialog-button-label{suffix}"] = label
+        # A disabled button: dimmed when the theme sets the button colours, else the label as Textual dims it itself.
+        variables[f"dialog-button-label-disabled{suffix}"] = "auto 50%" if role == "default" or "dialog-button" in ui or "on-dialog-button" in ui else label
+        # The unfocused frame: the key when given, else the dialog edge (`dialog-edge` / `dialog-edge-<role>`).
+        edge_role = "" if role == "default" else f"-{role}"
+        variables[f"dialog-button-edge{suffix}"] = parse(ui["dialog-button-edge"]).hex if "dialog-button-edge" in ui else out[f"dialog-edge{edge_role}"].hex
+        variables[f"dialog-button-focus-fill{suffix}"] = fill if ring else _role(ui, base).hex
+        variables[f"dialog-button-focus-label{suffix}"] = label if ring else out[f"on-{base}"].hex
+        variables[f"dialog-button-focus-edge{suffix}"] = ring if ring else out[f"dialog-{base}"].hex
+    return variables
 
 
 def _text_on(ui: Mapping[str, str], fill: Color, texts: Sequence[Color]) -> Color:
@@ -359,5 +401,6 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
     variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
     variables.update(_focus_tints(ui, foreground))
+    variables.update(_dialog_buttons(ui, out))
     variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
     return variables

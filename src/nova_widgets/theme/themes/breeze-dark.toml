@@ -32,6 +32,10 @@ menubar = "#202326"
 focus-ring = "#3DAEE9"
 cursor-blurred = "#1B4155"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#292C30"  # Button background (BreezeDark.colors [Colors:Button] BackgroundNormal)
+on-dialog-button = "#FCFCFC"  # ButtonText (BreezeDark.colors [Colors:Button] ForegroundNormal)
+dialog-button-edge = "#535659"  # computed Breeze outline mix(Button, ButtonText, 0.2) (breezehelper.cpp:705-706, default frameContrast 0.2)
+dialog-button-ring = "#3DAEE9"  # Highlight, focus ring (breezehelper.cpp:710-712; DecorationFocus)
 
 [filetype]
 default = "#FCFCFC"

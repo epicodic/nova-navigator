@@ -113,6 +113,29 @@ def _generated_panel(theme: ResolvedTheme) -> tuple[str, ...]:
     return ("ui.surface", "ui.primary", "ui.background") if theme.dark else ("ui.surface", "ui.primary")
 
 
+_DIALOG_BUTTON = re.compile(r"dialog-button-(?P<focus>focus-)?(?P<part>fill|label-disabled|label|edge)(?:-(?P<role>primary|success|warning|error))?")
+
+
+def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
+    """Theme keys behind a ``dialog-button-[focus-]<fill|label|edge>[-<role>]`` variable."""
+    match = _DIALOG_BUTTON.fullmatch(name)
+    if match is None:
+        raise KeyError(name)
+    role, part, focused = match["role"], match["part"], match["focus"] is not None
+    base = role or "primary"
+    if part == "edge" and not focused:
+        # the unfocused frame: the key, else the dialog edge (a button's own fill when `dialog-edge` is absent)
+        return _optional(theme, "dialog-button-edge", _derived_keys(f"dialog-edge-{role}" if role else "dialog-edge", theme) or ())
+    fill = _optional(theme, "dialog-button", (f"ui.{role}", "ui.background") if role else ("ui.surface",))
+    label = _optional(theme, "on-dialog-button", ("ui.foreground", *fill) if not role else ("ui.background", f"ui.{role}"))
+    if focused and part == "edge":
+        return _optional(theme, "dialog-button-ring", _optional(theme, f"dialog-{base}", (f"ui.{base}",)))
+    if focused and "dialog-button-ring" not in theme.ui:
+        # the role fill and its text (`on-<role>`)
+        return (_derived_keys(f"on-{base}", theme) or ()) if part == "label" else (f"ui.{base}",)
+    return fill if part == "fill" else label
+
+
 def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     """Theme keys behind a variable computed by ``nova_widgets.theme.derive``; ``None`` when ``name`` is not one."""
     texts = ("ui.foreground", "ui.background", *(("ui.on-fill",) if "on-fill" in theme.ui else ()))
@@ -138,6 +161,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         return _optional(theme, "dialog-border", ("ui.accent",))
     if name == "dialog-field-edge":
         return _optional(theme, name, _derived_keys("dialog-edge", theme) or ())
+    if name.startswith("dialog-button-"):
+        return _dialog_button_keys(name, theme)
     if name.startswith("dialog-edge-"):
         return _optional(theme, "dialog-edge", (f"ui.{name.removeprefix('dialog-edge-')}", "ui.background"))
     if name.startswith("dialog-") and name != "dialog-":

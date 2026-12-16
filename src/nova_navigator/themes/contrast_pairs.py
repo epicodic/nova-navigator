@@ -144,27 +144,34 @@ def _menus() -> Iterator[Pair]:
 
 
 _BUTTONS = (
-    ("default", "$surface", "primary"),
-    ("primary", "$primary-muted", "primary"),
-    ("success", "$success-muted", "success"),
-    ("warning", "$warning-muted", "warning"),
-    ("error", "$error-muted", "error"),
+    ("default", "primary"),
+    ("primary", "primary"),
+    ("success", "success"),
+    ("warning", "warning"),
+    ("error", "error"),
 )
+
+
+def _button_suffix(name: str) -> str:
+    """The variant suffix of the derived ``dialog-button-*`` variables (``default`` has none)."""
+    return "" if name == "default" else f"-{name}"
 
 
 def _buttons() -> Iterator[Pair]:
     textual = "textual/widgets/_button.py:DEFAULT_CSS .-style-flat; nova_widgets/flat_widgets.py:Button"
     flat = "nova_widgets/flat_widgets.py:Button"
-    for name, normal_bg, role in _BUTTONS:
-        normal_fg = "auto 90%" if name == "default" else f"$text-{role}"
+    for name, role in _BUTTONS:
+        sfx = _button_suffix(name)
+        normal_bg = f"$dialog-button-fill{sfx}"
         states = (
-            ("normal", normal_fg, normal_bg, _T, textual, "$dialog-edge" if name == "default" else f"$dialog-edge-{role}"),
-            ("focus", f"$on-{role}", f"${role}", _T, flat, f"$dialog-{role}"),
+            ("normal", f"$dialog-button-label{sfx}", normal_bg, _T, textual, f"$dialog-button-edge{sfx}"),
+            ("focus", f"$dialog-button-focus-label{sfx}", f"$dialog-button-focus-fill{sfx}", _T, flat, f"$dialog-button-focus-edge{sfx}"),
             ("hover", "$text", f"${role}-lighten-2", _T, flat, f"$dialog-{role}-hover"),
         )
         for state, fg, bg, kind, source, edge in states:
             yield Pair(f"button.{name}.{state}", f"button {name}, {state}: label", fg, _layers(bg), kind, source)
             yield Pair(f"button.{name}.{state}.edge", f"button {name}, {state}: edge against the dialog", edge, _DLG, _G, source, tag="boundary")
+        # Always the dimmed auto label: without the button keys Textual dims the role label itself, with them the variable is `auto 50%`.
         yield Pair(f"button.{name}.disabled", f"button {name}, disabled: label", "auto 50%", _layers(normal_bg), _D, textual)
 
 
@@ -460,20 +467,35 @@ COVERS: dict[str, tuple[str, ...]] = {
 
 def _button_covers() -> dict[str, tuple[str, ...]]:
     covers: dict[str, tuple[str, ...]] = {}
-    for variant, role, base in (
-        ("default", "primary", "Button.-style-flat"),
-        ("primary", "primary", "Button.-style-flat.-primary"),
-        ("success", "success", "Button.-style-flat.-success"),
-        ("warning", "warning", "Button.-style-flat.-warning"),
-        ("error", "error", "Button.-style-flat.-error"),
-    ):
-        covers[f"button.{variant}.normal"] = ()  # Textual's flat rules: no nn rule
-        edge = "$dialog-edge" if variant == "default" else f"$dialog-edge-{variant}"
-        covers[f"button.{variant}.normal.edge"] = (f"*|#dialog_box {base}|border|block {edge}",)
-        covers[f"button.{variant}.focus"] = (f"*|{base}:focus|color|$on-{role}", f"*|{base}:focus|background|${role}")
-        covers[f"button.{variant}.focus.edge"] = (f"*|{base}:focus|border|block ${role}", f"*|#dialog_box {base}:focus|border|block $dialog-{role}")
-        covers[f"button.{variant}.hover"] = (f"*|{base}:hover|color|$text", f"*|{base}:hover|background|${role}-lighten-2")
-        covers[f"button.{variant}.hover.edge"] = (f"*|{base}:hover|border|block ${role}-lighten-2", f"*|#dialog_box {base}:hover|border|block $dialog-{role}-hover")
+    for name, role in _BUTTONS:
+        sfx = _button_suffix(name)
+        base = "Button.-style-flat" if name == "default" else f"Button.-style-flat.-{role}"
+        normal_edge = f"$dialog-button-edge{sfx}"
+        covers[f"button.{name}.normal"] = (
+            f"*|#dialog_box {base}|background|$dialog-button-fill{sfx}",
+            f"*|#dialog_box {base}|color|$dialog-button-label{sfx}",
+        )
+        covers[f"button.{name}.normal.edge"] = (f"*|#dialog_box {base}|border|block {normal_edge}",)
+        covers[f"button.{name}.focus"] = (
+            f"*|#dialog_box {base}:focus|background|$dialog-button-focus-fill{sfx}",
+            f"*|#dialog_box {base}:focus|color|$dialog-button-focus-label{sfx}",
+            f"*|{base}:focus|color|$on-{role}",
+            f"*|{base}:focus|background|${role}",
+        )
+        covers[f"button.{name}.focus.edge"] = (
+            f"*|#dialog_box {base}:focus|border|block $dialog-button-focus-edge{sfx}",
+            f"*|{base}:focus|border|block ${role}",
+        )
+        covers[f"button.{name}.hover"] = (
+            f"*|{base}:hover|color|$text",
+            f"*|{base}:hover|background|${role}-lighten-2",
+            f"*|#dialog_box {base}:hover|color|$text",
+            f"*|#dialog_box {base}:hover|background|${role}-lighten-2",
+        )
+        covers[f"button.{name}.hover.edge"] = (f"*|{base}:hover|border|block ${role}-lighten-2", f"*|#dialog_box {base}:hover|border|block $dialog-{role}-hover")
+        covers[f"button.{name}.disabled"] = (
+            ("*|#dialog_box Button.-style-flat:disabled|color|auto 50%",) if name == "default" else (f"*|#dialog_box {base}:disabled|color|$dialog-button-label-disabled{sfx}",)
+        )
     return covers
 
 

@@ -18,6 +18,7 @@ WIDTH = 120
 LEFT_PANE = (0, 59)
 RIGHT_PANE = (60, 119)
 FOOTER_LINE = 39
+DIALOG_BUTTON_LINE = 19  # the label row of the sample MessageBox buttons (YES focused, NO unfocused)
 
 
 class Grid:
@@ -69,6 +70,20 @@ def _blank(text: str, offset: int, columns: tuple[int, int] = (0, WIDTH - 1)) ->
     def locate(grid: Grid) -> tuple[int, int]:
         line, column = grid.find(text, columns=columns)
         return line, column + len(text) + offset
+
+    return locate
+
+
+def _button_edge(text: str) -> Locator:
+    """The left frame cell of the dialog button labelled *text*: the nearest block glyph left of its label."""
+
+    def locate(grid: Grid) -> tuple[int, int]:
+        line, column = grid.find(text, line=DIALOG_BUTTON_LINE)
+        for candidate in range(column - 1, -1, -1):
+            cell = grid.cells.get((line, candidate))
+            if cell is not None and cell.char == "█":
+                return line, candidate
+        raise LookupError(f"no frame left of {text!r} on line {line}")
 
     return locate
 
@@ -125,6 +140,10 @@ ROLE_CELLS: dict[str, RoleCell] = {
     "in-f-bg": RoleCell("menu-input", _blank("new-folder", 8), "bg"),
     "btn-f": RoleCell("dialog", _text("Yes"), "bg"),
     "btn-f-t": RoleCell("dialog", _text("Yes"), "fg"),
+    "btn-f-e": RoleCell("dialog", _button_edge("Yes"), "fg"),
+    "btn-n": RoleCell("dialog", _text("No", (0, WIDTH - 1), DIALOG_BUTTON_LINE), "bg"),
+    "btn-n-t": RoleCell("dialog", _text("No", (0, WIDTH - 1), DIALOG_BUTTON_LINE), "fg"),
+    "btn-n-e": RoleCell("dialog", _button_edge("No"), "fg"),
     "err": RoleCell("response", _blank("Do you want to proceed", 30), "bg"),
     "err-fr": RoleCell("error", _text("╭─ Error"), "fg"),
     "errbox": RoleCell("error", _blank("The folder could not be created.", 4), "bg"),

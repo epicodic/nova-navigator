@@ -59,6 +59,7 @@ DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
         "#264A5E": "menu highlight: Selection #3DAEE9 at alpha 0.3 over the menu body",
         "#5ABAEC": "menu highlight frame: mix(focus #3DAEE9, WindowText, 0.15)",
         "#1B4155": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
+        "#535659": "dialog button outline: mix(Button #292C30, ButtonText #FCFCFC, 0.2), breezehelper.cpp:705-706 (default frameContrast)",
     },
     "breeze-classic": {
         "#C6C8C9": "frame outline and separator: mix(Window #EFF0F1, WindowText #232627, 0.2)",
@@ -80,7 +81,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#003847": "input.background",
         "#274642": "editor.selectionBackground",
         "#196E6C": "dropdown.border #2AA19899 over the dropdown background",
-        "#FFFFFF": "R1: list.activeSelectionForeground unset, VS Code draws white",
+        "#FFFFFF": "R1 list.activeSelectionForeground unset, and DEC-76 Q3 button.foreground unset: VS Code draws white",
     },
     "solarized-light": {
         "#DFCA88": "list.activeSelectionBackground",
@@ -90,6 +91,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#D3AF86": "dropdown.border",
         "#B49471": "focusBorder",
         "#AC9D57": "button.background",
+        "#FFFFFF": "DEC-76 Q3: button.foreground unset, VS Code draws white",
     },
 }
 PALETTES = {

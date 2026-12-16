@@ -27,6 +27,10 @@ on-menubar-active = "#FFFFFF"
 input = "#003847"
 on-input = "#93A1A1"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#2AA198"  # button.background (Solarized VS Code port, solid: alpha stripped)
+on-dialog-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+dialog-button-edge = "#2AA198"  # no button.border in the port: the edge is the fill
+dialog-button-ring = "#2AA198"  # focusBorder (Solarized VS Code port, alpha stripped; equals the fill, original renders it so)
 on-error-box = "#FDF6E3"  # analogy (DEC-60): on-fill (base3), on the unchanged dark red fill
 
 [filetype]

@@ -126,3 +126,118 @@ async def test_unfocused_role_button_edge_is_its_muted_fill_unless_dialog_edge_i
         expected = Color.parse("#030303") if given else Color.parse(app.get_css_variables()[f"{variant}-muted"])
         assert button.styles.border_top[1] == expected
         assert button.styles.background == Color.parse(app.get_css_variables()[f"{variant}-muted"])
+
+
+BUTTON_KEYS = {"dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-edge": "#FCFCFC"}
+RING = "#3DAEE9"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_unfocused_button_takes_the_dialog_button_keys(variant: ButtonVariant) -> None:
+    app = _App(_theme(**BUTTON_KEYS), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        button = Button("Go", variant=variant)
+        await app.screen.query_one("#dialog_box").mount(button)
+        await pilot.pause()
+        assert button.styles.background == Color.parse("#FCFCFC")
+        assert button.styles.color == Color.parse("#232627")
+        assert button.styles.border_top[1] == Color.parse("#FCFCFC")  # dialog-button-edge = the fill: no visible frame
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_without_the_button_keys_textuals_variant_colours_are_drawn(name: str, variant: ButtonVariant) -> None:
+    """The defaults reproduce `$<role>-muted` / `$text-<role>` (and `$surface` / `auto 90%` for the default button)."""
+    base = load_themes([shipped_themes_dir()]).themes[name]
+    app = _App(dataclasses.replace(base, name="dialog-scoped"), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        variables = app.get_css_variables()
+        button = Button("Go", variant=variant)
+        await app.screen.query_one("#dialog_box").mount(button)
+        await pilot.pause()
+        outside = Button("Out", variant=variant)  # not inside the dialog box: Textual's own rules
+        await app.screen.mount(outside)
+        await pilot.pause()
+        assert button.styles.background == outside.styles.background
+        assert button.styles.color == outside.styles.color
+        if variant != "default":
+            assert button.styles.background == Color.parse(variables[f"{variant}-muted"])
+            assert button.styles.color == Color.parse(variables[f"text-{variant}"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_dialog_button_keys_do_not_reach_buttons_outside_a_dialog(variant: ButtonVariant) -> None:
+    app = _App(_theme(**BUTTON_KEYS), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        outside = Button("Out", variant=variant)
+        await app.screen.mount(outside)
+        await pilot.pause()
+        assert outside.styles.background != Color.parse("#FCFCFC")
+        assert outside.styles.color != Color.parse("#232627")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_ring_keeps_the_unfocused_fill_and_label_and_draws_the_ring(variant: ButtonVariant) -> None:
+    app = _App(_theme(**BUTTON_KEYS, **{"dialog-button-ring": RING}), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        button = Button("Go", variant=variant)
+        await app.screen.query_one("#dialog_box").mount(button)
+        await pilot.pause()
+        button.focus()
+        await pilot.pause()
+        assert button.styles.background == Color.parse("#FCFCFC")
+        assert button.styles.color == Color.parse("#232627")
+        assert button.styles.border_top[1] == Color.parse(RING)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_without_a_ring_the_focused_button_keeps_the_role_fill(variant: ButtonVariant) -> None:
+    theme = _theme(**BUTTON_KEYS)
+    app = _App(theme, "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        button = Button("Go", variant=variant)
+        await app.screen.query_one("#dialog_box").mount(button)
+        await pilot.pause()
+        button.focus()
+        await pilot.pause()
+        role = "primary" if variant == "default" else variant
+        variables = app.get_css_variables()
+        assert button.styles.background == Color.parse(variables[role])
+        assert button.styles.color == Color.parse(variables[f"on-{role}"])
+        assert button.styles.border_top[1] == Color.parse(variables[f"dialog-{role}"])
+
+
+@pytest.mark.asyncio
+async def test_button_edge_frames_buttons_only_and_dialog_edge_keeps_the_fields() -> None:
+    """`dialog-button-edge` colours the unfocused button frame; an input still takes `dialog-edge` (ACT16, DEC-77)."""
+    app = _App(_theme(**{"dialog-edge": "#030303", "dialog-button-edge": "#0A0B0C"}), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        box = app.screen.query_one("#dialog_box")
+        button, field = Button("Go"), Input()
+        await box.mount(button, field)
+        await pilot.pause()
+        assert button.styles.border_top[1] == Color.parse("#0A0B0C")
+        assert field.styles.border_top[1] == Color.parse("#030303")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
+async def test_absent_button_edge_falls_back_to_the_dialog_edge(variant: ButtonVariant) -> None:
+    app = _App(_theme(**{"dialog-edge": "#030303"}), "default")
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        button = Button("Go", variant=variant)
+        await app.screen.query_one("#dialog_box").mount(button)
+        await pilot.pause()
+        assert button.styles.border_top[1] == Color.parse("#030303")

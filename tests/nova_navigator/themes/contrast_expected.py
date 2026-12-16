@@ -38,11 +38,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.overlay.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
     },
     "mc-classic": {
-        "button.default.normal": Expected("accepted", "TEXT 2.72 < 4.50, #E8F4FD on #1D99F3: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.error.normal": Expected("accepted", "TEXT 1.42 < 4.50, #D57C73 on #4D7CB7: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.primary.normal": Expected("accepted", "TEXT 1.58 < 4.50, #67D2BD on #1CA3D8: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.success.normal": Expected("accepted", "TEXT 1.71 < 4.50, #69E7BC on #1CADD8: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.warning.normal": Expected("accepted", "TEXT 1.96 < 4.50, #FDD288 on #60A3C0: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
+        "button.default.normal.edge": Expected(
+            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
+        ),
+        "button.error.normal.edge": Expected(
+            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
+        ),
+        "button.primary.normal.edge": Expected(
+            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
+        ),
+        "button.success.normal.edge": Expected(
+            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
+        ),
+        "button.warning.normal.edge": Expected(
+            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
+        ),
         "checkbox.focus": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #1CA1DD: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
         "collapsible.title": Expected("accepted", "LABEL 1.80 < 2.30, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "collapsible.title.hover": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #33A3F4: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
@@ -200,10 +210,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.title.sync": Expected("accepted", "LABEL 1.70 < 2.30, #1CDC9A on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "popup.body": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "popup.message": Expected("accepted", "DIM 1.88 < 3.00, #C3ECE4 on #1ABC9C: no original (REQ-21): Nova-only widget or Nova-composed fill: popup"),
-        "popup.message.error": Expected(
-            "accepted",
-            "SEMANTIC 2.27 < 2.40, #BF392B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table",
-        ),
+        "popup.message.error": Expected("accepted", "SEMANTIC 2.27 < 2.40, #BF392B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "popup.title": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.focus": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #1CA1DD: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "select.placeholder": Expected("accepted", "DIM 2.15 < 3.00, #B9DEF9 on #1D99F3: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
@@ -226,10 +233,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "tree.text": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "nord": {
-        "button.default.normal.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "button.error.normal": Expected("accepted", "TEXT 3.78 < 4.50, #D4969C on #59414C: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.primary.normal": Expected("accepted", "TEXT 4.33 < 4.50, #B0D5DF on #495E6B: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.success.normal": Expected("accepted", "TEXT 4.38 < 4.50, #C2D4B3 on #515D56: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
         "datatable.header-hover": Expected("accepted", "TEXT 4.42 < 4.50, #D8DEE9 on #546671: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "dialog.warning.border": Expected("accepted", "FAINT 1.50 < 2.00, #8FBCBB on #AA8E51: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.warning.title": Expected("accepted", "FAINT 1.50 < 2.00, #8FBCBB on #AA8E51: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
@@ -251,7 +254,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.overlay.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "breeze-dark": {
-        "button.error.normal": Expected("accepted", "TEXT 4.40 < 4.50, #E6838D on #572C33: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
         "dialog.error.border": Expected("accepted", "FAINT 1.10 < 2.00, #4C4E51 on #940021: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.error.title": Expected("accepted", "FAINT 1.10 < 2.00, #4C4E51 on #940021: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.success.border": Expected("accepted", "FAINT 1.34 < 2.00, #4C4E51 on #007129: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
@@ -281,9 +283,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "terminal.ansi.bright-red": Expected("accepted", "GRAPHIC 2.80 < 3.00, #C0392B on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "breeze-classic": {
-        "button.primary.normal": Expected("accepted", "TEXT 3.67 < 4.50, #287299 on #B9DCEE: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.success.normal": Expected("accepted", "TEXT 3.96 < 4.50, #19723F on #B3DCC5: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.warning.normal": Expected("accepted", "TEXT 3.85 < 4.50, #A24C00 on #F1CAA8: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
         "dialog.title": Expected("accepted", "TEXT 2.18 < 4.50, #3DAEE9 on #EFF0F1: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.constant.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "editor.token.number.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
@@ -318,6 +317,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.28 < 1.50, #9AC8E0 on #D9DADB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.blurred": Expected("accepted", "LABEL 1.63 < 2.30, #C6C8C9 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.title.sync-focused": Expected("accepted", "LABEL 1.76 < 2.30, #5AD886 on #FCFCFC: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
+        "state.button.default.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
+        ),
+        "state.button.error.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
+        ),
+        "state.button.primary.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
+        ),
+        "state.button.success.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
+        ),
+        "state.button.warning.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
+        ),
         "state.input.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FCFCFC on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "state.select.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FCFCFC on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.inactive": Expected("accepted", "DIM 2.99 < 3.00, #898B8C on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
@@ -327,9 +341,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "toast.edge.warning": Expected("accepted", "GRAPHIC 2.84 < 3.00, #F57400 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: toast"),
     },
     "oxygen": {
-        "button.error.normal": Expected("accepted", "TEXT 4.35 < 4.50, #7E0101 on #CF9392: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.primary.normal": Expected("accepted", "TEXT 3.10 < 4.50, #266E91 on #A7C5D3: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.warning.normal": Expected("accepted", "TEXT 3.60 < 4.50, #745400 on #CAB991: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
+        "button.default.normal.edge": Expected(
+            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
+        ),
+        "button.error.normal.edge": Expected(
+            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
+        ),
+        "button.primary.normal.edge": Expected(
+            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
+        ),
+        "button.success.normal.edge": Expected(
+            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
+        ),
+        "button.warning.normal.edge": Expected(
+            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
+        ),
         "dialog.title": Expected("accepted", "TEXT 1.80 < 4.50, #3AA7DD on #D6D2D0: original renders it so (DEC-58): both colours are values of the original's role table"),
         "hintbar.chord": Expected("accepted", "TEXT 2.60 < 4.50, #AF8000 on #DFDCD9: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "jobs.row.completed.skipped": Expected("accepted", "TEXT 1.96 < 4.50, #AF8000 on #B2C6B5: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
@@ -353,6 +379,26 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.active": Expected("accepted", "GRAPHIC 1.45 < 3.00, #3AA7DD on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.hover": Expected("accepted", "INACTIVE 1.23 < 1.50, #7DB2CC on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.19 < 1.50, #8BB4C8 on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
+        "state.button.default.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
+        ),
+        "state.button.error.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
+        ),
+        "state.button.primary.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
+        ),
+        "state.button.success.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
+        ),
+        "state.button.warning.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
+        ),
         "state.checkbox.focus": Expected("accepted", "STATE ACTIVE ratio 1.17 dE 12.5, #AFC7D3 on #D6D2D0: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
         "state.input.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FFFFFF on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
         "state.select.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FFFFFF on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -365,9 +411,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "terminal.ansi.green": Expected("accepted", "GRAPHIC 2.83 < 3.00, #18B218 on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "oxygen-dark": {
-        "button.default.normal.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "button.error.normal": Expected("accepted", "TEXT 3.48 < 4.50, #D45858 on #531A19: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.success.normal": Expected("accepted", "TEXT 3.93 < 4.50, #569F71 on #1A3A24: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
         "collapsible.title": Expected("accepted", "LABEL 1.24 < 2.30, #000000 on #1E1D1D: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.header-cursor": Expected("accepted", "INACTIVE 1.47 < 1.50, #FFE8DF on #DAC0AD: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "hintbar.chord": Expected("accepted", "TEXT 3.41 < 4.50, #AF8000 on #393532: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
@@ -385,10 +428,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.20 < 3.00, #A61717 on #1E1D1D: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.20 < 3.00, #A61717 on #1E1D1D: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.compare.different.cursor-blurred": Expected("accepted", "LABEL 1.56 < 2.30, #BF0303 on #5E3900: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "popup.message.error": Expected(
-            "accepted",
-            "SEMANTIC 1.85 < 2.40, #BE0303 on #393532: original renders it so (DEC-58): both colours are values of the original's role table",
-        ),
+        "popup.message.error": Expected("accepted", "SEMANTIC 1.85 < 2.40, #BE0303 on #393532: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.overlay.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-magenta": Expected("accepted", "GRAPHIC 2.59 < 3.00, #8E44AD on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -399,9 +439,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "toast.title.warning": Expected("accepted", "TEXT 4.26 < 4.50, #CAAB56 on #4A4542: no original (REQ-21): Nova-only widget or Nova-composed fill: toast"),
     },
     "solarized-dark": {
-        "button.default.normal.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "button.error.normal": Expected("accepted", "TEXT 4.40 < 4.50, #E77775 on #422D33: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.primary.normal": Expected("accepted", "TEXT 4.47 < 4.50, #72C0BB on #0C4E53: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
+        "button.default.normal": Expected(
+            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.error.normal": Expected(
+            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.primary.normal": Expected(
+            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.success.normal": Expected(
+            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.warning.normal": Expected(
+            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
         "checkbox.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
         "collapsible.title.hover": Expected("accepted", "TEXT 3.59 < 4.50, #839496 on #193F49: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.even-row": Expected("accepted", "TEXT 4.26 < 4.50, #839496 on #0A333E: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
@@ -464,6 +516,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "select.overlay.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
         "sidebar.item": Expected("accepted", "TEXT 2.93 < 4.50, #839496 on #274C58: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
+        "state.button.default.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
+        ),
+        "state.button.error.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
+        ),
+        "state.button.primary.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
+        ),
+        "state.button.success.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
+        ),
+        "state.button.warning.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
+        ),
         "tab.disabled": Expected("accepted", "INACTIVE 1.44 < 1.50, #20454E on #002B36: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "tab.inactive": Expected("accepted", "DIM 2.18 < 3.00, #415F66 on #002B36: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.78 < 3.00, #586E75 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -471,9 +538,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "tree.hover": Expected("accepted", "TEXT 4.04 < 4.50, #839496 on #19363F: no original (REQ-21): Nova-only widget or Nova-composed fill: tree"),
     },
     "solarized-light": {
-        "button.default.normal.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "button.primary.normal": Expected("accepted", "TEXT 4.08 < 4.50, #716739 on #E4DBB9: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
-        "button.success.normal": Expected("accepted", "TEXT 4.48 < 4.50, #576400 on #D9DA9E: no original (REQ-21): Nova-only widget or Nova-composed fill: button"),
+        "button.default.normal": Expected(
+            "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.error.normal": Expected(
+            "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.primary.normal": Expected(
+            "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.success.normal": Expected(
+            "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
+        "button.warning.normal": Expected(
+            "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
+        ),
         "checkbox.focus": Expected("accepted", "TEXT 3.34 < 4.50, #657B83 on #E8DFC0: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
         "collapsible.title.hover": Expected("accepted", "TEXT 3.29 < 4.50, #657B83 on #E4DDCC: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.even-row": Expected("accepted", "TEXT 4.26 < 4.50, #657B83 on #FEFAED: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
@@ -618,6 +697,21 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.overlay.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.placeholder": Expected("accepted", "DIM 2.53 < 3.00, #929F9F on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "sidebar.item": Expected("accepted", "TEXT 4.45 < 4.50, #657B83 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
+        "state.button.default.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+        ),
+        "state.button.error.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+        ),
+        "state.button.primary.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+        ),
+        "state.button.success.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+        ),
+        "state.button.warning.focus": Expected(
+            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+        ),
         "state.pane.selected": Expected("accepted", "STATE ACTIVE ratio 1.13 dE 3.0, #EEE8D5 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.active": Expected("accepted", "TEXT 4.12 < 4.50, #657B83 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.disabled": Expected("accepted", "INACTIVE 1.34 < 1.50, #D7D7CB on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
