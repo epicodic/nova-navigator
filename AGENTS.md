@@ -84,7 +84,7 @@ Key documents in `docs/` — read every one whose topic overlaps with your task:
 | `docs/scheduler.md` | Async task scheduler framework — read before touching `scheduler/` or long-running operations |
 | `docs/directory_browser.md` | Directory browser widget design — read before touching `widgets/directory_browser.py` |
 | `docs/terminal.md` | Terminal sub-package architecture — read before touching `terminal/` |
-| `docs/terminal_measurements.md` | Terminal measurement tools (`measure_terminal`, `profile_summary`) — read before measuring terminal performance or touching `tools/measure_terminal.py` |
+| `docs/terminal_measurements.md` | Terminal measurement tools (`measure_terminal`, `profile_summary`) — read before measuring terminal performance or touching `tools/measure_terminal.py`, `tools/profile_summary.py` or `tools/_terminal_workloads.py` |
 | `docs/remote-uri-scheme.md` | `remote://` URI scheme design — read before touching `vfs/` or remote connection handling |
 | `docs/keymap.md` | Keymap system architecture — read before touching `nova_widgets/keymap/`, `nova_navigator/keymap/`, or key-handling code |
 | `docs/user_menu.md` | User menu (F2) config and behaviour — read before touching `usermenu/` |

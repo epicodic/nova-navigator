@@ -1,7 +1,5 @@
 # Terminal Measurements
 
-## Purpose
-
 Two command-line tools measure the performance of the embedded terminal (`nova_navigator/terminal/`) and read profiler reports.
 `measure_terminal` feeds deterministic output into the `Terminal` widget and prints one JSON object with timings.
 `profile_summary` condenses a pyinstrument HTML report into a ranked list of functions.
@@ -40,7 +38,11 @@ The workload text is generated first, so generation time is not part of any metr
 | `--scrollback` | `1000` | Scrollback lines of the `Terminal` |
 | `--profile` | off | `e2e` only: write a pyinstrument HTML report into this directory |
 
+`fullscreen` always draws 40 rows of 120 columns, whatever `--cols` and `--rows` are.
+Those options still size the terminal, so a different size changes how the fixed frames are clipped or padded, not their content.
+
 `--profile` is an option of `e2e`, not a separate subcommand.
+With `phases` it is accepted but silently ignored: no profiler runs and the result has no `profile` key.
 Without it, no profiler runs and the numbers are not distorted by sampling.
 With it, the result gains a `profile` key holding the report path.
 For a quick smoke run, use a small `--size`, for example `--size 2000`.
@@ -73,7 +75,8 @@ Read `rebuild_ms_max` as the cost of a rebuild after a feed.
 
 `e2e` mounts the `Terminal` in a bare Textual app under `App.run_test(size=(cols, rows))`.
 It sizes the pyte screen to the mounted widget, as `Terminal.on_resize` does once the terminal is started.
-The `terminal_cols` in the result is therefore smaller than `--cols` by the width of the vertical scrollbar.
+With scrollback enabled, `terminal_cols` in the result is therefore smaller than `--cols` by the width of the vertical scrollbar gutter.
+With `--scrollback 0` the gutter is absent (`overflow_y` is hidden) and the two are equal.
 
 It then puts every chunk as a `["stdout", chunk]` message on `recv_queue` and lets `Terminal.recv()` drain it, as it would for a real PTY.
 `recv()` is the real code path: sliced feeding, the fast draw path and the rate-limited rebuild all run.
@@ -135,15 +138,18 @@ Measure all four when a change touches the feed path, since a gain on one can hi
 ## Comparing two versions
 
 Run the same commands on both versions, on the same machine, and compare the medians.
-The recommended way is two worktrees, one at the base and one with the change (see the Worktrees section in `AGENTS.md`).
-In each worktree:
+The recommended way is two worktrees, one at the base and one with the change, for example `git worktree add ../nn-base main` next to the checkout that holds the change.
+Write the results to a scratch directory outside the repository.
+In each worktree, with `LABEL` set to `base` or `change`:
 
 ```sh
+mkdir -p /tmp/nn-measure
+LABEL=base   # or: LABEL=change
 for w in plain sgr fullscreen unicode; do
   for i in 1 2 3; do
     uv run measure_terminal e2e --workload $w
   done
-done > e2e-<label>.jsonl
+done > /tmp/nn-measure/e2e-$LABEL.jsonl
 ```
 
 Do the same with `phases` if the change is on the feed or rebuild path.
@@ -188,7 +194,7 @@ The first line shows `wall`, `cpu`, `idle` and `busy` seconds.
 Idle time is the event loop waiting in `select` of `selectors.py`; it is taken out of the ranking.
 `busy` is the rest, so it is the time the loop spent working.
 Each following line is a time in seconds and `function (path:line)`.
-Paths are shortened to start after `site-packages/` or `src/`.
+Paths are shortened to start after `site-packages/` or `src/`; paths inside the standard library (`/python3.12/`) become `stdlib/...`.
 
 - Inclusive time (default) counts a function with everything it calls.
   A function that calls itself recursively is counted once per stack.
@@ -220,7 +226,7 @@ Its process therefore runs with the default GC and no frozen heap.
 
 The effect on lag numbers:
 
-- Gen-2 collections in the harness scan all tracked objects, so they can show up as stalls in `lag_ms_max` and `lag_ms_p95` that `nn` does not have.
+- Gen-2 collections in the harness scan all tracked objects, so they can show up as stalls in `lag_ms_max` and `lag_ms_p95` that are longer than in `nn`, where the frozen start-up heap makes gen-2 collections shorter.
 - The harness process holds far fewer objects than the full application, so each gen-2 pass is shorter than it would be in an unfrozen `nn`.
   The two effects point in different directions, which is why `e2e` lag values are not a prediction of the lag in `nn`.
 - Use them to compare versions of the code with each other, not as an absolute figure for the application.
@@ -233,7 +239,8 @@ Do not mix numbers from a harness that has been changed to call `configure_gc()`
 
 The tool workloads in `src/tools/_terminal_workloads.py` are separate from the ones in `tests/_utils/terminal_workloads.py`.
 The test copy is used by the rendering tests under `tests/terminal/`.
-It exists because test code must not import `tools`.
+It exists because the rendering-test helper modules must not import `nova_navigator` or `tools`, which `test_helper_modules_do_not_import_production_code` in `tests/terminal/test_rendering_reference.py` enforces.
+Tests under `tests/tools/` do import `tools`.
 It is a port, not a re-export: for example its `fullscreen` takes `rows` and `cols` arguments, while the tool version uses fixed constants (40 rows, 120 columns).
 Nothing checks that the two produce the same text, so change a workload in both places if the two should stay comparable.
 `tests/tools/test_terminal_workloads.py` tests only the tool copy.
