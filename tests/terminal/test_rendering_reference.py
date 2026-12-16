@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 from rich.style import Style
@@ -92,8 +93,9 @@ def test_erase_scrollback_clears_history() -> None:
 
 
 @pytest.mark.parametrize("module", [reference_module, workloads_module])
-def test_helper_modules_do_not_import_production_code(module: object) -> None:
-    source = Path(getattr(module, "__file__", "")).read_text(encoding="utf-8")
+def test_helper_modules_do_not_import_production_code(module: ModuleType) -> None:
+    assert module.__file__ is not None
+    source = Path(module.__file__).read_text(encoding="utf-8")
     imported: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):

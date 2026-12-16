@@ -75,7 +75,11 @@ class Harness:
     reference: ReferenceTerminal
 
     def feed(self, data: str) -> None:
-        """Feed ``data`` in chunks to both the production terminal and the reference."""
+        """Feed ``data`` in chunks to both the production terminal and the reference.
+
+        Adapt this feed path (and ``_mounted_terminal``) if production internals change; do not edit
+        ``terminal_rendering_reference.py`` or the comparator.
+        """
         for start in range(0, len(data), CHUNK_SIZE):
             chunk = data[start : start + CHUNK_SIZE]
             self.terminal._process_stdout(chunk)
@@ -93,13 +97,16 @@ async def _mounted_terminal() -> AsyncIterator[Harness]:
     app = TerminalTestApp(terminal)
     async with app.run_test(size=APP_SIZE) as pilot:
         await pilot.pause()
+        # Mirrors Terminal.start without a PTY.
         terminal.send_queue = asyncio.Queue()
         terminal._started = True
         await terminal.on_resize(events.Resize(terminal.size, terminal.size))
-        assert (terminal.ncol, terminal.nrow) == (COLUMNS, LINES)
-        assert terminal.virtual_size.height == terminal.nrow
-        yield Harness(terminal, ReferenceTerminal(terminal.ncol, terminal.nrow, SCROLLBACK))
-        terminal.stop()
+        try:
+            assert (terminal.ncol, terminal.nrow) == (COLUMNS, LINES)
+            assert terminal.virtual_size.height == terminal.nrow
+            yield Harness(terminal, ReferenceTerminal(terminal.ncol, terminal.nrow, SCROLLBACK))
+        finally:
+            terminal.stop()
 
 
 def _production_strips(terminal: Terminal) -> list[Strip]:
@@ -152,7 +159,9 @@ def _assert_equivalent(case: str, production: list[Strip], reference: list[Strip
         assert prod.cell_length == ref.cell_length, f"{case}: row {index} cell length {prod.cell_length} != reference {ref.cell_length}"
         prod_segments = _normalise(prod)
         ref_segments = _normalise(ref)
-        assert prod_segments == ref_segments, f"{case}: row {index} differs\n  production:\n{_describe(prod_segments)}\n  reference:\n{_describe(ref_segments)}"
+        assert prod_segments == ref_segments, (
+            f"{case}: row {index} differs (reference is frozen, see tests/_utils/terminal_rendering_reference.py)\n  production:\n{_describe(prod_segments)}\n  reference:\n{_describe(ref_segments)}"
+        )
 
 
 @pytest.mark.asyncio
@@ -195,11 +204,11 @@ def test_comparator_distinguishes_colour_from_no_style() -> None:
 @pytest.mark.parametrize(
     ("case", "workload", "expect_scrollback"),
     [
-        ("plain", lambda: plain(400), True),
-        ("sgr", lambda: sgr(300), True),
-        ("unicode", lambda: unicode(300), True),
-        ("fullscreen", lambda: fullscreen(10, LINES, COLUMNS), False),
-        ("plain+fullscreen", lambda: plain(150) + fullscreen(10, LINES, COLUMNS), True),
+        pytest.param("plain", lambda: plain(400), True, id="plain"),
+        pytest.param("sgr", lambda: sgr(300), True, id="sgr"),
+        pytest.param("unicode", lambda: unicode(300), True, id="unicode"),
+        pytest.param("fullscreen", lambda: fullscreen(10, LINES, COLUMNS), False, id="fullscreen"),
+        pytest.param("plain+fullscreen", lambda: plain(150) + fullscreen(10, LINES, COLUMNS), True, id="plain+fullscreen"),
     ],
 )
 @pytest.mark.asyncio
