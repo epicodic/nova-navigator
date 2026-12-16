@@ -163,7 +163,17 @@ The Breeze frame is computed, not stated: `mix(Button, ButtonText, 0.2)` (`breez
 Named gaps: Oxygen draws the button as a gradient with a bevel and a shadow and the focus as a glow, so Nova draws the flat `Button` value, the edge equals the fill, and the glow is a flat ring (`mechanism gap`).
 Breeze rounded corners, the default-button tint (`breezehelper.cpp:700-702`) and the hover shade are not drawn (`mechanism gap`).
 
-Nord, Solarized and the Nova themes leave the keys unset in this release.
+The VS Code ports set the buttons from `button.background`, `button.foreground` and `focusBorder`, with the alpha stripped so the colour is solid (`original renders it so`, DEC-70.1).
+Ports set no `button.border`, so the edge is the fill.
+Where a port leaves `button.foreground` unset, the label is VS Code's default, `buttonForeground = Color.white` (`src/vs/platform/theme/common/colors/inputColors.ts` in microsoft/vscode at commit `a38db49981ec29c165b17698ddd30ff44a9e2912`, line 113).
+
+| Theme | `dialog-button` | `on-dialog-button` | `dialog-edge` | `dialog-button-ring` |
+|---|---|---|---|---|
+| `nord` | `#88C0D0` (`button.background`) | `#2E3440` (`button.foreground`) | `#88C0D0` = fill | `#3B4252` (`focusBorder`) |
+| `solarized-dark` | `#2AA198` (`button.background`) | `#FFFFFF` (`button.foreground` unset in the port: VS Code default `Color.white`, DEC-76 Q3) | `#2AA198` = fill | `#2AA198` (`focusBorder`, equal to the fill: `original renders it so`) |
+| `solarized-light` | `#AC9D57` (`button.background`) | `#FFFFFF` (VS Code default, DEC-76 Q3) | `#AC9D57` = fill | `#B49471` (`focusBorder`) |
+
+The Nova themes leave the keys unset in this release (no original).
 
 #### Derived variables
 

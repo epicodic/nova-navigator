@@ -81,7 +81,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#003847": "input.background",
         "#274642": "editor.selectionBackground",
         "#196E6C": "dropdown.border #2AA19899 over the dropdown background",
-        "#FFFFFF": "R1: list.activeSelectionForeground unset, VS Code draws white",
+        "#FFFFFF": "R1 list.activeSelectionForeground unset, and DEC-76 Q3 button.foreground unset: VS Code draws white",
     },
     "solarized-light": {
         "#DFCA88": "list.activeSelectionBackground",
@@ -91,6 +91,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#D3AF86": "dropdown.border",
         "#B49471": "focusBorder",
         "#AC9D57": "button.background",
+        "#FFFFFF": "DEC-76 Q3: button.foreground unset, VS Code draws white",
     },
 }
 PALETTES = {

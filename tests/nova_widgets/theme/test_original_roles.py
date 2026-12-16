@@ -318,6 +318,9 @@ DIALOG_BUTTONS: dict[str, dict[str, str]] = {
     "breeze-classic": {"dialog-button": "#EFF0F1", "on-dialog-button": "#232627", "dialog-edge": "#C6C8C9", "dialog-button-ring": "#3DAEE9"},
     "oxygen": {"dialog-button": "#DFDCD9", "on-dialog-button": "#221F1E", "dialog-edge": "#DFDCD9", "dialog-button-ring": "#3AA7DD"},
     "oxygen-dark": {"dialog-button": "#393532", "on-dialog-button": "#FFEAE1", "dialog-edge": "#393532", "dialog-button-ring": "#F0D5C2"},
+    "nord": {"dialog-button": "#88C0D0", "on-dialog-button": "#2E3440", "dialog-edge": "#88C0D0", "dialog-button-ring": "#3B4252"},
+    "solarized-dark": {"dialog-button": "#2AA198", "on-dialog-button": "#FFFFFF", "dialog-edge": "#2AA198", "dialog-button-ring": "#2AA198"},
+    "solarized-light": {"dialog-button": "#AC9D57", "on-dialog-button": "#FFFFFF", "dialog-edge": "#AC9D57", "dialog-button-ring": "#B49471"},
 }
 
 

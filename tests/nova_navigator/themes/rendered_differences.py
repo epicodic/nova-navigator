@@ -13,10 +13,6 @@ _GRADIENT_TEXT = "consequence of the gradient gap: the original keeps the Window
 DIFFERENCES: dict[str, dict[str, tuple[str, str]]] = {
     "nord": {
         "sel": ("#4C566A", "analogy, port has no marked-row role (DEC-65 Q4): nord3 kept; the nearest port role, list.inactiveSelectionBackground #434C5E, is already the blurred cursor"),
-        "btn-f-e": ("#88C0D0", "ACT16 task 4: the focused frame is drawn in the focus fill; task 4 sets dialog-button-ring to focusBorder #3B4252"),
-        "btn-n": ("#59414C", "ACT16 task 4: the unfocused button takes the variant's muted fill; task 4 sets dialog-button to button.background #88C0D0"),
-        "btn-n-t": ("#D4969C", "ACT16 task 4: the unfocused label is the variant's error text; task 4 sets on-dialog-button to button.foreground #2E3440"),
-        "btn-n-e": ("#59414C", "ACT16 task 4: the frame is drawn in the variant edge; task 4 sets dialog-edge to the fill (no button.border in the port)"),
     },
     "oxygen": {
         "bar-a": ("#3AA7DD", _GRADIENT),
@@ -29,18 +25,5 @@ DIFFERENCES: dict[str, dict[str, tuple[str, str]]] = {
         "bar-a-t": ("#000000", _GRADIENT_TEXT),
         "menu-hl": ("#F0D5C2", _GRADIENT),
         "menu-hl-t": ("#000000", _GRADIENT_TEXT),
-    },
-    "solarized-dark": {
-        "btn-f-t": ("#002B36", "ACT16 task 4: the focused label is the variant text #002B36; task 4 sets on-dialog-button to the VS Code default #FFFFFF (DEC-76 Q3)"),
-        "btn-n": ("#422D33", "ACT16 task 4: the unfocused button takes the variant's muted fill; task 4 sets dialog-button to button.background #2AA198"),
-        "btn-n-t": ("#E77775", "ACT16 task 4: the unfocused label is the variant's error text; task 4 sets on-dialog-button to #FFFFFF (DEC-76 Q3)"),
-        "btn-n-e": ("#422D33", "ACT16 task 4: the frame is drawn in the variant edge; task 4 sets dialog-edge to the fill #2AA198 (no button.border in the port)"),
-    },
-    "solarized-light": {
-        "btn-f-e": ("#AB9D57", "ACT16 task 4: the focused frame is drawn in the focus fill; task 4 sets dialog-button-ring to focusBorder #B49471"),
-        "btn-f-t": ("#002B36", "ACT16 task 4: the focused label is the variant text #002B36; task 4 sets on-dialog-button to the VS Code default #FFFFFF (DEC-76 Q3)"),
-        "btn-n": ("#F3BBAD", "ACT16 task 4: the unfocused button takes the variant's muted fill; task 4 sets dialog-button to button.background #AC9D57"),
-        "btn-n-t": ("#91211F", "ACT16 task 4: the unfocused label is the variant's error text; task 4 sets on-dialog-button to #FFFFFF (DEC-76 Q3)"),
-        "btn-n-e": ("#F3BBAD", "ACT16 task 4: the frame is drawn in the variant edge; task 4 sets dialog-edge to the fill #AC9D57 (no button.border in the port)"),
     },
 }
