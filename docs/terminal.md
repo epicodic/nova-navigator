@@ -239,6 +239,8 @@ Once `_FEED_BUDGET_S` (0.0015 s) is spent, it schedules a rebuild if not drainin
 The budget spans messages, so one turn of `recv()` can cover several messages.
 The first slice is fed without a budget check, so a message of at most `_FEED_SLICE` characters never yields inside the feed.
 If `respawn()` replaces the pyte stream during a yield, the rest of the message is dropped, because it belongs to the old process.
+A message dropped this way does not refresh the prompt snapshot.
+Other synchronous feeds, such as `_end_draining`, can run at a slice yield, exactly as they could between two PTY reads.
 `_draining` is checked at message start: while draining, the message is skipped without being fed.
 When a row is scrolled off the top of the screen, the scroll-off hook appends `_compact_row(...)` to `_history`.
 No `rich.text.Text` or `Style` is built during the feed; see [Scrollback storage](#scrollback-storage).

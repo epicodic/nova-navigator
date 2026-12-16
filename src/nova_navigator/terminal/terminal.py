@@ -107,7 +107,8 @@ _MOUSE_TRACKING_MODES: frozenset[str] = frozenset({"1000", "1002", "1003", "1006
 _BRACKETED_PASTE_MODE = "2004"
 _RECV_DRAIN_LIMIT: int = 100
 # Time-sliced feeding (see ``recv``): chars per pyte feed call, and the CPU budget per event-loop turn before
-# ``recv`` yields. Values from the ACT3 e2e evidence; see docs/terminal.md.
+# ``recv`` yields. The budget bounds the feed work per turn so the UI stays responsive at 60 fps; the slice bounds
+# a single pyte call, which cannot be interrupted. See docs/terminal.md.
 _FEED_SLICE: int = 512
 _FEED_BUDGET_S: float = 0.0015
 _DISPLAY_FPS: float = 60.0
@@ -1221,7 +1222,8 @@ class Terminal(ScrollView, can_focus=True):
         Modes are scanned once over the whole message, so a slice boundary cannot split a mode sequence. The first
         slice is fed without a budget check, so a message of at most ``_FEED_SLICE`` chars never yields here. If the
         pyte stream is replaced during a yield (``respawn``), the rest of the message belongs to the old process and
-        is dropped.
+        is dropped. Other synchronous feeds (for example ``_end_draining``) can run at a slice yield, exactly as they
+        could between two PTY reads.
 
         Args:
             chars: The message text.

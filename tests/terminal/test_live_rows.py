@@ -1,4 +1,4 @@
-"""Tests for the live-row conversion and the dirty-row live cache (ACT3 A3/A4)."""
+"""Tests for the live-row conversion and the dirty-row live cache."""
 
 from __future__ import annotations
 
@@ -135,7 +135,7 @@ def test_dirty_rebuild_after_resize(lines: int, columns: int) -> None:
 def test_dirty_rebuild_after_screen_replacement() -> None:
     terminal = _terminal()
     terminal._process_stdout(FILL_SGR)
-    # What respawn does to the screen (T:1313-1320), without a backend.
+    # What respawn does to the screen (see `Terminal.respawn`), without a backend.
     terminal._screen = TerminalPyteScreen(COLS, ROWS, on_scroll_off=terminal._on_history_line)
     terminal._stream = pyte.Stream(terminal._screen)
     terminal._process_stdout("fresh")

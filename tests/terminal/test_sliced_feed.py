@@ -1,4 +1,4 @@
-"""Tests for the time-sliced stdout feed in Terminal.recv (ACT3 A1)."""
+"""Tests for the time-sliced stdout feed in Terminal.recv."""
 
 from __future__ import annotations
 
@@ -165,7 +165,9 @@ async def test_recv_yields_between_messages_when_budget_spent(monkeypatch: pytes
                 recv_q.put_nowait(["stdout", f"m{n}"])
             await asyncio.sleep(0)
             assert pieces == ["m0"]
-            for _ in range(20):
+            for _ in range(50):
+                if len(pieces) == 5:
+                    break
                 await asyncio.sleep(0)
             assert pieces == ["m0", "m1", "m2", "m3", "m4"]
         finally:
@@ -186,10 +188,71 @@ async def test_draining_is_decided_at_message_start() -> None:
             recv_q.put_nowait(["stdout", "second"])
             await asyncio.sleep(0)  # recv fed the first slice and yielded
             terminal._draining = True
-            for _ in range(20):
+            for _ in range(50):
+                if "line 19" in "\n".join(terminal._screen.display):
+                    break
+                await asyncio.sleep(0)
+            for _ in range(5):  # give the queued "second" message every chance to be fed
                 await asyncio.sleep(0)
             shown = "\n".join(terminal._screen.display)
             assert "line 19" in shown  # the started message was finished
             assert "second" not in shown  # the next message saw _draining at its start
         finally:
             await _stop_recv_only(terminal)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("tiny_slices")
+async def test_recv_drops_message_after_respawn_without_prompt_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
+    terminal = Terminal("/bin/sh", backend=FakePtyBackend(), driver=ZshDriver())
+    app = TerminalTestApp(terminal)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        snapshots: list[int] = []
+        monkeypatch.setattr(terminal, "_refresh_prompt_snapshot", lambda: snapshots.append(1))
+        old_screen = terminal._screen
+        recv_q = await _start_recv_only(terminal)
+        try:
+            recv_q.put_nowait(["stdout", LONG])
+            await asyncio.sleep(0)  # first slice fed, recv yielded
+            terminal._screen = TerminalPyteScreen(COLS, ROWS)
+            terminal._stream = pyte.Stream(terminal._screen)
+            recv_q.put_nowait(["stdout", "after"])
+            for _ in range(50):
+                if "after" in "\n".join(terminal._screen.display):
+                    break
+                await asyncio.sleep(0)
+            assert "after" in "\n".join(terminal._screen.display)
+            assert "line 00" in "\n".join(old_screen.display)
+            assert "line 19" not in "\n".join(old_screen.display)
+            assert "line" not in "\n".join(terminal._screen.display)  # the rest of the old message was dropped
+            assert snapshots == [1]  # only "after" refreshed the snapshot, not the dropped message
+        finally:
+            await _stop_recv_only(terminal)
+            _cancel_rebuild(terminal)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("tiny_slices")
+async def test_recv_cancelled_during_slice_yield_ends_quietly(monkeypatch: pytest.MonkeyPatch) -> None:
+    terminal = Terminal("/bin/sh", backend=FakePtyBackend(), driver=ZshDriver())
+    app = TerminalTestApp(terminal)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        pieces = _count_feeds(terminal, monkeypatch)
+        recv_q = await _start_recv_only(terminal)
+        task = terminal.recv_task_t
+        assert task is not None
+        recv_q.put_nowait(["stdout", LONG])
+        await asyncio.sleep(0)  # first slice fed, recv suspended at the yield
+        assert len(pieces) == 1
+        task.cancel()
+        await asyncio.wait([task])
+        try:
+            assert task.done()
+            assert not task.cancelled()  # recv swallows the cancellation
+            assert task.exception() is None
+            assert len(pieces) == 1  # nothing more was fed
+            assert terminal._rebuild_handle is not None  # the yield scheduled it; recv does not clear it
+        finally:
+            _cancel_rebuild(terminal)
