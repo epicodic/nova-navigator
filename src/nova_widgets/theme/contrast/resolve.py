@@ -132,7 +132,7 @@ def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
         return _optional(theme, "dialog-button-ring", _optional(theme, f"dialog-{base}", (f"ui.{base}",)))
     if focused and "dialog-button-ring" not in theme.ui:
         # the role fill and its text (`on-<role>`)
-        return (f"ui.{base}", *(("ui.foreground", "ui.background", "ui.on-fill") if part == "label" and "on-fill" in theme.ui else ()))
+        return (_derived_keys(f"on-{base}", theme) or ()) if part == "label" else (f"ui.{base}",)
     return fill if part == "fill" else label
 
 

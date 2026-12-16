@@ -109,7 +109,7 @@ The rules are in `Dialog`, `MessageBox`, `ResponseDialog`, the dialogs' list rul
 | `dialog-title` | `$dialog-title` | title in the frame (`border-title-color`) | Textual's `$accent` |
 | `dialog-edge` | `$dialog-edge`, `$dialog-edge-primary`, `$dialog-edge-success`, `$dialog-edge-warning`, `$dialog-edge-error` | blurred edge of inputs, selects and lists, the dropdown frame, and of buttons without `dialog-button-edge`; the checkbox box uses `$on-dialog`; the four role variables are the edge of an unfocused role button | `$surface`; each role variable is the button's own fill, `<role>-muted` (`block $<role>-muted` as Textual draws it) |
 | `dialog-field-edge` | `$dialog-field-edge` | blurred edge of a dialog text field (`Input.dialog-field`); a theme whose original draws no frame sets the field's own fill | `dialog-edge` |
-| `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a focused or hovered default and primary button, and of a focused input, select or checkbox | `primary`; hover is `$primary-hover` |
+| `dialog-primary` | `$dialog-primary`, `$dialog-primary-hover` | edge of a hovered default and primary button, and of a focused input, select or checkbox (a focused button's edge is `$dialog-button-focus-edge`: the `dialog-button-ring`, else this key) | `primary`; hover is `$primary-hover` |
 | `dialog-success`, `dialog-warning`, `dialog-error` | `$dialog-success`, `$dialog-warning`, `$dialog-error` and their `-hover` variables | frame and title of a success, warning or error message box, the edge of the matching focused or hovered button; `dialog-error` also frames and titles the response dialog and the invalid input | the role color; hover is `$success-hover`, `$warning-hover`, `$error-hover` |
 
 Textual's `$accent`, `$primary` and the other role variables pass the theme's color through `lighten(0)`, which can move a channel by one (`#FFA62B` is `#FEA62B`); an absent key draws that value, as `732fa39` did, not the raw `[ui]` color.
@@ -369,7 +369,7 @@ A text field in a dialog that is a plain Textual `Input` (the name and user-menu
 Its blurred edge is `$dialog-field-edge` and its selected text `$field-selection-background` / `$field-selection-foreground`; absent keys give `$dialog-edge` and the input selection, as before.
 `mc-classic` sets them to what mc draws: no frame (the edge is the field's cyan) and the initial text as `inputunchanged` (`#7F8C8D` on cyan, the real render of `mc-real-c-dialog-mkdir` row 17; `inputmark` is only the text the user marks).
 `mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
-Named gap: `Button` and `Checkbox` keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
+Named gap: `Checkbox`, and a `Button` outside a dialog or in a theme without `dialog-button-ring`, keep their focus fill; the ring is not drawn on them, because a flat button's focus fill is its variant colour, not the field fill.
 A button in a dialog takes its fill, label and focus edge from the dialog button keys (see "Dialog button keys").
 A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box` and its text `$on-error-box`.
 
@@ -527,7 +527,7 @@ These are the places where the theme draws the original's role in a different wa
 
 - Gradients (`oxygen`, `oxygen-dark`): the default menu highlight, the menu frame and the menu body are gradients in the original; the theme uses the derived defaults and a flat colour for the body.
 - The highlight frame (`breeze-dark`, `breeze-classic`): the original outlines the whole highlighted row; the terminal draws only the left and right cells.
-- The focus ring of `Button` and `Checkbox` (every theme that sets `focus-ring`, and the state `checkbox.focus` of `mc-classic`, `oxygen`, `solarized-dark` and `solarized-light`): not drawn, because a flat button's focus fill is its variant colour, not the field fill.
+- The focus ring of `Checkbox` and of a `Button` outside a dialog or in a theme without `dialog-button-ring` (every theme that sets `focus-ring`, and the state `checkbox.focus` of `mc-classic`, `oxygen`, `solarized-dark` and `solarized-light`): not drawn, because a flat button's focus fill is its variant colour, not the field fill.
   `Input` and `Select` keep the ring.
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
 - Rounded corners and drop shadows of the originals' frames: a terminal draws square cells, so they are not reproduced.

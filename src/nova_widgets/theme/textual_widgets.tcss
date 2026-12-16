@@ -19,9 +19,6 @@
         background: $dialog-button-fill;
         color: $dialog-button-label;
     }
-    Button.-style-flat:disabled {
-        color: auto 50%;
-    }
     Button.-style-flat.-primary {
         background: $dialog-button-fill-primary;
         color: $dialog-button-label-primary;
@@ -37,6 +34,9 @@
     Button.-style-flat.-error {
         background: $dialog-button-fill-error;
         color: $dialog-button-label-error;
+    }
+    Button.-style-flat:disabled {
+        color: auto 50%;
     }
     Button.-style-flat:focus {
         background: $dialog-button-focus-fill;
