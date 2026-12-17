@@ -30,11 +30,11 @@ def _contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-def test_nova_light_accent_and_warning_are_distinct() -> None:
+def test_nova_light_accent_is_the_warm_nl2_colour_and_readable() -> None:
     ui = _load("nova-light")["ui"]
-    a, w = _rgb(ui["accent"]), _rgb(ui["warning"])
-    distance = sum((x - y) ** 2 for x, y in zip(a, w, strict=True)) ** 0.5
-    assert distance >= 100, f"accent {ui['accent']} and warning {ui['warning']} too close: {distance:.1f}"
+    # DEC-95 NL2: the accent is the warm #9A5B00, deliberately in the warning family, so the
+    # earlier rule "accent distinct from warning" (violet accent) no longer applies.
+    assert ui["accent"].upper() == "#9A5B00"
     assert _contrast(ui["accent"], ui["background"]) >= 4.5
     assert _contrast(ui["warning"], ui["background"]) >= 4.5
 

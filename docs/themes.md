@@ -782,7 +782,7 @@ The ten shipped themes are `nova-dark`, `nova-light`, `mc-classic`, `nord`, `bre
 A user theme with `base = "gruvbox"` is reported as `unknown base 'gruvbox'` and the built-in fallback applies; copy the old values into the user theme file to keep them.
 `nova-dark` mirrors the look of the application before themes existed.
 `nova-light` uses darker `accent`, `warning`, `error` and `success` values than `nova-dark`, so they stay readable on its light background.
-Its `accent` is a purple, distinct from the brown `warning`.
+Its `accent` is the warm brown `#9A5B00` (DEC-95 NL2), deliberately in the same family as `warning`.
 
 ### Originals
 
