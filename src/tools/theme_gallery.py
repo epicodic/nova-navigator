@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import traceback
 from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 
@@ -34,13 +35,13 @@ from tools import theme_screenshots as ts
 type _Scene = Callable[[app_module.NovaNavigator, Pilot[None]], Awaitable[None]]
 
 
-def _focus_by(screen: Screen[object], predicate: Callable[[Widget], bool]) -> Widget:
-    """Focus the first focusable widget of ``screen`` that satisfies ``predicate`` and return it."""
+def _focus_by(screen: Screen[object], predicate: Callable[[Widget], bool], what: str) -> Widget:
+    """Focus the first focusable widget of ``screen`` that satisfies ``predicate`` (described by ``what``) and return it."""
     for widget in screen.query("*"):
         if widget.focusable and predicate(widget):
             screen.set_focus(widget)
             return widget
-    raise RuntimeError("no widget")
+    raise RuntimeError(f"no focusable widget matching {what} on {type(screen).__name__}")
 
 
 async def _to_file(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
@@ -83,20 +84,20 @@ def _copy(kind: str) -> _Scene:
         await pilot.pause(0.3)
         screen = app.screen
         if kind == "follow":
-            _focus_by(screen, lambda w: getattr(w, "id", None) == "follow_links")
+            _focus_by(screen, lambda w: getattr(w, "id", None) == "follow_links", "id=follow_links")
         elif kind == "filtering":
-            _focus_by(screen, lambda w: isinstance(w, CollapsibleTitle))
+            _focus_by(screen, lambda w: isinstance(w, CollapsibleTitle), "CollapsibleTitle")
         elif kind == "filt_input":
-            title = _focus_by(screen, lambda w: isinstance(w, CollapsibleTitle))
+            title = _focus_by(screen, lambda w: isinstance(w, CollapsibleTitle), "CollapsibleTitle")
             assert isinstance(title, CollapsibleTitle)
             await pilot.pause()
             title.action_toggle_collapsible()
             await pilot.pause(0.3)
             screen.set_focus(screen.query_one("#filter_pattern"))
         elif kind == "ok":
-            _focus_by(screen, lambda w: getattr(w, "id", None) == "OK")
+            _focus_by(screen, lambda w: getattr(w, "id", None) == "OK", "id=OK")
         elif kind == "cancel":
-            _focus_by(screen, lambda w: getattr(w, "id", None) == "CANCEL")
+            _focus_by(screen, lambda w: getattr(w, "id", None) == "CANCEL", "id=CANCEL")
         await pilot.pause()
 
     return scene
@@ -107,7 +108,7 @@ def _mkdir(confirm: bool) -> _Scene:
         await pilot.press("f7")
         await pilot.pause(0.3)
         if confirm:
-            _focus_by(app.screen, lambda w: getattr(w, "id", None) == "OK")
+            _focus_by(app.screen, lambda w: getattr(w, "id", None) == "OK", "id=OK")
         await pilot.pause()
 
     return scene
@@ -126,13 +127,13 @@ async def _push_settings(app: app_module.NovaNavigator, pilot: Pilot[None]) -> N
 
 async def _settings_checkbox(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     await _push_settings(app, pilot)
-    _focus_by(app.screen, lambda w: type(w).__name__ == "Checkbox")
+    _focus_by(app.screen, lambda w: type(w).__name__ == "Checkbox", "Checkbox")
     await pilot.pause()
 
 
 async def _settings_select(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     await _push_settings(app, pilot)
-    _focus_by(app.screen, lambda w: isinstance(w, Select))
+    _focus_by(app.screen, lambda w: isinstance(w, Select), "Select")
     await pilot.pause()
 
 
@@ -239,7 +240,11 @@ async def _render_scene(theme: str, name: str, scene: _Scene, work: Path, out: P
                 await pilot.pause()
                 app.apply_theme(theme)
                 await pilot.pause()
-                await scene(app, pilot)
+                try:
+                    await scene(app, pilot)
+                except RuntimeError as error:
+                    message = f"scene {theme}/{name}: {error}"
+                    raise RuntimeError(message) from error
                 await pilot.pause(0.3)
                 theme_dir = out / theme
                 theme_dir.mkdir(parents=True, exist_ok=True)
@@ -283,20 +288,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
     work: Path = args.root if args.root is not None else out / ".work"
+    created = not work.exists()  # a work directory the run did not create keeps what it held; the scenes remove their own roots
     try:
         asyncio.run(_write_gallery(themes, prefixes, work, out))
     finally:
-        if args.root is None:
-            shutil.rmtree(out / ".work", ignore_errors=True)
+        if created:
+            shutil.rmtree(work, ignore_errors=True)
     return 0
 
 
 def run() -> None:
-    """Script entry point: the Textual app leaves worker threads behind, so the process ends with ``os._exit``."""
-    code = main()
-    sys.stdout.flush()
-    sys.stderr.flush()
-    os._exit(code)
+    """Script entry point: the Textual app leaves worker threads behind, so the process ends with ``os._exit``.
+
+    An exception prints its traceback and ends the process with status 1; a usage error keeps its own status.
+    """
+    code = 1
+    try:
+        code = main()
+    except SystemExit as exit_request:
+        code = exit_request.code if isinstance(exit_request.code, int) else 1
+    finally:
+        failure = sys.exception()  # set only while an exception other than the handled SystemExit is on its way out
+        if failure is not None:
+            traceback.print_exception(failure)
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(code)
 
 
 if __name__ == "__main__":
