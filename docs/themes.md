@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`, and the dialog text `on-dialog`, and the ACT18 fix keys `popup-title`, `error-box-title`, `response-frame`, `dialog-button-default`, `dialog-button-default-edge`, `dialog-tab`, `dialog-tab-inactive` and `dialog-tab-inactive-alpha`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`, and the dialog text `on-dialog`, and the ACT18 fix keys `popup-title`, `error-box-title`, `response-frame`, `dialog-button-default`, `dialog-button-default-edge`, `dialog-tab`, `dialog-tab-inactive`, `dialog-tab-inactive-alpha` and `icon-hover`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 70 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup`, `popup-border` and `on-dialog`, plus the eight fix keys of DEC-99 (R2/R3) named above.
+The optional set has 71 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup`, `popup-border` and `on-dialog`, plus the eight fix keys of DEC-99 (R2/R3) named above, plus `icon-hover`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -227,6 +227,7 @@ The tab labels of a dialog (`#dialog_box Tab`, Settings) read from `$dialog-tab`
 | `dialog-tab` | `$dialog-tab` | colour of the active tab label | `$on-dialog` |
 | `dialog-tab-inactive` | `$dialog-tab-inactive` | colour of an idle tab label | `$on-dialog` |
 | `dialog-tab-inactive-alpha` | `$dialog-tab-inactive` | the percentage 0..100 of that colour (a percentage like `focus-fill-alpha`) | `50` |
+| `icon-hover` | `$icon-hover`, the fill of a hovered icon picker cell, used as given (a solid colour; `solarized-light` sets the port's `list.hoverBackground` `#DFCA8844` composited over the dialog fill, json:365/376) | `$accent 15%` |
 
 Nord sets the alpha 40 (`tab.inactiveForeground #D8DEE966`); Solarized dark the tab colours `#D6DBDB` / `#93A1A1` at 100 %; Solarized light `#586E75` / `#586E75` at 50 % (design §3.10).
 
@@ -552,17 +553,17 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 10 | 0 | 0 | 0 | 10 | 0 |
-| `mc-classic` | 170 | 104 | 26 | 1 | 39 | 0 |
+| `mc-classic` | 169 | 103 | 26 | 1 | 39 | 0 |
 | `nord` | 23 | 13 | 2 | 1 | 7 | 0 |
 | `breeze-dark` | 24 | 5 | 15 | 0 | 4 | 0 |
 | `breeze-classic` | 41 | 7 | 19 | 0 | 15 | 0 |
 | `oxygen` | 37 | 14 | 13 | 1 | 9 | 0 |
 | `oxygen-dark` | 25 | 11 | 2 | 0 | 12 | 0 |
 | `solarized-dark` | 62 | 5 | 22 | 1 | 34 | 0 |
-| `solarized-light` | 162 | 62 | 26 | 1 | 73 | 0 |
-| Total | 554 | 221 | 125 | 5 | 203 | 0 |
+| `solarized-light` | 161 | 62 | 26 | 1 | 72 | 0 |
+| Total | 552 | 220 | 125 | 5 | 202 | 0 |
 
-The state findings among the entries are two in `mc-classic`, one in `breeze-classic` (the focused default button against the 20 % default tint), one in `oxygen` and eight in `solarized-light` (the focused `state.button.{default,error,primary,success,warning}.focus`, `state.pane.selected`, `state.checkbox.focus`, `state.icon.hover`).
+The state findings among the entries are two in `mc-classic`, one in `breeze-classic` (the focused default button against the 20 % default tint), one in `oxygen` and seven in `solarized-light` (the focused `state.button.{default,error,primary,success,warning}.focus`, `state.pane.selected`, `state.checkbox.focus`).
 The popup title findings are original pairs: `popup.title` of `mc-classic`, `breeze-classic`, `oxygen` and `solarized-light` is the theme's dialog title on its popup fill (DEC-99 R2); the invisible titles of Nord, Breeze dark and Oxygen dark (1.00, 2.17, 1.10) are gone.
 
 #### Test floors below the shared minimum

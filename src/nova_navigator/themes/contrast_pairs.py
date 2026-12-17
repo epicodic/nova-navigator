@@ -199,7 +199,7 @@ def _inputs() -> Iterator[Pair]:
         "$dialog-edge",
         _DLG,
         _G,
-        "nova_widgets/theme_picker.py:23; nova_widgets/file_dialog.py:274; nova_navigator/dialogs/files_dialog.py:29-50",
+        "nova_widgets/theme_picker.py:23; nova_widgets/file_dialog.py:274",
         tag="boundary",
     )
 
@@ -323,7 +323,7 @@ def _extra() -> Iterator[Pair]:
         flat,
         tag="boundary",
     )
-    yield Pair("listing.text", "file listing: row text", "$foreground", _layers("$surface"), _T, "nova_navigator/dialogs/files_dialog.py:29-50")
+    yield Pair("listing.text", "file listing: row text", "$on-input", _layers("$input"), _T, "nova_navigator/dialogs/files_dialog.py:29-50")
     yield Pair("dialog.muted", "dialog: muted status text", "$on-dialog 75%", _DLG, _D, "nova_navigator/dialogs/icon_picker_dialog.py:76-78")
     goto = "nova_editor/goto_popup.py:131-137"
     yield Pair("popup.message", "goto popup: message text", "$foreground 75%", _PANEL, _D, goto)
@@ -332,7 +332,7 @@ def _extra() -> Iterator[Pair]:
     yield Pair("jobs.row.action", "jobs: row action button", "$on-popup", _layers("$popup-lighten-2"), _T, jobs)
     yield Pair("jobs.row.action.hover", "jobs: row action button, hovered", "$on-popup", _layers("$primary"), _T, jobs)
     yield Pair("icon.cell.selected", "icon picker: selected cell", "$on-primary", _layers("$primary"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:72-74")
-    yield Pair("icon.cell.hover", "icon picker: hovered cell", "$foreground", _layers("$accent 15%"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:68-70")
+    yield Pair("icon.cell.hover", "icon picker: hovered cell", "$foreground", _layers("$icon-hover"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:68-70")
 
 
 COVERS: dict[str, tuple[str, ...]] = {
@@ -365,7 +365,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "menubar.item.active": ("*|MenuBarItem.-active|background|$menubar-active", "*|MenuBarItem.-active|color|$on-menubar-active"),
     "icon.hover": ("*|AnimatedIcon:hover|background|$secondary", "*|AnimatedIcon:hover|color|$on-secondary"),
     "icon.cell.selected": ("*|IconPickerDialog .icon-cell.-selected|background|$primary", "*|IconPickerDialog .icon-cell.-selected|color|$on-primary"),
-    "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$accent 15%",),
+    "icon.cell.hover": ("*|IconPickerDialog .icon-cell:hover|background|$icon-hover",),
     "input.text": (
         "*|Input|background|$input",
         "*|Input|color|$on-input",
@@ -379,6 +379,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "input.field.edge": (
         "*|#dialog_box Input.dialog-field|border|inner $dialog-field-edge",
         "nn.tcss|#dialog_box #destination|border|inner $dialog-field-edge",
+        "*|CopyMoveFilesDialog NoSelectListView|border|inner $dialog-field-edge",
         "nn.tcss|#dialog_box #filter_pattern|border|inner $dialog-field-edge",
     ),
     "input.field.selection": (
@@ -416,11 +417,13 @@ COVERS: dict[str, tuple[str, ...]] = {
     "listing.edge": (
         "*|ConnectToDialog #remote_list|border|inner $dialog-edge",
         "*|EditRemotesDialog #remote_list|border|inner $dialog-edge",
-        "*|CopyMoveFilesDialog NoSelectListView|border|inner $dialog-edge",
         "*|ThemePicker ListView|border|inner $dialog-edge",
         "*|FileDialog _FileListing|border|inner $dialog-edge",
     ),
-    "listing.text": ("*|CopyMoveFilesDialog NoSelectListView|background|$surface",),
+    "listing.text": (
+        "*|CopyMoveFilesDialog NoSelectListView|background|$input",
+        "*|CopyMoveFilesDialog NoSelectListView ListItem|color|$on-input",
+    ),
     "dialog.body": ("*|Dialog #dialog_box|background|$dialog", "*|Dialog #dialog_box|color|$on-dialog"),
     "dialog.border": ("*|Dialog #dialog_box|border|round $dialog-border",),
     "dialog.title": ("*|Dialog #dialog_box|border-title-color|$dialog-title",),

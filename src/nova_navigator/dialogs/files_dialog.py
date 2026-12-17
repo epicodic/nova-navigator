@@ -29,8 +29,12 @@ class CopyMoveFilesDialog(Dialog):
         NoSelectListView {
             height: auto;
             max-height: 7;
-            background: $surface;
-            border: inner $dialog-edge;
+            background: $input;
+            border: inner $dialog-field-edge;
+
+            ListItem {
+                color: $on-input;
+            }
         }
 
         Collapsible {

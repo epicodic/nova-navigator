@@ -544,6 +544,7 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("popup", "#EEE8D5", "json:356 dropdown.background"),
         ("popup-title", "#B58900", f"{SL}:367 list.highlightForeground (R2: the dialog title, Q6)"),
         ("error-box-title", "#586E75", "design §3.10 error/confirm title #586E75 (json:345 input.foreground)"),
+        ("icon-hover", "#EAE0C0", f"{SL}:365 list.hoverBackground #DFCA8844 composited over the dialog fill #EEE8D5 ({SL}:376) (M2)"),
         ("response-frame", "#DC322F", f"{SL}:39 token `invalid` (Q7, T7)"),
         ("dialog", "#EEE8D5", f"{SL}:376 editorWidget.background (design §3.10)"),
         ("on-dialog", "#657B83", f"{SL}:6 foreground (design §3.10)"),

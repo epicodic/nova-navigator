@@ -367,6 +367,11 @@ def _dialog_tabs(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str, s
     return {"dialog-tab": active.hex, "dialog-tab-inactive": f"{inactive.hex} {alpha:g}%"}
 
 
+def _icon_hover(ui: Mapping[str, str]) -> dict[str, str]:
+    """Return the hovered icon picker cell fill: ``icon-hover`` as given, else `$accent 15%` as `.icon-cell:hover` drew before the key existed."""
+    return {"icon-hover": Color.parse(ui["icon-hover"]).hex if "icon-hover" in ui else f"{_role(ui, 'accent').hex} 15%"}
+
+
 def _focus_alpha(ui: Mapping[str, str]) -> float:
     """Return the percentage of the focus colour over a focused field: ``focus-fill-alpha``, else the 25 % of Nova's own `$primary 25%`."""
     return float(ui.get("focus-fill-alpha", _FOCUS_FILL_ALPHA_DEFAULT))
@@ -457,7 +462,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     variables = {name: color.hex for name, color in out.items()}
     # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
     variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
-    variables.update(_focus_tints(ui, foreground) | _dialog_tabs(ui, out))
+    variables.update(_focus_tints(ui, foreground) | _dialog_tabs(ui, out) | _icon_hover(ui))
     variables.update(_dialog_buttons(ui, out))
     variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
     return variables

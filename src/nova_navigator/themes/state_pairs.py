@@ -124,7 +124,7 @@ STATE_PAIRS: tuple[StatePair, ...] = (
     StatePair("state.input.focus", "input: focused vs blurred", SURFACE + _l("$focus-fill"), SURFACE, _A, "nova_widgets/flat_widgets.py:Input:focus", "$focus-frame"),
     StatePair("state.select.focus", "select: focused vs blurred", SURFACE + _l("$focus-fill"), SURFACE, _A, "nova_widgets/flat_widgets.py:Select:focus", "$focus-frame"),
     StatePair("state.checkbox.focus", "checkbox: focused vs blurred", _l("$primary 25%"), _l("$dialog"), _A, "nova_widgets/flat_widgets.py:Checkbox:focus", "$primary"),
-    StatePair("state.icon.hover", "icon picker: hovered cell vs dialog", _l("$accent 15%"), _l("$dialog"), _W, "nova_navigator/dialogs/icon_picker_dialog.py:68-70"),
+    StatePair("state.icon.hover", "icon picker: hovered cell vs dialog", _l("$icon-hover"), _l("$dialog"), _W, "nova_navigator/dialogs/icon_picker_dialog.py:68-70"),
     *(
         StatePair(
             f"state.button.{name}.focus",
