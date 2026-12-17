@@ -162,3 +162,13 @@
 #dialog_box Tab.-active {
     color: $on-dialog;
 }
+
+/* Popup panels: body and text take the popup roles; a framed popup (the default) draws its frame in $popup-border.
+   PopupWidget's own CSS uses $panel and $foreground, so the widget also works under a theme without the popup roles. */
+PopupWidget {
+    background: $popup;
+    color: $on-popup;
+}
+PopupWidget.-framed {
+    border: solid $popup-border;
+}

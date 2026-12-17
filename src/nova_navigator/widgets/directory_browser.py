@@ -253,6 +253,7 @@ class FilterWidget(PopupWidget, can_focus=True):
     ]
     CLOSE_ACTION = PopupWidget.CloseAction.KEEP
     CLOSE_ON_BLUR = False
+    FRAMED = False
 
     DEFAULT_CSS = """
     FilterWidget {
@@ -332,6 +333,7 @@ class GoToPathWidget(PopupWidget, can_focus=True):
     ]
     CLOSE_ACTION = PopupWidget.CloseAction.KEEP
     CLOSE_ON_BLUR = False
+    FRAMED = False
 
     DEFAULT_CSS = """
     GoToPathWidget {

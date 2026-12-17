@@ -57,7 +57,7 @@ def test_theme_variables(theme: ResolvedTheme) -> None:
     assert variables["term-red"] == "#102030"
     derived = derived_variables(theme.ui)
     boost = {"boost", "block-hover-background", *(f"boost-{shade}-{step}" for shade in ("lighten", "darken") for step in (1, 2, 3))}
-    expected = {filetype_variable(key) for key in FILETYPE_KEYS} | {terminal_variable(key) for key in TERMINAL_KEYS} | set(derived) | {"popup"} | boost
+    expected = {filetype_variable(key) for key in FILETYPE_KEYS} | {terminal_variable(key) for key in TERMINAL_KEYS} | set(derived) | {"popup", "popup-lighten-1", "popup-lighten-2"} | boost
     assert set(variables) == expected
     assert variables["on-dialog"] == derived["on-dialog"]
 
@@ -215,3 +215,24 @@ async def test_border_blurred_present_renders_given_value(theme: ResolvedTheme) 
     async with app.run_test() as pilot:
         await pilot.pause()
         assert app.query_one(Static).styles.border_top[1] == Color.parse("#808080")
+
+
+@pytest.mark.parametrize("name", sorted(load_themes([shipped_themes_dir()]).themes))
+def test_popup_lighten_follows_the_panel_shade_when_popup_is_the_panel(name: str) -> None:
+    """Without a popup key `$popup-lighten-N` is what `$panel-lighten-N` was, so Jobs rows and "Clear all" look as before."""
+    resolved = load_themes([shipped_themes_dir()]).themes[name]
+    if "popup" in resolved.ui:
+        pytest.skip("the theme sets its own popup colour")
+    built = build_textual_theme(resolved)
+    textual = built.to_color_system().generate()
+    variables = theme_variables(resolved)
+    assert variables["popup"] == textual["panel"]
+    for step in (1, 2):
+        assert variables[f"popup-lighten-{step}"] == textual[f"panel-lighten-{step}"]
+
+
+def test_popup_lighten_derives_from_the_popup_key(theme: ResolvedTheme) -> None:
+    with_popup = ResolvedTheme(theme.name, theme.dark, {**theme.ui, "popup": "#202020"}, theme.filetype, theme.terminal, theme.syntax)
+    variables = theme_variables(with_popup)
+    assert variables["popup-lighten-1"] == Color.parse("#202020").lighten(0.075).hex
+    assert variables["popup-lighten-2"] == Color.parse("#202020").lighten(0.15).hex

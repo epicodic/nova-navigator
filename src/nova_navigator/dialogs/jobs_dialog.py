@@ -85,18 +85,18 @@ class JobListView(ScrollView, can_focus=False):
         border: none;
         padding: 0;
     }
-    JobListView .job-list--running    { background: $panel; }
+    JobListView .job-list--running    { background: $popup; }
     JobListView .job-list--completed  { background: $success 20%; }
     JobListView .job-list--canceled   { background: $error 15%; }
     JobListView .job-list--failed     { background: $error 20%; }
-    JobListView .job-list--separator  { color: $panel-lighten-2; }
+    JobListView .job-list--separator  { color: $popup-lighten-2; }
     JobListView .job-list--muted      { color: $text-muted; }
     JobListView .job-list--error      { color: $error; }
     JobListView .job-list--skipped    { color: $warning; }
     JobListView .job-list--bar-fill   { color: $primary; }
     JobListView .job-list--bar-complete { color: $success; }
     JobListView .job-list--bar-muted  { color: $primary 20%; }
-    JobListView .job-list--btn        { background: $panel-lighten-2; }
+    JobListView .job-list--btn        { background: $popup-lighten-2; }
     JobListView .job-list--btn-hover  { background: $primary; }
     """
 
@@ -161,7 +161,7 @@ class JobListView(ScrollView, can_focus=False):
             return
         self._cached_theme = current
 
-        # $panel is fully opaque — use it as the compositing base for all blended colors.
+        # $popup is fully opaque — use it as the compositing base for all blended colors.
         panel = self.get_component_styles("job-list--running").background
 
         def composite_bg(name: str) -> Style:
@@ -464,7 +464,7 @@ class JobsDialog(PopupWidget, can_focus=True):
         width: 100%;
         height: 1;
         border: none;
-        background: $panel-lighten-1;
+        background: $popup-lighten-1;
         color: $text-muted;
     }
     """

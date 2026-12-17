@@ -20,6 +20,8 @@ class PopupWidget(CustomBorderMixin, Widget):
 
     Subclass this and implement `compose()` to add content.
     The widget uses `overlay: screen` to position itself in front of all other content.
+    It works under any Textual theme: its own CSS uses Textual's `$panel` and `$foreground`; the Nova stylesheet
+    (`textual_widgets.tcss`) paints it with the popup roles `$popup`, `$on-popup` and `$popup-border`.
     """
 
     DEFAULT_CSS = """
@@ -29,9 +31,9 @@ class PopupWidget(CustomBorderMixin, Widget):
         offset: 0 0;
         width: auto;
         height: auto;
-        background: $popup;
-        color: $on-popup;
-        border: solid $popup-border;
+        background: $panel;
+        color: $foreground;
+        border: solid $foreground;
     }
     """
 
@@ -52,6 +54,7 @@ class PopupWidget(CustomBorderMixin, Widget):
     CLOSE_ACTION: ClassVar[CloseAction] = CloseAction.HIDE
     CLOSE_ON_BLUR: ClassVar[bool] = True
     SHOW_CLOSE_BUTTON: ClassVar[bool] = False
+    FRAMED: ClassVar[bool] = True  # gets the class `-framed`, which the Nova stylesheet paints with `$popup-border`
 
     _close_btn_hovered: bool
     _saved_focus: Widget | None  # Widget to restore focus to on close.
@@ -62,6 +65,7 @@ class PopupWidget(CustomBorderMixin, Widget):
         position: tuple[int, int],
     ) -> None:
         super().__init__()
+        self.set_class(self.FRAMED, "-framed")
         self.offset = position
         self.border_title = title
         self._close_btn_hovered = False
