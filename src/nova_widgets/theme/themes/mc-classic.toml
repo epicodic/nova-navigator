@@ -22,7 +22,7 @@ dialog-title = "#1D99F3"
 dialog-edge = "#232627"
 dialog-button = "#FCFCFC"  # [dialog] _default_ black;lightgray: an unfocused button is black on the dialog background
 on-dialog-button = "#232627"
-dialog-button-edge = "#232627"  # [dialog] _default_ black:45: the colour of the `[< >]` glyphs, the only mark of an unfocused button (E1, Q9)
+dialog-button-edge = "#FCFCFC"  # edge = fill (Nova dark template, flat), DEC-99 R1: mc draws an unfocused button as plain text on the dialog ([dialog] _default_ black;lightgray, default.ini:45), no frame
 dialog-field-edge = "#1ABC9C"  # [core] input black;cyan: mc draws no frame around the field, so the edge is the field's own fill
 dialog-primary = "#1ABC9C"  # focus edge of a dialog control: mc draws a focused button and the input field in cyan ([dialog] dfocus black;cyan, [core] input black;cyan)
 dialog-success = "#1ABC9C"  # [dialog] dfocus:46: mc has one dialog look, every variant is the dfocus fill (M4)

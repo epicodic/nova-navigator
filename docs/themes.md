@@ -125,7 +125,7 @@ Only MC classic sets them, from the mc 4.8.30 default skin (`skins/default.ini`)
 | `dialog-border` | black `#232627` | `[dialog]` `_default_`, foreground black |
 | `dialog-title` | blue `#1D99F3` | `[dialog]` `dtitle = blue;lightgray` |
 | `dialog-edge` | black `#232627` | `[dialog]` `_default_`, foreground black |
-| `dialog-button-edge` | black `#232627` | `[dialog]` `_default_ = black;lightgray` (default.ini:45): the colour of the `[< >]` glyphs, the only mark of an unfocused button (E1, Q9) |
+| `dialog-button-edge` | lightgray `#FCFCFC` = the button fill | `[dialog]` `_default_ = black;lightgray` (default.ini:45): mc draws an unfocused button as plain text on the dialog, so the edge is the fill (DEC-99 R1) |
 | `dialog-button` | lightgray `#FCFCFC` | `[dialog]` `_default_ = black;lightgray`: an unfocused button is drawn on the dialog fill |
 | `on-dialog-button` | black `#232627` | `[dialog]` `_default_`, foreground black |
 | `dialog-primary` | cyan `#1ABC9C` | `[dialog]` `dfocus = black;cyan` (default.ini:46): the edge of a focused dialog control (M4) |
@@ -165,12 +165,12 @@ The KDE themes set the keys from their originals; every value has its source key
 |---|---|---|---|---|
 | `breeze-dark` | `#292C30` (`[Colors:Button]` `BackgroundNormal`) | `#FCFCFC` (`[Colors:Button]` `ForegroundNormal`) | `#292C30` = fill (the `#535659` outline is a shape, B1, DEC-79) | `#2F5367`: Highlight `#3DAEE9` 30 % over the fill (`breezehelper.cpp:678-681`, `Blend_Value` `breezemetrics.h:176`) |
 | `breeze-classic` | `#EFF0F1` (`[Colors:Button]` `BackgroundNormal`) | `#232627` (`[Colors:Button]` `ForegroundNormal`) | `#C6C8C9` computed | `#BADCEF`: Highlight `#3DAEE9` 30 % over the fill (`breezehelper.cpp:678-681`, `breezemetrics.h:176`) |
-| `oxygen` | `#DFDCD9` (`[Colors:Button]` `BackgroundNormal`) | `#221F1E` (`[Colors:Button]` `ForegroundNormal`) | `#3E3C3A` (`calcShadowColor(Button)`, RES1) | `#3AA7DD` (View `DecorationFocus`) |
-| `oxygen-dark` | `#393532` (`[Colors:Button]` `BackgroundNormal`) | `#FFEAE1` (`[Colors:Button]` `ForegroundNormal`) | `#141312` (`calcShadowColor(Button)`, RES1) | `#F0D5C2` (View `DecorationFocus`) |
+| `oxygen` | `#DFDCD9` (`[Colors:Button]` `BackgroundNormal`) | `#221F1E` (`[Colors:Button]` `ForegroundNormal`) | `#DFDCD9` = fill (DEC-99 R1) | `#3AA7DD` (View `DecorationFocus`) |
+| `oxygen-dark` | `#393532` (`[Colors:Button]` `BackgroundNormal`) | `#FFEAE1` (`[Colors:Button]` `ForegroundNormal`) | `#393532` = fill (DEC-99 R1) | `#F0D5C2` (View `DecorationFocus`) |
 
 The Breeze Classic frame is computed, not stated: `mix(Button, ButtonText, 0.2)` (`breezehelper.cpp:705-706`, the default `frameContrast` 0.2, because the `.colors` files have no key for it).
 Breeze Dark has the same outline (`#535659`), but it is a shape of the original's button, so `breeze-dark` sets the edge to the fill.
-The Oxygen frame is `calcShadowColor(Button)` (`oxygenhelper.cpp:319-336`, computed in `evidence/act18/oxygen-shadow-derivation.md`, RES1); the focused button is the View `DecorationFocus` as a fill.
+The Oxygen unfocused button is the flat `Button` slab with edge = fill (DEC-99 R1; the `calcShadowColor(Button)` shadow edge of RES1, `oxygenhelper.cpp:319-336`, is not drawn); the focused button is the View `DecorationFocus` as a fill.
 The labels of a focused button (`on-dialog-button-ring`) are `#FCFCFC` (`breeze-dark`), `#232627` (`breeze-classic`), `#FFFFFF` (`oxygen`, `[Colors:Selection]` `ForegroundNormal`) and `#262423` (`oxygen-dark`).
 Named gaps: Oxygen draws the button as a gradient and the focus as a glow, so Nova draws the flat `Button` value and the glow as the focused fill (`mechanism gap`).
 The Breeze default-button tint (`breezehelper.cpp:700-702`) and the hover shade are not drawn (`mechanism gap`).
@@ -552,7 +552,7 @@ These are the places where the theme draws the original's role in a different wa
 - The focus of `Checkbox` and of a `Button` outside a dialog or in a theme without `dialog-button-ring` (every theme that sets `focus-ring`, and the findings `checkbox.focus` of `mc-classic`, `solarized-dark` and `solarized-light` and `state.checkbox.focus` of `oxygen`): Nova paints no focus colour of the original on them, because a flat button's focus fill is its variant colour, not the field fill.
   A focused `Input` and `Select` take the fill instead (see [Control look](#control-look)).
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
-- Dialog button frames: `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws its frame as the black `[< >]` glyphs (`#232627`), Oxygen's button frame is `calcShadowColor(Button)` (`#3E3C3A`, `#141312` in `oxygen-dark`), and Breeze Dark draws the fill (its outline is a shape).
+- Dialog button frames: `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws an unfocused button as plain text on the dialog (`#FCFCFC`, edge = fill), Oxygen and Oxygen Dark draw the `Button` slab with edge = fill (DEC-99 R1), and Breeze Dark draws the fill (its outline is a shape).
 - Oxygen focus glow (`oxygen`, `oxygen-dark`): the glow is drawn as the focused fill (`dialog-button-ring`), a flat colour instead of the original's gradient and glow (`mechanism gap`).
 - Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
 

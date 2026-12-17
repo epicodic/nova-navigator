@@ -28,7 +28,7 @@ menu-disabled = "#898887"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#393532"  # Button BackgroundNormal (OxygenDark.colors), the flat value of the gradient
 on-dialog-button = "#FFEAE1"  # ButtonText (OxygenDark.colors [Colors:Button] ForegroundNormal)
-dialog-button-edge = "#141312"  # calcShadowColor(Button #393532) (RES1, evidence/act18/oxygen-shadow-derivation.md; oxygenhelper.cpp:319-336)
+dialog-button-edge = "#393532"  # edge = fill (Nova dark template, flat), DEC-99 R1: the slab is Button BackgroundNormal; the calcShadowColor edge (RES1) is not drawn by the original
 dialog-button-ring = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors): the focus glow as the focused fill (not #FFD9BE, DEC-76 Q9)
 focus-fill-alpha = 25  # Nova template: Oxygen has no focus fill in the original (ACT18 design T1)
 on-dialog-button-ring = "#262423"  # [Colors:Selection] ForegroundNormal (OxygenDark.colors)

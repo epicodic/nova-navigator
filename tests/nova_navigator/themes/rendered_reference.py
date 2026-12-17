@@ -64,7 +64,7 @@ REFERENCE: dict[str, dict[str, tuple[str, str]]] = {
         "btn-f-e": ("#1ABC9C", "no frame in the original: edge = fill (dfocus only, default.ini [dialog] :46)"),
         "btn-n": ("#FCFCFC", "default.ini [dialog] _default_ black;lightgray:45 + Konsole-Breeze.colorscheme Color7"),
         "btn-n-t": ("#232627", "default.ini [dialog] _default_:45 black + Konsole-Breeze.colorscheme Color0"),
-        "btn-n-e": ("#232627", "default.ini [dialog] _default_:45: the colour of the `[< >]` glyphs, the only mark of an unfocused button (ACT18 design E1, Q9)"),
+        "btn-n-e": ("#FCFCFC", "default.ini [dialog] _default_:45 black;lightgray: plain text on the dialog, no frame; edge = fill (DEC-99 R1)"),
     },
     "nord": {
         "pane-bg": ("#2E3440", "nord-color-theme.json: editor.background"),
@@ -181,7 +181,7 @@ REFERENCE: dict[str, dict[str, tuple[str, str]]] = {
         "btn-f-e": ("#3AA7DD", "ACT18 design §3.6: edge = fill, no ring (T1)"),
         "btn-n": ("#DFDCD9", "Oxygen.colors:23 Button, flat value (ACT15 convention)"),
         "btn-n-t": ("#221F1E", "Oxygen.colors:31 ButtonText (added, ACT16)"),
-        "btn-n-e": ("#3E3C3A", "RES1: calcShadowColor(Button #DFDCD9), oxygenhelper.cpp:319-336, evidence/act18/oxygen-shadow-derivation.md"),
+        "btn-n-e": ("#DFDCD9", "Oxygen.colors:23 Button: edge = fill (DEC-99 R1; the RES1 calcShadowColor edge is not drawn)"),
     },
     "oxygen-dark": {
         "pane-bg": ("#1E1D1D", "OxygenDark.colors [Colors:View]"),
@@ -211,7 +211,7 @@ REFERENCE: dict[str, dict[str, tuple[str, str]]] = {
         "btn-f-e": ("#F0D5C2", "ACT18 design §3.7: edge = fill, no ring (T1)"),
         "btn-n": ("#393532", "OxygenDark.colors:23 Button, flat value (ACT15 convention)"),
         "btn-n-t": ("#FFEAE1", "OxygenDark.colors:31 ButtonText (added, ACT16)"),
-        "btn-n-e": ("#141312", "RES1: calcShadowColor(Button #393532), oxygenhelper.cpp:319-336, evidence/act18/oxygen-shadow-derivation.md"),
+        "btn-n-e": ("#393532", "OxygenDark.colors:23 Button: edge = fill (DEC-99 R1; the RES1 calcShadowColor edge is not drawn)"),
     },
     "solarized-dark": {
         "pane-bg": ("#002B36", "solarized-dark-color-theme.json: editor.background"),

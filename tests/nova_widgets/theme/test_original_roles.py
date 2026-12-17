@@ -316,11 +316,11 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
 # of the `[< >]` glyphs, Breeze Classic: mix(Button, ButtonText, 0.2), Oxygen: calcShadowColor(Button), RES1); `dialog-button-ring` is the FOCUSED FILL
 # (focus by fill, ACT18 C1), `on-dialog-button-ring` its text. The sources of every value are in SOURCED_VALUES below.
 DIALOG_BUTTONS: dict[str, dict[str, str]] = {
-    "mc-classic": {"dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-edge": "#232627", "dialog-button-ring": "#1ABC9C", "on-dialog-button-ring": "#232627"},
+    "mc-classic": {"dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-edge": "#FCFCFC", "dialog-button-ring": "#1ABC9C", "on-dialog-button-ring": "#232627"},
     "breeze-dark": {"dialog-button": "#292C30", "on-dialog-button": "#FCFCFC", "dialog-button-edge": "#292C30", "dialog-button-ring": "#2F5367", "on-dialog-button-ring": "#FCFCFC"},
     "breeze-classic": {"dialog-button": "#EFF0F1", "on-dialog-button": "#232627", "dialog-button-edge": "#C6C8C9", "dialog-button-ring": "#BADCEF", "on-dialog-button-ring": "#232627"},
-    "oxygen": {"dialog-button": "#DFDCD9", "on-dialog-button": "#221F1E", "dialog-button-edge": "#3E3C3A", "dialog-button-ring": "#3AA7DD", "on-dialog-button-ring": "#FFFFFF"},
-    "oxygen-dark": {"dialog-button": "#393532", "on-dialog-button": "#FFEAE1", "dialog-button-edge": "#141312", "dialog-button-ring": "#F0D5C2", "on-dialog-button-ring": "#262423"},
+    "oxygen": {"dialog-button": "#DFDCD9", "on-dialog-button": "#221F1E", "dialog-button-edge": "#DFDCD9", "dialog-button-ring": "#3AA7DD", "on-dialog-button-ring": "#FFFFFF"},
+    "oxygen-dark": {"dialog-button": "#393532", "on-dialog-button": "#FFEAE1", "dialog-button-edge": "#393532", "dialog-button-ring": "#F0D5C2", "on-dialog-button-ring": "#262423"},
     "nord": {"dialog-button": "#434C5E", "on-dialog-button": "#D8DEE9", "dialog-button-edge": "#434C5E", "dialog-button-ring": "#88C0D0", "on-dialog-button-ring": "#2E3440"},
     "solarized-dark": {"dialog-button": "#196E6C", "on-dialog-button": "#FFFFFF", "dialog-button-edge": "#196E6C", "dialog-button-ring": "#2AA198", "on-dialog-button-ring": "#FFFFFF"},
     "solarized-light": {"dialog-button": "#AC9D57", "on-dialog-button": "#FFFFFF", "dialog-button-edge": "#AC9D57", "dialog-button-ring": "#DFCA88", "on-dialog-button-ring": "#6C6C6C"},
@@ -368,7 +368,7 @@ _BC = "BreezeClassic.colors"
 # ``(variable, expected, source)`` per theme; the source is the design §3 row's own Source column.
 SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
     "mc-classic": (
-        ("dialog-button-edge", "#232627", f"{_MC} [dialog] _default_:45 black: the colour of the `[< >]` glyphs (E1, Q9)"),
+        ("dialog-button-edge", "#FCFCFC", f"{_MC} [dialog] _default_:45 black;lightgray: plain text on the dialog, no frame; edge = fill (DEC-99 R1)"),
         ("dialog-button-focus-fill", "#1ABC9C", f"{_MC}:46 dfocus black;cyan"),
         ("dialog-button-focus-edge", "#1ABC9C", f"{_MC}:46 dfocus: edge = fill"),
         ("dialog-button-focus-label", "#232627", f"{_MC}:46 dfocus black;cyan"),
@@ -426,7 +426,7 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("on-dialog", "#232627", f"{_BC} [Colors:Window] ForegroundNormal"),
     ),
     "oxygen": (
-        ("dialog-button-edge", "#3E3C3A", "RES1: calcShadowColor(Button #DFDCD9), evidence/act18/oxygen-shadow-derivation.md; oxygenhelper.cpp:319-336"),
+        ("dialog-button-edge", "#DFDCD9", "edge = fill: Button BackgroundNormal, Oxygen.colors [Colors:Button] (DEC-99 R1; the RES1 calcShadowColor edge is not drawn)"),
         ("focus-fill-alpha", "25", "Nova template (design §3.6: Oxygen has no focus fill in the original)"),
         ("focus-fill", _blend("#FFFFFF", "#3AA7DD", 0.25), "#3AA7DD 25 % over View #FFFFFF; Oxygen.colors [Colors:View] DecorationFocus"),
         ("dialog-button-focus-fill", "#3AA7DD", "Oxygen.colors [Colors:View] DecorationFocus (the focus glow as fill)"),
@@ -443,7 +443,7 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("popup-border", "#3E3C3A", "frame = the shadow edge (RES1/F1), design §3.6"),
     ),
     "oxygen-dark": (
-        ("dialog-button-edge", "#141312", "RES1: calcShadowColor(Button #393532), evidence/act18/oxygen-shadow-derivation.md; oxygenhelper.cpp:319-336"),
+        ("dialog-button-edge", "#393532", "edge = fill: Button BackgroundNormal, OxygenDark.colors [Colors:Button] (DEC-99 R1; the RES1 calcShadowColor edge is not drawn)"),
         ("focus-fill-alpha", "25", "Nova template (design §3.6/§3.7)"),
         ("focus-fill", _blend("#1E1D1D", "#F0D5C2", 0.25), "#F0D5C2 25 % over View #1E1D1D; OxygenDark.colors [Colors:View] DecorationFocus"),
         ("dialog-button-focus-fill", "#F0D5C2", "OxygenDark.colors [Colors:View] DecorationFocus (not #FFD9BE, DEC-76 Q9)"),
@@ -559,7 +559,7 @@ def test_mc_every_dialog_variant_equals_dfocus() -> None:
     variables = _resolved("mc-classic")
     for suffix in _ROLE_SUFFIXES:
         assert variables[f"dialog-button-fill{suffix}"].upper() == "#FCFCFC", suffix
-        assert variables[f"dialog-button-edge{suffix}"].upper() == "#232627", suffix
+        assert variables[f"dialog-button-edge{suffix}"].upper() == "#FCFCFC", suffix  # edge = fill (DEC-99 R1)
         assert variables[f"dialog-button-focus-fill{suffix}"].upper() == "#1ABC9C", suffix
         assert variables[f"dialog-button-focus-edge{suffix}"].upper() == "#1ABC9C", suffix
         assert variables[f"dialog-button-focus-label{suffix}"].upper() == "#232627", suffix
@@ -578,7 +578,15 @@ def test_no_red_cancel_outside_nova(theme_name: str) -> None:
 
 @pytest.mark.parametrize("theme_name", sorted(load_themes([shipped_themes_dir()]).themes))
 def test_unfocused_button_visible(theme_name: str) -> None:
-    """An unfocused dialog button differs from the dialog fill by its fill or by its edge (S5)."""
+    """An unfocused dialog button differs from the dialog fill by its fill or by its edge (S5).
+
+    Exception: mc-classic. mc draws an unfocused button as plain text on the dialog (default.ini [dialog] _default_
+    black;lightgray, DEC-99 R1), so its fill and edge equal the dialog fill.
+    """
+    if theme_name == "mc-classic":
+        variables = _resolved(theme_name)
+        assert variables["dialog-button-fill"].upper() == variables["dialog-button-edge"].upper() == "#FCFCFC"
+        return
     theme = _load(theme_name)
     variables = _resolved(theme_name)
     dialog = theme.ui.get("dialog", theme.ui["background"]).upper()
