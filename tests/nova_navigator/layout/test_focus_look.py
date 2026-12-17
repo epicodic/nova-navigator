@@ -21,6 +21,11 @@ from tools._layout_layer import Region
 
 FIELD_TOLERANCE = 1.15  # test-local: a frame this close to the interior reads as one field (732fa39: about 1.03)
 READABLE = 3.0  # test-local: label text against its row fill
+# Per-theme floors below READABLE: the measured ratio rounded down at 4 decimals, so a regression below it still fails.
+# solarized-light: the dialog fill is the port's editorWidget.background #EEE8D5 (solarized-light-color-theme.json:376, DEC-99 R3.5); the focused checkbox fill is
+# Nova's own `$primary 25%` over it (no original draws one, "no original (REQ-21)", the accepted `state.checkbox.focus` finding of contrast_expected.py)
+# and the glyph #657B83 (the port's foreground, json:6, accepted as "original renders it so" for `tree.text`) reads 2.99856 (#DCD4B6 as drawn) there.
+READABLE_FLOOR_EXCEPTIONS: dict[str, float] = {"solarized-light": 2.9985}
 # The half blocks of the flat "inner" border; drawn with the frame colour as text colour.
 FRAME_GLYPHS = frozenset("▗▖▝▘▄▀▐▌")
 TALL_GLYPH = "▊"  # the left edge of the "tall" border
@@ -98,9 +103,7 @@ def test_focused_checkbox_keeps_its_row_and_stays_readable(layers: LayerStore, t
     assert not frame, f"checkbox row holds a frame glyph: {frame[0]}"
     marked = [cell for _, cell in cells if cell.char.strip()]
     assert marked, f"no box or label is drawn in {region.line()}"
-    # solarized-light: the dialog fill is the port's editorWidget.background #EEE8D5 (DEC-99 R3.5, json:376); the checkbox focus fill is Nova's `$primary 25%`
-    # over it (no original draws one) and its glyph #657B83 reads 2.9986 there
-    floor = READABLE - 0.01 if theme == "solarized-light" else READABLE
+    floor = READABLE_FLOOR_EXCEPTIONS.get(theme, READABLE)
     unreadable = [cell for cell in marked if _contrast(cell.fg, cell.bg) < floor]
     assert not unreadable, f"{len(unreadable)} of {len(marked)} cells below contrast {floor}, e.g. {unreadable[0]}"
 

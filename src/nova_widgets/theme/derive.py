@@ -174,9 +174,10 @@ def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str
         variables[f"dialog-button-label-disabled{suffix}"] = "auto 50%" if role == "default" or "dialog-button" in ui or "on-dialog-button" in ui else label
         # The unfocused frame: the key when given, else the dialog edge (`dialog-edge` / `dialog-edge-<role>`).
         edge_role = "" if role == "default" else f"-{role}"
-        variables[f"dialog-button-edge{suffix}"] = parse(ui["dialog-button-edge"]).hex if "dialog-button-edge" in ui else out[f"dialog-edge{edge_role}"].hex
+        edge_key = f"dialog-button-edge{suffix}"
+        variables[edge_key] = parse(ui["dialog-button-edge"]).hex if "dialog-button-edge" in ui else out[f"dialog-edge{edge_role}"].hex
         if role == "primary" and "dialog-button-default-edge" in ui:
-            variables[f"dialog-button-edge{suffix}"] = parse(ui["dialog-button-default-edge"]).hex
+            variables[edge_key] = parse(ui["dialog-button-default-edge"]).hex
         variables[f"dialog-button-focus-fill{suffix}"] = ring if ring else _role(ui, base).hex
         variables[f"dialog-button-focus-label{suffix}"] = ring_label if ring else out[f"on-{base}"].hex
         variables[f"dialog-button-focus-edge{suffix}"] = ring if ring else out[f"dialog-{base}"].hex

@@ -7,8 +7,8 @@ from rich.segment import Segment
 from rich.style import Style as RichStyle
 from textual import events, on
 from textual.binding import Binding, BindingType
+from textual.color import Color
 from textual.strip import Strip
-from textual.style import Style as TextualStyle
 from textual.widget import Widget
 
 from .custom_border import CustomBorderMixin
@@ -76,17 +76,12 @@ class PopupWidget(CustomBorderMixin, Widget):
         # Capture focus at mount so close() can restore it after first open.
         self._saved_focus = self.app.focused
 
-    def render_border_top_left(self) -> Strip:
-        """Return the title, drawn in `border-title-color` when the stylesheet sets one (the Nova stylesheet: `$popup-title`), else in the border colour."""
-        title = self._border_title
-        if not title:
-            return Strip.blank(0)
-        _, fg_color = self.styles.border_top
+    def _border_title_color(self) -> Color:
+        """Return the title colour: `border-title-color` when the stylesheet sets one (the Nova stylesheet: `$popup-title`), else the border colour."""
         title_color = self.styles.border_title_color
         if title_color.a > 0:
-            fg_color = title_color
-        _, bg_color = self.background_colors
-        return Strip(title.render_segments(TextualStyle(background=bg_color, foreground=fg_color)))
+            return title_color
+        return super()._border_title_color()
 
     def render_border_top_right(self) -> Strip:
         if not self.SHOW_CLOSE_BUTTON:

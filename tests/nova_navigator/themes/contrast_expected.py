@@ -763,7 +763,9 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "tree.text": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #EEE8D5: original renders it so (DEC-58): both colours are values of the original's role table"),
         "state.checkbox.focus": Expected(
             "accepted",
-            "STATE ACTIVE ratio 1.08 dE 4.5, #E8DFC0 on #EEE8D5: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67); the base is the sourced dialog fill #EEE8D5 (json:376)",
+            "STATE ACTIVE ratio 1.08 dE 4.5, #E8DFC0 on #EEE8D5: no original (REQ-21): the focused checkbox fill is Nova's own `$primary 25%` (Textual `Checkbox:focus`, "
+            "flat_widgets.py), not the port's focusBorder #B49471 (json:334; `focus-ring` colours inputs, selects and buttons only): the port's button.background #AC9D57 "
+            "(json:359) at 25 % over the screen surface #FDF6E3 is #E8DFC0; the blurred base is the sourced dialog fill #EEE8D5 (json:376); no original draws a checkbox focus",
         ),
         "state.icon.hover": Expected(
             "accepted",

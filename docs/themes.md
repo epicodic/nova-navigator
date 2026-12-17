@@ -559,11 +559,21 @@ The table counts both, and every row is `accepted`.
 | `oxygen` | 37 | 14 | 13 | 1 | 9 | 0 |
 | `oxygen-dark` | 25 | 11 | 2 | 0 | 12 | 0 |
 | `solarized-dark` | 62 | 5 | 22 | 1 | 34 | 0 |
-| `solarized-light` | 157 | 57 | 26 | 2 | 72 | 0 |
-| Total | 549 | 216 | 125 | 6 | 202 | 0 |
+| `solarized-light` | 157 | 57 | 26 | 1 | 73 | 0 |
+| Total | 549 | 216 | 125 | 5 | 203 | 0 |
 
 The state findings among the entries are two in `mc-classic`, one in `breeze-classic` (the focused default button against the 20 % default tint), one in `oxygen` and three in `solarized-light` (`state.pane.selected`, `state.checkbox.focus`, `state.icon.hover`).
 The popup title findings are original pairs: `popup.title` of `mc-classic`, `breeze-classic`, `oxygen` and `solarized-light` is the theme's dialog title on its popup fill (DEC-99 R2); the invisible titles of Nord, Breeze dark and Oxygen dark (1.00, 2.17, 1.10) are gone.
+
+#### Test floors below the shared minimum
+
+Two layout tests keep a per-theme floor below their shared minimum, held in a named dict that carries the measured ratio rounded down at four decimals, so any regression below it still fails.
+Neither changes a threshold of the theme check (`contrast_pairs.py`, `contrast.py`).
+
+| Test | Constant | Theme | Floor (shared minimum) | Source |
+|---|---|---|---|---|
+| `tests/nova_navigator/layout/test_focus_look.py` | `READABLE_FLOOR_EXCEPTIONS` | `solarized-light` | 2.9985 (3.0) | the focused checkbox glyph `#657B83` (the port's foreground, `solarized-light-color-theme.json:6`) on Nova's own `$primary 25%` fill (`#DCD4B6` as drawn over the dialog fill `#EEE8D5`, json:376) reads 2.99856; no original draws a checkbox focus, the matching accepted finding is `state.checkbox.focus` ("no original", REQ-21) |
+| `tests/nova_widgets/test_dialog_chrome_roles.py` | `TITLE_FLOOR_EXCEPTIONS` | `mc-classic` | 2.6428 (3.0) | the error and confirm box title `errdtitle` yellow `#FDBC4B` on the `[error]` red `#ED1515` (`default.ini` `[error]`:51-57, DEC-99 R3.2) is what the original draws, 2.64:1; the theme check has no pair for this title, so no entry of `contrast_expected.py` carries it |
 
 #### Named mechanism gaps
 
@@ -863,7 +873,7 @@ Kept, named analogy (no original role): `selected` `#4C566A`, the port has no ma
 The open menu body is `#1C1F22` (the window and view colours mixed), its frame `#4C4E51`, and the highlighted row fill `#264A5E` with outline `#5ABAEC`.
 The menu bar is the window colour `#202326`; the focus colour of inputs and selects is `#3DAEE9`.
 The blurred cursor is `#1B4155`: the inactive selection is the window colour tinted 40 percent toward the selection colour, computed from the scheme (see the blurred cursor paragraph above).
-Named gaps: the highlight frame is drawn only on the row's left and right cells, not around the whole row; the focused dialog button is the Highlight at 30 % over the Button fill (see "Dialog button keys"); the blurred row has no text key of its own, so its text is the best readable colour.
+Named gaps: the highlight frame is drawn only on the row's left and right cells, not around the whole row; the blurred row has no text key of its own, so its text is the best readable colour.
 
 **Error message box text (analogy, DEC-60).** Five themes drew the error box's text in a dark `$on-dialog` on the dark `error-darken-3` fill, which could not be read; they keep the fill (no `error-box`) and set only `on-error-box`, a colour already in their own palette, the light role nearest to the on-fill text (no original draws this box: "no original", REQ-21).
 The ratio is against the fill the theme draws (`error-darken-3`); `nova-dark`, `nord`, `breeze-dark` and `oxygen-dark` read already (8.70, 6.97, 8.97 and 9.85) and set nothing.

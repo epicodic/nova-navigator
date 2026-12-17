@@ -18,7 +18,7 @@ on-cursor = "#262423"
 dialog = "#262423"
 menubar = "#262423"
 focus-ring = "#F0D5C2"
-dialog-primary = "#F0D5C2"  # DecorationFocus: the focus edge of a dialog control, as the ring of the other fields
+dialog-primary = "#F0D5C2"  # DecorationFocus: the focus edge of a dialog control, the colour of the focus fill of the other fields (no ring is drawn)
 cursor-blurred = "#5E3900"
 on-menubar = "#FFE8DF"
 menu = "#262423"
@@ -40,7 +40,7 @@ collapsible = "#262423"  # [Colors:Window] BackgroundNormal (T5)
 on-collapsible = "#FFEAE1"  # design §3.7: ButtonText colour on #262423 (T5)
 popup = "#1E1D1D"  # [Colors:View] BackgroundNormal (T8)
 on-popup = "#FFE6DE"  # [Colors:View] ForegroundNormal
-popup-border = "#141312"  # the shadow edge calcShadowColor (RES1; design §3.6, §3.7)
+popup-border = "#141312"  # the popup frame: Oxygen dark draws a popup in the shadow edge colour calcShadowColor (design §3.6, §3.7, F1); not a button edge, the button edges are flat since DEC-99 R1
 popup-title = "#F0D5C2"  # the dialog title colour of the theme (accent, View DecorationFocus; R2)
 response-frame = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors): the confirm box frame (T7)
 

@@ -40,7 +40,7 @@ collapsible = "#D6D2D0"  # [Colors:Window] BackgroundNormal (T5)
 on-collapsible = "#221F1E"  # [Colors:Window] ForegroundNormal (T5)
 popup = "#FFFFFF"  # [Colors:View] BackgroundNormal (T8)
 on-popup = "#1F1C1B"  # [Colors:View] ForegroundNormal
-popup-border = "#3E3C3A"  # the shadow edge calcShadowColor (RES1; design §3.6)
+popup-border = "#3E3C3A"  # the popup frame: Oxygen draws a popup in the shadow edge colour calcShadowColor (design §3.6, F1); not a button edge, the button edges are flat since DEC-99 R1
 popup-title = "#3AA7DD"  # the dialog title colour of the theme (accent, View DecorationFocus; R2)
 response-frame = "#BF0303"  # [Colors:Window] ForegroundNegative (Oxygen.colors): the confirm box frame (T7)
 

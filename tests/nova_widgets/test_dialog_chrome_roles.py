@@ -27,10 +27,15 @@ from nova_widgets.theme import (
 from nova_widgets.theme.derive import derived_variables
 from nova_widgets.theme.model import ResolvedTheme
 from nova_widgets.theme.wcag import contrast_ratio
+from tests.nova_widgets.theme.key_sets import CHROME_KEYS, NOVA_DERIVED_ADDITIONS
 from tests.nova_widgets.theme.nova_derived_expected import NOVA_DERIVED
 
 _THEMES = load_themes([shipped_themes_dir()]).themes
-_NEW_KEYS = ("collapsible", "on-collapsible", "popup", "on-popup", "popup-border")
+TITLE_FLOOR = 3.0
+# Per-theme floors below TITLE_FLOOR: the measured ratio rounded down at 4 decimals, so a regression below it still fails.
+# mc-classic: errdtitle yellow #FDBC4B on the [error] red #ED1515 (default.ini [error]:51-57, DEC-99 R3.2) is what the original draws;
+# 2.6428:1; the theme check has no pair for the error-box title, so no entry of contrast_expected.py carries it (documented in docs/themes.md).
+TITLE_FLOOR_EXCEPTIONS: dict[str, float] = {"mc-classic": 2.6428}
 _DEC97 = "DEC-97: Nova dark Error title is $foreground on the red fill (was $dialog-error-frame)"
 
 
@@ -95,8 +100,7 @@ async def test_error_and_response_title_never_equals_own_fill(name: str, kind: s
         fill = box.styles.background
         title = box.styles.border_title_color
         assert title.hex != fill.hex, f"{name}/{kind}: title {title.hex} on its own fill"
-        # mc-classic: errdtitle yellow #FDBC4B on the [error] red #ED1515 is 2.64:1 in the original (default.ini [error]:51-57, DEC-99 R3.2, DEC-58)
-        floor = 2.6 if name == "mc-classic" else 3.0
+        floor = TITLE_FLOOR_EXCEPTIONS.get(name, TITLE_FLOOR)
         assert _ratio(title, fill) >= floor, f"{name}/{kind}: title {title.hex} on {fill.hex}"
         variables = app.get_css_variables()
         want = variables["error-box-title"] if kind == "error" else variables["response-title"]
@@ -105,7 +109,7 @@ async def test_error_and_response_title_never_equals_own_fill(name: str, kind: s
 
 def test_defaults_of_the_new_keys_equal_today_for_nova_dark() -> None:
     theme = _THEMES["nova-dark"]
-    assert not set(_NEW_KEYS) & set(theme.ui)
+    assert not set(CHROME_KEYS) & set(theme.ui)
     variables = theme_variables(theme)
     expected = NOVA_DERIVED["nova-dark"]
     assert variables["collapsible"].upper()[:7] == theme.ui["surface"].upper()[:7]
@@ -120,17 +124,10 @@ def test_defaults_of_the_new_keys_equal_today_for_nova_dark() -> None:
 def test_nova_dark_pinned_values_are_unchanged_by_the_new_keys() -> None:
     derived = derived_variables(_THEMES["nova-dark"].ui)
     assert {name: derived[name] for name in NOVA_DERIVED["nova-dark"]} == NOVA_DERIVED["nova-dark"]
-    assert set(derived) - set(NOVA_DERIVED["nova-dark"]) <= set(_NEW_KEYS) | {
-        "popup-title",
-        "error-box-title",
-        "response-title",
-        "response-frame",
-        "dialog-tab",
-        "dialog-tab-inactive",
-    }  # DEC-99 R2/R3 additions
+    assert set(derived) - set(NOVA_DERIVED["nova-dark"]) <= NOVA_DERIVED_ADDITIONS
 
 
-@pytest.mark.parametrize("key", _NEW_KEYS)
+@pytest.mark.parametrize("key", CHROME_KEYS)
 def test_given_new_keys_win(key: str) -> None:
     base = _THEMES["nova-dark"]
     theme = dataclasses.replace(base, ui={**base.ui, key: "#112233"})

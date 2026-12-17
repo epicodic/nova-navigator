@@ -11,12 +11,9 @@ from textual.color import Color
 
 from nova_widgets.theme import load_themes, schema, shipped_themes_dir
 from nova_widgets.theme.derive import derived_variables
+from tests.nova_widgets.theme.key_sets import ACT18_FIX_KEYS as NEW_KEYS
 
 THEMES = load_themes([shipped_themes_dir()]).themes
-NEW_KEYS = (
-    "popup-title", "error-box-title", "response-frame", "dialog-button-default", "dialog-button-default-edge",
-    "dialog-tab", "dialog-tab-inactive", "dialog-tab-inactive-alpha",
-)  # fmt: skip
 
 
 def test_keys_are_optional_ui_keys_and_the_alpha_is_a_percentage() -> None:
@@ -34,7 +31,7 @@ def test_nova_themes_set_none_of_the_keys(name: str) -> None:
 def test_defaults_reproduce_todays_values(name: str) -> None:
     ui = THEMES[name].ui
     variables = derived_variables(ui)
-    accent = Color.parse(ui["accent"]).lighten(0).hex
+    accent = Color.parse(ui["accent"]).lighten(0).hex  # the HLS round trip of Textual's ColorSystem moves a channel by one level; not a no-op
     assert variables["popup-title"] == variables["popup-border"]  # the title was drawn in the border colour
     assert variables["error-box-title"] == variables["on-error-box"]  # MessageBox.-error: border-title-color $on-error-box
     assert variables["response-title"] == variables["on-response-background"]  # ResponseDialog: border-title-color $on-response-background

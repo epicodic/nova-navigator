@@ -121,8 +121,8 @@ def test_expected_ratio_and_colour_match_the_findings(name: str) -> None:
 _ORIGINAL_RENDERS = ": original renders it so (DEC-58)"
 # What the original draws where it gives a colour with its own alpha: the composite over its own ground (the guard below checks the arithmetic).
 # nord: tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267) over editorWidget.background #2E3440 (:56)
-ORIGINAL_ALPHA_COMPOSITES: dict[str, set[str]] = {"nord": {"#727883"}}
-_ALPHA_COMPOSITE_SOURCES: dict[str, tuple[str, str, float]] = {"#727883": ("#D8DEE9", "#2E3440", 0.4)}
+# Keyed by (theme, composite); the value is (top, ground, alpha).
+ORIGINAL_ALPHA_COMPOSITES: dict[tuple[str, str], tuple[str, str, float]] = {("nord", "#727883"): ("#D8DEE9", "#2E3440", 0.4)}
 _HEAD_COLOURS = re.compile(r"(#[0-9A-Fa-f]{6}) on (#[0-9A-Fa-f]{6})")
 
 
@@ -136,7 +136,7 @@ def _original_pool(name: str) -> set[tuple[int, int, int]]:
     The candidates are literals in contrast_roles.py (for Oxygen, the Konsole BlackOnWhite scheme), never read from the theme."""
     hexes = set(ORIGINAL_ROLES.get(name, {}).values())
     hexes |= {role.hex for roles in ROLE_CANDIDATES.get(name, {}).values() for role in roles}
-    hexes |= ORIGINAL_ALPHA_COMPOSITES.get(name, set())
+    hexes |= {composite for theme, composite in ORIGINAL_ALPHA_COMPOSITES if theme == name}
     return {_rgb(hex_value) for hex_value in hexes}
 
 
@@ -172,7 +172,5 @@ def test_original_renders_it_so_colours_are_the_originals_own_values(name: str) 
 
 
 def test_alpha_composites_are_the_arithmetic_of_the_original_values() -> None:
-    for composites in ORIGINAL_ALPHA_COMPOSITES.values():
-        for composite in composites:
-            top, ground, alpha = _ALPHA_COMPOSITE_SOURCES[composite]
-            assert Color.parse(ground).blend(Color.parse(top), alpha).hex.upper() == composite
+    for (_, composite), (top, ground, alpha) in ORIGINAL_ALPHA_COMPOSITES.items():
+        assert Color.parse(ground).blend(Color.parse(top), alpha).hex.upper() == composite

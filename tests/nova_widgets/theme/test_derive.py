@@ -9,6 +9,7 @@ from textual.design import ColorSystem
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.derive import FILL_ROLES, _dialog_buttons, derived_variables
 from nova_widgets.theme.wcag import contrast_ratio
+from tests.nova_widgets.theme.key_sets import NOVA_DERIVED_ADDITIONS
 from tests.nova_widgets.theme.nova_derived_expected import NOVA_DERIVED
 from tests.nova_widgets.theme.nova_light_expected import NOVA_LIGHT_NL_CHANGES
 
@@ -94,9 +95,7 @@ def test_nova_derived_variables_equal_the_pinned_values(name: str) -> None:
     derived = derived_variables(_SHIPPED[name].ui)
     expected = {**NOVA_DERIVED[name], **(NOVA_LIGHT_NL_CHANGES if name == "nova-light" else {})}  # ACT18 NL1-NL4 moved nova-light's palette
     assert {key: derived[key] for key in NOVA_DERIVED[name]} == expected
-    assert set(derived) - set(NOVA_DERIVED[name]) <= {  # ACT18 C4/C7 additions, DEC-99 R2/R3 additions (their defaults are asserted in test_act18_fix_keys.py)
-        "collapsible", "on-collapsible", "on-popup", "popup-border", "popup-title", "error-box-title", "response-title", "response-frame", "dialog-tab", "dialog-tab-inactive",
-    }  # fmt: skip
+    assert set(derived) - set(NOVA_DERIVED[name]) <= NOVA_DERIVED_ADDITIONS
 
 
 def test_absent_cursor_family_uses_textuals_formulas() -> None:

@@ -1,4 +1,5 @@
 from nova_widgets.theme import schema
+from tests.nova_widgets.theme.key_sets import ACT18_FIX_KEYS
 
 
 def test_key_counts() -> None:
@@ -36,16 +37,7 @@ def test_key_counts() -> None:
         "popup-border",
         "on-dialog",
     )
-    act18_fix = (  # DEC-99 R2/R3
-        "popup-title",
-        "error-box-title",
-        "response-frame",
-        "dialog-button-default",
-        "dialog-button-default-edge",
-        "dialog-tab",
-        "dialog-tab-inactive",
-        "dialog-tab-inactive-alpha",
-    )
+    act18_fix = ACT18_FIX_KEYS
     assert (*base, *scoped, *button, *compare, "response-background", *menu, *control, *act18_fix) == schema.UI_OPTIONAL_KEYS
     assert len(schema.UI_OPTIONAL_KEYS) == 70
     assert len(schema.FILETYPE_KEYS) == 13

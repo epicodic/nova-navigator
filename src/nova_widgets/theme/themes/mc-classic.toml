@@ -57,7 +57,7 @@ on-hintbar-key = "#FFFFFF"  # [buttonbar] hotkey white (default.ini:88 white = C
 list-cursor-blurred = "#1ABC9C"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 error-box = "#ED1515"  # [error] _default_ white;red: the red is Konsole Color1 (as response-background)
-dialog-error-frame = "#FFFFFF"  # [error] _default_ white;red: the frame is drawn in the box text colour (the title, errdtitle yellow, is drawn in the frame colour: named gap)
+dialog-error-frame = "#FFFFFF"  # [error] _default_ white;red: the frame is drawn in the box text colour (the title, errdtitle yellow, is `error-box-title`, DEC-99 R3)
 on-error-box = "#FFFFFF"  # [error] _default_ white (default.ini:88 white = Color7Intense)
 dialog-button-ring = "#1ABC9C"  # [dialog] dfocus black;cyan:46: the focused button fill (focus by fill)
 on-dialog-button-ring = "#232627"  # [dialog] dfocus black;cyan:46
