@@ -37,6 +37,8 @@ _STEPS = 50
 _TINT = 0.12
 _STRONG = 0.25
 _FOCUS_TINT_DEFAULT = "5"
+_FOCUS_FILL_ALPHA_DEFAULT = "25"
+_TAB_INACTIVE_ALPHA_DEFAULT = "50"
 # Textual's generated `panel` without a `panel` key (a dark theme adds a boost, see build.theme_variables)
 _PANEL_BLEND = 0.1
 _AUTO_MUTED = "auto 60%"
@@ -117,6 +119,22 @@ def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Colo
     return scoped
 
 
+def _chrome_colors(ui: Mapping[str, str], surface: Color, foreground: Color, out: Mapping[str, Color]) -> dict[str, Color]:
+    """Return the dialog collapsible and popup roles (``popup-title`` is the popup's border title); each falls back to the colour drawn before its key existed.
+
+    ``popup`` itself follows Textual's generated panel when ``panel`` is absent, so ``theme_variables`` sets it.
+    """
+    parse = Color.parse
+    chrome = {
+        "collapsible": parse(ui["collapsible"]) if "collapsible" in ui else surface,
+        "on-collapsible": parse(ui["on-collapsible"]) if "on-collapsible" in ui else out["block-cursor-blurred-foreground"],
+        "on-popup": parse(ui["on-popup"]) if "on-popup" in ui else foreground,
+        "popup-border": parse(ui["popup-border"]) if "popup-border" in ui else foreground,
+    }
+    chrome["popup-title"] = parse(ui["popup-title"]) if "popup-title" in ui else chrome["popup-border"]  # the title was drawn in the border colour
+    return chrome
+
+
 def _text_role(ui: Mapping[str, str], role: str) -> Color:
     """Return Textual's ``$text-<role>``: the contrast text of the background tinted 66% with the role (a flat role button's label)."""
     contrast_text = Color.parse(ui["background"]).get_contrast_text(1.0)
@@ -131,12 +149,15 @@ def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str
     ``on-dialog-button``, else the variant's muted fill and ``$text-<role>``; the default variant keeps ``$surface`` and
     ``auto 90%``). ``dialog-button-label-disabled`` is the label of a disabled button: ``auto 50%`` for the default variant or when either key is set, else the
     unfocused label (Textual dims a role label itself). ``dialog-button-edge`` is the unfocused frame (the key of that name, else the dialog edge,
-    ``dialog-edge`` / ``dialog-edge-<role>``; it frames buttons only). ``dialog-button-focus-fill`` / ``-focus-label`` / ``-focus-edge`` are the focused button: with a
+    ``dialog-edge`` / ``dialog-edge-<role>``; it frames buttons only).
+    ``dialog-button-default`` / ``dialog-button-default-edge`` replace the fill and the edge of the ``-primary`` variant, the accepting button of a
+    dialog (Breeze tints it). ``dialog-button-focus-fill`` / ``-focus-label`` / ``-focus-edge`` are the focused button: with a
     ``dialog-button-ring`` it keeps the unfocused fill and label and draws the ring, else the role fill, its text and the dialog edge.
     """
     parse = Color.parse
     variables: dict[str, str] = {}
     ring = parse(ui["dialog-button-ring"]).hex if "dialog-button-ring" in ui else None
+    ring_label = (parse(ui["on-dialog-button-ring"]) if "on-dialog-button-ring" in ui else _auto(parse(ui["dialog-button-ring"]))).hex if ring else ""
     for role in ("default", "primary", "success", "warning", "error"):
         suffix = "" if role == "default" else f"-{role}"
         base = "primary" if role == "default" else role
@@ -145,15 +166,20 @@ def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str
             label = parse(ui["on-dialog-button"]).hex
         else:
             label = _AUTO_BUTTON if role == "default" else _text_role(ui, role).hex
+        if role == "primary" and "dialog-button-default" in ui:
+            fill = parse(ui["dialog-button-default"]).hex  # the accepting (default) button of a dialog is tinted
         variables[f"dialog-button-fill{suffix}"] = fill
         variables[f"dialog-button-label{suffix}"] = label
         # A disabled button: dimmed when the theme sets the button colours, else the label as Textual dims it itself.
         variables[f"dialog-button-label-disabled{suffix}"] = "auto 50%" if role == "default" or "dialog-button" in ui or "on-dialog-button" in ui else label
         # The unfocused frame: the key when given, else the dialog edge (`dialog-edge` / `dialog-edge-<role>`).
         edge_role = "" if role == "default" else f"-{role}"
-        variables[f"dialog-button-edge{suffix}"] = parse(ui["dialog-button-edge"]).hex if "dialog-button-edge" in ui else out[f"dialog-edge{edge_role}"].hex
-        variables[f"dialog-button-focus-fill{suffix}"] = fill if ring else _role(ui, base).hex
-        variables[f"dialog-button-focus-label{suffix}"] = label if ring else out[f"on-{base}"].hex
+        edge_key = f"dialog-button-edge{suffix}"
+        variables[edge_key] = parse(ui["dialog-button-edge"]).hex if "dialog-button-edge" in ui else out[f"dialog-edge{edge_role}"].hex
+        if role == "primary" and "dialog-button-default-edge" in ui:
+            variables[edge_key] = parse(ui["dialog-button-default-edge"]).hex
+        variables[f"dialog-button-focus-fill{suffix}"] = ring if ring else _role(ui, base).hex
+        variables[f"dialog-button-focus-label{suffix}"] = ring_label if ring else out[f"on-{base}"].hex
         variables[f"dialog-button-focus-edge{suffix}"] = ring if ring else out[f"dialog-{base}"].hex
     return variables
 
@@ -276,14 +302,15 @@ def _control_colors(ui: Mapping[str, str], surface: Color, foreground: Color) ->
     # (0.25 truncates to 3F, which the check then reads as a different fill)
     primary_quarter = _role(ui, "primary").with_alpha(64 / 255)
     ring = parse(ui["focus-ring"]) if "focus-ring" in ui else None
-    # The ring replaces the focus edge and leaves the fill as it is unfocused;
-    # the focus frame is what the state check measures.
+    # A ring colour is the focus colour F: a focused field is F at `focus-fill-alpha` % over its own fill and its edge is that fill
+    # (focus shows by fill, as `$primary 25%` does for a theme without a ring); the focus frame is F, what the state check measures.
+    focus_fill = _opaque(field.blend(ring, _focus_alpha(ui) / 100)) if ring is not None else primary_quarter
     return {
         "input": field,
         "on-input": on_field,
         "footer-key-background": parse(ui["footer-key"]) if "footer-key" in ui else TRANSPARENT,
-        "focus-fill": field if ring is not None else primary_quarter,
-        "focus-edge": ring if ring is not None else primary_quarter,
+        "focus-fill": focus_fill,
+        "focus-edge": focus_fill,
         "focus-frame": ring if ring is not None else _role(ui, "primary"),
     }
 
@@ -316,24 +343,54 @@ def _error_box_colors(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[s
     The fill is `error-darken-3` and the text the dialog's own text colour when the keys are absent, as before the keys existed.
     """
     parse = Color.parse
+    on_box = parse(ui["on-error-box"]) if "on-error-box" in ui else out["on-dialog"]
     return {
         "error-box": parse(ui["error-box"]) if "error-box" in ui else _shade(parse(ui["error"]), -3),
-        "on-error-box": parse(ui["on-error-box"]) if "on-error-box" in ui else out["on-dialog"],
+        "on-error-box": on_box,
         "dialog-error-frame": parse(ui["dialog-error-frame"]) if "dialog-error-frame" in ui else out["dialog-frame-error"],
+        "error-box-title": parse(ui["error-box-title"]) if "error-box-title" in ui else on_box,
+        # The response (confirm) dialog: the title is the error box title when the key is given, else its text; the frame is `$accent`.
+        "response-title": parse(ui["error-box-title"]) if "error-box-title" in ui else out["on-response-background"],
+        "response-frame": parse(ui["response-frame"]) if "response-frame" in ui else _role(ui, "accent"),
     }
+
+
+def _dialog_tabs(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str, str]:
+    """Return the dialog tab label variables: the active colour and the inactive ``<color> <percent>%`` (a theme variable cannot name another).
+
+    Absent keys give what `#dialog_box Tab` drew before: the dialog text, and the dialog text at 50 % when idle.
+    """
+    parse = Color.parse
+    active = parse(ui["dialog-tab"]) if "dialog-tab" in ui else out["on-dialog"]
+    inactive = parse(ui["dialog-tab-inactive"]) if "dialog-tab-inactive" in ui else out["on-dialog"]
+    alpha = float(ui.get("dialog-tab-inactive-alpha", _TAB_INACTIVE_ALPHA_DEFAULT))
+    return {"dialog-tab": active.hex, "dialog-tab-inactive": f"{inactive.hex} {alpha:g}%"}
+
+
+def _focus_alpha(ui: Mapping[str, str]) -> float:
+    """Return the percentage of the focus colour over a focused field: ``focus-fill-alpha``, else the 25 % of Nova's own `$primary 25%`."""
+    return float(ui.get("focus-fill-alpha", _FOCUS_FILL_ALPHA_DEFAULT))
 
 
 def _focus_tints(ui: Mapping[str, str], foreground: Color) -> dict[str, str]:
     """Return the focus tints as written-out ``<color> <percent>%`` strings (a theme variable cannot name another).
 
     ``pane-focus-tint`` is that percentage of the foreground, 5 % when the key is absent, as `background-tint: $foreground 5%` drew it.
-    ``input-focus-tint`` is the tint of a focused dialog text field (`Input.dialog-field`): Textual's own 5 %; a theme with a `focus-ring` draws
-    none, its field keeps the fill it has unfocused (the ring replaces the focus look, as for the pane fields via `$focus-fill`).
+    ``input-focus-tint`` is the tint of a focused dialog text field (`Input.dialog-field`): Textual's own 5 %; a theme with a `focus-ring`
+    tints it with the ring colour at `focus-fill-alpha` %, which is the `$focus-fill` of the pane fields (the existing tint carries the alpha).
     """
+    tint = f"{Color.parse(ui['focus-ring']).hex} {_focus_alpha(ui):g}%" if "focus-ring" in ui else f"{foreground.hex} {_FOCUS_TINT_DEFAULT}%"
     return {
         "pane-focus-tint": f"{foreground.hex} {ui.get('pane-focus-tint', _FOCUS_TINT_DEFAULT)}%",
-        "input-focus-tint": f"{foreground.hex} {0 if 'focus-ring' in ui else _FOCUS_TINT_DEFAULT}%",
+        "input-focus-tint": tint,
     }
+
+
+def _on_dialog(ui: Mapping[str, str], dialog: Color, texts: Sequence[Color], foreground: Color) -> Color:
+    """Return the dialog text: the key, else the best of ``texts`` on a set ``dialog`` fill, else the foreground."""
+    if "on-dialog" in ui:
+        return Color.parse(ui["on-dialog"])
+    return _best(texts, [dialog]) if "dialog" in ui else foreground
 
 
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
@@ -385,9 +442,9 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
 
     dialog = parse(ui["dialog"]) if "dialog" in ui else TRANSPARENT
     out["dialog"] = dialog
-    out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
+    out["on-dialog"] = _on_dialog(ui, dialog, texts, foreground)
 
-    out.update(_dialog_scoped(ui, surface, out))
+    out.update(_dialog_scoped(ui, surface, out) | _chrome_colors(ui, surface, foreground, out))
     response = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
     out["response-background"] = response
     # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill,
@@ -400,7 +457,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     variables = {name: color.hex for name, color in out.items()}
     # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
     variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
-    variables.update(_focus_tints(ui, foreground))
+    variables.update(_focus_tints(ui, foreground) | _dialog_tabs(ui, out))
     variables.update(_dialog_buttons(ui, out))
     variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
     return variables

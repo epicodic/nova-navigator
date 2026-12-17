@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+from pathlib import PurePath
+from typing import ClassVar
+
 import pytest
 from textual.app import App, ComposeResult
+from textual.color import Color
 from textual.geometry import Region
 from textual.widgets import Button
 
 from nova_widgets import PopupWidget
+from nova_widgets.theme import build_textual_theme, load_themes, shipped_themes_dir
 
 
 class _TestPopup(PopupWidget):
@@ -203,13 +208,50 @@ async def test_close_restores_focus_to_saved_widget() -> None:
 async def test_popup_foreground_and_border_follow_the_theme() -> None:
     popup = _TestPopup()
     app = _PopupTestApp(popup)
+    themes = load_themes([shipped_themes_dir()]).themes
+    for name in ("nova-dark", "nova-light"):
+        app.register_theme(build_textual_theme(themes[name]))
     async with app.run_test() as pilot:
         await pilot.pause()
-        app.theme = "textual-dark"
+        app.theme = "nova-dark"
         await pilot.pause()
         dark_color = popup.styles.color
         dark_border = popup.styles.border_top[1]
-        app.theme = "textual-light"
+        app.theme = "nova-light"
         await pilot.pause()
-        assert popup.styles.color != dark_color
-        assert popup.styles.border_top[1] != dark_border
+        assert popup.styles.color != dark_color  # `$on-popup` follows the theme
+        assert popup.styles.border_top[1] != dark_border  # `$popup-border` follows the theme
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("plain_host_defaults")
+async def test_popup_starts_in_a_bare_app_without_the_nova_variables() -> None:
+    """nova_widgets works standalone: Textual's own theme has no `$popup`, `$on-popup` or `$popup-border`."""
+    popup = _TestPopup()
+    app = _PopupTestApp(popup)
+    assert app.theme == "textual-dark"
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert "popup" not in app.theme_variables
+        assert popup.styles.background.hex == Color.parse(app.theme_variables["panel"]).hex
+        assert popup.outer_size.width > 0
+
+
+@pytest.mark.asyncio
+async def test_popup_takes_the_popup_roles_under_a_nova_theme_stylesheet() -> None:
+    from nova_widgets.theme import textual_widgets_css
+
+    class _NovaApp(_PopupTestApp):
+        CSS_PATH: ClassVar[list[str | PurePath]] = [textual_widgets_css()]
+
+    popup = _TestPopup()
+    app = _NovaApp(popup)
+    themes = load_themes([shipped_themes_dir()]).themes
+    app.register_theme(build_textual_theme(themes["nova-dark"]))
+    app.theme = "nova-dark"
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        variables = app.theme_variables
+        assert popup.styles.background.hex == variables["popup"].upper()
+        assert popup.styles.color.hex == variables["on-popup"].upper()
+        assert popup.styles.border_top[1].hex == variables["popup-border"].upper()

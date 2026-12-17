@@ -9,7 +9,9 @@ from textual.design import ColorSystem
 from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.derive import FILL_ROLES, _dialog_buttons, derived_variables
 from nova_widgets.theme.wcag import contrast_ratio
+from tests.nova_widgets.theme.key_sets import NOVA_DERIVED_ADDITIONS
 from tests.nova_widgets.theme.nova_derived_expected import NOVA_DERIVED
+from tests.nova_widgets.theme.nova_light_expected import NOVA_LIGHT_NL_CHANGES
 
 NOVA_DARK = {
     "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
@@ -90,7 +92,10 @@ def test_hover_is_the_role_lightened_twice_as_textual_does(name: str, role: str)
 
 @pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
 def test_nova_derived_variables_equal_the_pinned_values(name: str) -> None:
-    assert derived_variables(_SHIPPED[name].ui) == NOVA_DERIVED[name]
+    derived = derived_variables(_SHIPPED[name].ui)
+    expected = {**NOVA_DERIVED[name], **(NOVA_LIGHT_NL_CHANGES if name == "nova-light" else {})}  # ACT18 NL1-NL4 moved nova-light's palette
+    assert {key: derived[key] for key in NOVA_DERIVED[name]} == expected
+    assert set(derived) - set(NOVA_DERIVED[name]) <= NOVA_DERIVED_ADDITIONS
 
 
 def test_absent_cursor_family_uses_textuals_formulas() -> None:
@@ -289,18 +294,21 @@ def test_absent_ring_keeps_the_role_focus_look(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", THEMES)
-def test_given_ring_keeps_fill_and_label_and_sets_the_edge_of_every_variant(name: str) -> None:
-    variables = derived_variables({**THEMES[name], "dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-ring": "#3DAEE9"})
+def test_given_ring_is_the_focused_fill_and_edge_of_every_variant(name: str) -> None:
+    """Focus shows by fill (ACT18, C1): the ring colour is the focused fill and its edge; the label is `on-dialog-button-ring`."""
+    ui = {**THEMES[name], "dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-ring": "#3DAEE9", "on-dialog-button-ring": "#101112"}
+    variables = derived_variables(ui)
     for suffix in ("", "-primary", "-success", "-warning", "-error"):
-        assert variables[f"dialog-button-focus-fill{suffix}"] == "#FCFCFC"
-        assert variables[f"dialog-button-focus-label{suffix}"] == "#232627"
+        assert variables[f"dialog-button-focus-fill{suffix}"] == "#3DAEE9"
+        assert variables[f"dialog-button-focus-label{suffix}"] == "#101112"
         assert variables[f"dialog-button-focus-edge{suffix}"] == "#3DAEE9"
 
 
-def test_ring_alone_keeps_the_default_unfocused_fill_on_focus() -> None:
+def test_ring_alone_is_the_focused_fill_with_the_automatic_label() -> None:
     variables = derived_variables({**NOVA_DARK, "dialog-button-ring": "#3DAEE9"})
-    assert variables["dialog-button-focus-fill-error"] == variables["dialog-button-fill-error"]
-    assert variables["dialog-button-focus-label-error"] == variables["dialog-button-label-error"]
+    assert variables["dialog-button-focus-fill-error"] == "#3DAEE9"
+    assert variables["dialog-button-focus-edge-error"] == "#3DAEE9"
+    assert variables["dialog-button-focus-label-error"] == variables["dialog-button-focus-label"]
 
 
 @pytest.mark.parametrize("name", THEMES)

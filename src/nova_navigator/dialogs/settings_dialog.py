@@ -23,11 +23,31 @@ class SettingsDialog(Dialog):
     SettingsDialog {
         #dialog_box {
             width: 70%;
-            height: 60%;
+            height: auto;
+            max-height: 90%;
         }
 
         TabbedContent {
-            height: 1fr;
+            height: auto;
+        }
+
+        TabbedContent ContentSwitcher {
+            height: auto;
+        }
+
+        TabPane {
+            height: auto;
+        }
+
+        /* The box grows with its rows up to 90 % of the screen; only past that the pane scrolls, with a visible bar. */
+        ModelEditor {
+            height: auto;
+            max-height: 100%;
+            overflow-y: auto;
+
+            & > Vertical {
+                height: auto;
+            }
         }
     }
     """

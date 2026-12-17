@@ -30,12 +30,27 @@ dialog = "#202326"
 dialog-border = "#4C4E51"
 menubar = "#202326"
 focus-ring = "#3DAEE9"
+focus-fill-alpha = 30  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
 cursor-blurred = "#1B4155"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#292C30"  # Button background (BreezeDark.colors [Colors:Button] BackgroundNormal)
 on-dialog-button = "#FCFCFC"  # ButtonText (BreezeDark.colors [Colors:Button] ForegroundNormal)
-dialog-button-edge = "#535659"  # computed Breeze outline mix(Button, ButtonText, 0.2) (breezehelper.cpp:705-706, default frameContrast 0.2)
-dialog-button-ring = "#3DAEE9"  # Highlight, focus ring (breezehelper.cpp:710-712; DecorationFocus)
+dialog-button-edge = "#292C30"  # edge = fill: the #535659 outline (mix(Button, ButtonText, 0.2), breezehelper.cpp:705-706) is a shape (B1, DEC-79)
+dialog-button-ring = "#2F5367"  # focused button fill: Highlight #3DAEE9 30 % over Button #292C30 (breezehelper.cpp:678-681, Blend_Value breezemetrics.h:176)
+on-dialog-button-ring = "#FCFCFC"  # ButtonText (BreezeDark.colors [Colors:Button] ForegroundNormal)
+error-box = "#202326"  # Breeze message box = Window + red icon (BreezeDark.colors [Colors:Window] BackgroundNormal; B3)
+on-error-box = "#FCFCFC"  # [Colors:Window] ForegroundNormal
+dialog-error-frame = "#DA4453"  # [Colors:Window] ForegroundNegative
+response-background = "#202326"  # [Colors:Window]: the confirm box is the same Window surface (T7)
+collapsible = "#202326"  # [Colors:Window] BackgroundNormal (T5)
+on-collapsible = "#FCFCFC"  # [Colors:Window] ForegroundNormal (T5)
+popup = "#141618"  # [Colors:View] BackgroundNormal (T8)
+on-popup = "#FCFCFC"  # [Colors:View] ForegroundNormal
+popup-border = "#4C4E51"  # frameOutlineColor mix(Window, WindowText, 0.2) (breezehelper.cpp:142-145)
+popup-title = "#3DAEE9"  # the dialog title colour of the theme (accent, Highlight; R2)
+dialog-button-default = "#2D4655"  # default-button tint: Highlight #3DAEE9 20 % over Button #292C30 (breezehelper.cpp:700-702); Cancel stays plain
+dialog-button-default-edge = "#2D4655"  # edge = fill (B1, DEC-79): the tinted fill
+response-frame = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeDark.colors): the confirm box frame (T7)
 
 [filetype]
 default = "#FCFCFC"

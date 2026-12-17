@@ -60,6 +60,8 @@ DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
         "#5ABAEC": "menu highlight frame: mix(focus #3DAEE9, WindowText, 0.15)",
         "#1B4155": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
         "#535659": "dialog button outline: mix(Button #292C30, ButtonText #FCFCFC, 0.2), breezehelper.cpp:705-706 (default frameContrast)",
+        "#2F5367": "focused dialog button fill: Highlight #3DAEE9 at 30 % over Button #292C30, breezehelper.cpp:678-681, Blend_Value breezemetrics.h:176 (ACT18)",
+        "#2D4655": "default dialog button fill: Highlight #3DAEE9 at 20 % over Button #292C30, breezehelper.cpp:700-702 (DEC-99 R3.1)",
     },
     "breeze-classic": {
         "#C6C8C9": "frame outline and separator: mix(Window #EFF0F1, WindowText #232627, 0.2)",
@@ -67,10 +69,18 @@ DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
         "#BCDFF1": "menu highlight: Selection #3DAEE9 at alpha 0.3 over the menu body",
         "#399ACC": "menu highlight frame: mix(focus #3DAEE9, WindowText, 0.15)",
         "#C2E0F5": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
+        "#BADCEF": "focused dialog button fill: Highlight #3DAEE9 at 30 % over Button #EFF0F1, breezehelper.cpp:678-681, Blend_Value breezemetrics.h:176 (ACT18)",
+        "#CBE3EF": "default dialog button fill: Highlight #3DAEE9 at 20 % over Button #EFF0F1, breezehelper.cpp:700-702 (DEC-99 R3.1)",
     },
     # kcolorscheme.cpp:372-390 tint(Window, Selection, 0.4) then ColorEffect 1 with ColorAmount -0.9 (act15/blurred-cursor.md)
-    "oxygen": {"#77CDFF": "inactive selection: tint(#D6D2D0, #43ACE8, 0.4) then the inactive colour effect"},
-    "oxygen-dark": {"#5E3900": "inactive selection: tint(#262423, #F79F52, 0.4) then the inactive colour effect"},
+    "oxygen": {
+        "#77CDFF": "inactive selection: tint(#D6D2D0, #43ACE8, 0.4) then the inactive colour effect",
+        "#3E3C3A": "calcShadowColor(Button #DFDCD9): unfocused dialog button edge and popup frame, oxygenhelper.cpp:319-336 (RES1, evidence/act18/oxygen-shadow-derivation.md)",
+    },
+    "oxygen-dark": {
+        "#5E3900": "inactive selection: tint(#262423, #F79F52, 0.4) then the inactive colour effect",
+        "#141312": "calcShadowColor(Button #393532): unfocused dialog button edge and popup frame, oxygenhelper.cpp:319-336 (RES1, evidence/act18/oxygen-shadow-derivation.md)",
+    },
 }
 # Values the VS Code ports set outside the palette (microsoft/vscode @ ffa69f5 solarized-*-color-theme.json; evidence/originals)
 PORT_VALUES: dict[str, dict[str, str]] = {
@@ -82,9 +92,14 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#274642": "editor.selectionBackground",
         "#196E6C": "dropdown.border #2AA19899 over the dropdown background",
         "#FFFFFF": "R1 list.activeSelectionForeground unset, and DEC-76 Q3 button.foreground unset: VS Code draws white",
+        "#571B26": "inputValidation.errorBackground (error and confirm box fill, ACT18 T7)",
+        "#A92049": "inputValidation.errorBorder (error box frame)",
+        "#FFEAEA": "errorForeground (error box text and title)",
+        "#D6DBDB": "tab.activeForeground (dialog tabs, DEC-99 R3.5; solarized-dark-color-theme.json:461)",
     },
     "solarized-light": {
         "#DFCA88": "list.activeSelectionBackground",
+        "#B58900": "extensionButton.prominentBackground (focused dialog button fill, DEC-99 R4; solarized-light-color-theme.json:485)",
         "#6C6C6C": "list.activeSelectionForeground",
         "#D1CBB8": "list.inactiveSelectionBackground",
         "#DDD6C1": "input.background, panel.border",
@@ -122,7 +137,7 @@ def test_every_value_is_a_published_palette_entry(name: str) -> None:
             ("syntax", theme.syntax),
         )
         for key, value in values.items()
-        if key != "pane-focus-tint"  # a percentage, not a colour (DEC-68.3)
+        if key not in ("pane-focus-tint", "focus-fill-alpha", "dialog-tab-inactive-alpha")  # percentages, not colours (DEC-68.3)
         and value.upper() not in PALETTES[name] | set(DERIVED_BY_FORMULA.get(name, {})) | set(PORT_VALUES.get(name, {}))
     }
     assert stray == {}
@@ -217,6 +232,7 @@ def test_solarized_light_text_on_fills_is_base03() -> None:
     assert _theme("solarized-light").ui["on-fill"] == "#002B36"
 
 
-def test_mc_classic_editor_comments_and_strings_use_the_terminal_green_and_bright_green() -> None:
+def test_mc_classic_editor_comments_are_brown_and_strings_green() -> None:
+    """mc 4.8.30 python.syntax: `context # \\n brown` (:245) and `context " " green` (:251), in the Konsole Breeze palette (ACT18 M6)."""
     syntax = _theme("mc-classic").syntax
-    assert (syntax["comment"], syntax["string"]) == ("#11D116", "#1CDC9A")
+    assert (syntax["comment"], syntax["string"]) == ("#F67400", "#11D116")

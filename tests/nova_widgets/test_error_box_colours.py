@@ -85,7 +85,7 @@ async def test_given_keys_are_drawn() -> None:
         assert box.styles.background.hex == "#112233"
         assert box.styles.color.hex == "#AABBCC"
         assert box.styles.border_top[1].hex == "#445566"
-        assert box.styles.border_title_color.hex == "#445566"
+        assert box.styles.border_title_color.hex == "#AABBCC"  # ACT18 C6: the title is the box text
 
 
 @pytest.mark.asyncio
@@ -106,8 +106,10 @@ def test_every_shipped_error_box_text_is_readable_on_its_fill(name: str) -> None
     assert ratio >= _READABLE, f"{name}: {variables['on-error-box']} on {variables['error-box']} is {ratio:.2f}"
 
 
-def test_nova_dark_sets_none_of_the_keys_and_other_themes_keep_the_fill() -> None:
+def test_nova_dark_sets_none_of_the_keys_and_the_nova_themes_keep_the_fill() -> None:
     assert not {"error-box", "on-error-box", "dialog-error-frame"} & set(_THEMES["nova-dark"].ui)
+    for name in ("nova-dark", "nova-light"):  # ACT18 task 5: every original-based theme sets its own error surface (design §3, T7)
+        assert "error-box" not in _THEMES[name].ui, name
     for name in SHIPPED_ORDER:
-        if name != "mc-classic":
-            assert "error-box" not in _THEMES[name].ui, name
+        if name not in ("nova-dark", "nova-light"):
+            assert "error-box" in _THEMES[name].ui, name

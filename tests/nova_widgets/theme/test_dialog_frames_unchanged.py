@@ -27,8 +27,12 @@ E6FB85A_FRAMES: dict[str, tuple[str, str]] = {
 # the unfocused role button frames of the themes that set no `dialog-button-edge` (their button frames are not touched)
 E6FB85A_ROLE_EDGES: dict[str, dict[str, str]] = {
     "nova-dark": {"primary": "#0C304C", "success": "#24452E", "warning": "#593E19", "error": "#441E27"},
-    "nova-light": {"primary": "#A7BCCB", "success": "#AEC6B5", "warning": "#CBBDA7", "error": "#D9AFB8"},
+    # primary: ACT18 NL1 moved the role to #0178D4 (e6fb85a: #A7BCCB)
+    "nova-light": {"primary": "#A7CBE6", "success": "#AEC6B5", "warning": "#CBBDA7", "error": "#D9AFB8"},
 }
+# ACT18 task 5: the dialog text field edge is the field fill where the original has no frame of its own (design §3.8-3.10: Nord input.border = input.background,
+# Solarized edge = fill); the dialog edge of the input, select and list stays as it was
+ACT18_FIELD_EDGES: dict[str, str] = {"nord": "#3B4252", "solarized-dark": "#003847", "solarized-light": "#DDD6C1"}
 THEMES = load_themes([shipped_themes_dir()]).themes
 
 
@@ -39,7 +43,8 @@ def test_every_shipped_theme_is_covered() -> None:
 @pytest.mark.parametrize("name", sorted(E6FB85A_FRAMES))
 def test_input_select_and_list_frames_equal_e6fb85a(name: str) -> None:
     variables = derived_variables(THEMES[name].ui)
-    assert (variables["dialog-edge"].upper(), variables["dialog-field-edge"].upper()) == E6FB85A_FRAMES[name]
+    expected_edge, expected_field = E6FB85A_FRAMES[name]
+    assert (variables["dialog-edge"].upper(), variables["dialog-field-edge"].upper()) == (expected_edge, ACT18_FIELD_EDGES.get(name, expected_field))
 
 
 @pytest.mark.parametrize("name", sorted(E6FB85A_ROLE_EDGES))

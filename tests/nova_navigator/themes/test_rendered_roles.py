@@ -99,5 +99,5 @@ def test_dialog_input_is_drawn_in_the_themes_input_colours(renders: dict[str, di
     field, text = variables["input"].upper(), variables["on-input"].upper()
     assert sample_role("in", renders[theme]) == field
     assert sample_role("in-t", renders[theme]) == text
-    if "focus-ring" in _THEMES[theme].ui:  # a ring replaces the focus fill; without one the focused field is tinted
-        assert sample_role("in-f-bg", renders[theme]) == field
+    if "focus-ring" in _THEMES[theme].ui:  # the focused field is the ring colour at `focus-fill-alpha` % over the field (ACT18, C2)
+        assert sample_role("in-f-bg", renders[theme]) == variables["focus-fill"].upper()

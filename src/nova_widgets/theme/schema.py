@@ -56,8 +56,24 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "error-box",
     "on-error-box",
     "dialog-error-frame",
+    "on-dialog-button-ring",
+    "focus-fill-alpha",
+    "collapsible",
+    "on-collapsible",
+    "popup",
+    "on-popup",
+    "popup-border",
+    "on-dialog",
+    "popup-title",
+    "error-box-title",
+    "response-frame",
+    "dialog-button-default",
+    "dialog-button-default-edge",
+    "dialog-tab",
+    "dialog-tab-inactive",
+    "dialog-tab-inactive-alpha",
 )
-UI_PERCENT_KEYS: tuple[str, ...] = ("pane-focus-tint",)  # optional [ui] keys that hold a percentage 0..100, not a color
+UI_PERCENT_KEYS: tuple[str, ...] = ("pane-focus-tint", "focus-fill-alpha", "dialog-tab-inactive-alpha")  # optional [ui] keys that hold a percentage 0..100, not a color
 
 FILETYPE_KEYS: tuple[str, ...] = (
     "default", "video", "image", "python", "archive", "pdf", "deb", "audio", "cpp", "text", "model", "executable", "broken-symlink",

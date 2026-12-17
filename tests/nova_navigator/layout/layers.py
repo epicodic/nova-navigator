@@ -21,6 +21,7 @@ from textual.pilot import Pilot
 from textual.widgets import Collapsible
 
 from nova_navigator.nova_navigator import NovaNavigator
+from tests.nova_navigator.layout.settings_pins import SETTINGS_PINS
 from tests.nova_navigator.themes.svg_cells import Cell, parse_cells
 from tools import theme_screenshots as ts
 from tools._layout_layer import Layer, make_layer
@@ -56,11 +57,14 @@ CAUSE_NAME_FIELD_INNER = sentence(
     "story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border;",
     "the input carries class dialog-field",
 )
-CAUSE_COPY_FIELD_CLASS = sentence(
-    "the filter input carries class dialog-field",
-    "(story 008 46503eb: copy and move dialog fields take the dialog field look);",
-    "rows and geometry unchanged",
+CAUSE_SETTINGS_SELECTS = sentence(
+    "the Select controls of the settings dialog draw the inner border of the dialog-field look",
+    "(story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border; the 'Theme' row",
+    "(story 008 ee99f48/fa5c1a8) exists, so the box is `height: auto; max-height: 90%` (27 rows, 6-32, was",
+    "60 % = 23 rows) and shows all six rows and OK/Cancel at rest (story 008 ACT18 fix round 1, F1);",
+    "every row below the tabs, the tab bar and the buttons shift by the taller box",
 )
+SETTINGS_STATES = ("settings--plain", "settings--none", "settings--select", "settings--checkbox")
 COPY_STATES = (
     "copy--initial",
     "copy--none",
@@ -94,8 +98,6 @@ _MENU_ADDED = ("Menu id=- classes=- x=0 y=1 w=27 h=9",) * 2
 _NAME_INPUT = "Input id=name_input classes=-valid{} x=37 y=17 w=46 h=3"
 _NAME_REMOVED = (_NAME_INPUT.format(""),)
 _NAME_ADDED = (_NAME_INPUT.format(" dialog-field"),)
-_COPY_REMOVED = ("Input id=filter_pattern classes=-valid x=0 y=0 w=0 h=0",)
-_COPY_ADDED = ("Input id=filter_pattern classes=-valid dialog-field x=0 y=0 w=0 h=0",)
 
 # Nova dark differs from the golden fixtures of 732fa39 (test_layout_golden.py) only in these fixtures, each for a
 # story 008 feature (or a Textual version change, none so far: base and head both pin textual 8.2.8). A fixture
@@ -107,7 +109,7 @@ ALLOWED_DIFFERENCES: dict[str, str] = {
     "create-dir--focused": f"{CAUSE_MENU_BEHIND_DIALOG}; {CAUSE_NAME_FIELD_CLASS}",
     "create-dir--none": f"{CAUSE_MENU_BEHIND_DIALOG}; {CAUSE_NAME_FIELD_INNER}",
     "create-dir--blurred": CAUSE_NAME_FIELD_INNER,
-    **dict.fromkeys(COPY_STATES, CAUSE_COPY_FIELD_CLASS),
+    **dict.fromkeys(SETTINGS_STATES, CAUSE_SETTINGS_SELECTS),
 }
 
 PINNED_DIFFERENCES: dict[str, Pinned] = {
@@ -116,25 +118,12 @@ PINNED_DIFFERENCES: dict[str, Pinned] = {
     "create-dir--focused": Pinned(_MENU_ROWS, _NAME_REMOVED * 2, _NAME_ADDED * 2),
     "create-dir--none": Pinned((*_MENU_ROWS, 17, 18, 19), _NAME_REMOVED, _NAME_ADDED),
     "create-dir--blurred": Pinned((17, 18, 19), _NAME_REMOVED, _NAME_ADDED),
-    **dict.fromkeys(COPY_STATES, Pinned((), _COPY_REMOVED, _COPY_ADDED)),
+    **{state: Pinned(*pin) for state, pin in SETTINGS_PINS.items()},
 }
 
 # Fixtures with a difference no feature explains. Each is an xfail(strict=True) case: it stays out of
 # ALLOWED_DIFFERENCES, and it turns into a failure once the difference is gone, so the marker is removed then.
-REGRESSION_SETTINGS_THEME_ROW = sentence(
-    "the theme row of the settings dialog is laid out below the OK/Cancel buttons;",
-    "story 008 regression, reported not fixed",
-)
-OTHER_REGRESSIONS: dict[str, str] = {
-    "copy--filter-pattern": sentence(
-        "the focused filter field draws a tall border where 732fa39 draws an inner one;",
-        "story 008 regression, reported not fixed",
-    ),
-    **dict.fromkeys(
-        ("settings--plain", "settings--none", "settings--select", "settings--checkbox"),
-        REGRESSION_SETTINGS_THEME_ROW,
-    ),
-}
+OTHER_REGRESSIONS: dict[str, str] = {}
 
 
 def difference(golden: str, actual: str) -> Pinned:

@@ -7,6 +7,7 @@ from rich.segment import Segment
 from rich.style import Style as RichStyle
 from textual import events, on
 from textual.binding import Binding, BindingType
+from textual.color import Color
 from textual.strip import Strip
 from textual.widget import Widget
 
@@ -20,6 +21,8 @@ class PopupWidget(CustomBorderMixin, Widget):
 
     Subclass this and implement `compose()` to add content.
     The widget uses `overlay: screen` to position itself in front of all other content.
+    It works under any Textual theme: its own CSS uses Textual's `$panel` and `$foreground`; the Nova stylesheet
+    (`textual_widgets.tcss`) paints it with the popup roles `$popup`, `$on-popup` and `$popup-border`.
     """
 
     DEFAULT_CSS = """
@@ -52,6 +55,7 @@ class PopupWidget(CustomBorderMixin, Widget):
     CLOSE_ACTION: ClassVar[CloseAction] = CloseAction.HIDE
     CLOSE_ON_BLUR: ClassVar[bool] = True
     SHOW_CLOSE_BUTTON: ClassVar[bool] = False
+    FRAMED: ClassVar[bool] = True  # gets the class `-framed`, which the Nova stylesheet paints with `$popup-border`
 
     _close_btn_hovered: bool
     _saved_focus: Widget | None  # Widget to restore focus to on close.
@@ -62,6 +66,7 @@ class PopupWidget(CustomBorderMixin, Widget):
         position: tuple[int, int],
     ) -> None:
         super().__init__()
+        self.set_class(self.FRAMED, "-framed")
         self.offset = position
         self.border_title = title
         self._close_btn_hovered = False
@@ -70,6 +75,13 @@ class PopupWidget(CustomBorderMixin, Widget):
     def _on_mount(self, event: events.Mount) -> None:
         # Capture focus at mount so close() can restore it after first open.
         self._saved_focus = self.app.focused
+
+    def _border_title_color(self) -> Color:
+        """Return the title colour: `border-title-color` when the stylesheet sets one (the Nova stylesheet: `$popup-title`), else the border colour."""
+        title_color = self.styles.border_title_color
+        if title_color.a > 0:
+            return title_color
+        return super()._border_title_color()
 
     def render_border_top_right(self) -> Strip:
         if not self.SHOW_CLOSE_BUTTON:

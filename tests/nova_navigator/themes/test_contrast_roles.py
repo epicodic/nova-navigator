@@ -95,7 +95,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#FCFCFC",
         "focus-ring": "#3DAEE9",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
-        "on-error-box": "#FCFCFC",  # analogy (DEC-60): on-fill, light text on the unchanged dark red fill
+        "focus-fill-alpha": 30,  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
     },
     "breeze-dark": {
         "primary": "#3DAEE9",
@@ -104,6 +104,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#000000",
         "focus-ring": "#3DAEE9",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "focus-fill-alpha": 30,  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
     },
     "mc-classic": {
         "primary": "#1ABC9C",
@@ -114,13 +115,11 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "panel": "#1ABC9C",
         "on-fill": "#232627",
         "dialog-edge": "#232627",
-        "dialog-success": "#1CDC9A",
-        "dialog-warning": "#FDBC4B",
-        "dialog-error": "#ED1515",
         "border-focused": "#FCFCFC",
         "footer-key": "#232627",
         "on-footer-key": "#FFFFFF",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "focus-fill-alpha": 0,  # mc input does not change fill on focus, ACT18 design T1
     },
     "nord": {
         "primary": "#88C0D0",
@@ -130,6 +129,8 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "success": "#A3BE8C",
         "background": "#2E3440",
         "on-fill": "#2E3440",
+        "focus-fill-alpha": 60,  # list.focusBackground #88C0D099, ACT18 design T1
+        "dialog-tab-inactive-alpha": 40,  # tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267), DEC-99 R3.4
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "nova-light": {"on-error-box": "#F5F5F5"},  # analogy (DEC-60): surface; the error box key is no row of the project's own bc7cffc table
@@ -137,13 +138,14 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "primary": "#3AA7DD",
         "on-fill": "#000000",
         "focus-ring": "#3AA7DD",
+        "focus-fill-alpha": 25,  # Nova template, Oxygen has no focus fill, ACT18 design T1
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
-        "on-error-box": "#FFFFFF",  # analogy (DEC-60): surface / on-cursor, light text on the unchanged dark red fill
     },
     "oxygen-dark": {
         "primary": "#F79F52",
         "on-fill": "#000000",
         "focus-ring": "#F0D5C2",
+        "focus-fill-alpha": 25,  # Nova template, Oxygen has no focus fill, ACT18 design T1
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "solarized-dark": {
@@ -155,8 +157,10 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "background": "#002B36",
         "border-blurred": "#839496",
         "on-fill": "#FDF6E3",
+        "focus-fill-alpha": 60,  # focusBorder #2AA19899, ACT18 design T1
+        "dialog-tab-inactive": "#93A1A1",  # tab.inactiveForeground (solarized-dark-color-theme.json:463), DEC-99 R3.5
+        "dialog-tab-inactive-alpha": 100,  # a solid colour in the port
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
-        "on-error-box": "#FDF6E3",  # analogy (DEC-60): on-fill, light text on the unchanged dark red fill
     },
     "solarized-light": {
         "secondary": "#073642",
@@ -165,8 +169,10 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "success": "#859900",
         "background": "#FDF6E3",
         "on-fill": "#002B36",
+        "focus-fill-alpha": 60,  # analogy to the dark port's 0x99, ACT18 design T1, Q5
+        "dialog-tab-inactive": "#586E75",  # tab.inactiveForeground (solarized-light-color-theme.json:439), DEC-99 R3.5
+        "dialog-tab-inactive-alpha": 50,  # design §3.10 tabs 100 % / 50 %
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
-        "on-error-box": "#FDF6E3",  # analogy (DEC-60): background, light text on the unchanged dark red fill
     },
 }
 
@@ -180,8 +186,9 @@ def test_group_b_keys_are_exclusive_to_group_b(name: str) -> None:
     assert set(group_b) & set(ORIGINAL_ROLES[name]) == set()
 
 
+# ACT18 M4: mc's dialog variant colours are all the dfocus cyan (no role-valid warning yellow any more), so the warning box findings are accepted, not cleared
 _GROUP_B_CLEARED = {
-    "mc-classic": {"dialog.warning.border", "dialog.warning.title", "datatable.fixed"},
+    "mc-classic": {"datatable.fixed"},
 }
 
 

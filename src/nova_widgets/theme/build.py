@@ -14,6 +14,8 @@ from nova_widgets.theme.loader import load_themes, shipped_themes_dir
 from nova_widgets.theme.model import ResolvedTheme
 from nova_widgets.theme.schema import FIXED_TOKEN_STYLES, SYNTAX_KEYS, SYNTAX_TOKENS
 
+_POPUP_LIGHTEN_STEP = 0.075  # ColorSystem's luminosity_spread (0.15) / 2
+
 
 def filetype_variable(key: str) -> str:
     """Return the CSS variable name (without ``$``) of a file-type color, e.g. ``ft-archive``."""
@@ -51,6 +53,12 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
     variables.update({filetype_variable(key): value for key, value in theme.filetype.items()})
     variables.update({terminal_variable(key): value for key, value in theme.terminal.items()})
     variables.update(derived_variables(theme.ui))
+    # A popup panel is Textual's `$panel`: the key when given, else the panel key, else the generated panel.
+    popup = theme.ui.get("popup") or theme.ui.get("panel") or _generated(theme)["panel"]
+    variables["popup"] = popup
+    # Textual's `-lighten-N` steps (half the luminosity spread each) of the popup colour, for rows and buttons inside a popup.
+    for step in (1, 2):
+        variables[f"popup-lighten-{step}"] = Color.parse(popup).lighten(_POPUP_LIGHTEN_STEP * step).hex
     if "panel" not in theme.ui:
         # Textual generates the panel itself (with the dark boost), whatever the menu bar sets
         panel = _generated(theme)["panel"]

@@ -21,7 +21,8 @@ def test_the_stylesheet_exists_and_scopes_controls_to_dialogs() -> None:
     text = textual_widgets_css().read_text(encoding="utf-8")
     assert "#dialog_box" in text
     assert "Toast {" not in text  # ACT14: Toast and Tab use Textual's defaults as at 732fa39
-    assert "Tab {" not in text
+    assert "#dialog_box Tab {" in text  # the Tab rules are scoped to dialogs (ACT18 C5)
+    assert not [line for line in text.splitlines() if line.lstrip().startswith("Tab {")]
 
 
 def test_navigator_and_editor_apps_load_it() -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import ClassVar, cast
 from unittest.mock import MagicMock
 
@@ -11,6 +11,7 @@ from textual.app import App, ComposeResult
 from textual.widget import Widget
 from textual.widgets import Collapsible, Input
 
+import nova_navigator
 from nova_navigator.dialogs.files_dialog import CopyMoveFilesDialog
 from nova_navigator.dialogs.input_name_dialog import InputNameDialog
 from nova_navigator.vfs.filesystem import VPath
@@ -23,7 +24,7 @@ _THEMES = load_themes([shipped_themes_dir()]).themes
 
 
 class _App(App[None]):
-    CSS_PATH: ClassVar[list[str | PurePath]] = [textual_widgets_css()]
+    CSS_PATH: ClassVar[list[str | PurePath]] = [Path(nova_navigator.__file__).parent / "nn.tcss", textual_widgets_css()]
 
     def __init__(self, theme: ResolvedTheme, dialog: Dialog) -> None:
         super().__init__()

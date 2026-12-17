@@ -72,7 +72,9 @@ async def test_message_box_variants_follow_their_keys(variant: MessageBoxVariant
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         assert _border(app) == Color.parse(SCOPED[key])
-        assert _title(app) == Color.parse(SCOPED[key])
+        # ACT18 C6: the error title is the box text (`$on-error-box`), the other variants keep the frame colour
+        expected = Color.parse(app.get_css_variables()["on-error-box"]) if variant == "error" else Color.parse(SCOPED[key])
+        assert _title(app) == expected
 
 
 @pytest.mark.asyncio
@@ -100,7 +102,7 @@ async def test_without_the_keys_the_previous_colours_are_drawn(variant: MessageB
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         assert _border(app) == accent
-        assert _title(app) == accent
+        assert _title(app) == (Color.parse(app.get_css_variables()["on-error-box"]) if variant == "error" else accent)  # ACT18 C6 / DEC-97
         button = app.screen.query("Button").first()
         button.focus()
         await pilot.pause()
@@ -184,8 +186,9 @@ async def test_dialog_button_keys_do_not_reach_buttons_outside_a_dialog(variant:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("variant", ["default", "primary", "success", "warning", "error"])
-async def test_ring_keeps_the_unfocused_fill_and_label_and_draws_the_ring(variant: ButtonVariant) -> None:
-    app = _App(_theme(**BUTTON_KEYS, **{"dialog-button-ring": RING}), "default")
+async def test_ring_is_the_focused_fill_and_edge_with_the_ring_label(variant: ButtonVariant) -> None:
+    """Focus shows by fill (ACT18, C1): the ring colour fills the focused button and frames it; no ring is drawn."""
+    app = _App(_theme(**BUTTON_KEYS, **{"dialog-button-ring": RING, "on-dialog-button-ring": "#101112"}), "default")
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         button = Button("Go", variant=variant)
@@ -193,8 +196,8 @@ async def test_ring_keeps_the_unfocused_fill_and_label_and_draws_the_ring(varian
         await pilot.pause()
         button.focus()
         await pilot.pause()
-        assert button.styles.background == Color.parse("#FCFCFC")
-        assert button.styles.color == Color.parse("#232627")
+        assert button.styles.background == Color.parse(RING)
+        assert button.styles.color == Color.parse("#101112")
         assert button.styles.border_top[1] == Color.parse(RING)
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
+from textual.color import Color
 
 from nova_navigator.themes.contrast_pairs import PAIRS
 from nova_navigator.themes.state_pairs import STATE_PAIRS
@@ -118,6 +119,10 @@ def test_expected_ratio_and_colour_match_the_findings(name: str) -> None:
 
 
 _ORIGINAL_RENDERS = ": original renders it so (DEC-58)"
+# What the original draws where it gives a colour with its own alpha: the composite over its own ground (the guard below checks the arithmetic).
+# nord: tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267) over editorWidget.background #2E3440 (:56)
+# Keyed by (theme, composite); the value is (top, ground, alpha).
+ORIGINAL_ALPHA_COMPOSITES: dict[tuple[str, str], tuple[str, str, float]] = {("nord", "#727883"): ("#D8DEE9", "#2E3440", 0.4)}
 _HEAD_COLOURS = re.compile(r"(#[0-9A-Fa-f]{6}) on (#[0-9A-Fa-f]{6})")
 
 
@@ -131,6 +136,7 @@ def _original_pool(name: str) -> set[tuple[int, int, int]]:
     The candidates are literals in contrast_roles.py (for Oxygen, the Konsole BlackOnWhite scheme), never read from the theme."""
     hexes = set(ORIGINAL_ROLES.get(name, {}).values())
     hexes |= {role.hex for roles in ROLE_CANDIDATES.get(name, {}).values() for role in roles}
+    hexes |= {composite for theme, composite in ORIGINAL_ALPHA_COMPOSITES if theme == name}
     return {_rgb(hex_value) for hex_value in hexes}
 
 
@@ -163,3 +169,8 @@ def test_original_renders_it_so_colours_are_the_originals_own_values(name: str) 
         pool = _original_pool(name)
         wrong.extend(f"{pair_id}: {colour} is not an original value of {name}" for colour in match.groups() if not _within_round_trip(colour, pool))
     assert wrong == [], f"{name}: 'original renders it so' cites colours the original does not give:\n" + "\n".join(wrong)
+
+
+def test_alpha_composites_are_the_arithmetic_of_the_original_values() -> None:
+    for (_, composite), (top, ground, alpha) in ORIGINAL_ALPHA_COMPOSITES.items():
+        assert Color.parse(ground).blend(Color.parse(top), alpha).hex.upper() == composite

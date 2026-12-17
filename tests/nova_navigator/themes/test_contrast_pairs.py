@@ -20,7 +20,7 @@ from nova_widgets.theme.schema import FILETYPE_KEYS, SYNTAX_KEYS, TERMINAL_KEYS
 
 _THEMES = load_themes([shipped_themes_dir()]).themes
 _DIM_VARIABLES = frozenset({"text-muted", "text-disabled", "foreground-muted", "foreground-disabled"})
-_DIM_BY_RULING = frozenset({"editor.token.comment.base", "editor.token.comment.cursor-line"})
+_DIM_BY_RULING = frozenset({"editor.token.comment.base", "editor.token.comment.cursor-line", "tab.inactive"})  # tab.inactive: `$dialog-tab-inactive` is the dialog text at its alpha (50 % by default)
 _ALPHA = re.compile(r"^(?:\$[\w-]+|auto)\s+(\d+(?:\.\d+)?)%$")
 
 
