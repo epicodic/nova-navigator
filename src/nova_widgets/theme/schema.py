@@ -73,6 +73,14 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "dialog-tab-inactive",
     "dialog-tab-inactive-alpha",
     "icon-hover",
+    "destructive-box",
+    "on-destructive-box",
+    "destructive-frame",
+    "destructive-title",
+    "destructive-button",
+    "on-destructive-button",
+    "destructive-button-focus",
+    "on-destructive-button-focus",
 )
 UI_PERCENT_KEYS: tuple[str, ...] = ("pane-focus-tint", "focus-fill-alpha", "dialog-tab-inactive-alpha")  # optional [ui] keys that hold a percentage 0..100, not a color
 

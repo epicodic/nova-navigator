@@ -227,7 +227,8 @@ def test_dialog_scoped_keys_leave_every_other_variable_unchanged(name: str) -> N
     before = derived_variables(ui)
     scoped = dict.fromkeys((*DIALOG_SCOPED, "dialog-edge"), "#123456")
     after = derived_variables({**ui, **scoped})
-    assert {key: value for key, value in after.items() if not key.startswith("dialog-")} == {key: value for key, value in before.items() if not key.startswith("dialog-")}
+    scoped_names = ("dialog-", "destructive-", "on-destructive-")  # the destructive variables default to the dialog ones, so they follow
+    assert {key: value for key, value in after.items() if not key.startswith(scoped_names)} == {key: value for key, value in before.items() if not key.startswith(scoped_names)}
 
 
 def test_given_dialog_scoped_keys_set_the_variables_and_their_hover_shade() -> None:
