@@ -31,7 +31,7 @@ def _dialog() -> SettingsDialog:
 
 
 @pytest.mark.asyncio
-async def test_buttons_are_on_the_screen_and_the_theme_row_is_scrolled_into_view_by_focus() -> None:
+async def test_all_rows_and_both_buttons_are_fully_on_the_screen_at_rest() -> None:
     app = _App(_dialog())
     async with app.run_test(size=SIZE) as pilot:
         await pilot.pause()
@@ -39,16 +39,14 @@ async def test_buttons_are_on_the_screen_and_the_theme_row_is_scrolled_into_view
         editor = app.screen.query_one("#editor_general", ModelEditor)
         rows = list(editor.query(".me-row"))
         assert len(rows) == 6
+        for row in rows:
+            assert screen.contains_region(row.region), f"row {row.region} outside {screen}"
+            assert editor.region.contains_region(row.region), f"row {row.region} outside the pane {editor.region}"
         buttons = list(app.screen.query(Button))
         assert len(buttons) == 2
         for button in buttons:
             assert screen.contains_region(button.region), f"button {button.region} outside {screen}"
-            assert button.region.bottom <= SIZE[1]
         theme = editor._field_controls["theme"]
-        assert theme.region.y >= buttons[0].region.y, "the theme row starts below the pane before it is scrolled to"
-        theme.focus()
-        await pilot.pause()
-        assert editor.region.contains_region(theme.region), f"theme row {theme.region} not inside the pane {editor.region}"
         assert theme.region.bottom <= buttons[0].region.y, "the theme row overlaps the buttons"
 
 
