@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`, and the dialog text `on-dialog`, and the ACT18 fix keys `popup-title`, `error-box-title`, `response-frame`, `dialog-button-default`, `dialog-button-default-edge`, `dialog-tab`, `dialog-tab-inactive`, `dialog-tab-inactive-alpha` and `icon-hover`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`, and the dialog text `on-dialog`, and the ACT18 fix keys `popup-title`, `error-box-title`, `response-frame`, `dialog-button-default`, `dialog-button-default-edge`, `dialog-tab`, `dialog-tab-inactive`, `dialog-tab-inactive-alpha` and `icon-hover`, and the eight destructive keys `destructive-box`, `on-destructive-box`, `destructive-frame`, `destructive-title`, `destructive-button`, `on-destructive-button`, `destructive-button-focus` and `on-destructive-button-focus`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 71 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup`, `popup-border` and `on-dialog`, plus the eight fix keys of DEC-99 (R2/R3) named above, plus `icon-hover`.
+The optional set has 79 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup`, `popup-border` and `on-dialog`, plus the eight fix keys of DEC-99 (R2/R3) named above, plus `icon-hover`, plus the eight destructive keys (see "Destructive dialog keys").
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -199,6 +199,32 @@ Accepted findings on the dialog buttons and their frames (`nn --check-themes`):
 | `nova-light` | unfocused edge of the default button | `no original` |
 | `mc-classic`, `nord`, `breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`, `solarized-dark` | none | |
 
+#### Destructive dialog keys
+
+A destructive dialog is a prompt that can lose data: the Delete confirmation, the overwrite and non-empty-directory prompts, and the two local-copy prompts (see `docs/dialog.md`, "Destructive dialogs").
+Eight optional `[ui]` keys give these dialogs their own look; all are colours.
+A theme without the keys draws every dialog as it did before the keys existed, so leaving them out is the opt-out.
+
+| Key | Meaning |
+|---|---|
+| `destructive-box` | fill of the dialog box |
+| `on-destructive-box` | text on that fill |
+| `destructive-frame` | frame of the box |
+| `destructive-title` | border title of the box |
+| `destructive-button` | fill of an unfocused button, every variant; the edge is the same colour |
+| `on-destructive-button` | label of an unfocused button |
+| `destructive-button-focus` | fill of the focused button; the edge is the same colour |
+| `on-destructive-button-focus` | label of the focused button |
+
+The keys feed two families of variables: `$destructive-box`, `$on-destructive-box`, `$destructive-frame` and `$destructive-title` for a plain `Dialog` (Delete), and `$destructive-response-box`, `$on-destructive-response-box`, `$destructive-response-frame` and `$destructive-response-title` for the response dialog.
+The buttons use `$destructive-button-fill`, `-label`, `-edge`, `-focus-fill`, `-focus-label` and `-focus-edge`, each with the suffixes `-primary`, `-success`, `-warning` and `-error` besides the default.
+`derive.py` always defines them; a missing key gives the variable the dialog drew before (`$dialog*` and `$dialog-button-*` for a plain dialog, `$response-*` and `$dialog-button-*` for the response dialog).
+The keys never read the error-box keys, and the error message box is unchanged.
+
+Nova dark and Nova light set only `destructive-box`, `on-destructive-box` and `destructive-title`, equal to their response-dialog values: the overwrite prompt looks as before, and Delete takes that red.
+They set no button keys, so their buttons keep the variant look.
+The other themes set the box and the button keys from their original's error dialog; `mc-classic` takes the `[error]` section of `default.ini` (`_default_` white on red, `errdtitle` yellow, `errdfocus` black on light gray) for the box and the buttons.
+
 #### Collapsible and popup keys
 
 These keys colour the dialog-scoped collapsible and the popup panels (the Jobs, Bookmarks and theme picker popups, and the `PopupWidget` frame).
@@ -252,6 +278,7 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | `$error-box`, `$on-error-box`, `$dialog-error-frame` | fill, text and frame of the error message box; with none of the keys set they are `error-darken-3`, `$on-dialog` and `$dialog-frame-error`, which is what the box drew before the keys existed |
 | `$error-box-title`, `$response-title`, `$response-frame` | title of the error message box, title and frame of the response dialog (keys `error-box-title`, `response-frame`; defaults `$on-error-box`, `$on-response-background`, `$accent`) |
 | `$popup-title`, `$dialog-tab`, `$dialog-tab-inactive` | border title of a popup, active and idle tab label of a dialog (see "Dialog tab keys") |
+| `$destructive-*` | the box, frame, title and button variables of the destructive dialogs (the eight `destructive-*` keys; defaults are today's dialog and response variables, see "Destructive dialog keys") |
 | `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
 | `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
