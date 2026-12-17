@@ -29,9 +29,9 @@ class PopupWidget(CustomBorderMixin, Widget):
         offset: 0 0;
         width: auto;
         height: auto;
-        background: $panel;
-        color: $foreground;
-        border: solid $foreground;
+        background: $popup;
+        color: $on-popup;
+        border: solid $popup-border;
     }
     """
 

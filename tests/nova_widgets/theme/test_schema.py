@@ -29,9 +29,14 @@ def test_key_counts() -> None:
         "dialog-error-frame",
         "on-dialog-button-ring",
         "focus-fill-alpha",
+        "collapsible",
+        "on-collapsible",
+        "popup",
+        "on-popup",
+        "popup-border",
     )
     assert (*base, *scoped, *button, *compare, "response-background", *menu, *control) == schema.UI_OPTIONAL_KEYS
-    assert len(schema.UI_OPTIONAL_KEYS) == 56
+    assert len(schema.UI_OPTIONAL_KEYS) == 61
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24

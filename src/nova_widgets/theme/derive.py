@@ -118,6 +118,20 @@ def _dialog_scoped(ui: Mapping[str, str], surface: Color, out: Mapping[str, Colo
     return scoped
 
 
+def _chrome_colors(ui: Mapping[str, str], surface: Color, foreground: Color, out: Mapping[str, Color]) -> dict[str, Color]:
+    """Return the dialog collapsible and popup text roles; each falls back to the colour drawn before its key existed.
+
+    ``popup`` itself follows Textual's generated panel when ``panel`` is absent, so ``theme_variables`` sets it.
+    """
+    parse = Color.parse
+    return {
+        "collapsible": parse(ui["collapsible"]) if "collapsible" in ui else surface,
+        "on-collapsible": parse(ui["on-collapsible"]) if "on-collapsible" in ui else out["block-cursor-blurred-foreground"],
+        "on-popup": parse(ui["on-popup"]) if "on-popup" in ui else foreground,
+        "popup-border": parse(ui["popup-border"]) if "popup-border" in ui else foreground,
+    }
+
+
 def _text_role(ui: Mapping[str, str], role: str) -> Color:
     """Return Textual's ``$text-<role>``: the contrast text of the background tinted 66% with the role (a flat role button's label)."""
     contrast_text = Color.parse(ui["background"]).get_contrast_text(1.0)
@@ -396,7 +410,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     out["dialog"] = dialog
     out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
 
-    out.update(_dialog_scoped(ui, surface, out))
+    out.update(_dialog_scoped(ui, surface, out) | _chrome_colors(ui, surface, foreground, out))
     response = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)
     out["response-background"] = response
     # The response dialog's text: the inherited foreground as 732fa39 drew it when that reads on the fill,

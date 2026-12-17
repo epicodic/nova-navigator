@@ -57,7 +57,7 @@ def test_theme_variables(theme: ResolvedTheme) -> None:
     assert variables["term-red"] == "#102030"
     derived = derived_variables(theme.ui)
     boost = {"boost", "block-hover-background", *(f"boost-{shade}-{step}" for shade in ("lighten", "darken") for step in (1, 2, 3))}
-    expected = {filetype_variable(key) for key in FILETYPE_KEYS} | {terminal_variable(key) for key in TERMINAL_KEYS} | set(derived) | boost
+    expected = {filetype_variable(key) for key in FILETYPE_KEYS} | {terminal_variable(key) for key in TERMINAL_KEYS} | set(derived) | {"popup"} | boost
     assert set(variables) == expected
     assert variables["on-dialog"] == derived["on-dialog"]
 

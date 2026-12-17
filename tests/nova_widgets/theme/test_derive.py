@@ -90,7 +90,9 @@ def test_hover_is_the_role_lightened_twice_as_textual_does(name: str, role: str)
 
 @pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
 def test_nova_derived_variables_equal_the_pinned_values(name: str) -> None:
-    assert derived_variables(_SHIPPED[name].ui) == NOVA_DERIVED[name]
+    derived = derived_variables(_SHIPPED[name].ui)
+    assert {key: derived[key] for key in NOVA_DERIVED[name]} == NOVA_DERIVED[name]
+    assert set(derived) - set(NOVA_DERIVED[name]) <= {"collapsible", "on-collapsible", "on-popup", "popup-border"}  # ACT18 C4/C7 additions
 
 
 def test_absent_cursor_family_uses_textuals_formulas() -> None:

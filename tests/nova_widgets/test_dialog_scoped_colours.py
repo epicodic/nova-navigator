@@ -72,7 +72,9 @@ async def test_message_box_variants_follow_their_keys(variant: MessageBoxVariant
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         assert _border(app) == Color.parse(SCOPED[key])
-        assert _title(app) == Color.parse(SCOPED[key])
+        # ACT18 C6: the error title is the box text (`$on-error-box`), the other variants keep the frame colour
+        expected = Color.parse(app.get_css_variables()["on-error-box"]) if variant == "error" else Color.parse(SCOPED[key])
+        assert _title(app) == expected
 
 
 @pytest.mark.asyncio
@@ -100,7 +102,7 @@ async def test_without_the_keys_the_previous_colours_are_drawn(variant: MessageB
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         assert _border(app) == accent
-        assert _title(app) == accent
+        assert _title(app) == (Color.parse(app.get_css_variables()["on-error-box"]) if variant == "error" else accent)  # ACT18 C6 / DEC-97
         button = app.screen.query("Button").first()
         button.focus()
         await pilot.pause()

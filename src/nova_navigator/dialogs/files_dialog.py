@@ -44,11 +44,16 @@ class CopyMoveFilesDialog(Dialog):
             border: none;
             padding: 0;
             margin-top: 0;
+            background: $collapsible;
+
+            CollapsibleTitle {
+                color: $on-collapsible;
+            }
         }
 
         Rule.-separator {
             margin: 0;
-            color: $foreground 30%;
+            color: $on-dialog 30%;
         }
 
         #link_options {

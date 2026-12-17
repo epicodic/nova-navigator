@@ -35,7 +35,7 @@ IGNORED: dict[str, str] = {
     "*|BookmarksDialog Tree|background|transparent": "transparent, the dialog background shows through",
     "*|HexView:ansi .hex-view--selection|background|transparent": "transparent, the hex view background shows through",
     "*|Separator|color|$foreground 70%": "decorative, carries no information",
-    "*|CopyMoveFilesDialog Rule.-separator|color|$foreground 30%": "decorative, carries no information",
+    "*|CopyMoveFilesDialog Rule.-separator|color|$on-dialog 30%": "decorative, carries no information",
     "*|JobListView .job-list--separator|color|$panel-lighten-2": "decorative, carries no information",
     "*|JobListView .job-list--bar-muted|color|$primary 20%": "decorative, carries no information (progress track fill)",
 }

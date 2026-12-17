@@ -51,6 +51,8 @@ def theme_variables(theme: ResolvedTheme) -> dict[str, str]:
     variables.update({filetype_variable(key): value for key, value in theme.filetype.items()})
     variables.update({terminal_variable(key): value for key, value in theme.terminal.items()})
     variables.update(derived_variables(theme.ui))
+    # A popup panel is Textual's `$panel`: the key when given, else the panel key, else the generated panel.
+    variables["popup"] = theme.ui.get("popup") or theme.ui.get("panel") or _generated(theme)["panel"]
     if "panel" not in theme.ui:
         # Textual generates the panel itself (with the dark boost), whatever the menu bar sets
         panel = _generated(theme)["panel"]

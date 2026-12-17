@@ -85,7 +85,7 @@ async def test_given_keys_are_drawn() -> None:
         assert box.styles.background.hex == "#112233"
         assert box.styles.color.hex == "#AABBCC"
         assert box.styles.border_top[1].hex == "#445566"
-        assert box.styles.border_title_color.hex == "#445566"
+        assert box.styles.border_title_color.hex == "#AABBCC"  # ACT18 C6: the title is the box text
 
 
 @pytest.mark.asyncio

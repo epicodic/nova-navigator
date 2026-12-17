@@ -70,7 +70,7 @@ ORIGINAL_ROLES: dict[str, dict[str, str]] = {
         "hintbar-key": "#232627",  # [buttonbar] hotkey white;black
         "on-hintbar-key": "#FFFFFF",
         "error-box": "#ED1515",  # [error] _default_ white;red (Color1)
-        "dialog-error-frame": "#FFFFFF",  # [error] _default_ white (the frame; the title errdtitle is yellow: named gap)
+        "dialog-error-frame": "#FFFFFF",  # [error] _default_ white (the frame; the title is drawn in on-error-box, ACT18 C6, errdtitle yellow stays a named gap)
         "on-error-box": "#FFFFFF",  # [error] _default_ white (Color7Intense)
         "footer-key-background": "#232627",  # [buttonbar] hotkey white;black
         "footer-key-foreground": "#FFFFFF",  # [buttonbar] hotkey white (default.ini:88 = Color7Intense)

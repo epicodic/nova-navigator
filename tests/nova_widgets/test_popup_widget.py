@@ -6,6 +6,7 @@ from textual.geometry import Region
 from textual.widgets import Button
 
 from nova_widgets import PopupWidget
+from nova_widgets.theme import build_textual_theme, load_themes, shipped_themes_dir
 
 
 class _TestPopup(PopupWidget):
@@ -203,13 +204,16 @@ async def test_close_restores_focus_to_saved_widget() -> None:
 async def test_popup_foreground_and_border_follow_the_theme() -> None:
     popup = _TestPopup()
     app = _PopupTestApp(popup)
+    themes = load_themes([shipped_themes_dir()]).themes
+    for name in ("nova-dark", "nova-light"):
+        app.register_theme(build_textual_theme(themes[name]))
     async with app.run_test() as pilot:
         await pilot.pause()
-        app.theme = "textual-dark"
+        app.theme = "nova-dark"
         await pilot.pause()
         dark_color = popup.styles.color
         dark_border = popup.styles.border_top[1]
-        app.theme = "textual-light"
+        app.theme = "nova-light"
         await pilot.pause()
-        assert popup.styles.color != dark_color
-        assert popup.styles.border_top[1] != dark_border
+        assert popup.styles.color != dark_color  # `$on-popup` follows the theme
+        assert popup.styles.border_top[1] != dark_border  # `$popup-border` follows the theme
