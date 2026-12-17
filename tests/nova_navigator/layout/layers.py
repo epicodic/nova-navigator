@@ -56,11 +56,12 @@ CAUSE_NAME_FIELD_INNER = sentence(
     "story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border;",
     "the input carries class dialog-field",
 )
-CAUSE_COPY_FIELD_CLASS = sentence(
-    "the filter input carries class dialog-field",
-    "(story 008 46503eb: copy and move dialog fields take the dialog field look);",
-    "rows and geometry unchanged",
+CAUSE_SETTINGS_SELECTS = sentence(
+    "the Select controls of the settings dialog draw the inner border of the dialog-field look",
+    "(story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border, and the 'Theme' row",
+    "(story 008 ee99f48/fa5c1a8) exists, scrolled out of the pane below the fifth row",
 )
+SETTINGS_STATES = ("settings--plain", "settings--none", "settings--select", "settings--checkbox")
 COPY_STATES = (
     "copy--initial",
     "copy--none",
@@ -91,11 +92,20 @@ class Pinned:
 _MENU_ROWS = (4, 5, 6, 7, 8, 9)
 _MENU_REMOVED = ("Menu id=- classes=- x=0 y=1 w=27 h=8",) * 2
 _MENU_ADDED = ("Menu id=- classes=- x=0 y=1 w=27 h=9",) * 2
+_SETTINGS_ROWS_REMOVED = ("Vertical id=- classes=- x=20 y=12 w=80 h=14",)
+_THEME_ROW_ADDED = (
+    "Horizontal id=- classes=me-row x=20 y=27 w=80 h=3",
+    "Label id=- classes=me-comment x=64 y=27 w=36 h=4",
+    "Label id=- classes=me-name x=20 y=27 w=24 h=2",
+    "NonSelectableStatic id=- classes=arrow down-arrow x=59 y=28 w=2 h=1",
+    "NonSelectableStatic id=label classes=- x=47 y=28 w=12 h=1",
+    "Select id=- classes=me-control x=44 y=27 w=20 h=3",
+    "SelectCurrent id=- classes=-has-value x=44 y=27 w=20 h=3",
+    "Vertical id=- classes=- x=20 y=12 w=80 h=18",
+)
 _NAME_INPUT = "Input id=name_input classes=-valid{} x=37 y=17 w=46 h=3"
 _NAME_REMOVED = (_NAME_INPUT.format(""),)
 _NAME_ADDED = (_NAME_INPUT.format(" dialog-field"),)
-_COPY_REMOVED = ("Input id=filter_pattern classes=-valid x=0 y=0 w=0 h=0",)
-_COPY_ADDED = ("Input id=filter_pattern classes=-valid dialog-field x=0 y=0 w=0 h=0",)
 
 # Nova dark differs from the golden fixtures of 732fa39 (test_layout_golden.py) only in these fixtures, each for a
 # story 008 feature (or a Textual version change, none so far: base and head both pin textual 8.2.8). A fixture
@@ -107,7 +117,7 @@ ALLOWED_DIFFERENCES: dict[str, str] = {
     "create-dir--focused": f"{CAUSE_MENU_BEHIND_DIALOG}; {CAUSE_NAME_FIELD_CLASS}",
     "create-dir--none": f"{CAUSE_MENU_BEHIND_DIALOG}; {CAUSE_NAME_FIELD_INNER}",
     "create-dir--blurred": CAUSE_NAME_FIELD_INNER,
-    **dict.fromkeys(COPY_STATES, CAUSE_COPY_FIELD_CLASS),
+    **dict.fromkeys(SETTINGS_STATES, CAUSE_SETTINGS_SELECTS),
 }
 
 PINNED_DIFFERENCES: dict[str, Pinned] = {
@@ -116,25 +126,15 @@ PINNED_DIFFERENCES: dict[str, Pinned] = {
     "create-dir--focused": Pinned(_MENU_ROWS, _NAME_REMOVED * 2, _NAME_ADDED * 2),
     "create-dir--none": Pinned((*_MENU_ROWS, 17, 18, 19), _NAME_REMOVED, _NAME_ADDED),
     "create-dir--blurred": Pinned((17, 18, 19), _NAME_REMOVED, _NAME_ADDED),
-    **dict.fromkeys(COPY_STATES, Pinned((), _COPY_REMOVED, _COPY_ADDED)),
+    "settings--plain": Pinned((21, 22, 23, 24, 25), _SETTINGS_ROWS_REMOVED, _THEME_ROW_ADDED),
+    "settings--none": Pinned((21, 22, 23, 24, 25), _SETTINGS_ROWS_REMOVED, _THEME_ROW_ADDED),
+    "settings--select": Pinned((24, 25), _SETTINGS_ROWS_REMOVED, _THEME_ROW_ADDED),
+    "settings--checkbox": Pinned((21, 22, 23, 24, 25), _SETTINGS_ROWS_REMOVED, _THEME_ROW_ADDED),
 }
 
 # Fixtures with a difference no feature explains. Each is an xfail(strict=True) case: it stays out of
 # ALLOWED_DIFFERENCES, and it turns into a failure once the difference is gone, so the marker is removed then.
-REGRESSION_SETTINGS_THEME_ROW = sentence(
-    "the theme row of the settings dialog is laid out below the OK/Cancel buttons;",
-    "story 008 regression, reported not fixed",
-)
-OTHER_REGRESSIONS: dict[str, str] = {
-    "copy--filter-pattern": sentence(
-        "the focused filter field draws a tall border where 732fa39 draws an inner one;",
-        "story 008 regression, reported not fixed",
-    ),
-    **dict.fromkeys(
-        ("settings--plain", "settings--none", "settings--select", "settings--checkbox"),
-        REGRESSION_SETTINGS_THEME_ROW,
-    ),
-}
+OTHER_REGRESSIONS: dict[str, str] = {}
 
 
 def difference(golden: str, actual: str) -> Pinned:

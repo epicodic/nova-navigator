@@ -29,6 +29,25 @@ class SettingsDialog(Dialog):
         TabbedContent {
             height: 1fr;
         }
+
+        /* The pane is as tall as the box leaves it and scrolls: a row past its end (the theme row) is reached by focus or wheel. */
+        TabbedContent ContentSwitcher {
+            height: 1fr;
+        }
+
+        TabPane {
+            height: 1fr;
+        }
+
+        ModelEditor {
+            height: 1fr;
+            overflow-y: auto;
+            scrollbar-size-vertical: 0;
+
+            & > Vertical {
+                height: auto;
+            }
+        }
     }
     """
 

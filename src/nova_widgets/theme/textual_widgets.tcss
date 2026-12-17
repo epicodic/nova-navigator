@@ -120,6 +120,22 @@
     Input:focus {
         border: inner $focus-fill;
     }
+    /* The filter field of the Copy/Move dialog: the look of a dialog text field, but with the inner border when focused too
+       (732fa39 draws it so; it has no dialog-field class, whose focus border is tall). */
+    Input#filter_pattern {
+        background: $input;
+        color: $on-input;
+        border: inner $dialog-field-edge;
+    }
+    Input#filter_pattern > .input--selection {
+        background: $field-selection-background;
+        color: $field-selection-foreground;
+    }
+    Input#filter_pattern:focus {
+        background: $input;
+        background-tint: $input-focus-tint;
+        border: inner $focus-fill;
+    }
     Input.-invalid, Input.-invalid:focus {
         border: inner $dialog-error;
     }

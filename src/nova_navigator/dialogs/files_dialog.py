@@ -114,7 +114,7 @@ class CopyMoveFilesDialog(Dialog):
 
         yield Collapsible(
             Static("Pattern:"),
-            Input(value="*", id="filter_pattern", classes="dialog-field"),
+            Input(value="*", id="filter_pattern"),
             title="Filtering",
             collapsed=True,
         )
