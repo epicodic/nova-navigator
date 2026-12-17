@@ -135,7 +135,7 @@ class _ThemedApp(App[None]):
 
 
 @pytest.mark.asyncio
-async def test_focus_ring_draws_a_border_and_keeps_the_fill() -> None:
+async def test_focus_ring_keeps_the_fill_and_frames_a_focused_input_in_it() -> None:
     app = _ThemedApp({"focus-ring": RING})
     async with app.run_test() as pilot:
         await pilot.pause()
@@ -146,7 +146,8 @@ async def test_focus_ring_draws_a_border_and_keeps_the_fill() -> None:
         field.focus()
         await pilot.pause()
         assert field.styles.background == unfocused
-        assert field.styles.border_top[1].hex.upper() == RING
+        # one flat field: the frame is the fill, the ring is not painted around an Input
+        assert field.styles.border_top[1].hex.upper() == Color.parse(unfocused.hex).hex.upper()
 
 
 @pytest.mark.asyncio

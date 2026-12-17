@@ -118,7 +118,7 @@
         border: tall $dialog-primary;
     }
     Input:focus {
-        border: inner $focus-edge;
+        border: inner $focus-fill;
     }
     Input.-invalid, Input.-invalid:focus {
         border: inner $dialog-error;

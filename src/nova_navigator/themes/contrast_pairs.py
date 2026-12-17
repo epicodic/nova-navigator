@@ -184,7 +184,7 @@ def _inputs() -> Iterator[Pair]:
     yield Pair("input.placeholder", "input: placeholder", "$on-input 70%", _layers("$input"), _D, flat)
     yield Pair("input.focus.placeholder", "input, focused: placeholder", "$on-input 70%", focus, _D, flat)
     yield Pair("input.edge", "input: frame against the dialog", "$dialog-edge", _DLG, _G, flat, tag="boundary")
-    yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$focus-edge", _DLG, _G, flat, tag="boundary")
+    yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$focus-fill", _DLG, _G, flat, tag="boundary")
     yield Pair("input.field.focus.edge", "dialog field, focused: frame (tall border)", "$dialog-primary", _DLG, _G, textual, tag="boundary")
     yield Pair("input.invalid.edge", "input, invalid: frame", "$dialog-error", _DLG, _G, flat)
     yield Pair("input.invalid.focus.edge", "input, invalid and focused: frame", "$dialog-error", _DLG, _G, flat)
@@ -386,7 +386,7 @@ COVERS: dict[str, tuple[str, ...]] = {
         "*|#dialog_box Input|border|inner $dialog-edge",
     ),
     "input.field.focus.edge": ("*|#dialog_box Input.dialog-field:focus|border|tall $dialog-primary",),
-    "input.focus.edge": ("*|Input:focus|border|inner $focus-edge", "*|#dialog_box Input:focus|border|inner $focus-edge"),
+    "input.focus.edge": ("*|Input:focus|border|inner $focus-fill", "*|#dialog_box Input:focus|border|inner $focus-fill"),
     "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
     "select.edge": ("*|Select > SelectCurrent|border|inner $surface", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
     "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|tall $dialog-primary"),

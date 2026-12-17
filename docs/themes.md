@@ -83,7 +83,7 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `hintbar-key` | `$hintbar-key`, the fill of a hint bar key cell. Unlike `footer-key`, which colours only Textual's `Footer` (the dialog footer), this key and the two around it colour the main footer | `foreground` (the bar draws its keys as bold reverse video) |
 | `on-hintbar-key` | `$on-hintbar-key`, the text of a hint bar key cell, used as given | the `panel` colour when `hintbar-key` is absent (reverse video); else the best readable candidate over `hintbar-key` |
 | `list-cursor-blurred` | `$list-cursor-blurred`, the blurred cursor row of lists and trees (`$block-cursor-blurred-background`), decoupled from `selected` | `selected` when it is set, else `primary` at 30% |
-| `focus-ring` | `$focus-edge`, the border colour of a focused `Input` or `Select` (drawn as the edge, the fill stays as unfocused); `$focus-frame` is what the state check measures | absent: the focus fill `primary` at 25% (`$focus-fill`) and edge the same |
+| `focus-ring` | `$focus-edge`, the border colour of a focused `Select` (drawn as the edge, the fill stays as unfocused; a focused `Input` frames itself in `$focus-fill`); `$focus-frame` is what the state check measures | absent: the focus fill `primary` at 25% (`$focus-fill`) and edge the same |
 | `pane-focus-tint` | `$pane-focus-tint`, the `background-tint` of the focused file pane (`DirectoryBrowser:focus` in `nn.tcss`); the value is a number from 0 to 100, the percentage of `foreground` laid over the pane, not a color (booleans, strings and values outside 0..100 are rejected); `0` draws no tint | absent: 5, the tint Nova dark draws. Eight shipped themes set `0` (the original draws no tint): `mc-classic`, `nord`, `solarized-dark`, `solarized-light`, `breeze-dark`, `breeze-classic`, `oxygen` and `oxygen-dark`; `nova-dark` and `nova-light` are Nova themes without an external original and leave it absent |
 | `menu-highlight-frame` | `$menu-highlight-frame`, the side borders of the highlighted row | `menu-frame` |
 | `menubar` | `$menubar`, the fill of the menu bar | the `panel` key; without it Textual's generated panel |
@@ -366,7 +366,7 @@ Nova dark has no entry.
 ### Control look
 
 The control look of 732fa39 is the shared default: buttons, inputs and selects have no grey frame; a field's edge is the surface tone; a focused field is `$primary 25%`; a flat button fills with its variant and has a `$on-<role>` label when focused (the same `on-<role>` colour the check reads) and a `$text` label when hovered (`$<role>-lighten-2`).
-With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fill and draws its edge in the ring colour (`$focus-fill` and `$focus-edge`).
+With the `focus-ring` key, a focused `Input` or `Select` keeps its unfocused fill (`$focus-fill`); a focused `Select` draws its edge in the ring colour (`$focus-edge`), a focused `Input` draws no frame of its own: its border is `$focus-fill`.
 A text field in a dialog that is a plain Textual `Input` (the name and user-menu input dialogs and the filter pattern of the copy and move dialog, class `dialog-field`; the destination path of that dialog is a `Static` drawn in the same fill, text and edge) takes the same `$input` fill and `$on-input` text, and its focus tint is `$input-focus-tint`: the 5 % of `foreground` Textual draws, or none when the theme sets `focus-ring`.
 Its blurred edge is `$dialog-field-edge` and its selected text `$field-selection-background` / `$field-selection-foreground`; absent keys give `$dialog-edge` and the input selection, as before.
 `mc-classic` sets them to what mc draws: no frame (the edge is the field's cyan) and the initial text as `inputunchanged` (`#7F8C8D` on cyan, the real render of `mc-real-c-dialog-mkdir` row 17; `inputmark` is only the text the user marks).
@@ -960,7 +960,7 @@ The sample directory is `nn-layout-sample` in the temporary directory, and a tes
 | `test_focus_look.py` | A focused Input is one field, a focused Checkbox stays one row with a readable label, and a focused Select keeps its `tall` border. |
 
 `test_focus_look.py` uses test-local tolerances (a frame contrast of at most 1.15 against the interior, and a label contrast of at least 3.0), not the thresholds of `nn --check-themes`.
-The four themes with their own focus ring are expected failures of the Input check (`FOCUS_EDGE_XFAIL`), see [Focus drawing rule](#focus-drawing-rule).
+The Input check passes for all ten themes, the four with their own focus ring included, see [Focus drawing rule](#focus-drawing-rule).
 
 ### Regenerating the golden fixtures
 
@@ -995,10 +995,10 @@ The rules below apply to every shipped theme, except where a bullet names an exc
 - Focus never changes the region of a control.
   A focused flat Input or Checkbox draws the same frame glyphs as unfocused, so focus shows by colour only.
   A dialog text field and a Select go from the flat `inner` frame to Textual's `tall $dialog-primary` border on focus, as at `732fa39`.
-- A focused flat Input draws its frame in the field colour.
-  `inner $focus-edge` is the frame, and `$focus-edge` equals the focus fill (`$focus-fill`) unless the theme sets `focus-ring`.
-  The four themes with their own focus ring (`breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`) keep that ring as the frame colour, and their focused Input is an expected failure.
-  No colour value is changed to remove it, because the colour is the theme's original.
+- A focused flat Input is one flat field.
+  Its frame is `inner $focus-fill`, the colour of its interior, so frame and interior read as one field in every theme.
+  A theme with a `focus-ring` (`breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`) does not paint the ring around an Input; the ring colour (`$focus-edge`) stays the edge of a focused Select outside dialogs and of the other ring uses.
+  No colour value is changed for this: the rule picks an existing variable.
 - App-level rules in `src/nova_widgets/theme/textual_widgets.tcss` beat the `DEFAULT_CSS` of a widget.
   A focus border written there therefore replaces the widget's own focus drawing, and it can change the region of a short control: a Checkbox with `height: 1` grew to two rows that way.
 - Dialog-scoped blurred rules need matching focus rules.
