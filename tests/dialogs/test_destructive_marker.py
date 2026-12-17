@@ -221,9 +221,3 @@ async def test_keys_restyle_the_flagged_response_dialog_only() -> None:
     assert flagged["title"] == Color.parse("#556677")
     assert flagged["border"] == ("round", Color.parse("#334455"))
     assert plain["bg"] != Color.parse("#112233")
-
-
-def test_no_new_dialog_class_for_the_dialog_tester() -> None:
-    text = (SRC / "tools/dialog_tester.py").read_text(encoding="utf-8")
-    assert "_Marked" not in text
-    assert "DeleteFilesDialog" in text

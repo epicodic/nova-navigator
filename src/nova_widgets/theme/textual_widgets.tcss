@@ -141,6 +141,8 @@
 
 /* A destructive dialog (a dangerous prompt: Delete, overwrite) draws its buttons from the destructive-button-* variables;
    without the destructive keys those equal the dialog-button-* variables. Hover keeps the variant look. */
+/* Mirrors the #dialog_box button block above; keep the two in step.
+   Hover keeps the variant look and is not themeable by the destructive keys. */
 #dialog_box.-destructive {
         Button.-style-flat {
             border: block $destructive-button-edge;

@@ -201,9 +201,10 @@ Accepted findings on the dialog buttons and their frames (`nn --check-themes`):
 
 #### Destructive dialog keys
 
-A destructive dialog is a prompt that can lose data: the Delete confirmation, the overwrite and non-empty-directory prompts, and the two local-copy prompts (see `docs/dialog.md`, "Destructive dialogs").
+A destructive dialog is a prompt that can lose data: the Delete confirmation, the overwrite and non-empty-directory prompts, and the two local-copy prompts (see `docs/dialog.md`, "Destructive Dialogs").
 Eight optional `[ui]` keys give these dialogs their own look; all are colours.
 A theme without the keys draws every dialog as it did before the keys existed, so leaving them out is the opt-out.
+Hover is not themed by the destructive keys: a hovered button keeps the look of its variant.
 
 | Key | Meaning |
 |---|---|
