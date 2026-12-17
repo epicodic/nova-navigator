@@ -21,6 +21,8 @@ class ResponseRequest:
 
     *details* is a free-form dict that the specialised dialog can inspect to render
     additional context (filenames, sizes, dates, …).
+
+    *destructive* marks a prompt that overwrites or discards data; the dialog then takes the destructive theme style.
     """
 
     title: str
@@ -28,6 +30,7 @@ class ResponseRequest:
     message: str
     dialog_type: str | None
     details: dict[str, Any]
+    destructive: bool
 
     def __init__(
         self,
@@ -36,12 +39,14 @@ class ResponseRequest:
         message: str,
         dialog_type: str | None = None,
         details: dict[str, Any] | None = None,
+        destructive: bool = False,
     ) -> None:
         self.title = title
         self.expected_responses = expected_responses
         self.message = message
         self.dialog_type = dialog_type
         self.details = details if details is not None else {}
+        self.destructive = destructive
 
 
 @dataclass
@@ -234,9 +239,13 @@ class TaskContext:
         message: str,
         dialog_type: str | None = None,
         details: dict[str, Any] | None = None,
+        destructive: bool = False,
     ) -> Response:
-        """Request a user response via the GUI; suspends until the user responds."""
-        request = ResponseRequest(title, expected_responses, message, dialog_type, details)
+        """Request a user response via the GUI; suspends until the user responds.
+
+        Pass ``destructive=True`` when the answer may overwrite or discard data.
+        """
+        request = ResponseRequest(title, expected_responses, message, dialog_type, details, destructive)
         return await self._response_requester(request)
 
     def set_current_item(self, item: str) -> None:

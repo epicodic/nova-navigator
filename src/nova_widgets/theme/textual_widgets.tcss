@@ -139,6 +139,111 @@
     }
 }
 
+/* A destructive dialog (a dangerous prompt: Delete, overwrite) draws its buttons from the destructive-button-* variables;
+   without the destructive keys those equal the dialog-button-* variables. Hover keeps the variant look. */
+#dialog_box.-destructive {
+        Button.-style-flat {
+            border: block $destructive-button-edge;
+        }
+        Button.-style-flat.-primary {
+            border: block $destructive-button-edge-primary;
+        }
+        Button.-style-flat.-success {
+            border: block $destructive-button-edge-success;
+        }
+        Button.-style-flat.-warning {
+            border: block $destructive-button-edge-warning;
+        }
+        Button.-style-flat.-error {
+            border: block $destructive-button-edge-error;
+        }
+        Button.-style-flat {
+            background: $destructive-button-fill;
+            color: $destructive-button-label;
+        }
+        Button.-style-flat.-primary {
+            background: $destructive-button-fill-primary;
+            color: $destructive-button-label-primary;
+        }
+        Button.-style-flat.-success {
+            background: $destructive-button-fill-success;
+            color: $destructive-button-label-success;
+        }
+        Button.-style-flat.-warning {
+            background: $destructive-button-fill-warning;
+            color: $destructive-button-label-warning;
+        }
+        Button.-style-flat.-error {
+            background: $destructive-button-fill-error;
+            color: $destructive-button-label-error;
+        }
+        Button.-style-flat:disabled {
+            color: auto 50%;
+        }
+        Button.-style-flat.-primary:disabled {
+            color: $destructive-button-label-disabled-primary;
+        }
+        Button.-style-flat.-success:disabled {
+            color: $destructive-button-label-disabled-success;
+        }
+        Button.-style-flat.-warning:disabled {
+            color: $destructive-button-label-disabled-warning;
+        }
+        Button.-style-flat.-error:disabled {
+            color: $destructive-button-label-disabled-error;
+        }
+        Button.-style-flat:focus {
+            background: $destructive-button-focus-fill;
+            color: $destructive-button-focus-label;
+            border: block $destructive-button-focus-edge;
+        }
+        Button.-style-flat.-primary:focus {
+            background: $destructive-button-focus-fill-primary;
+            color: $destructive-button-focus-label-primary;
+            border: block $destructive-button-focus-edge-primary;
+        }
+        Button.-style-flat.-success:focus {
+            background: $destructive-button-focus-fill-success;
+            color: $destructive-button-focus-label-success;
+            border: block $destructive-button-focus-edge-success;
+        }
+        Button.-style-flat.-warning:focus {
+            background: $destructive-button-focus-fill-warning;
+            color: $destructive-button-focus-label-warning;
+            border: block $destructive-button-focus-edge-warning;
+        }
+        Button.-style-flat.-error:focus {
+            background: $destructive-button-focus-fill-error;
+            color: $destructive-button-focus-label-error;
+            border: block $destructive-button-focus-edge-error;
+        }
+        Button.-style-flat:hover {
+            background: $primary-lighten-2;
+            color: $text;
+            border: block $dialog-primary-hover;
+        }
+        Button.-style-flat.-primary:hover {
+            background: $primary-lighten-2;
+            color: $text;
+            border: block $dialog-primary-hover;
+        }
+        Button.-style-flat.-success:hover {
+            background: $success-lighten-2;
+            color: $text;
+            border: block $dialog-success-hover;
+        }
+        Button.-style-flat.-warning:hover {
+            background: $warning-lighten-2;
+            color: $text;
+            border: block $dialog-warning-hover;
+        }
+        Button.-style-flat.-error:hover {
+            background: $error-lighten-2;
+            color: $text;
+            border: block $dialog-error-hover;
+        }
+}
+
 /* Tab labels in a dialog read from the dialog text: 50 % when idle, full when active (underline unchanged). */
 #dialog_box Tab {
     color: $dialog-tab-inactive;
