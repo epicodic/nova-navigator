@@ -15,7 +15,7 @@ import pytest
 
 from nova_widgets.theme import SHIPPED_ORDER
 from nova_widgets.theme.wcag import contrast_ratio
-from tests.nova_navigator.layout.layers import LayerStore, Look, sentence
+from tests.nova_navigator.layout.layers import LayerStore, Look
 from tests.nova_navigator.themes.svg_cells import Cell
 from tools._layout_layer import Region
 
@@ -24,21 +24,6 @@ READABLE = 3.0  # test-local: label text against its row fill
 # The half blocks of the flat "inner" border; drawn with the frame colour as text colour.
 FRAME_GLYPHS = frozenset("▗▖▝▘▄▀▐▌")
 TALL_GLYPH = "▊"  # the left edge of the "tall" border
-FOCUS_EDGE_REASON = sentence(
-    "the focus edge colour of the original theme differs from its fill, and the theme keeps it;",
-    "reported, not fixed",
-)
-# Themes whose original focus edge differs from the fill: the flat-input check is expected to fail for them.
-FOCUS_EDGE_XFAIL = frozenset({"breeze-dark", "breeze-classic", "oxygen", "oxygen-dark"})
-_XFAIL_EDGE = pytest.mark.xfail(strict=True, reason=FOCUS_EDGE_REASON)
-
-
-def _input_theme(theme: str) -> object:
-    """The parameter of *theme* for the flat-input check, expected to fail for the themes with their own ring."""
-    return pytest.param(theme, marks=_XFAIL_EDGE) if theme in FOCUS_EDGE_XFAIL else theme
-
-
-INPUT_THEMES = [_input_theme(theme) for theme in SHIPPED_ORDER]
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:
@@ -76,7 +61,7 @@ def _assert_same_place(region: Region, unfocused: Region) -> None:
     assert placed == (unfocused.x, unfocused.y, unfocused.width, unfocused.height), message
 
 
-@pytest.mark.parametrize("theme", INPUT_THEMES)
+@pytest.mark.parametrize("theme", SHIPPED_ORDER)
 def test_focused_input_frame_is_one_field_with_interior(layers: LayerStore, theme: str) -> None:
     look = layers.look(theme, "copy--filename-input")
     region = _focused(look, "Input")
