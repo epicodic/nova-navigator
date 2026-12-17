@@ -241,7 +241,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "border-blurred": border,
         "footer-key-foreground": _optional(theme, "on-footer-key", ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",)))),
         "dialog": dialog,
-        "on-dialog": (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",),
+        "on-dialog": _optional(theme, "on-dialog", (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",)),
         "collapsible": _optional(theme, "collapsible", ("ui.surface",)),
         "on-collapsible": _optional(theme, "on-collapsible", (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",)),
         "popup": _optional(theme, "popup", ("ui.panel",) if "panel" in theme.ui else _generated_panel(theme)),

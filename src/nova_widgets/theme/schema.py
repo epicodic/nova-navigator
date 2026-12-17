@@ -63,6 +63,7 @@ UI_OPTIONAL_KEYS: tuple[str, ...] = (
     "popup",
     "on-popup",
     "popup-border",
+    "on-dialog",
 )
 UI_PERCENT_KEYS: tuple[str, ...] = ("pane-focus-tint", "focus-fill-alpha")  # optional [ui] keys that hold a percentage 0..100, not a color
 

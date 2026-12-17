@@ -359,6 +359,13 @@ def _focus_tints(ui: Mapping[str, str], foreground: Color) -> dict[str, str]:
     }
 
 
+def _on_dialog(ui: Mapping[str, str], dialog: Color, texts: Sequence[Color], foreground: Color) -> Color:
+    """Return the dialog text: the key, else the best of ``texts`` on a set ``dialog`` fill, else the foreground."""
+    if "on-dialog" in ui:
+        return Color.parse(ui["on-dialog"])
+    return _best(texts, [dialog]) if "dialog" in ui else foreground
+
+
 def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
     """Return the derived CSS variables (names without ``$``) for a theme's ``[ui]`` section."""
     parse = Color.parse
@@ -408,7 +415,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
 
     dialog = parse(ui["dialog"]) if "dialog" in ui else TRANSPARENT
     out["dialog"] = dialog
-    out["on-dialog"] = _best(texts, [dialog]) if "dialog" in ui else foreground
+    out["on-dialog"] = _on_dialog(ui, dialog, texts, foreground)
 
     out.update(_dialog_scoped(ui, surface, out) | _chrome_colors(ui, surface, foreground, out))
     response = parse(ui["response-background"]) if "response-background" in ui else _shade(parse(ui["error"]), -2)

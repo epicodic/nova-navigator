@@ -25,6 +25,7 @@ on-menu = "#221F1E"
 menu-shortcut = "#221F1E"
 menu-disabled = "#898887"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+on-dialog = "#221F1E"  # [Colors:Window] ForegroundNormal (Oxygen.colors): the dialog body text (design §3.6)
 on-error-box = "#221F1E"  # [Colors:Window] ForegroundNormal
 dialog-button = "#DFDCD9"  # Button BackgroundNormal (Oxygen.colors), the flat value of the gradient
 on-dialog-button = "#221F1E"  # ButtonText (Oxygen.colors [Colors:Button] ForegroundNormal)

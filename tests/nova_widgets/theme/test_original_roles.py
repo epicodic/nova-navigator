@@ -432,6 +432,7 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("dialog-button-focus-fill", "#3AA7DD", "Oxygen.colors [Colors:View] DecorationFocus (the focus glow as fill)"),
         ("dialog-button-focus-label", "#FFFFFF", "Oxygen.colors [Colors:Selection] ForegroundNormal"),
         ("error-box", "#D6D2D0", "Oxygen.colors [Colors:Window] BackgroundNormal (Window + red icon)"),
+        ("on-dialog", "#221F1E", "Oxygen.colors [Colors:Window] ForegroundNormal: dialog body text (design §3.6 'dialog body')"),
         ("on-error-box", "#221F1E", "Oxygen.colors [Colors:Window] ForegroundNormal"),
         ("dialog-error-frame", "#BF0303", "Oxygen.colors [Colors:Window] ForegroundNegative"),
         ("response-background", "#D6D2D0", "Oxygen.colors [Colors:Window]"),

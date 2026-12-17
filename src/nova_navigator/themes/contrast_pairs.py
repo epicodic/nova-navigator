@@ -228,15 +228,15 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("bookmarks.edit", "bookmarks: edit button", "$on-secondary", _layers("$secondary"), _T, bm)
     yield Pair("bookmarks.edit.hover", "bookmarks: edit button, hovered", "$on-accent", _layers("$accent"), _T, bm)
     jobs = "nova_navigator/dialogs/jobs_dialog.py:453-470"
-    yield Pair("jobs.clear-all", "jobs: clear all button", "$text-muted", _layers("$panel-lighten-1"), _D, jobs)
+    yield Pair("jobs.clear-all", "jobs: clear all button", "$text-muted", _layers("$popup-lighten-1"), _D, jobs)
     states = (
-        ("running", (Layer("$panel"),), "nova_navigator/dialogs/jobs_dialog.py:88"),
-        ("completed", (Layer("$panel"), Layer("$success 20%")), "nova_navigator/dialogs/jobs_dialog.py:89"),
-        ("canceled", (Layer("$panel"), Layer("$error 15%")), "nova_navigator/dialogs/jobs_dialog.py:90"),
-        ("failed", (Layer("$panel"), Layer("$error 20%")), "nova_navigator/dialogs/jobs_dialog.py:91"),
+        ("running", (Layer("$popup"),), "nova_navigator/dialogs/jobs_dialog.py:88"),
+        ("completed", (Layer("$popup"), Layer("$success 20%")), "nova_navigator/dialogs/jobs_dialog.py:89"),
+        ("canceled", (Layer("$popup"), Layer("$error 15%")), "nova_navigator/dialogs/jobs_dialog.py:90"),
+        ("failed", (Layer("$popup"), Layer("$error 20%")), "nova_navigator/dialogs/jobs_dialog.py:91"),
     )
     for name, bg, source in states:
-        yield Pair(f"jobs.row.{name}.text", f"jobs: {name} row text", "$foreground", bg, _T, source)
+        yield Pair(f"jobs.row.{name}.text", f"jobs: {name} row text", "$on-popup", bg, _T, source)
         yield Pair(f"jobs.row.{name}.muted", f"jobs: {name} row secondary text", "$text-muted", bg, _D, "nova_navigator/dialogs/jobs_dialog.py:93")
     yield Pair("jobs.row.failed.error", "jobs: error text", "$error", states[3][1], _T, "nova_navigator/dialogs/jobs_dialog.py:94")
     yield Pair("jobs.row.completed.skipped", "jobs: skipped text", "$warning", states[1][1], _T, "nova_navigator/dialogs/jobs_dialog.py:95")
@@ -327,8 +327,8 @@ def _extra() -> Iterator[Pair]:
     yield Pair("popup.message", "goto popup: message text", "$foreground 75%", _PANEL, _D, goto)
     yield Pair("popup.message.error", "goto popup: error message", "$error", _PANEL, _T, goto)
     jobs = "nova_navigator/dialogs/jobs_dialog.py:99-100,200-201,277-280"
-    yield Pair("jobs.row.action", "jobs: row action button", "$foreground", _layers("$panel-lighten-2"), _T, jobs)
-    yield Pair("jobs.row.action.hover", "jobs: row action button, hovered", "$foreground", _layers("$primary"), _T, jobs)
+    yield Pair("jobs.row.action", "jobs: row action button", "$on-popup", _layers("$popup-lighten-2"), _T, jobs)
+    yield Pair("jobs.row.action.hover", "jobs: row action button, hovered", "$on-popup", _layers("$primary"), _T, jobs)
     yield Pair("icon.cell.selected", "icon picker: selected cell", "$on-primary", _layers("$primary"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:72-74")
     yield Pair("icon.cell.hover", "icon picker: hovered cell", "$foreground", _layers("$accent 15%"), _T, "nova_navigator/dialogs/icon_picker_dialog.py:68-70")
 
@@ -438,13 +438,13 @@ COVERS: dict[str, tuple[str, ...]] = {
     "dialog.response.title": ("*|ResponseDialog #dialog_box|border-title-color|$on-response-background",),
     "dialog.muted": ("*|IconPickerDialog #icon_status|color|$on-dialog 75%",),
     "popup.body": ("*|PopupWidget|background|$popup", "*|PopupWidget|color|$on-popup"),
-    "popup.border": ("*|PopupWidget|border|solid $popup-border",),
+    "popup.border": ("*|PopupWidget.-framed|border|solid $popup-border",),
     "popup.message": ("*|GotoPopup #goto_message|color|$foreground 75%",),
     "popup.message.error": ("*|GotoPopup #goto_message.-error|color|$error",),
     "bookmarks.edit": ("*|BookmarksDialog #btn_edit|background|$secondary", "*|BookmarksDialog #btn_edit|color|$on-secondary"),
     "bookmarks.edit.hover": ("*|BookmarksDialog #btn_edit:hover|background|$accent", "*|BookmarksDialog #btn_edit:hover|color|$on-accent"),
-    "jobs.clear-all": ("*|JobsDialog #btn_clear_all|background|$panel-lighten-1", "*|JobsDialog #btn_clear_all|color|$text-muted"),
-    "jobs.row.running.text": ("*|JobListView .job-list--running|background|$panel",),
+    "jobs.clear-all": ("*|JobsDialog #btn_clear_all|background|$popup-lighten-1", "*|JobsDialog #btn_clear_all|color|$text-muted"),
+    "jobs.row.running.text": ("*|JobListView .job-list--running|background|$popup",),
     "jobs.row.completed.text": ("*|JobListView .job-list--completed|background|$success 20%",),
     "jobs.row.canceled.text": ("*|JobListView .job-list--canceled|background|$error 15%",),
     "jobs.row.failed.text": ("*|JobListView .job-list--failed|background|$error 20%",),
@@ -456,7 +456,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "jobs.row.completed.skipped": ("*|JobListView .job-list--skipped|color|$warning",),
     "jobs.row.running.bar-fill": ("*|JobListView .job-list--bar-fill|color|$primary",),
     "jobs.row.completed.bar-complete": ("*|JobListView .job-list--bar-complete|color|$success",),
-    "jobs.row.action": ("*|JobListView .job-list--btn|background|$panel-lighten-2",),
+    "jobs.row.action": ("*|JobListView .job-list--btn|background|$popup-lighten-2",),
     "jobs.row.action.hover": ("*|JobListView .job-list--btn-hover|background|$primary",),
     "keybindings.badge": (
         "*|KeybindingsDialog .keybindings-dialog--key-badge|background|$panel",

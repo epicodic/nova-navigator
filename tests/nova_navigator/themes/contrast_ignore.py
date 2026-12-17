@@ -36,6 +36,9 @@ IGNORED: dict[str, str] = {
     "*|HexView:ansi .hex-view--selection|background|transparent": "transparent, the hex view background shows through",
     "*|Separator|color|$foreground 70%": "decorative, carries no information",
     "*|CopyMoveFilesDialog Rule.-separator|color|$on-dialog 30%": "decorative, carries no information",
-    "*|JobListView .job-list--separator|color|$panel-lighten-2": "decorative, carries no information",
+    "*|JobListView .job-list--separator|color|$popup-lighten-2": "decorative, carries no information",
+    "*|PopupWidget|background|$panel": "fallback of PopupWidget's own CSS for hosts without the popup roles; the Nova stylesheet rule (popup.body) replaces it",
+    "*|PopupWidget|color|$foreground": "fallback of PopupWidget's own CSS for hosts without the popup roles; the Nova stylesheet rule (popup.body) replaces it",
+    "*|PopupWidget|border|solid $foreground": "fallback of PopupWidget's own CSS for hosts without the popup roles; the Nova stylesheet rule (popup.border) replaces it",
     "*|JobListView .job-list--bar-muted|color|$primary 20%": "decorative, carries no information (progress track fill)",
 }
