@@ -159,6 +159,7 @@ class CopyMoveFilesDialog(Dialog):
 
 class DeleteFilesDialog(Dialog):
     AUTO_FOCUS = "Button"
+    DESTRUCTIVE = True
 
     def __init__(
         self,

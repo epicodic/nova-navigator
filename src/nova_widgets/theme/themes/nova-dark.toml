@@ -18,6 +18,9 @@ compare-different = "#F4005F"
 response-background = "#8B0000"
 # What 732fa39 drew: Textual's `auto 87%` text on the cursor fill; Rich dropped the alpha, so the drawn text is pure white.
 on-cursor = "#FFFFFF"
+destructive-box = "#8B0000"  # no original: today's response-background (the overwrite fill), so Delete and overwrite match (DEC-107 Q1)
+on-destructive-box = "#E0E0E0"  # no original: foreground (DEC-97), today's on-response-background
+destructive-title = "#E0E0E0"  # no original: foreground (DEC-97), today's response-title
 
 [filetype]
 default = "#E0E0E0"

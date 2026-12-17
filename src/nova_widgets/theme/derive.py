@@ -184,6 +184,55 @@ def _dialog_buttons(ui: Mapping[str, str], out: Mapping[str, Color]) -> dict[str
     return variables
 
 
+def _menu_text(ui: Mapping[str, str]) -> dict[str, str]:
+    """Return the menu shortcut and disabled item text: the keys, else Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`)."""
+    return {
+        "menu-shortcut": Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED,
+        "menu-disabled": Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED,
+    }
+
+
+def _destructive_colors(ui: Mapping[str, str], variables: Mapping[str, str]) -> dict[str, str]:
+    """Return the variables of the destructive dialogs (a dangerous prompt: Delete, overwrite); each is its key, else the variable the dialog draws today.
+
+    The box family exists twice: ``destructive-box`` / ``on-destructive-box`` / ``destructive-frame`` / ``destructive-title`` replace
+    ``dialog`` / ``on-dialog`` / ``dialog-border`` / ``dialog-title`` (a plain dialog), and ``destructive-response-box`` / ``on-destructive-response-box`` /
+    ``destructive-response-frame`` / ``destructive-response-title`` replace ``response-background`` / ``on-response-background`` / ``response-frame`` /
+    ``response-title`` (the response dialog), from the same four keys.
+    The button family per variant (``default`` carries no suffix, then ``-primary``, ``-success``, ``-warning``, ``-error``) replaces ``dialog-button-*``:
+    ``destructive-button-fill`` / ``-label`` / ``-edge`` come from ``destructive-button`` / ``on-destructive-button`` (the edge is the fill),
+    ``destructive-button-focus-fill`` / ``-focus-label`` / ``-focus-edge`` from ``destructive-button-focus`` / ``on-destructive-button-focus``
+    (the focused edge is the focus fill); ``destructive-button-label-disabled`` follows the label as ``dialog-button-label-disabled`` does.
+    The keys never read the error box keys.
+    """
+    parse = Color.parse
+
+    def pick(key: str, today: str) -> str:
+        return parse(ui[key]).hex if key in ui else variables[today]
+
+    out = {
+        "destructive-box": pick("destructive-box", "dialog"),
+        "on-destructive-box": pick("on-destructive-box", "on-dialog"),
+        "destructive-frame": pick("destructive-frame", "dialog-border"),
+        "destructive-title": pick("destructive-title", "dialog-title"),
+        "destructive-response-box": pick("destructive-box", "response-background"),
+        "on-destructive-response-box": pick("on-destructive-box", "on-response-background"),
+        "destructive-response-frame": pick("destructive-frame", "response-frame"),
+        "destructive-response-title": pick("destructive-title", "response-title"),
+    }
+    for suffix in ("", "-primary", "-success", "-warning", "-error"):
+        label = pick("on-destructive-button", f"dialog-button-label{suffix}")
+        out[f"destructive-button-fill{suffix}"] = pick("destructive-button", f"dialog-button-fill{suffix}")
+        out[f"destructive-button-label{suffix}"] = label
+        disabled = "auto 50%" if "destructive-button" in ui or "on-destructive-button" in ui else variables[f"dialog-button-label-disabled{suffix}"]
+        out[f"destructive-button-label-disabled{suffix}"] = disabled
+        out[f"destructive-button-edge{suffix}"] = pick("destructive-button", f"dialog-button-edge{suffix}")
+        out[f"destructive-button-focus-fill{suffix}"] = pick("destructive-button-focus", f"dialog-button-focus-fill{suffix}")
+        out[f"destructive-button-focus-label{suffix}"] = pick("on-destructive-button-focus", f"dialog-button-focus-label{suffix}")
+        out[f"destructive-button-focus-edge{suffix}"] = pick("destructive-button-focus", f"dialog-button-focus-edge{suffix}")
+    return out
+
+
 def _text_on(ui: Mapping[str, str], fill: Color, texts: Sequence[Color]) -> Color:
     """Return the text colour on ``fill`` as ``on-<role>`` derives it.
 
@@ -460,9 +509,7 @@ def derived_variables(ui: Mapping[str, str]) -> dict[str, str]:
 
     out["block-cursor-foreground"] = out["on-primary"]
     variables = {name: color.hex for name, color in out.items()}
-    # Textual's own `$text-muted` / `$text-disabled` (`auto 60%` / `auto 38%`) when the keys are absent.
-    variables["menu-shortcut"] = Color.parse(ui["menu-shortcut"]).hex if "menu-shortcut" in ui else _AUTO_MUTED
-    variables.update(_focus_tints(ui, foreground) | _dialog_tabs(ui, out) | _icon_hover(ui))
+    variables.update(_focus_tints(ui, foreground) | _dialog_tabs(ui, out) | _icon_hover(ui) | _menu_text(ui))
     variables.update(_dialog_buttons(ui, out))
-    variables["menu-disabled"] = Color.parse(ui["menu-disabled"]).hex if "menu-disabled" in ui else _AUTO_DISABLED
+    variables.update(_destructive_colors(ui, variables))
     return variables

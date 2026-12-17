@@ -52,6 +52,13 @@ class Dialog(ModalScreen[Response | None]):
             padding: 1;
         }
 
+        #dialog_box.-destructive {
+            background: $destructive-box;
+            color: $on-destructive-box;
+            border: round $destructive-frame;
+            border-title-color: $destructive-title;
+        }
+
         #button_box {
             height: auto;
         }
@@ -70,6 +77,9 @@ class Dialog(ModalScreen[Response | None]):
         Binding(key="escape", action="dismiss_dialog", description="Close", priority=True),
         Binding(key="enter", action="accept_dialog", description="Accept"),
     ]
+
+    DESTRUCTIVE: ClassVar[bool] = False
+    """Marks a dialog for a dangerous action; its box and buttons then take the ``destructive-*`` theme variables."""
 
     _title: str = ""
     _buttons: list[ButtonSpec]
@@ -127,6 +137,7 @@ class Dialog(ModalScreen[Response | None]):
             *self.compose_content(),
             self._button_box,
             id="dialog_box",
+            classes="-destructive" if self.DESTRUCTIVE else None,
         )
         self._dialog_box.border_title = self._title
         yield self._dialog_box

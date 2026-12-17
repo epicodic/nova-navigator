@@ -5,7 +5,7 @@ primary = "#88C0D0"
 secondary = "#88C0D0"
 accent = "#8FBCBB"
 warning = "#EBCB8B"
-error = "#BF616A"
+error = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194), = error-box
 success = "#A3BE8C"
 foreground = "#D8DEE9"
 background = "#2E3440"
@@ -50,6 +50,14 @@ popup-border = "#3B4252"  # dropdown.border (nord-color-theme.json:43)
 popup-title = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214): the dialog title colour (R2)
 response-frame = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194): frame = fill (S4, T7)
 dialog-tab-inactive-alpha = 40  # tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267; 0x66 = 40 %)
+destructive-box = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194)
+on-destructive-box = "#2E3440"  # notification.errorForeground (nord-color-theme.json:195)
+destructive-frame = "#BF616A"  # notification.errorBackground: frame = fill, as the error box (S4)
+destructive-title = "#2E3440"  # notification.errorForeground (nord-color-theme.json:195): frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#434C5E"  # button.secondaryBackground (nord-color-theme.json:20): the dialog button
+on-destructive-button = "#D8DEE9"  # button.secondaryForeground (nord-color-theme.json:21)
+destructive-button-focus = "#88C0D0"  # button.background (nord-color-theme.json:17-19, alpha stripped): the focused button fill
+on-destructive-button-focus = "#2E3440"  # button.foreground (nord-color-theme.json:18)
 
 [filetype]
 default = "#D8DEE9"

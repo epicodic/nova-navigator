@@ -12,6 +12,9 @@ background = "#EFEFEF"
 surface = "#F5F5F5"
 cursor-blurred = "#E3E3E3"
 on-error-box = "#F5F5F5"  # analogy (DEC-60): surface, the light text of the theme, on the unchanged dark red fill
+destructive-box = "#7B001A"  # no original: today's response-background (error-darken-2), so Delete and overwrite match (DEC-107 Q1)
+on-destructive-box = "#EDDDE1"  # no original: today's on-response-background
+destructive-title = "#EDDDE1"  # no original: today's response-title
 
 [filetype]
 default = "#1E1E1E"

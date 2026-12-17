@@ -43,6 +43,13 @@ class ResponseDialog(ModalScreen[Response]):
             padding: 1 1 0 1;
         }
 
+        #dialog_box.-destructive {
+            border: round $destructive-response-frame;
+            border-title-color: $destructive-response-title;
+            background: $destructive-response-box;
+            color: $on-destructive-response-box;
+        }
+
         #button_box {
             height: auto;
         }
@@ -93,6 +100,7 @@ class ResponseDialog(ModalScreen[Response]):
             *self._details_content(),
             ButtonBox(rows, id="button_box"),
             id="dialog_box",
+            classes="-destructive" if self._request.destructive else None,
         )
         dialog_box.border_title = self._request.title
         yield dialog_box
@@ -128,6 +136,10 @@ class OverwriteResponseDialog(ResponseDialog):
             color: $on-response-background;
             padding: 0 1;
             margin: 1 0;
+        }
+
+        #dialog_box.-destructive #file_info {
+            color: $on-destructive-response-box;
         }
     }
     """

@@ -144,6 +144,22 @@ def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
     return fill if part == "fill" else label
 
 
+_DESTRUCTIVE_BUTTON = re.compile(r"destructive-button-(?P<focus>focus-)?(?P<part>fill|label-disabled|label|edge)(?P<role>-primary|-success|-warning|-error)?")
+
+
+def _destructive_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
+    """Theme keys behind a ``destructive-button-[focus-]<fill|label|edge>[-<role>]`` variable.
+
+    A set key replaces the dialog button variable of the same role, an absent key leaves it.
+    """
+    match = _DESTRUCTIVE_BUTTON.fullmatch(name)
+    if match is None:
+        raise KeyError(name)
+    focused, part = match["focus"] is not None, match["part"]
+    key = ("on-" if part.startswith("label") else "") + ("destructive-button-focus" if focused else "destructive-button")
+    return _optional(theme, key, _dialog_button_keys(f"dialog-button-{name.removeprefix('destructive-button-')}", theme))
+
+
 def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     """Theme keys behind a variable computed by ``nova_widgets.theme.derive``; ``None`` when ``name`` is not one."""
     texts = ("ui.foreground", "ui.background", *(("ui.on-fill",) if "on-fill" in theme.ui else ()))
@@ -171,6 +187,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         return _optional(theme, name, _derived_keys("dialog-edge", theme) or ())
     if name.startswith("dialog-button-"):
         return _dialog_button_keys(name, theme)
+    if name.startswith("destructive-button-"):
+        return _destructive_button_keys(name, theme)
     if name.startswith("dialog-edge-"):
         return _optional(theme, "dialog-edge", (f"ui.{name.removeprefix('dialog-edge-')}", "ui.background"))
     if name.startswith("dialog-") and name != "dialog-":
@@ -259,6 +277,18 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "dialog-tab": _optional(theme, "dialog-tab", on_dialog),
         "dialog-tab-inactive": (*_optional(theme, "dialog-tab-inactive", on_dialog), *_optional(theme, "dialog-tab-inactive-alpha", ())),
     }
+    table.update(
+        {
+            "destructive-box": _optional(theme, "destructive-box", dialog),
+            "on-destructive-box": _optional(theme, "on-destructive-box", on_dialog),
+            "destructive-frame": _optional(theme, "destructive-frame", _optional(theme, "dialog-border", ("ui.accent",))),
+            "destructive-title": _optional(theme, "destructive-title", _optional(theme, "dialog-title", ("ui.accent",))),
+            "destructive-response-box": _optional(theme, "destructive-box", table["response-background"]),
+            "on-destructive-response-box": _optional(theme, "on-destructive-box", table["on-response-background"]),
+            "destructive-response-frame": _optional(theme, "destructive-frame", table["response-frame"]),
+            "destructive-response-title": _optional(theme, "destructive-title", table["response-title"]),
+        }
+    )
     return table.get(name)
 
 

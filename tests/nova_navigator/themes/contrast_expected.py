@@ -34,6 +34,61 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.overlay.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
     },
     "mc-classic": {
+        "destructive.button.default.normal": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): the unfocused button is white on the box, as dialog.error.body",
+        ),
+        "destructive.button.default.normal.edge": Expected(
+            "accepted",
+            "FIELD 1.00 < 1.10, #ED1515 on #ED1515: original renders it so (DEC-58): "
+            "[error] _default_ white;red (default.ini:52): an unfocused button is plain text on the box, edge = fill (DEC-99 R1)",
+        ),
+        "destructive.button.primary.normal": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): the unfocused button is white on the box, as dialog.error.body",
+        ),
+        "destructive.button.primary.normal.edge": Expected(
+            "accepted",
+            "FIELD 1.00 < 1.10, #ED1515 on #ED1515: original renders it so (DEC-58): "
+            "[error] _default_ white;red (default.ini:52): an unfocused button is plain text on the box, edge = fill (DEC-99 R1)",
+        ),
+        "destructive.button.success.normal": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): the unfocused button is white on the box, as dialog.error.body",
+        ),
+        "destructive.button.warning.normal": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): the unfocused button is white on the box, as dialog.error.body",
+        ),
+        "destructive.button.error.normal": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): the unfocused button is white on the box, as dialog.error.body",
+        ),
+        "destructive.button.error.normal.edge": Expected(
+            "accepted",
+            "FIELD 1.00 < 1.10, #ED1515 on #ED1515: original renders it so (DEC-58): "
+            "[error] _default_ white;red (default.ini:52): an unfocused button is plain text on the box, edge = fill (DEC-99 R1)",
+        ),
+        "dialog.destructive.body": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): white on red, as dialog.error.body",
+        ),
+        "dialog.destructive.title": Expected(
+            "accepted",
+            "TEXT 2.64 < 4.50, #FDBC4B on #ED1515: original renders it so (DEC-58): [error] errdtitle yellow on the red box (default.ini:51-56); the destructive title is error-box-title",
+        ),
+        "dialog.destructive-response.body": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): white on red, as dialog.error.body",
+        ),
+        "dialog.destructive-response.title": Expected(
+            "accepted",
+            "TEXT 2.64 < 4.50, #FDBC4B on #ED1515: original renders it so (DEC-58): [error] errdtitle yellow on the red box (default.ini:51-56); the destructive title is error-box-title",
+        ),
+        "dialog.destructive-response.info": Expected(
+            "accepted",
+            "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): [error] _default_ white;red (default.ini:52): white on red, as dialog.error.body",
+        ),
         "button.default.normal.edge": Expected(
             "accepted",
             "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: original renders it so (DEC-58): DEC-99 R1, text-only button, default.ini [dialog] _default_; edge = fill",
@@ -240,6 +295,41 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         ),
     },
     "nord": {
+        "dialog.destructive.body": Expected(
+            "accepted",
+            "TEXT 3.05 < 4.50, #2E3440 on #BF616A: original renders it so (DEC-58): "
+            "nord-color-theme.json notification.errorForeground #2E3440 on notification.errorBackground #BF616A (:194-195), as dialog.error.body",
+        ),
+        "dialog.destructive.border": Expected(
+            "accepted",
+            "FRAME 1.00 < 1.45, #BF616A on #BF616A: original renders it so (DEC-58): "
+            "the frame is the box's own fill, notification.errorBackground #BF616A (nord-color-theme.json:194; S4), as dialog.error.border",
+        ),
+        "dialog.destructive.title": Expected(
+            "accepted",
+            "TEXT 3.05 < 4.50, #2E3440 on #BF616A: original renders it so (DEC-58): "
+            "nord-color-theme.json notification.errorForeground #2E3440 on notification.errorBackground #BF616A (:194-195), as dialog.error.body",
+        ),
+        "dialog.destructive-response.body": Expected(
+            "accepted",
+            "TEXT 3.05 < 4.50, #2E3440 on #BF616A: original renders it so (DEC-58): "
+            "nord-color-theme.json notification.errorForeground #2E3440 on notification.errorBackground #BF616A (:194-195), as dialog.error.body",
+        ),
+        "dialog.destructive-response.border": Expected(
+            "accepted",
+            "FRAME 1.00 < 1.45, #BF616A on #BF616A: original renders it so (DEC-58): "
+            "the frame is the box's own fill, notification.errorBackground #BF616A (nord-color-theme.json:194; S4), as dialog.error.border",
+        ),
+        "dialog.destructive-response.title": Expected(
+            "accepted",
+            "TEXT 3.05 < 4.50, #2E3440 on #BF616A: original renders it so (DEC-58): "
+            "nord-color-theme.json notification.errorForeground #2E3440 on notification.errorBackground #BF616A (:194-195), as dialog.error.body",
+        ),
+        "dialog.destructive-response.info": Expected(
+            "accepted",
+            "TEXT 3.05 < 4.50, #2E3440 on #BF616A: original renders it so (DEC-58): "
+            "nord-color-theme.json notification.errorForeground #2E3440 on notification.errorBackground #BF616A (:194-195), as dialog.error.body",
+        ),
         "datatable.header-hover": Expected("accepted", "TEXT 4.42 < 4.50, #D8DEE9 on #546671: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "dialog.error.body": Expected(
             "accepted",
@@ -288,6 +378,31 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         ),
     },
     "breeze-dark": {
+        "dialog.destructive.body": Expected(
+            "accepted",
+            "TEXT 4.14 < 4.50, #FCFCFC on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-dark.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive.title": Expected(
+            "accepted",
+            "TEXT 4.14 < 4.50, #FCFCFC on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-dark.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive-response.body": Expected(
+            "accepted",
+            "TEXT 4.14 < 4.50, #FCFCFC on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-dark.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive-response.title": Expected(
+            "accepted",
+            "TEXT 4.14 < 4.50, #FCFCFC on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-dark.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive-response.info": Expected(
+            "accepted",
+            "TEXT 4.14 < 4.50, #FCFCFC on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-dark.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
         "dialog.success.border": Expected("accepted", "FAINT 1.34 < 2.00, #4C4E51 on #007129: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.success.title": Expected("accepted", "FAINT 1.34 < 2.00, #4C4E51 on #007129: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.warning.border": Expected("accepted", "FAINT 1.32 < 2.00, #4C4E51 on #AD3800: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
@@ -314,6 +429,31 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "terminal.ansi.bright-red": Expected("accepted", "GRAPHIC 2.80 < 3.00, #C0392B on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "breeze-classic": {
+        "dialog.destructive.body": Expected(
+            "accepted",
+            "TEXT 3.57 < 4.50, #232627 on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-classic.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive.title": Expected(
+            "accepted",
+            "TEXT 3.57 < 4.50, #232627 on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-classic.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive-response.body": Expected(
+            "accepted",
+            "TEXT 3.57 < 4.50, #232627 on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-classic.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive-response.title": Expected(
+            "accepted",
+            "TEXT 3.57 < 4.50, #232627 on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-classic.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
+        "dialog.destructive-response.info": Expected(
+            "accepted",
+            "TEXT 3.57 < 4.50, #232627 on #DA4453: no original (REQ-21): "
+            "no original draws a red dialog; ForegroundNormal on the Window ForegroundNegative #DA4453 (breeze-classic.colors [Colors:Window]), frame and title in the text colour (DEC-107 Q3, Q5)",
+        ),
         "dialog.title": Expected("accepted", "TEXT 2.18 < 4.50, #3DAEE9 on #EFF0F1: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.constant.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "editor.token.number.cursor-line": Expected("accepted", "TEXT 4.24 < 4.50, #B65619 on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
@@ -527,6 +667,26 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "tree.hover": Expected("accepted", "TEXT 4.04 < 4.50, #839496 on #19363F: no original (REQ-21): Nova-only widget or Nova-composed fill: tree"),
     },
     "solarized-light": {
+        "destructive.button.default.normal": Expected(
+            "accepted",
+            "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3), as button.default.normal",
+        ),
+        "destructive.button.primary.normal": Expected(
+            "accepted",
+            "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3), as button.default.normal",
+        ),
+        "destructive.button.success.normal": Expected(
+            "accepted",
+            "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3), as button.default.normal",
+        ),
+        "destructive.button.warning.normal": Expected(
+            "accepted",
+            "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3), as button.default.normal",
+        ),
+        "destructive.button.error.normal": Expected(
+            "accepted",
+            "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3), as button.default.normal",
+        ),
         "button.default.normal": Expected(
             "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
         ),

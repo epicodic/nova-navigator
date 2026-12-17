@@ -26,6 +26,15 @@ def test_gallery_has_26_scenes() -> None:
     assert next(reversed(tg.SCENES)) == "26-jobs"
 
 
+@pytest.mark.parametrize("theme", ["nova-dark", "mc-classic"])
+def test_delete_confirm_scene_renders_for_the_theme(tmp_path: Path, theme: str) -> None:
+    out = tmp_path / "out"
+    assert tg.main(["--out", str(out), "--themes", theme, "--scenes", "13"]) == 0
+    svgs = list((out / theme).glob("*.svg"))
+    assert [svg.name for svg in svgs] == ["13-delete-confirm.svg"]
+    assert svgs[0].stat().st_size > 0
+
+
 def test_main_writes_one_svg_for_one_scene(tmp_path: Path) -> None:
     out = tmp_path / "out"
     assert tg.main(["--out", str(out), "--themes", "nova-dark", "--scenes", "01"]) == 0

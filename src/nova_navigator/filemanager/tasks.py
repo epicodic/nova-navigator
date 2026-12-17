@@ -89,6 +89,7 @@ async def _overwrite_allowed(ctx: TaskContext, src: VPath, dst: VPath, options: 
                 "dst_name": dst.name,
                 "dst_size": dst_stat.size,
             },
+            destructive=True,
         )
         if response.is_rejected:
             _logger.debug("%s skip (user declined) %s", label, dst.path)
@@ -680,6 +681,7 @@ async def _move_entry(
                     "Overwrite",
                     expected_responses=[Response.YES, Response.NO, Response.ALL, Response.NONE],
                     message=f"File '{f_dst.path}' already exists. Overwrite?",
+                    destructive=True,
                 )
                 if response.is_rejected:
                     return
@@ -815,6 +817,7 @@ async def _move_path(
                         "Overwrite",
                         expected_responses=[Response.YES, Response.NO, Response.ALL, Response.NONE],
                         message=f"'{actual_dst.path}' already exists. Overwrite?",
+                        destructive=True,
                     )
                     if response.is_rejected:
                         _logger.debug("move_path skip (user declined) %s", actual_dst.path)
@@ -907,6 +910,7 @@ async def _erase_path(
                 "Delete non-empty directory",
                 expected_responses=[Response.YES, Response.NO, Response.ALL, Response.NONE],
                 message=f"Directory '{path.path}' is not empty. Delete it recursively?",
+                destructive=True,
             )
             if response.is_rejected:
                 _logger.debug("erase_path skip (user declined) %s", path.path)

@@ -5,7 +5,7 @@ primary = "#2AA198"
 secondary = "#586E75"
 accent = "#2AA198"
 warning = "#B58900"
-error = "#DC322F"
+error = "#DC322F"  # Solarized red (= terminal red); the dialog red is inputValidation.errorBackground (destructive-box)
 success = "#859900"
 foreground = "#839496"
 background = "#002B36"
@@ -51,6 +51,14 @@ on-dialog = "#839496"  # foreground (solarized-dark-color-theme.json:6): the dia
 dialog-tab = "#D6DBDB"  # tab.activeForeground (solarized-dark-color-theme.json:461)
 dialog-tab-inactive = "#93A1A1"  # tab.inactiveForeground (solarized-dark-color-theme.json:463)
 dialog-tab-inactive-alpha = 100  # tab.inactiveForeground is a solid colour in the port
+destructive-box = "#571B26"  # inputValidation.errorBackground (solarized-dark-color-theme.json:358)
+on-destructive-box = "#FFEAEA"  # errorForeground (solarized-dark-color-theme.json:361)
+destructive-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359)
+destructive-title = "#FFEAEA"  # errorForeground (solarized-dark-color-theme.json:361): frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#196E6C"  # button.background #2AA19899 (60 %) over the dialog fill #00212B (solarized-dark-color-theme.json:370): the dialog button
+on-destructive-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+destructive-button-focus = "#2AA198"  # focusBorder, alpha dropped (solarized-dark-color-theme.json:335): the focused button fill
+on-destructive-button-focus = "#FFFFFF"  # button.foreground unset in the port: VS Code default white (DEC-76 Q3)
 
 [filetype]
 default = "#839496"
