@@ -559,10 +559,10 @@ The table counts both, and every row is `accepted`.
 | `oxygen` | 37 | 14 | 13 | 1 | 9 | 0 |
 | `oxygen-dark` | 25 | 11 | 2 | 0 | 12 | 0 |
 | `solarized-dark` | 62 | 5 | 22 | 1 | 34 | 0 |
-| `solarized-light` | 157 | 57 | 26 | 1 | 73 | 0 |
-| Total | 549 | 216 | 125 | 5 | 203 | 0 |
+| `solarized-light` | 162 | 62 | 26 | 1 | 73 | 0 |
+| Total | 554 | 221 | 125 | 5 | 203 | 0 |
 
-The state findings among the entries are two in `mc-classic`, one in `breeze-classic` (the focused default button against the 20 % default tint), one in `oxygen` and three in `solarized-light` (`state.pane.selected`, `state.checkbox.focus`, `state.icon.hover`).
+The state findings among the entries are two in `mc-classic`, one in `breeze-classic` (the focused default button against the 20 % default tint), one in `oxygen` and eight in `solarized-light` (the focused `state.button.{default,error,primary,success,warning}.focus`, `state.pane.selected`, `state.checkbox.focus`, `state.icon.hover`).
 The popup title findings are original pairs: `popup.title` of `mc-classic`, `breeze-classic`, `oxygen` and `solarized-light` is the theme's dialog title on its popup fill (DEC-99 R2); the invisible titles of Nord, Breeze dark and Oxygen dark (1.00, 2.17, 1.10) are gone.
 
 #### Test floors below the shared minimum

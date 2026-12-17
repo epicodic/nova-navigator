@@ -54,7 +54,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
             "accepted",
             "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: original renders it so (DEC-58): DEC-99 R1, text-only button, default.ini [dialog] _default_; edge = fill",
         ),
-        "checkbox.focus": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #1CA1DD: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
+        "checkbox.focus": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #1CA1DD: mechanism gap: Checkbox focus is not drawn in the original's colours (DEC-67)"),
         "collapsible.title.hover": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #33A3F4: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.cursor.blurred": Expected("accepted", "LABEL 1.43 < 2.30, #FDBC4B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "datatable.even-row": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #31A2F9: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
@@ -409,7 +409,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.active": Expected("accepted", "GRAPHIC 1.45 < 3.00, #3AA7DD on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.hover": Expected("accepted", "INACTIVE 1.23 < 1.50, #7DB2CC on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.19 < 1.50, #8BB4C8 on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "state.checkbox.focus": Expected("accepted", "STATE ACTIVE ratio 1.17 dE 12.5, #AFC7D3 on #D6D2D0: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
+        "state.checkbox.focus": Expected("accepted", "STATE ACTIVE ratio 1.17 dE 12.5, #AFC7D3 on #D6D2D0: mechanism gap: Checkbox focus is not drawn in the original's colours (DEC-67)"),
         "tab.inactive": Expected("accepted", "DIM 2.90 < 3.00, #7C7877 on #D6D2D0: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "terminal.ansi.bright-cyan": Expected("accepted", "GRAPHIC 1.22 < 3.00, #54FFFF on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 1.32 < 3.00, #54FF54 on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -453,7 +453,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "toast.title.warning": Expected("accepted", "TEXT 4.26 < 4.50, #CAAB56 on #4A4542: no original (REQ-21): Nova-only widget or Nova-composed fill: toast"),
     },
     "solarized-dark": {
-        "checkbox.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
+        "checkbox.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: mechanism gap: Checkbox focus is not drawn in the original's colours (DEC-67)"),
         "collapsible.title.hover": Expected("accepted", "TEXT 3.59 < 4.50, #839496 on #193F49: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.even-row": Expected("accepted", "TEXT 4.26 < 4.50, #839496 on #0A333E: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.fixed": Expected("accepted", "TEXT 3.59 < 4.50, #839496 on #1A3F48: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
@@ -543,7 +543,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "button.warning.normal": Expected(
             "accepted", "TEXT 2.72 < 4.50, #FFFFFF on #AC9D57: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
         ),
-        "checkbox.focus": Expected("accepted", "TEXT 3.34 < 4.50, #657B83 on #E8DFC0: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
+        "checkbox.focus": Expected("accepted", "TEXT 3.34 < 4.50, #657B83 on #E8DFC0: mechanism gap: Checkbox focus is not drawn in the original's colours (DEC-67)"),
         "collapsible.title.hover": Expected("accepted", "TEXT 3.29 < 4.50, #657B83 on #E4DDCC: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.even-row": Expected("accepted", "TEXT 4.26 < 4.50, #657B83 on #FEFAED: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.fixed": Expected("accepted", "TEXT 2.28 < 4.50, #657B83 on #B3BCB2: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
