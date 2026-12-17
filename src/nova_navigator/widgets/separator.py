@@ -9,7 +9,7 @@ class Separator(Widget):
         height: 1;
         margin: 0;
         padding: 0;
-        color: $text-disabled;
+        color: $foreground 70%;
     }
     """
 

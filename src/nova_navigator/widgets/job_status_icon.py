@@ -3,7 +3,8 @@ from __future__ import annotations
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
-from textual.app import ComposeResult
+from textual.app import App, ComposeResult
+from textual.color import Color
 from textual.timer import Timer
 from textual.widget import Widget
 
@@ -16,10 +17,14 @@ from nova_widgets.animated_icon import AnimatedIcon
 from nova_widgets.icon import Icon
 
 _RUNNING_INTERVAL: float = 0.15
-_FAILED_BRIGHT: tuple[int, int, int] = (255, 60, 60)
-_FAILED_DIM: tuple[int, int, int] = (140, 10, 10)
+_FAILED_DIM_MIX: float = 0.6  # share of $background in the dim pulse color
 _FAILED_N: int = 12
 _FAILED_INTERVAL: float = 0.1
+
+
+def _theme_color(app: App[object], name: str) -> Color:
+    """Parse one color variable of the active theme."""
+    return Color.parse(app.get_css_variables()[name])
 
 
 class _State(Enum):
@@ -46,7 +51,7 @@ class JobStatusIcon(Widget):
 
     _registry: JobRegistry
     _action: str
-    _current_state: _State
+    _current_state: _State | None
     _animated_icon: AnimatedIcon
     _poll_timer: Timer | None
 
@@ -66,6 +71,18 @@ class JobStatusIcon(Widget):
 
     def on_mount(self) -> None:
         self._poll_timer = self.set_interval(0.5, self._update)
+        self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
+    def _on_theme_changed(self, _theme: str) -> None:
+        if self._current_state == _State.FAILED:
+            self._current_state = None  # force the next _update to rebuild the frames
+            self._update()
+
+    def pulse_colors(self) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+        """Return the (bright, dim) RGB pulse colors of the failed state, from ``$error`` and ``$background``."""
+        bright = _theme_color(self.app, "error")
+        dim = bright.blend(_theme_color(self.app, "background"), _FAILED_DIM_MIX)
+        return bright.rgb, dim.rgb
 
     def _on_unmount(self) -> None:
         if self._poll_timer is not None:
@@ -94,10 +111,11 @@ class JobStatusIcon(Widget):
                     _RUNNING_INTERVAL,
                 )
             case _State.FAILED:
+                bright, dim = self.pulse_colors()
                 self._animated_icon.icon_pulse(
                     ico_("job-error", default=Icon.of("⚠")),
-                    bright=_FAILED_BRIGHT,
-                    dim=_FAILED_DIM,
+                    bright=bright,
+                    dim=dim,
                     n=_FAILED_N,
                     interval=_FAILED_INTERVAL,
                 )

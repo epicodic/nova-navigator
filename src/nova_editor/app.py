@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import ClassVar
 
 from textual import events
@@ -17,12 +17,24 @@ from textual.app import App
 
 from nova_widgets.file_provider import FileProvider
 from nova_widgets.keybindings_config import KeybindingsConfig
+from nova_widgets.response import Response
+from nova_widgets.theme import (
+    FALLBACK_THEME,
+    install_themes,
+    load_themes,
+    ordered_theme_names,
+    shipped_themes_dir,
+    textual_widgets_css,
+    variable_defaults,
+)
+from nova_widgets.theme_picker import ThemePicker
 
 from .document._lazy_config import LazyConfig
 from .document_view import not_regular_reason
 from .find_popup import FindPopup
 from .goto_popup import GotoPopup
 from .screen import EditorScreen
+from .settings import EditSettings
 from .timed_text_area import TimedNovaTextArea
 from .widget import HexView, NovaTextArea
 
@@ -31,6 +43,8 @@ class NovaEditApp(App[None]):
     """A thin host app for the Nova Editor using EditorScreen."""
 
     TITLE: ClassVar[str] = "nova_edit"
+
+    CSS_PATH: ClassVar[list[str | PurePath]] = [textual_widgets_css()]
 
     POLL_SECONDS: float = 2.0
     """Interval of the check for a change of the file on disk."""
@@ -49,6 +63,7 @@ class NovaEditApp(App[None]):
         config: LazyConfig | None = None,
         editor_class: type[TimedNovaTextArea] = TimedNovaTextArea,
         start_hex: bool = False,
+        settings: EditSettings | None = None,
     ) -> None:
         """Create the app.
 
@@ -61,6 +76,10 @@ class NovaEditApp(App[None]):
             config: Thresholds of the lazy document (`None`: the defaults).
             editor_class: The editor widget class; the benchmark harness passes a probe subclass.
             start_hex: Open the file (or the empty document) in the hex view whatever its content.
+            settings: The saved settings (theme); `None` keeps the choice for this session only.
+
+        Raises:
+            RuntimeError: If the shipped `nova-dark` theme cannot be loaded.
         """
         super().__init__()
         # Support file_path as an alias for path
@@ -72,10 +91,61 @@ class NovaEditApp(App[None]):
         self._editor_class = editor_class
         self.start_hex = start_hex
         """Whether the first document opens in the hex view (`--hex`)."""
+        self._settings = settings
+        # Only the shipped themes: the navigator's user themes are never read here (REQ-20).
+        result = load_themes([shipped_themes_dir()])
+        if FALLBACK_THEME not in result.themes:
+            details = "; ".join(str(error) for error in result.errors)
+            msg = f"Shipped theme {FALLBACK_THEME!r} could not be loaded: {details}"
+            raise RuntimeError(msg)
+        self._themes = result.themes
+        saved = settings.theme if settings is not None else ""
+        self._unknown_saved_theme = saved if saved and saved not in self._themes else ""
+        install_themes(self, self._themes, saved if saved in self._themes else FALLBACK_THEME)
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Default values for the Nova CSS variables so every theme resolves (avoids UnresolvedVariableError)."""
+        return variable_defaults()
+
+    @property
+    def theme_names(self) -> list[str]:
+        """The selectable theme names in picker order."""
+        return ordered_theme_names(self._themes)
+
+    def on_mount(self) -> None:
+        """Warn once when the saved theme is not available; the file keeps the name."""
+        if self._unknown_saved_theme:
+            name = self._unknown_saved_theme
+            self.notify(
+                f"Theme '{name}' was not found; using {FALLBACK_THEME}. The saved setting is unchanged.",
+                title="Theme not available",
+                severity="warning",
+            )
+
+    async def pick_theme(self) -> None:
+        """Run the theme picker: preview while browsing, save on OK, restore the theme otherwise."""
+        original = self.theme
+
+        def preview(name: str) -> None:
+            if name in self._themes:
+                self.theme = name
+
+        picker = ThemePicker(self.theme_names, original, preview)
+        if await picker.run() != Response.OK:
+            self.theme = original
+            return
+        selected = picker.selected_name
+        self.theme = selected
+        if self._settings is not None:
+            try:
+                self._settings.save_theme(selected)
+            except OSError as error:
+                self.notify(f"Cannot save the theme: {error}", title="Settings", severity="error")
 
     def get_default_screen(self) -> EditorScreen:
         """Return the editor screen as the main screen."""
         return EditorScreen(
+            theme_picker=self.pick_theme,
             path=self.path,
             keybindings=self.keybindings,
             file_provider=self.file_provider,
@@ -218,7 +288,7 @@ def build_app(argv: Sequence[str]) -> NovaEditApp:
         "--config-dir",
         type=Path,
         default=None,
-        help="Directory of keybindings.toml (default: ~/.config/nova-edit)",
+        help="Directory of keybindings.toml and settings.toml (default: ~/.config/nova-edit)",
     )
 
     parser.add_argument(
@@ -238,7 +308,12 @@ def build_app(argv: Sequence[str]) -> NovaEditApp:
             sys.exit(1)
 
     config_dir = args.config_dir if args.config_dir is not None else default_config_dir()
-    return NovaEditApp(path=file_path, keybindings=KeybindingsConfig(config_dir), start_hex=args.hex)
+    return NovaEditApp(
+        path=file_path,
+        keybindings=KeybindingsConfig(config_dir),
+        start_hex=args.hex,
+        settings=EditSettings(config_dir),
+    )
 
 
 def main() -> None:

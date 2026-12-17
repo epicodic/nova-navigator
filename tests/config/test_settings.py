@@ -248,3 +248,37 @@ def test_selection_save_keeps_comments_and_other_content(tmp_path: Path, monkeyp
     reloaded = Settings.load()
     assert reloaded.selection.include_folders is True
     assert reloaded.network.ssh_timeout == 77
+
+
+def test_general_theme_defaults_to_nova_dark() -> None:
+    from nova_navigator.config.settings import GeneralSettings
+
+    assert GeneralSettings().theme == "nova-dark"
+
+
+def test_general_theme_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from nova_navigator.config import loader
+
+    monkeypatch.setattr(loader, "_APP_CONFIG_DIR", tmp_path)
+
+    from nova_navigator.config.settings import Settings
+
+    instance = Settings.load()
+    instance.general.theme = "nord"
+    instance.save()
+
+    assert 'theme = "nord"' in (tmp_path / "settings.toml").read_text()
+    assert Settings.load().general.theme == "nord"
+
+
+def test_settings_file_without_theme_key_loads_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from nova_navigator.config import loader
+
+    monkeypatch.setattr(loader, "_APP_CONFIG_DIR", tmp_path)
+    (tmp_path / "settings.toml").write_text("[general]\nconfirm_delete = false\n")
+
+    from nova_navigator.config.settings import Settings
+
+    loaded = Settings.load()
+    assert loaded.general.confirm_delete is False
+    assert loaded.general.theme == "nova-dark"

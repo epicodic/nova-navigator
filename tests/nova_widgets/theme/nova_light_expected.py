@@ -1,0 +1,62 @@
+"""The derived variables of nova-light that ACT18 task 5 moved (NL1-NL4, DEC-95).
+
+NL1 swaps ``primary`` (#0178D4) and ``secondary`` (#004578), NL2 sets the accent to #9A5B00, NL4 drops the ``cursor`` key so the cursor is derived.
+Each value is the formula output of ``derive.derived_variables`` for the new palette; ``nova_derived_expected.py`` keeps the pre-ACT18 values
+(it is a pinned file, only these keys differ for nova-light).
+"""
+
+from __future__ import annotations
+
+NOVA_LIGHT_NL_CHANGES: dict[str, str] = {
+    "focus-edge": "#0178D440",
+    "focus-fill": "#0178D440",
+    "focus-frame": "#0178D4",
+    "list-cursor-blurred": "#0178D44C",
+    "dialog-error-frame": "#995B00",
+    "accent-hover": "#C6802E",
+    "block-cursor-blurred-background": "#0178D44C",
+    "block-cursor-foreground": "#DDEDF9",
+    "border-focused": "#995B00",
+    "compare-right-only": "#9A5B00",
+    "cursor": "#5B2600",
+    "dialog-border": "#995B00",
+    "dialog-edge-primary": "#A7CBE6",
+    "dialog-frame-error": "#995B00",
+    "dialog-frame-success": "#995B00",
+    "dialog-frame-warning": "#995B00",
+    "dialog-primary": "#0178D4",
+    "dialog-primary-hover": "#539EFF",
+    "dialog-title": "#995B00",
+    "footer-key-foreground": "#9A5B00",
+    "input-selection-background": "#368AE966",
+    "field-selection-background": "#368AE966",
+    "menu": "#0178D4",
+    "menu-frame": "#1E1E1E",
+    "menu-highlight": "#995B00",
+    "menu-highlight-frame": "#1E1E1E",
+    "menubar": "#DCE8F1",
+    "menubar-active": "#0178D4",
+    "on-accent": "#F1E9DD",
+    "on-cursor": "#E9E2DD",
+    "on-menu": "#1E1E1E",
+    "on-menu-highlight": "#F1E9DD",
+    "on-menubar-active": "#DDEDF9",
+    "on-primary": "#DDEDF9",
+    "on-secondary": "#DDE6ED",
+    "on-selected": "#6DB2FF",
+    "primary-hover": "#539EFF",
+    "primary-tint": "#D2E0EB",
+    "secondary-hover": "#3B689F",
+    "secondary-tint": "#D2DAE0",
+    "selected": "#0065BE",
+    "dialog-button-edge-primary": "#A7CBE6",
+    "dialog-button-fill-primary": "#A7CBE6",
+    "dialog-button-focus-edge": "#0178D4",
+    "dialog-button-focus-edge-primary": "#0178D4",
+    "dialog-button-focus-fill": "#0178D4",
+    "dialog-button-focus-fill-primary": "#0178D4",
+    "dialog-button-focus-label": "#DDEDF9",
+    "dialog-button-focus-label-primary": "#DDEDF9",
+    "dialog-button-label-primary": "#004F8B",
+    "dialog-button-label-disabled-primary": "#004F8B",
+}

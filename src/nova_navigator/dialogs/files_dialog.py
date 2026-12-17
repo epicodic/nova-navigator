@@ -29,29 +29,28 @@ class CopyMoveFilesDialog(Dialog):
         NoSelectListView {
             height: auto;
             max-height: 7;
-            background: $surface;
-            border: inner $surface;
-        }
+            background: $input;
+            border: inner $dialog-field-edge;
 
-        #destination {
-            border: inner $surface;
-            background: $surface;
+            ListItem {
+                color: $on-input;
+            }
         }
 
         Collapsible {
             border: none;
             padding: 0;
             margin-top: 0;
-        }
+            background: $collapsible;
 
-        #filter_pattern {
-            border: inner $surface;
-            background: $surface;
+            CollapsibleTitle {
+                color: $on-collapsible;
+            }
         }
 
         Rule.-separator {
             margin: 0;
-            color: $foreground 30%;
+            color: $on-dialog 30%;
         }
 
         #link_options {
@@ -160,6 +159,7 @@ class CopyMoveFilesDialog(Dialog):
 
 class DeleteFilesDialog(Dialog):
     AUTO_FOCUS = "Button"
+    DESTRUCTIVE = True
 
     def __init__(
         self,

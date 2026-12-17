@@ -10,9 +10,12 @@ import asyncio
 from collections.abc import AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from unittest.mock import patch
 
 import pytest
+from pyte.screens import Char
 from rich.cells import cell_len
+from rich.color import ColorParseError
 from rich.segment import Segment
 from rich.style import Style
 from rich.text import Text
@@ -20,9 +23,11 @@ from textual import events
 from textual.app import App, ComposeResult
 from textual.strip import Strip
 
+from nova_navigator.terminal.palette import TerminalPalette
 from nova_navigator.terminal.pty_backend import PtyBackend
 from nova_navigator.terminal.shell_driver import ZshDriver
 from nova_navigator.terminal.terminal import Terminal
+from tests._utils import terminal_rendering_reference as reference_module
 from tests._utils.terminal_rendering_reference import ReferenceTerminal
 from tests._utils.terminal_workloads import fullscreen, plain, sgr, unicode
 
@@ -90,6 +95,31 @@ class Harness:
         _assert_equivalent(case, _production_strips(self.terminal), _reference_strips(self.reference, self.terminal))
 
 
+def _themed_char_style(palette: TerminalPalette) -> Callable[[Char], Style]:
+    """Return the frozen ``ref_char_style`` with colour names resolved through ``palette``.
+
+    The reference froze the colour table of story 010; story 008 moved colours into the theme, so only the colour
+    lookup differs. Attribute handling and span structure stay those of the frozen reference.
+    """
+
+    def char_style(char: Char) -> Style:
+        try:
+            return Style(
+                color=palette.resolve(char.fg, background=False),
+                bgcolor=palette.resolve(char.bg, background=True),
+                bold=char.bold,
+                italic=char.italics,
+                underline=char.underscore,
+                strike=char.strikethrough,
+                reverse=char.reverse,
+                blink=char.blink,
+            )
+        except ColorParseError:
+            return Style()
+
+    return char_style
+
+
 @asynccontextmanager
 async def _mounted_terminal() -> AsyncIterator[Harness]:
     """Mount a production terminal (60x24 content, 100 scrollback lines) and a matching reference."""
@@ -104,7 +134,8 @@ async def _mounted_terminal() -> AsyncIterator[Harness]:
         try:
             assert (terminal.ncol, terminal.nrow) == (COLUMNS, LINES)
             assert terminal.virtual_size.height == terminal.nrow
-            yield Harness(terminal, ReferenceTerminal(terminal.ncol, terminal.nrow, SCROLLBACK))
+            with patch.object(reference_module, "ref_char_style", _themed_char_style(terminal._palette)):
+                yield Harness(terminal, ReferenceTerminal(terminal.ncol, terminal.nrow, SCROLLBACK))
         finally:
             terminal.stop()
 

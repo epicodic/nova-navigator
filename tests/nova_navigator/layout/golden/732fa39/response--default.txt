@@ -1,0 +1,51 @@
+# rows
+00| 𑁔  File  Selection  Go  Command  Bookmarks  View                                                                    ●
+01|╭─/tmp/nn-layout-sample/sample─────────────────────────────╮╭─/tmp/nn-layout-sample/sample─────────────────────────────╮
+02|│   Name                               Size      Modified  ││   Name                               Size      Modified  │
+03|│📁 ..                                                     ││📁 ..                                                     │
+04|│📁 subdir                                -  Jan 01 00:00  ││📁 subdir                                -  Jan 01 00:00  │
+05|│📦 archive.tar.gz                   134  B  Jan 01 00:00  ││📦 archive.tar.gz                   134  B  Jan 01 00:00  │
+06|│❌!broken_link                       11  B  Jan 01 00:00  ││❌!broken_link                       11  B  Jan 01 00:00  │
+07|│🐍 hello.py                          66  B  Jan 01 00:00  ││🐍 hello.py                          66  B  Jan 01 00:00  │
+08|│📄~link_to_hello                     66  B  Jan 01 00:00  ││📄~link_to_hello                     66  B  Jan 01 00:00  │
+09|│📝 notes.txt                         28  B  Jan 01 00:00  ││📝 notes.txt                         28  B  Jan 01 00:00  │
+10|│🌅 pixel.png                         69  B  Jan 01 00:00  ││🌅 pixel.png                         69  B  Jan 01 00:00  │
+11|│📝 run.sh                            19  B  Jan 01 00:00  ││📝 run.sh                            19  B  Jan 01 00:00  │
+12|│                                                          ││                                                          │
+13|│                                                          ││                                                          │
+14|│                                                          ││                                                          │
+15|│                                                          ││                                                          │
+16|│                             ╭─ Confirm action ─────────────────────────────────────────╮                             │
+17|│                             │                                                          │                             │
+18|│                             │ Do you want to proceed with this action?                 │                             │
+19|│                             │             ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄              │                             │
+20|│                             │             █     Yes     █ █     No      █              │                             │
+21|│                             │             ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀              │                             │
+22|│                             ╰──────────────────────────────────────────────────────────╯                             │
+23|│                                                          ││                                                          │
+24|│                                                          ││                                                          │
+25|│                                                          ││                                                          │
+26|│                                                          ││                                                          │
+27|│                                                          ││                                                          │
+28|│                                                          ││                                                          │
+29|│                                                          ││                                                          │
+30|│                                                          ││                                                          │
+31|│                                                          ││                                                          │
+32|│                                                          ││                                                          │
+33|│                                                          ││                                                          │
+34|│                                                          ││                                                          │
+35|│                                                          ││                                                          │
+36|│                                                          ││                                                          │
+37|╰──────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────────────╯
+38|
+39| F2  User Menu   F4  Edit   F5  Copy   F6  Move   F7  Directory   F8  Delete   Ctrl+F  Filter   Ctrl+B  Bookmarks
+# regions
+Vertical id=dialog_box classes=- x=30 y=16 w=60 h=7
+Label id=- classes=- x=32 y=18 w=40 h=1
+ButtonBox id=button_box classes=- x=32 y=19 w=56 h=3
+Horizontal id=- classes=button-box-row x=32 y=19 w=56 h=3
+Vertical id=- classes=- x=32 y=19 w=56 h=3
+Button id=YES classes=-style-flat -success x=44 y=19 w=15 h=3
+Button id=NO classes=-error -style-flat x=60 y=19 w=15 h=3
+# focused
+Button id=YES classes=-style-flat -success x=44 y=19 w=15 h=3

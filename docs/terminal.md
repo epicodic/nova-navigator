@@ -179,7 +179,7 @@ Runs that Rich would not record are omitted.
 | `_nav_watchdog` | `TimerHandle \| None` | Fires when no precmd follows a `cd` |
 | `_history` | `deque[Text \| _ScrollbackRow]` | Scrolled-off rows, oldest first; `maxlen` is `scrollback_lines`. Production appends `_ScrollbackRow` only; `Text` rows are accepted so tests can inject them |
 | `_style_keys` | `dict[_StyleKey, _StyleKey]` | Interning table: equal style keys share one tuple object across stored rows |
-| `_styles` | `dict[_StyleKey, Style]` | Rich `Style` per style key; also used by `char_rich_style` |
+| `_styles` | `dict[_StyleKey, Style]` | Rich `Style` per style key, colors resolved through the active palette; cleared on a theme change; also used by `char_rich_style` |
 | `_hook_repaired` | `bool` | True after the precmd hook has been re-installed once this shell session |
 | `_cwd` | `PurePath \| None` | Last known working directory reported by the shell via precmd |
 | `_rebuild_handle` | `TimerHandle \| None` | Pending `call_later` for the next deferred display rebuild |
@@ -192,7 +192,6 @@ Runs that Rich would not record are omitted.
 | Constant | Value | Purpose |
 |----------|-------|---------|
 | `_CTRL_KEYS` | `dict[str, str]` | Maps Textual key names (arrows, F-keys, etc.) to VT escape sequences |
-| `_TERMINAL_COLORS` | `dict[str, str]` | Maps 10 named pyte colors plus `"default"` to hex values |
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
 | `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
 | `_FEED_SLICE` | `512` | Characters passed to each pyte feed call (see Phase 1) |
@@ -634,13 +633,42 @@ Highlighting a scrollback row builds its `Text` on paint, as described in [Scrol
 ## Color Mapping
 
 pyte represents character colors as either:
-- A named color: `"black"`, `"red"`, `"green"`, `"yellow"`, `"blue"`, `"magenta"`, `"cyan"`, `"brown"`, `"white"`, `"brightblack"`, `"default"`.
+- A named color: `"black"`, `"red"`, `"green"`, `"brown"`, `"blue"`, `"magenta"`, `"cyan"`, `"white"`, the bright forms `"brightblack"` to `"brightwhite"` (`"brightbrown"` for bright yellow), or `"default"`.
 - A 6-digit hex string, uppercase or lowercase (e.g. `"ff6600"` for 256-color/truecolor).
 
-`_translate_terminal_color` maps these to Rich-compatible color strings:
-- Hex strings → `"#rrggbb"`.
-- Named colors → the hex values in `_TERMINAL_COLORS`.
-- Unknown strings → passed through as-is (may raise `ColorParseError` in `_style_for_key`, which logs a warning and falls back to `Style()`).
+`terminal/palette.py` (`PYTE_COLOR_KEYS`, `TerminalPalette.resolve`) maps these to Rich-compatible color strings:
+
+| pyte value | Rendered as |
+|------------|-------------|
+| `black`, `red`, `green`, `blue`, `magenta`, `cyan`, `white` | `term-<name>` of the active theme |
+| `brown` | `term-yellow` (pyte calls SGR 33 and 43 "brown") |
+| `brightblack` to `brightwhite` | `term-bright-<name>` (`brightbrown` gives `term-bright-yellow`) |
+| `default` | `term-foreground` for text, `term-background` for backgrounds |
+| 6-digit hex | `#rrggbb`, unchanged in every theme |
+| anything else | passed through as-is (may raise `ColorParseError` in `char_rich_style`, which logs a warning and falls back to `Style()`) |
+
+Bold does not turn a dark color into its bright variant: pyte only sets the bold flag, and Rich keeps the color unchanged when bold is set.
+256-color indices 0-15 arrive as hex and render as sent (pyte's fixed xterm values), not through the theme.
+This is a known limit.
+
+---
+
+## Theme palette
+
+The terminal takes its colors from the active theme, not from fixed values.
+`TerminalPalette` in `terminal/palette.py` is a frozen snapshot of one theme, with no widget state: the default foreground and background, and the 16 named colors.
+The module imports `nova_widgets.theme`, which imports Textual, so it needs Textual installed but no running app.
+`Terminal` builds it with `TerminalPalette.from_variables(self.app.get_css_variables())` on mount and on every theme change.
+A key missing from the variables falls back to the nova-dark value, so a palette can be built without an app.
+
+The widget watches the app theme with `self.watch(self.app, "theme", ...)` in `on_mount` and removes that watcher in `on_unmount` through `stop_watching_app_theme` (`nova_widgets/theme_watch.py`).
+Without the removal, a closed terminal would stay referenced by the App until the next theme change.
+
+Scrollback stores each row as runs of pyte style keys (color names, not resolved colors), not as styled `Text` (see [Scrollback storage](#scrollback-storage)).
+Rows are converted to `Text` when they are painted, so a theme switch recolors the scrollback on the next paint without feeding any output again.
+Two caches hold resolved colors and are invalidated on a theme change: the `_styles` cache (`_style_for_key` resolves color names through the palette) is cleared, and the cached live rows are all converted again (`_live_screen` is reset before the rebuild).
+The interned `_style_keys` table holds names only and stays.
+`Terminal` CSS sets `background: $term-background` and `color: $term-foreground`, which paints the area outside the text rows.
 
 ---
 

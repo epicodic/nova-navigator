@@ -52,5 +52,5 @@ def test_main_enables_gc_tuning(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NN_PROFILE", raising=False)
     monkeypatch.setattr(main_module, "NovaNavigator", _FakeApp)
     monkeypatch.setattr(debug_analytics, "cleanup", lambda: None)
-    main_module.main()
+    main_module.main([])
     assert created == [True]

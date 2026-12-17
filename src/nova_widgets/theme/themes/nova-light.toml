@@ -1,0 +1,78 @@
+dark = false
+
+[ui]
+primary = "#0178D4"  # NL1 (DEC-95): Nova dark's blue, drives menu, focus tint, focused button and selected row; was `secondary`
+secondary = "#004578"  # NL1 (DEC-95): was `primary`
+accent = "#9A5B00"  # NL2 (DEC-95): the warm colour of the palette, as Nova dark's accent is warm
+warning = "#7A4A00"
+error = "#A81C3A"
+success = "#17692F"
+foreground = "#1E1E1E"
+background = "#EFEFEF"
+surface = "#F5F5F5"
+cursor-blurred = "#E3E3E3"
+on-error-box = "#F5F5F5"  # analogy (DEC-60): surface, the light text of the theme, on the unchanged dark red fill
+destructive-box = "#7B001A"  # no original: today's response-background (error-darken-2), so Delete and overwrite match (DEC-107 Q1)
+on-destructive-box = "#EDDDE1"  # no original: today's on-response-background
+destructive-title = "#EDDDE1"  # no original: today's response-title
+
+[filetype]
+default = "#1E1E1E"
+video = "#1E1E1E"
+image = "#1E1E1E"
+python = "#1E1E1E"
+archive = "#1E1E1E"
+pdf = "#1E1E1E"
+deb = "#1E1E1E"
+audio = "#1E1E1E"
+cpp = "#1E1E1E"
+text = "#1E1E1E"
+model = "#1E1E1E"
+executable = "#0E600E"
+broken-symlink = "#B02020"
+
+[terminal]
+foreground = "#1E1E1E"
+background = "#EFEFEF"
+black = "#000000"
+red = "#B0203F"
+green = "#1E7A3C"
+yellow = "#8A6500"
+blue = "#1F5FAF"
+magenta = "#8E3B9E"
+cyan = "#0E7C86"
+white = "#6E6E6E"
+bright-black = "#4D4D4D"
+bright-red = "#CC3D3D"
+bright-green = "#2E8B4E"
+bright-yellow = "#A67A00"
+bright-blue = "#3B78D0"
+bright-magenta = "#A855B5"
+bright-cyan = "#1C94A0"
+bright-white = "#1E1E1E"
+
+[syntax]
+foreground = "#1E1E1E"
+background = "#F5F5F5"
+gutter-foreground = "#5F5F5F"
+cursor-foreground = "#F5F5F5"
+cursor-background = "#1E1E1E"
+cursor-line-background = "#E6E6E6"
+selection-background = "#B5D5F5"
+bracket-match-background = "#CFCFCF"
+comment = "#008000"
+string = "#A31515"
+keyword = "#9A00C0"
+keyword-flow = "#0000FF"
+number = "#07704A"
+constant = "#0060A8"
+function = "#795E26"
+class = "#1F6E85"
+type = "#1F6E85"
+builtin-type = "#0060A8"
+tag = "#800000"
+property = "#0451A5"
+operator = "#333333"
+link = "#005AB8"
+heading = "#0000FF"
+marker = "#5F5F5F"

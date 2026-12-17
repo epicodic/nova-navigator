@@ -86,13 +86,14 @@ HexView {
     overflow-x: hidden;
     overflow-y: scroll;
     & .hex-view--offset {
-        color: $foreground 50%;
+        color: $foreground 75%;
     }
     & .hex-view--separator {
-        color: $foreground 40%;
+        color: $foreground 70%;
     }
     & .hex-view--mark {
-        background: $foreground 30%;
+        background: $selected;
+        color: $on-selected;
     }
     & .hex-view--selection {
         background: $input-selection-background;
@@ -109,17 +110,9 @@ HexView {
             text-style: reverse;
         }
     }
-    &:dark {
-        .hex-view--cursor {
-            color: $input-cursor-foreground;
-            background: $input-cursor-background;
-        }
-    }
-    &:light {
-        .hex-view--cursor {
-            color: $text 90%;
-            background: $foreground 70%;
-        }
+    .hex-view--cursor {
+        color: $input-cursor-foreground;
+        background: $input-cursor-background;
     }
 }
 """

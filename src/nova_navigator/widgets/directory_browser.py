@@ -72,6 +72,11 @@ MOUSE_BUTTON_LEFT = 1
 MOUSE_BUTTON_RIGHT = 3
 MOUSE_DOUBLE_CLICK = 2
 
+# The cursor row text colour (DEC-40 (2), DEC-60 R1): False draws the cursor row in one text colour, as the
+# owner chose in DEC-40; True keeps the file-type colour on the cursor row, the pre-ACT11 look (Nova dark = 732fa39).
+# Changing the default is the owner's decision (R1 is open).
+CURSOR_ROW_KEEPS_ITEM_COLOUR: bool = False
+
 
 def _ljust(s: str, width: int) -> str:
     if unicode.wcswidth(s) > width:
@@ -248,6 +253,7 @@ class FilterWidget(PopupWidget, can_focus=True):
     ]
     CLOSE_ACTION = PopupWidget.CloseAction.KEEP
     CLOSE_ON_BLUR = False
+    FRAMED = False
 
     DEFAULT_CSS = """
     FilterWidget {
@@ -327,6 +333,7 @@ class GoToPathWidget(PopupWidget, can_focus=True):
     ]
     CLOSE_ACTION = PopupWidget.CloseAction.KEEP
     CLOSE_ON_BLUR = False
+    FRAMED = False
 
     DEFAULT_CSS = """
     GoToPathWidget {
@@ -394,7 +401,17 @@ class GoToPathWidget(PopupWidget, can_focus=True):
 class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
     DEFAULT_CSS = """
     DirectoryBrowser {
-        border: round grey;
+        border: round $border-blurred;
+
+        .highlight-left-only {
+            color: $compare-left-only;
+        }
+        .highlight-right-only {
+            color: $compare-right-only;
+        }
+        .highlight-different {
+            color: $compare-different;
+        }
     }
     """
 
@@ -418,6 +435,7 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
 
     COMPONENT_CLASSES: ClassVar[set[str]] = {
         "cursor",
+        "header-row",
         "highlight-directory",
         "highlight-hidden",
         "highlight-executable",
@@ -425,6 +443,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
         "highlight-broken-symlink",
         "highlight-up",
         "highlight-selected",
+        "highlight-left-only",
+        "highlight-right-only",
+        "highlight-different",
     }
 
     # messages
@@ -704,10 +725,11 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
         self.update(self.WhatChanged.ALL)
 
     def set_item_colors(self, item_colors: dict[str, str] | None) -> None:
-        """Set per-filename foreground color overrides.
+        """Set per-filename highlight overrides.
 
         Args:
-            item_colors: Maps filename to a Rich color string, or None to clear.
+            item_colors: Maps filename to a component class name (for example
+                ``highlight-left-only``) whose theme style is applied, or None to clear.
         """
         self._item_colors = item_colors or {}
         self.refresh()
@@ -929,7 +951,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
     def _highlight_style(self, path: VPath) -> list[Style]:
         styles = []
 
-        color, background_color = conf_.filetypes.get_colors_for_filename(path.name)
+        section = conf_.filetypes.get_section_for_filename(path.name)
+        color = self._resolve_filetype_color(section.section_name, section.color)
+        background_color = self._resolve_filetype_color(section.section_name, section.background_color)
         if color:
             styles.append(Style(color=color))
 
@@ -950,11 +974,19 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             if value:
                 styles.append(self.get_component_rich_style(style, partial=True))
 
-        item_color = self._item_colors.get(path.name)
-        if item_color:  # item color overrides all other colors, including highlights
-            styles.append(Style(color=item_color))
+        item_class = self._item_colors.get(path.name)
+        if item_class:  # item highlight overrides all other colors, including highlights
+            styles.append(self.get_component_rich_style(item_class, partial=True))
 
         return styles
+
+    def _resolve_filetype_color(self, section_name: str, spec: str | None) -> str | None:
+        """Resolve a file-type color spec against the active theme and queue notices for unknown names."""
+        resolver = conf_.filetypes.color_resolver
+        color = resolver.resolve(section_name, spec, self.app.theme or "", self.app.get_css_variables)
+        for message in resolver.drain_notices():
+            self.call_after_refresh(self.app.notify, message, title="File type colors", severity="warning")
+        return color
 
     def render_border_bottom_right(self) -> Strip:
         n = len(self._selected_items)
@@ -1001,11 +1033,15 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
 
         style = self.rich_style
         force_bgcolor: Color | None = None
+        cursor_color: Color | None = None
         if row == self.cursor_row:
-            style += self.get_component_rich_style("cursor", partial=True)
+            cursor_style = self.get_component_rich_style("cursor", partial=True)
+            style += cursor_style
             force_bgcolor = style.bgcolor
+            cursor_color = cursor_style.color
 
         if y == 0:
+            style += Style(color=self.get_component_rich_style("header-row", partial=True).color)
             style += Style.from_meta({"row": -1})
             row_texts = (
                 self._columns[0].title,
@@ -1026,6 +1062,9 @@ class DirectoryBrowser(ActionsSupport, CustomBorderMixin, ScrollView):
             styles = self._highlight_style(item)
             if styles:
                 style += Style.combine(styles)
+            if cursor_color is not None and not CURSOR_ROW_KEEPS_ITEM_COLOUR and item.name not in self._item_colors:
+                # One text colour on the cursor row, legible on the cursor fill whatever the file type (DEC-40 (2)).
+                style += Style(color=cursor_color)
 
         if force_bgcolor:
             style += Style(bgcolor=force_bgcolor)

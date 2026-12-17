@@ -57,6 +57,7 @@ async def reopen_copy_task(ctx: TaskContext, copy: LocalCopy, result: TaskResult
             "Source and local copy both changed",
             [Response.OVERWRITE, Response.DISCARD, Response.CANCEL],
             f"{copy.source.uri}\n\nOverwrite: write the local copy to the source and open it.\nDiscard: drop local edits and open the current source.",
+            destructive=True,
         )
         if answer == Response.OVERWRITE:
             copy.write_back()
@@ -86,6 +87,7 @@ async def sync_copy_task(ctx: TaskContext, copy: LocalCopy, force: bool, result:
             "Source changed since the local copy was made",
             [Response.OVERWRITE, Response.SKIP],
             f"{copy.source.uri}\n\nOverwrite: replace the source with the local copy.\nSkip: keep the local copy only and pause automatic sync.",
+            destructive=True,
         )
         if answer != Response.OVERWRITE:
             result.conflict = True

@@ -51,6 +51,8 @@ def build_menu_bar(actions: dict[str, Action], *, standalone: bool) -> MenuBar:
     ]
     if "editor.keyboard_shortcuts" in actions:
         view_items.append(actions["editor.keyboard_shortcuts"])
+    if "editor.theme_picker" in actions:
+        view_items.append(actions["editor.theme_picker"])
     menu_bar.add_menu("View", *view_items, name="view")
 
     return menu_bar

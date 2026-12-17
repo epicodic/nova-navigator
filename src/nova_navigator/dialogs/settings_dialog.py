@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping, Sequence
 from typing import get_type_hints
 
 from textual.app import ComposeResult
@@ -22,11 +23,31 @@ class SettingsDialog(Dialog):
     SettingsDialog {
         #dialog_box {
             width: 70%;
-            height: 60%;
+            height: auto;
+            max-height: 90%;
         }
 
         TabbedContent {
-            height: 1fr;
+            height: auto;
+        }
+
+        TabbedContent ContentSwitcher {
+            height: auto;
+        }
+
+        TabPane {
+            height: auto;
+        }
+
+        /* The box grows with its rows up to 90 % of the screen; only past that the pane scrolls, with a visible bar. */
+        ModelEditor {
+            height: auto;
+            max-height: 100%;
+            overflow-y: auto;
+
+            & > Vertical {
+                height: auto;
+            }
         }
     }
     """
@@ -34,9 +55,14 @@ class SettingsDialog(Dialog):
     _config: Settings
     _editors: dict[str, ModelEditor]
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        choices: Mapping[str, Mapping[str, Sequence[str]]] | None = None,
+    ) -> None:
         super().__init__(title="Settings", buttons=[DefaultButton.OK, DefaultButton.CANCEL])
         self._config = settings
+        self._choices = choices or {}
         self._editors = {}
 
     @property
@@ -51,7 +77,7 @@ class SettingsDialog(Dialog):
             if not (field_type and isinstance(field_type, type) and issubclass(field_type, BaseModel)):
                 continue
             section_value = getattr(self._config, f.name)
-            editor = ModelEditor(section_value, id=f"editor_{f.name}")
+            editor = ModelEditor(section_value, choices=self._choices.get(f.name), id=f"editor_{f.name}")
             self._editors[f.name] = editor
             tc.compose_add_child(TabPane(_title_case(f.name), editor))
         yield tc

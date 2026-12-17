@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import copy
 import importlib.metadata
 import logging
@@ -66,6 +67,7 @@ from nova_navigator.remotes.ssh import SSH_PLUGIN
 from nova_navigator.runtime_patches import apply_runtime_patches
 from nova_navigator.scheduler import Job, ResponseRequest, skipped_summary
 from nova_navigator.terminal import Terminal, TerminalPool
+from nova_navigator.themes import ThemeNotice, ThemeService, install_themes
 from nova_navigator.usermenu import (
     USER_MENU_FILENAME,
     MenuEntry,
@@ -85,11 +87,12 @@ from nova_navigator.vfs.process_root import find_orphans
 from nova_navigator.vfs.scheme_registry import SCHEME_REGISTRY, vfspath_from_uri
 from nova_navigator.widgets import DirectoryBrowser, JobStatusIcon
 from nova_navigator.widgets.directory_browser import GoToPathWidget, UpPath
-from nova_widgets import ButtonSpec, KeybindingsConfig, KeybindingsDialog, MessageBox, Response
+from nova_widgets import ButtonSpec, KeybindingsConfig, KeybindingsDialog, MessageBox, Response, ThemePicker
 from nova_widgets.actions_support import ActionsSupport
 from nova_widgets.keymap import HintBar, HintsChanged, KeymapRegistry
 from nova_widgets.menu import Action, Menu, MenuBar
 from nova_widgets.menu import constructor as mc
+from nova_widgets.theme import textual_widgets_css, variable_defaults
 
 logging.basicConfig(
     level="INFO",
@@ -164,6 +167,7 @@ class MainScreen(ActionsSupport, Screen[None]):
         Action("Go Up", id="browser.go_up", action="go_up", description="Navigate to the parent directory", shortcut="alt+up", show=False),
         Action("Follow Symlink", id="browser.follow_symlink", action="follow_symlink", description="Follow symlink to destination", shortcut="alt+down", show=False),
         Action("Key Bindings…", id="app.keybindings", action="keybindings", description="Open keybinding editor", show=False, icon="keyboard"),
+        Action("Theme…", id="app.theme_picker", action="theme_picker", description="Choose the color theme", show=False),
         Action("Invert Selection", id="selection.invert", action="invert_selection", description="Invert the current selection", shortcut="ctrl+s i", show=True),
         Action("Select All", id="selection.select_all", action="select_all", description="Select all items in the current directory", shortcut="ctrl+s a", show=True),
         Action("Select None", id="selection.select_none", action="select_none", description="Deselect all items in the current directory", shortcut="ctrl+s n", show=True),
@@ -240,6 +244,7 @@ class MainScreen(ActionsSupport, Screen[None]):
             "𑁔",
             self._act("app.settings"),
             self._act("app.keybindings"),
+            self._act("app.theme_picker"),
             mc.separator(),
             mc.action("About", icon="info", action="about"),
             mc.separator(),
@@ -1097,10 +1102,33 @@ class MainScreen(ActionsSupport, Screen[None]):
 
     @work
     async def _action_settings(self) -> None:
-        dialog = SettingsDialog(copy.deepcopy(conf_.settings))
+        app = self.app
+        previous = app.selected_theme_name
+        dialog = SettingsDialog(
+            copy.deepcopy(conf_.settings),
+            choices={"general": {"theme": app.theme_names}},
+        )
         if await dialog.run() == Response.OK:
             conf_.settings = dialog.config
-            conf_.settings.save()
+            chosen = dialog.config.general.theme.strip()
+            if chosen != previous and app.theme_service.is_available(chosen):
+                app.apply_theme(chosen)
+            app.save_settings()
+
+    @work
+    async def _action_theme_picker(self) -> None:
+        app = self.app
+        original = app.theme
+
+        def preview(name: str) -> None:
+            with contextlib.suppress(KeyError):
+                app.apply_theme(name)
+
+        picker = ThemePicker(app.theme_names, original, preview)
+        if await picker.run() == Response.OK:
+            app.save_theme(picker.selected_name)
+        else:
+            app.apply_theme(original)
 
     @work
     async def _action_edit_bookmarks(self) -> None:
@@ -1212,7 +1240,7 @@ class _EditorSession:
 class NovaNavigator(NovaNavigatorCore, App[None]):
     """Nova Navigator App."""
 
-    CSS_PATH = "nn.tcss"
+    CSS_PATH: ClassVar[list[str | PurePath]] = ["nn.tcss", textual_widgets_css()]
     ENABLE_COMMAND_PALETTE = False
     _main_screen: MainScreen
 
@@ -1226,6 +1254,60 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         self._editor_busy = False
         self._editor_session: _EditorSession | None = None
         register_remote_scheme(conf_.remotes)
+        self.theme_service = ThemeService(app_config_dir() / "themes", conf_.settings.general.theme)
+        self._pending_theme_notices: list[ThemeNotice] = self.theme_service.notices
+        install_themes(self, self.theme_service)
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Default values for the Nova CSS variables so every theme resolves (avoids UnresolvedVariableError)."""
+        return variable_defaults()
+
+    @property
+    def theme_names(self) -> list[str]:
+        """Selectable theme names in picker order."""
+        return self.theme_service.names
+
+    @property
+    def selected_theme_name(self) -> str:
+        """The theme saved in settings, whitespace-stripped (may differ from the active ``self.theme``)."""
+        return conf_.settings.general.theme.strip()
+
+    def apply_theme(self, name: str) -> None:
+        """Activate a theme without saving it (live preview). Surrounding whitespace is ignored.
+
+        Raises:
+            KeyError: ``name`` is not a selectable theme.
+        """
+        name = name.strip()
+        if not self.theme_service.is_available(name):
+            raise KeyError(name)
+        self.theme = name
+
+    def save_settings(self) -> bool:
+        """Write ``settings.toml``; on ``OSError`` show an error notification instead of raising.
+
+        Returns:
+            ``True`` when the file was written.
+        """
+        try:
+            conf_.settings.save()
+        except OSError as error:
+            self.notify(f"Could not save settings: {error}", severity="error")
+            return False
+        return True
+
+    def save_theme(self, name: str) -> None:
+        """Activate a theme and save it as the selected theme in ``settings.toml``.
+
+        The theme stays active for the session even if saving fails (an error notification is shown).
+
+        Raises:
+            KeyError: ``name`` is not a selectable theme.
+        """
+        name = name.strip()
+        self.apply_theme(name)
+        conf_.settings.general.theme = name
+        self.save_settings()
 
     def action_help_quit(self) -> None:
         pass
@@ -1303,7 +1385,14 @@ class NovaNavigator(NovaNavigatorCore, App[None]):
         plugin_registry.register(AZURE_PLUGIN)
         plugin_registry.register(ARCHIVE_PLUGIN)
         self.push_screen("main_screen")
+        self._show_theme_notices()
         self.run_worker(self._notify_orphans())
+
+    def _show_theme_notices(self) -> None:
+        """Show the theme load/fallback notices once; later calls do nothing."""
+        notices, self._pending_theme_notices = self._pending_theme_notices, []
+        for notice in notices:
+            self.call_after_refresh(self.notify, notice.message, title=notice.title, severity=notice.severity, timeout=15)
 
     def on_ready(self) -> None:
         """Configure the cyclic GC once the main screen is mounted (only when started by `nn`)."""

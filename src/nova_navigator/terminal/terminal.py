@@ -60,8 +60,10 @@ from textual.selection import Selection
 from textual.strip import Strip
 
 from nova_navigator.commands.errors import TerminalBusyError
+from nova_navigator.terminal.palette import TerminalPalette
 from nova_navigator.terminal.pty_backend import LocalPtyBackend, PtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, STASH_SEQUENCE, ShellDriver, detect_driver
+from nova_widgets.theme_watch import stop_watching_app_theme
 
 _logger = logging.getLogger(__name__)
 
@@ -362,29 +364,6 @@ _CTRL_KEYS: dict[str, str] = {
     "f20": "\x1b[34~",
 }
 
-_TERMINAL_COLORS: dict[str, str] = {
-    "black": "#000000",
-    "red": "#AB4642",
-    "green": "#A1B56C",
-    "yellow": "#FEA62B",
-    "blue": "#2871C5",
-    "magenta": "#BA8BAF",
-    "cyan": "#86C1B9",
-    "brown": "#FEA62B",
-    "white": "#FFFFFF",
-    "brightblack": "#444444",
-    "default": "default",
-}
-
-
-def _translate_terminal_color(color: str) -> str:
-    """Map a pyte color name or 6-digit hex string to a Rich-compatible color string."""
-    if re.fullmatch("[0-9a-f]{6}", color, re.IGNORECASE):
-        return f"#{color}"
-    if color in _TERMINAL_COLORS:
-        return _TERMINAL_COLORS[color]
-    return color
-
 
 def _encode_mouse(msg: list[Any]) -> bytes:
     """Encode a mouse event message as SGR escape bytes for the PTY."""
@@ -421,7 +400,8 @@ class Terminal(ScrollView, can_focus=True):
 
     DEFAULT_CSS = """
     Terminal {
-        background: $background;
+        background: $term-background;
+        color: $term-foreground;
     }
     """
 
@@ -490,6 +470,8 @@ class Terminal(ScrollView, can_focus=True):
         self._style_keys: dict[_StyleKey, _StyleKey] = {}
         self._styles: dict[_StyleKey, Style] = {}
         self._follow_offset: int | None = None
+        # Theme colors for ANSI names and default fg/bg; nova-dark defaults until a theme is loaded.
+        self._palette: TerminalPalette = TerminalPalette.from_variables({})
 
         self.send_queue: asyncio.Queue[list[object]] | None = None
         self.recv_queue: asyncio.Queue[list[object]] | None = None
@@ -617,8 +599,24 @@ class Terminal(ScrollView, can_focus=True):
         self._backend.detach_readers()
         self._backend.teardown()
 
+    def on_mount(self) -> None:
+        self._load_palette()
+        self.watch(self.app, "theme", self._on_theme_changed, init=False)
+
     def on_unmount(self) -> None:
+        stop_watching_app_theme(self)
         self.stop()
+
+    def _load_palette(self) -> None:
+        """Snapshot the active theme's terminal colors."""
+        self._palette = TerminalPalette.from_variables(self.app.get_css_variables())
+
+    def _on_theme_changed(self, _theme: str) -> None:
+        """Recolor the live display and the scrollback: drop the style cache and re-convert every live row."""
+        self._load_palette()
+        self._styles.clear()
+        self._live_screen = None
+        self._rebuild_display()
 
     def render(self) -> RenderableType:
         return self._display
@@ -711,8 +709,13 @@ class Terminal(ScrollView, can_focus=True):
         # A stored Text row is shared and must be copied; a freshly built one is private.
         rendered_line = line.copy() if line is item else line
         start, end = span
-        rendered_line.stylize(selection_style, start, end if end != -1 else len(rendered_line))
+        rendered_line.stylize(selection_style, start, end if end != -1 else len(line))
         return rendered_line
+
+    def _history_text(self, index: int) -> Text:
+        """Return scrollback row ``index`` as styled ``Text`` (not to be mutated: stored ``Text`` rows are shared)."""
+        item = self._history[index]
+        return item if isinstance(item, Text) else self._scrollback_text(item)
 
     @property
     def allow_select(self) -> bool:
@@ -738,7 +741,7 @@ class Terminal(ScrollView, can_focus=True):
         The document spans the scrollback history followed by the live screen, matching the
         document-row coordinates used by ``render_line`` and ``_select_word_at``.
         """
-        lines = list(self._history) + self._display.lines
+        lines = [self._history_text(index) for index in range(len(self._history))] + self._display.lines
         text = "\n".join(str(line).rstrip() for line in lines)
         return selection.extract(text), "\n"
 
@@ -754,7 +757,7 @@ class Terminal(ScrollView, can_focus=True):
         row = int(self.scroll_offset.y) + y
         history_len = len(self._history)
         if row < history_len:
-            line = self._history[row].plain
+            line = self._history_text(row).plain
         else:
             live_y = row - history_len
             if live_y >= len(self._display.lines):
@@ -1511,15 +1514,15 @@ class Terminal(ScrollView, can_focus=True):
         return self._style_for_key(self._char_style_key(char))
 
     def _style_for_key(self, key: _StyleKey) -> Style:
-        """Return the cached Rich Style for a style key, building it on first use."""
+        """Return the cached Rich Style for a style key, resolving color names through the palette on first use."""
         style = self._styles.get(key)
         if style is not None:
             return style
         if len(self._styles) >= _STYLE_TABLE_LIMIT:
             self._reset_style_tables()
         fg_name, bg_name, bold, italics, underscore, strikethrough, reverse, blink = key
-        fg = _translate_terminal_color(fg_name)
-        bg = _translate_terminal_color(bg_name)
+        fg = self._palette.resolve(fg_name, background=False)
+        bg = self._palette.resolve(bg_name, background=True)
         try:
             style = Style(
                 color=fg,

@@ -32,6 +32,8 @@ Google style; encouraged for public API; multiline docstrings start immediately 
 - Format: `uv run ruff format .`
 - All QA checks: `uv run qa`
 
+Colors: never hard-code a color; see "Colors in widgets" in `docs/themes.md`.
+
 ## Textual pitfalls
 
 ### Never use `with` context managers in `compose_content()`

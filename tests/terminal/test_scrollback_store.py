@@ -61,8 +61,8 @@ def test_style_for_key_is_cached_per_key() -> None:
 
 
 def test_unparseable_colour_falls_back_to_null_style() -> None:
-    terminal = _fed_terminal(f"{ESC}[91mX")
-    key = terminal._char_style_key(_rows(terminal)[0][0])
+    terminal = Terminal("/bin/sh")
+    key = terminal._char_style_key(Char("X", fg="not-a-colour"))
     assert terminal._style_for_key(key) == Style()
 
 

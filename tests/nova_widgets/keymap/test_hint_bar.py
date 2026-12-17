@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from rich.text import Text
 from textual.app import App, ComposeResult
 
 from nova_widgets.action import Action
@@ -52,3 +53,36 @@ async def test_hint_bar_shows_chord_continuations() -> None:
         app.hint_bar.clear_chord()
         await pilot.pause()
         assert app.hint_bar.is_chord_pending is False
+
+
+@pytest.mark.asyncio
+async def test_chord_prefix_style_follows_the_theme() -> None:
+    app = _HintBarTestApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.theme = "nord"
+        await pilot.pause()
+        dark = app.hint_bar.get_component_rich_style("hint-bar--chord", partial=True)
+        app.theme = "solarized-light"
+        await pilot.pause()
+        light = app.hint_bar.get_component_rich_style("hint-bar--chord", partial=True)
+        assert dark.color is not None
+        assert light.color is not None
+        assert dark.color != light.color
+        assert dark.bold
+        assert light.bold
+
+
+@pytest.mark.asyncio
+async def test_chord_prefix_render_uses_component_style() -> None:
+    cont = Action("Settings", id="app.settings", shortcut="ctrl+s", show=True)
+    cont.set_shortcut("ctrl+s")
+    app = _HintBarTestApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.hint_bar.show_chord_pending(KeySequence.parse("ctrl+x"), [cont])
+        await pilot.pause()
+        expected = app.hint_bar.get_component_rich_style("hint-bar--chord", partial=True)
+        rendered = app.hint_bar.render()
+        assert isinstance(rendered, Text)
+        assert rendered.spans[0].style == expected

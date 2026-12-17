@@ -35,12 +35,12 @@ class BookmarksDialog(PopupWidget, can_focus=True):
             width: 100%;
             height: 1;
             border: none;
-            background: $panel-lighten-1;
-            color: $text-muted;
+            background: $secondary;
+            color: $on-secondary;
 
             &:hover {
                 background: $accent;
-                color: $text;
+                color: $on-accent;
             }
         }
     """

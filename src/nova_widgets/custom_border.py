@@ -5,9 +5,11 @@ from typing import cast
 from rich.segment import Segment
 from rich.style import Style as RichStyle
 from textual._border import BORDER_CHARS, INVISIBLE_EDGE_TYPES, EdgeType
+from textual.color import Color
 from textual.geometry import Region
 from textual.strip import Strip
 from textual.style import Style as TextualStyle
+from textual.widget import Widget
 
 
 class CustomBorderMixin:
@@ -35,11 +37,15 @@ class CustomBorderMixin:
         title = self._border_title  # type: ignore
         if not title:
             return Strip.blank(0)
-        _, fg_color = self.styles.border_top  # type: ignore
         _, bg_color = self.background_colors  # type: ignore
-        base_style = TextualStyle(background=bg_color, foreground=fg_color)
+        base_style = TextualStyle(background=bg_color, foreground=self._border_title_color())
         segments = title.render_segments(base_style)
         return Strip(segments)
+
+    def _border_title_color(self) -> Color:
+        """Return the foreground colour of the top-left title: the border colour; override to draw the title in another."""
+        _, fg_color = cast("Widget", self).styles.border_top
+        return fg_color
 
     def render_border_top_right(self) -> Strip:
         """Return content to display at the top-right of the border (before the corner)."""

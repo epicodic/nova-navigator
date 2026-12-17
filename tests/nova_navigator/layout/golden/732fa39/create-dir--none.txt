@@ -1,0 +1,55 @@
+# rows
+00| 𑁔  File  Selection  Go  Command  Bookmarks  View                                                                    ●
+01|┌─────────────────────────┐ple─────────────────────────────╮╭─/tmp/nn-layout-sample/sample─────────────────────────────╮
+02|│  ⚙️Settings   Ctrl+F1  │             Size      Modified  ││   Name                               Size      Modified  │
+03|│     Key Bindings…       │                                ││📁 ..                                                     │
+04|├─────────────────────────┤               -  Jan 01 00:00  ││📁 subdir                                -  Jan 01 00:00  │
+05|│  🛈  About               │          134  B  Jan 01 00:00  ││📦 archive.tar.gz                   134  B  Jan 01 00:00  │
+06|├─────────────────────────┤           11  B  Jan 01 00:00  ││❌!broken_link                       11  B  Jan 01 00:00  │
+07|│     Quit        Ctrl+Q  │           66  B  Jan 01 00:00  ││🐍 hello.py                          66  B  Jan 01 00:00  │
+08|└─────────────────────────┘           66  B  Jan 01 00:00  ││📄~link_to_hello                     66  B  Jan 01 00:00  │
+09|│📝 notes.txt                         28  B  Jan 01 00:00  ││📝 notes.txt                         28  B  Jan 01 00:00  │
+10|│🌅 pixel.png                         69  B  Jan 01 00:00  ││🌅 pixel.png                         69  B  Jan 01 00:00  │
+11|│📝 run.sh                            19  B  Jan 01 00:00  ││📝 run.sh                            19  B  Jan 01 00:00  │
+12|│                                                          ││                                                          │
+13|│                                  ╭─ Create directory ─────────────────────────────╮                                  │
+14|│                                  │                                                │                                  │
+15|│                                  │ Name of the new directory:                     │                                  │
+16|│                                  │                                                │                                  │
+17|│                                  │ ▊▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▎ │                                  │
+18|│                                  │ ▊  new-folder                                ▎ │                                  │
+19|│                                  │ ▊▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▎ │                                  │
+20|│                                  │   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄    │                                  │
+21|│                                  │   █        Ok        █ █      Cancel      █    │                                  │
+22|│                                  │   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    │                                  │
+23|│                                  │                                                │                                  │
+24|│                                  ╰────────────────────────────────────────────────╯                                  │
+25|│                                                          ││                                                          │
+26|│                                                          ││                                                          │
+27|│                                                          ││                                                          │
+28|│                                                          ││                                                          │
+29|│                                                          ││                                                          │
+30|│                                                          ││                                                          │
+31|│                                                          ││                                                          │
+32|│                                                          ││                                                          │
+33|│                                                          ││                                                          │
+34|│                                                          ││                                                          │
+35|│                                                          ││                                                          │
+36|│                                                          ││                                                          │
+37|╰──────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────────────╯
+38|
+39| esc Close  ⏎ Accept
+# regions
+Vertical id=dialog_box classes=- x=35 y=13 w=50 h=12
+Label id=prompt classes=- x=37 y=15 w=26 h=1
+Input id=name_input classes=-valid x=37 y=17 w=46 h=3
+ButtonBox id=button_box classes=- x=37 y=20 w=46 h=3
+Horizontal id=- classes=button-box-row x=37 y=20 w=46 h=3
+Vertical id=- classes=- x=37 y=20 w=46 h=3
+Button id=OK classes=-primary -style-flat x=39 y=20 w=20 h=3
+Button id=CANCEL classes=-error -style-flat x=60 y=20 w=20 h=3
+Footer id=- classes=- x=0 y=39 w=120 h=1
+FooterKey id=- classes=- x=0 y=39 w=11 h=1
+FooterKey id=- classes=- x=11 y=39 w=10 h=1
+# focused
+none

@@ -34,6 +34,10 @@ class GeneralSettings(BaseModel):
         default=KeyFormatStyle.CLASSIC,
         metadata={"toml_comment": "Key display style: classic (Ctrl+V), emacs (C-v), caret (^V)."},
     )
+    theme: str = field_comment(
+        "nova-dark",
+        "Color theme name (a shipped theme or a file in ~/.config/nova-navigator/themes).",
+    )
 
 
 @dataclass
