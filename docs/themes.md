@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, and the focus alpha `focus-fill-alpha`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 54 keys: the 20 base, dialog-scoped, compare and `response-background` keys, the four dialog button keys, the 15 menu and pane-header keys, the 11 input, footer, hint bar and focus keys, `pane-focus-tint`, and the three error-box keys.
+The optional set has 61 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -155,7 +155,8 @@ The unfocused frame is `dialog-button-edge`; a theme whose original draws no but
 Nova dark and Nova light set none of the four keys (no original), so their buttons keep the variant look.
 A disabled button of a theme that sets `dialog-button` or `on-dialog-button` has a label dimmed to 50% (`$dialog-button-label-disabled`, `-<role>`); without them it keeps Textual's disabled look.
 The originals' disabled look (KDE `[ColorEffects:Disabled]`) is not modelled (named gap).
-`focus-ring` is not reused, because it also switches inputs and selects to a ring.
+Focus is shown by fill in every theme: a focused Input, Select, Checkbox or Button takes the focus colour of the original (`focus-ring` for the field tint, `dialog-button-ring` for buttons) as its fill. No ring or frame is drawn in a colour other than the fill; the Select keeps the `732fa39` `tall` glyph.
+`focus-ring` and `dialog-button-ring` keep working in user theme files under the same names; only what they paint changed (a fill instead of a ring or edge).
 
 The KDE themes set the keys from their originals; every value has its source key:
 
@@ -193,6 +194,19 @@ Accepted findings on the dialog buttons and their frames (`nn --check-themes`):
 | `solarized-light` | unfocused label of the five variants; focused state | `original renders it so`, as `solarized-dark` |
 | `nova-light` | unfocused edge of the default button | `no original` |
 | `nord`, `breeze-dark`, `oxygen-dark` | none | |
+
+#### Collapsible and popup keys
+
+These keys colour the dialog-scoped collapsible and the popup panels (the Jobs, Bookmarks and theme picker popups, and the `PopupWidget` frame).
+Every key is optional; absent keys give the colours drawn before they existed.
+
+| Key | Variable | Meaning | Default when absent |
+|---|---|---|---|
+| `collapsible` | `$collapsible` | fill of a dialog-scoped `Collapsible` title | `$surface` |
+| `on-collapsible` | `$on-collapsible` | text of a `Collapsible` title | `$block-cursor-blurred-foreground` |
+| `popup` | `$popup` | fill of a popup panel (Textual's `$panel`) | `panel` when set, else Textual's generated panel |
+| `on-popup` | `$on-popup` | text of a popup panel | `$foreground` |
+| `popup-border` | `$popup-border` | frame of a popup panel | `$foreground` |
 
 #### Derived variables
 
@@ -532,7 +546,7 @@ These are the places where the theme draws the original's role in a different wa
 - Gradients (`oxygen`, `oxygen-dark`): the default menu highlight, the menu frame and the menu body are gradients in the original; the theme uses the derived defaults and a flat colour for the body.
 - The highlight frame (`breeze-dark`, `breeze-classic`): the original outlines the whole highlighted row; the terminal draws only the left and right cells.
 - The focus ring of `Checkbox` and of a `Button` outside a dialog or in a theme without `dialog-button-ring` (every theme that sets `focus-ring`, and the state `checkbox.focus` of `mc-classic`, `oxygen`, `solarized-dark` and `solarized-light`): not drawn, because a flat button's focus fill is its variant colour, not the field fill.
-  `Input` and `Select` keep the ring.
+  A focused `Input` and `Select` take the fill instead of a ring (see [Control look](#control-look)).
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
 - Dialog button frames (`mc-classic`, `oxygen`): `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws no frame around a button, so the button frame equals the dialog ground; Oxygen's button frame is the fill.
 - Oxygen focus glow (`oxygen`): drawn as a flat ring, so the focused button keeps its fill and the ring fails the frame threshold.
@@ -934,6 +948,12 @@ The generator is the one from the new tree, but it runs against the old tree's p
 Run it from the new tree's script against the old tree's environment: `uv run --project <old-tree> python <new-tree>/src/tools/theme_screenshots.py --today --out DIR`.
 If the script cannot be pointed at by path, copy `src/tools/theme_screenshots.py` into the old tree and run it there.
 
+### Theme gallery
+
+`uv run theme_gallery --out DIR [--themes a,b] [--scenes 01,02]` writes the scene gallery: 26 scenes (menus, copy and mkdir dialogs, settings, editor, terminal) per theme, as `<DIR>/<theme>/<NN-name>.svg`.
+`--themes` takes theme names (default: all ten) and `--scenes` takes two-digit scene prefixes (default: all 26); `--root DIR` sets the work directory (default `DIR/.work`, removed after the run).
+The code is in `src/tools/theme_gallery.py`.
+
 ## Layout tests
 
 The layout tests compare the character layer of the key views: the text of every cell and the region of every widget, without colours.
@@ -996,10 +1016,11 @@ The rules below apply to every shipped theme, except where a bullet names an exc
   A theme sets colours only, so a theme never adds a row, a border cell or a moved region.
 - Focus never changes the region of a control.
   A focused flat Input or Checkbox draws the same frame glyphs as unfocused, so focus shows by colour only.
-  A dialog text field and a Select go from the flat `inner` frame to Textual's `tall $dialog-primary` border on focus, as at `732fa39`.
+  A dialog text field (`Input.dialog-field`, the name and user-menu inputs) and a Select go from the flat `inner` frame to Textual's `tall $dialog-primary` border on focus, as at `732fa39`.
+  The Copy/Move filter field (`Input#filter_pattern`) is the exception: it has no `dialog-field` class and keeps the flat `inner $focus-fill` frame when focused.
 - A focused flat Input is one flat field.
   Its frame is `inner $focus-fill`, the colour of its interior, so frame and interior read as one field in every theme.
-  A theme with a `focus-ring` (`breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`) does not paint the ring around an Input; the ring colour (`$focus-edge`) stays the edge of a focused Select outside dialogs and of the other ring uses.
+  A theme with a `focus-ring` (`mc-classic`, `nord`, `solarized-dark`, `solarized-light`, `breeze-dark`, `breeze-classic`, `oxygen` and `oxygen-dark`) does not paint a ring around an Input: its focus colour is the fill, and the edge of a focused Input or Select is that fill (`$focus-edge`).
   No colour value is changed for this: the rule picks an existing variable.
 - App-level rules in `src/nova_widgets/theme/textual_widgets.tcss` beat the `DEFAULT_CSS` of a widget.
   A focus border written there therefore replaces the widget's own focus drawing, and it can change the region of a short control: a Checkbox with `height: 1` grew to two rows that way.
