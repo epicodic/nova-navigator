@@ -131,3 +131,21 @@ def test_theme_takes_the_sourced_value(name: str, variable: str, expected: str, 
     ui = THEMES[name].ui
     value = {**ui, **derived_variables(ui)}[variable]
     assert value.upper() == expected.upper(), f"{name} {variable}: {source}"
+
+
+# --- icon-hover (M2): the fill of a hovered icon picker cell ---
+
+
+@pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
+def test_icon_hover_default_is_the_accent_at_15_percent(name: str) -> None:
+    ui = THEMES[name].ui
+    assert derived_variables(ui)["icon-hover"] == f"{Color.parse(ui['accent']).lighten(0).hex} 15%"  # `.icon-cell:hover { background: $accent 15% }`
+
+
+def test_given_icon_hover_wins() -> None:
+    assert derived_variables({**THEMES["nova-dark"].ui, "icon-hover": "#010203"})["icon-hover"] == "#010203"
+
+
+def test_solarized_light_icon_hover_is_the_ports_list_hover() -> None:
+    # solarized-light-color-theme.json:365 list.hoverBackground #DFCA8844 (alpha 0x44) over the sourced dialog fill #EEE8D5 (json:376)
+    assert derived_variables(THEMES["solarized-light"].ui)["icon-hover"].upper() == "#EAE0C0"

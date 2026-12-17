@@ -48,6 +48,7 @@ popup = "#EEE8D5"  # dropdown.background (solarized-light-color-theme.json:356)
 popup-title = "#B58900"  # list.highlightForeground (solarized-light-color-theme.json:367): the dialog title colour (R2)
 error-box-title = "#586E75"  # design §3.10 error/confirm title (json:345 input.foreground): the title of the error box and the response dialog
 response-frame = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7): the confirm box frame (T7)
+icon-hover = "#EAE0C0"  # list.hoverBackground #DFCA8844 (solarized-light-color-theme.json:365) composited over the sourced dialog fill #EEE8D5 (json:376); the icon picker hover cell
 dialog = "#EEE8D5"  # editorWidget.background (solarized-light-color-theme.json:376): the dialog body (design §3.10)
 on-dialog = "#657B83"  # foreground (solarized-light-color-theme.json:6): the dialog text on the sourced fill
 dialog-tab = "#586E75"  # design §3.10 tabs 100 % (the port sets no tab.activeForeground; its tab.inactiveForeground is #586E75, json:439)

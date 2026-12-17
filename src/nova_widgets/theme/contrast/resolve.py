@@ -255,6 +255,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "error-box-title": _optional(theme, "error-box-title", _optional(theme, "on-error-box", (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",))),
         "response-title": _optional(theme, "error-box-title", (*_optional(theme, "response-background", ("ui.error",)), *texts)),
         "response-frame": _optional(theme, "response-frame", ("ui.accent",)),
+        "icon-hover": _optional(theme, "icon-hover", ("ui.accent",)),
         "dialog-tab": _optional(theme, "dialog-tab", on_dialog),
         "dialog-tab-inactive": (*_optional(theme, "dialog-tab-inactive", on_dialog), *_optional(theme, "dialog-tab-inactive-alpha", ())),
     }

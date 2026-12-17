@@ -107,6 +107,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#B49471": "focusBorder",
         "#AC9D57": "button.background",
         "#FFFFFF": "DEC-76 Q3: button.foreground unset, VS Code draws white",
+        "#EAE0C0": "list.hoverBackground #DFCA8844 (solarized-light-color-theme.json:365) composited over the dialog fill #EEE8D5 (json:376): icon picker hover cell (M2)",
     },
 }
 PALETTES = {

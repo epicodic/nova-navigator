@@ -66,7 +66,7 @@ class IconPickerDialog(Dialog):
         }
 
         .icon-cell:hover {
-            background: $accent 15%;
+            background: $icon-hover;
         }
 
         .icon-cell.-selected {

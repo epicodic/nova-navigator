@@ -137,7 +137,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "list.cursor.blurred": Expected("accepted", "LABEL 1.43 < 2.30, #FDBC4B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "list.hover": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #33A3F4: no original (REQ-21): Nova-only widget or Nova-composed fill: list"),
         "list.text": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "listing.text": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "optionlist.cursor.blurred": Expected("accepted", "LABEL 1.43 < 2.30, #FDBC4B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "optionlist.hover": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #33A3F4: no original (REQ-21): Nova-only widget or Nova-composed fill: optionlist"),
         "optionlist.text": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -605,7 +604,11 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "hintbar.chord": Expected("accepted", "TEXT 3.78 < 4.50, #CA4B16 on #EEE8D5: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "hintbar.hint-dim": Expected("accepted", "DIM 2.20 < 3.00, #93A09E on #EEE8D5: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "hintbar.text": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #EEE8D5: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "icon.cell.hover": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #F2E7D1: no original (REQ-21): Nova-only widget or Nova-composed fill: icon"),
+        "icon.cell.hover": Expected(
+            "accepted",
+            "TEXT 3.37 < 4.50, #657B83 on #EAE0C0: no original (REQ-21): Nova-only widget or Nova-composed fill: icon; "
+            "the hover fill is the port's list.hoverBackground #DFCA8844 (json:365) over the dialog fill #EEE8D5 (json:376), the text the port's foreground (json:6)",
+        ),
         "input.cursor": Expected("accepted", "TEXT 4.12 < 4.50, #FDF6E3 on #657B83: original renders it so (DEC-58): both colours are values of the original's role table"),
         "input.focus.placeholder": Expected("accepted", "DIM 1.87 < 3.00, #78817D on #C4AE91: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
         "input.focus.text": Expected(
@@ -634,7 +637,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         ),
         "list.hover": Expected("accepted", "TEXT 3.29 < 4.50, #657B83 on #E4DDCC: no original (REQ-21): Nova-only widget or Nova-composed fill: list"),
         "list.text": Expected("accepted", "TEXT 4.12 < 4.50, #657B83 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "listing.text": Expected("accepted", "TEXT 4.12 < 4.50, #657B83 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "listing.text": Expected("accepted", "TEXT 3.70 < 4.50, #586E75 on #DDD6C1: original renders it so (DEC-58): both colours are values of the original's role table"),
         "localcopies.empty": Expected(
             "accepted",
             "DIM 2.50 < 3.00, #879697 on #EEE8D5: no original (REQ-21): Nova-only widget or Nova-composed fill: localcopies; the fill is the sourced dialog editorWidget.background #EEE8D5 (json:376)",
@@ -766,11 +769,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
             "STATE ACTIVE ratio 1.08 dE 4.5, #E8DFC0 on #EEE8D5: no original (REQ-21): the focused checkbox fill is Nova's own `$primary 25%` (Textual `Checkbox:focus`, "
             "flat_widgets.py), not the port's focusBorder #B49471 (json:334; `focus-ring` colours inputs, selects and buttons only): the port's button.background #AC9D57 "
             "(json:359) at 25 % over the screen surface #FDF6E3 is #E8DFC0; the blurred base is the sourced dialog fill #EEE8D5 (json:376); no original draws a checkbox focus",
-        ),
-        "state.icon.hover": Expected(
-            "accepted",
-            "STATE WEAK ratio 1.00 dE 2.3, #F2E7D1 on #EEE8D5: no original (REQ-21): Nova-only widget or Nova-composed fill: "
-            "icon picker hover cell; the base is the sourced dialog fill #EEE8D5 (json:376), no original draws an icon picker",
         ),
     },
 }

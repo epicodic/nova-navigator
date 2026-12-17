@@ -13,7 +13,8 @@ ACT18_FIX_KEYS = (  # DEC-99 R2/R3
     "dialog-tab",
     "dialog-tab-inactive",
     "dialog-tab-inactive-alpha",
+    "icon-hover",
 )
 
 # Derived variables a Nova theme gains beyond its pinned `NOVA_DERIVED` values (their defaults are asserted in test_act18_fix_keys.py).
-NOVA_DERIVED_ADDITIONS = frozenset({*CHROME_KEYS, "popup-title", "error-box-title", "response-title", "response-frame", "dialog-tab", "dialog-tab-inactive"})
+NOVA_DERIVED_ADDITIONS = frozenset({*CHROME_KEYS, "popup-title", "error-box-title", "response-title", "response-frame", "dialog-tab", "dialog-tab-inactive", "icon-hover"})
