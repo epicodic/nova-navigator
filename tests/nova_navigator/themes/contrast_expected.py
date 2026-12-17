@@ -714,6 +714,31 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.focus": Expected("accepted", "TEXT 3.34 < 4.50, #657B83 on #E8DFC0: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "select.placeholder": Expected("accepted", "DIM 2.53 < 3.00, #929F9F on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "sidebar.item": Expected("accepted", "TEXT 4.45 < 4.50, #657B83 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
+        "state.button.default.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.17 dE 11.5, #B58900 on #AC9D57: original renders it so (DEC-58): focused fill extensionButton.prominentBackground "
+            "#B58900 (solarized-light-color-theme.json:485) vs unfocused button.background #AC9D57 (json:359); focus is the more prominent state (DEC-99 R4)",
+        ),
+        "state.button.error.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.17 dE 11.5, #B58900 on #AC9D57: original renders it so (DEC-58): focused fill extensionButton.prominentBackground "
+            "#B58900 (solarized-light-color-theme.json:485) vs unfocused button.background #AC9D57 (json:359); focus is the more prominent state (DEC-99 R4)",
+        ),
+        "state.button.primary.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.17 dE 11.5, #B58900 on #AC9D57: original renders it so (DEC-58): focused fill extensionButton.prominentBackground "
+            "#B58900 (solarized-light-color-theme.json:485) vs unfocused button.background #AC9D57 (json:359); focus is the more prominent state (DEC-99 R4)",
+        ),
+        "state.button.success.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.17 dE 11.5, #B58900 on #AC9D57: original renders it so (DEC-58): focused fill extensionButton.prominentBackground "
+            "#B58900 (solarized-light-color-theme.json:485) vs unfocused button.background #AC9D57 (json:359); focus is the more prominent state (DEC-99 R4)",
+        ),
+        "state.button.warning.focus": Expected(
+            "accepted",
+            "STATE ACTIVE ratio 1.17 dE 11.5, #B58900 on #AC9D57: original renders it so (DEC-58): focused fill extensionButton.prominentBackground "
+            "#B58900 (solarized-light-color-theme.json:485) vs unfocused button.background #AC9D57 (json:359); focus is the more prominent state (DEC-99 R4)",
+        ),
         "state.pane.selected": Expected("accepted", "STATE ACTIVE ratio 1.13 dE 3.0, #EEE8D5 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.active": Expected(
             "accepted",

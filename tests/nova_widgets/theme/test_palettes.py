@@ -99,6 +99,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
     },
     "solarized-light": {
         "#DFCA88": "list.activeSelectionBackground",
+        "#B58900": "extensionButton.prominentBackground (focused dialog button fill, DEC-99 R4; solarized-light-color-theme.json:485)",
         "#6C6C6C": "list.activeSelectionForeground",
         "#D1CBB8": "list.inactiveSelectionBackground",
         "#DDD6C1": "input.background, panel.border",

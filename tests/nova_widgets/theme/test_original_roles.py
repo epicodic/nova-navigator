@@ -323,7 +323,7 @@ DIALOG_BUTTONS: dict[str, dict[str, str]] = {
     "oxygen-dark": {"dialog-button": "#393532", "on-dialog-button": "#FFEAE1", "dialog-button-edge": "#393532", "dialog-button-ring": "#F0D5C2", "on-dialog-button-ring": "#262423"},
     "nord": {"dialog-button": "#434C5E", "on-dialog-button": "#D8DEE9", "dialog-button-edge": "#434C5E", "dialog-button-ring": "#88C0D0", "on-dialog-button-ring": "#2E3440"},
     "solarized-dark": {"dialog-button": "#196E6C", "on-dialog-button": "#FFFFFF", "dialog-button-edge": "#196E6C", "dialog-button-ring": "#2AA198", "on-dialog-button-ring": "#FFFFFF"},
-    "solarized-light": {"dialog-button": "#AC9D57", "on-dialog-button": "#FFFFFF", "dialog-button-edge": "#AC9D57", "dialog-button-ring": "#DFCA88", "on-dialog-button-ring": "#6C6C6C"},
+    "solarized-light": {"dialog-button": "#AC9D57", "on-dialog-button": "#FFFFFF", "dialog-button-edge": "#AC9D57", "dialog-button-ring": "#B58900", "on-dialog-button-ring": "#FFFFFF"},
 }
 
 
@@ -533,8 +533,8 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("focus-ring", "#B49471", "solarized-light-color-theme.json:334 focusBorder (the focus colour of a field)"),
         ("focus-fill-alpha", "60", "analogy to the dark port's 0x99 (design §3.10, Q5)"),
         ("focus-fill", _blend("#DDD6C1", "#B49471", 0.60), "#B49471 60 % over #DDD6C1; json:334 (Q5)"),
-        ("dialog-button-focus-fill", "#DFCA88", "json:362 list.activeSelectionBackground (SL1)"),
-        ("dialog-button-focus-label", "#6C6C6C", "json:363 list.activeSelectionForeground"),
+        ("dialog-button-focus-fill", "#B58900", "json:485 extensionButton.prominentBackground (DEC-99 R4)"),
+        ("dialog-button-focus-label", "#FFFFFF", "extensionButton.prominentForeground unset (json:485): VS Code default white (DEC-76 Q3; DEC-99 R4)"),
         ("collapsible", "#EEE8D5", "json:376 editorWidget.background (T5)"),
         ("on-collapsible", "#657B83", "json:374 foreground"),
         ("error-box", "#EEE8D5", "json:376 editorWidget.background (no error key in the port, SL3)"),
@@ -626,3 +626,25 @@ def test_unfocused_button_visible(theme_name: str) -> None:
     for suffix in ("", "-error"):
         fill, edge = variables[f"dialog-button-fill{suffix}"].upper(), variables[f"dialog-button-edge{suffix}"].upper()
         assert fill != dialog or edge != dialog, f"{theme_name}{suffix}: button {fill} edge {edge} on dialog {dialog}"
+
+
+def _luminance(colour: str) -> float:
+    color = Color.parse(colour)
+    channels = [value / 255 for value in (color.r, color.g, color.b)]
+    linear = [value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4 for value in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(first: str, second: str) -> float:
+    light, dark = sorted((_luminance(first), _luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def test_solarized_light_focused_button_is_the_more_prominent_state() -> None:
+    """The focused dialog button stands out from the dialog fill more than the unfocused one (DEC-99 R4)."""
+    theme = _load("solarized-light")
+    variables = _resolved("solarized-light")
+    dialog = theme.ui.get("dialog", theme.ui["background"])
+    focused = _contrast(variables["dialog-button-focus-fill"], dialog)
+    unfocused = _contrast(variables["dialog-button-fill"], dialog)
+    assert focused > unfocused, f"focused {focused:.2f} must exceed unfocused {unfocused:.2f}"

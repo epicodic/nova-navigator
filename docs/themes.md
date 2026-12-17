@@ -187,7 +187,7 @@ Where a port leaves `button.foreground` unset, the label is VS Code's default, `
 |---|---|---|---|---|
 | `nord` | `#434C5E` (`button.secondaryBackground`: OK and Cancel alike) | `#D8DEE9` (`button.secondaryForeground`) | `#434C5E` = fill | `#88C0D0` (`button.background`, alpha stripped: the focused fill; label `#2E3440`, `button.foreground`) |
 | `solarized-dark` | `#196E6C` (`button.background` `#2AA19899` 60 % over the dialog fill `#00212B`) | `#FFFFFF` (`button.foreground` unset in the port: VS Code default `Color.white`, DEC-76 Q3) | `#196E6C` = fill | `#2AA198` (`focusBorder`, alpha dropped: the focused fill; label `#FFFFFF`) |
-| `solarized-light` | `#AC9D57` (`button.background`) | `#FFFFFF` (VS Code default, DEC-76 Q3) | `#AC9D57` = fill | `#DFCA88` (`list.activeSelectionBackground`, the focused fill; label `#6C6C6C`, `list.activeSelectionForeground`) |
+| `solarized-light` | `#AC9D57` (`button.background`) | `#FFFFFF` (VS Code default, DEC-76 Q3) | `#AC9D57` = fill | `#B58900` (`extensionButton.prominentBackground`, the focused fill, contrast 2.62 against the dialog fill `#EEE8D5` versus 2.22 for the unfocused fill; label `#FFFFFF`, VS Code default because `extensionButton.prominentForeground` is unset, DEC-76 Q3; DEC-99 R4) |
 
 The Nova themes leave the keys unset in this release (no original).
 

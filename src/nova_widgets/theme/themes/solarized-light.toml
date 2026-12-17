@@ -30,7 +30,7 @@ pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#AC9D57"  # button.background (Solarized VS Code port, solid: alpha stripped)
 on-dialog-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
 dialog-button-edge = "#AC9D57"  # no button.border in the port: the edge is the fill
-dialog-button-ring = "#DFCA88"  # list.activeSelectionBackground (solarized-light-color-theme.json:362): the focused button fill (SL1)
+dialog-button-ring = "#B58900"  # extensionButton.prominentBackground (solarized-light-color-theme.json:485): the focused button fill, the port's own prominent button; DEC-99 R4 (the old list.activeSelectionBackground #DFCA88 was paler than the unfocused fill and read as disabled)
 on-error-box = "#586E75"  # design §3.10 title colour (the port's input.foreground family)
 dialog-border = "#B49471"  # focusBorder (solarized-light-color-theme.json:334)
 dialog-title = "#B58900"  # list.highlightForeground (solarized-light-color-theme.json:367; SL2, Q6)
@@ -38,7 +38,7 @@ dialog-primary = "#B49471"  # focusBorder = the focus colour F: the frame of a f
 dialog-field-edge = "#DDD6C1"  # edge = fill (input.background, SL2)
 focus-ring = "#B49471"  # focusBorder (solarized-light-color-theme.json:334): the focus colour of a field
 focus-fill-alpha = 60  # analogy to the dark port's focusBorder 0x99 (design §3.10, Q5)
-on-dialog-button-ring = "#6C6C6C"  # list.activeSelectionForeground (solarized-light-color-theme.json:363)
+on-dialog-button-ring = "#FFFFFF"  # extensionButton.prominentForeground unset in the port (json:485 has only the background): VS Code default Color.white (DEC-76 Q3); DEC-99 R4
 collapsible = "#EEE8D5"  # editorWidget.background (solarized-light-color-theme.json:376; T5)
 on-collapsible = "#657B83"  # foreground (solarized-light-color-theme.json:374; T5)
 error-box = "#EEE8D5"  # no error key in the port: editorWidget.background (SL3)
