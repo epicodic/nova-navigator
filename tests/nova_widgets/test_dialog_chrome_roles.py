@@ -144,7 +144,10 @@ def test_tab_rules_are_scoped_to_the_dialog_box() -> None:
 
 
 def test_popup_widget_uses_the_popup_roles() -> None:
-    css = PopupWidget.DEFAULT_CSS
-    assert "background: $popup;" in css
-    assert "color: $on-popup;" in css
-    assert "border: solid $popup-border;" in css
+    """The Nova stylesheet paints popups with the popup roles; the widget's own CSS only has Textual's variables (F5)."""
+    own = PopupWidget.DEFAULT_CSS
+    assert "$popup" not in own
+    assert "background: $panel;" in own
+    sheet = textual_widgets_css().read_text(encoding="utf-8")
+    assert "PopupWidget {\n    background: $popup;\n    color: $on-popup;\n}" in sheet
+    assert "PopupWidget.-framed {\n    border: solid $popup-border;\n}" in sheet

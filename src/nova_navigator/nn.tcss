@@ -108,3 +108,24 @@ Button {
 #command-line-container {
     height: 1;
 }
+
+/* The Copy/Move dialog's filter field and destination path take the look of a dialog text field, but the filter field keeps the
+   inner border when focused too (732fa39 draws it so; it has no dialog-field class, whose focus border is tall). The ids belong
+   to this app: nova_widgets/theme/textual_widgets.tcss only knows the generic dialog field look. */
+#dialog_box #filter_pattern,
+#dialog_box #destination {
+    background: $input;
+    color: $on-input;
+    border: inner $dialog-field-edge;
+}
+
+#dialog_box #filter_pattern > .input--selection {
+    background: $field-selection-background;
+    color: $field-selection-foreground;
+}
+
+#dialog_box #filter_pattern:focus {
+    background: $input;
+    background-tint: $input-focus-tint;
+    border: inner $focus-fill;
+}

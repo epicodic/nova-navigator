@@ -33,13 +33,6 @@ class CopyMoveFilesDialog(Dialog):
             border: inner $dialog-edge;
         }
 
-        #destination {
-            /* a path shown in the look of a dialog text field (Input.dialog-field in nova_widgets/theme/textual_widgets.tcss) */
-            border: inner $dialog-field-edge;
-            background: $input;
-            color: $on-input;
-        }
-
         Collapsible {
             border: none;
             padding: 0;
