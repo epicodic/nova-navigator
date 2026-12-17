@@ -27,11 +27,23 @@ on-menubar-active = "#FFFFFF"
 input = "#003847"
 on-input = "#93A1A1"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
-dialog-button = "#2AA198"  # button.background (Solarized VS Code port, solid: alpha stripped)
+dialog-button = "#196E6C"  # button.background #2AA19899 (60 %) over the dialog fill #00212B (solarized-dark-color-theme.json:370)
 on-dialog-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
-dialog-button-edge = "#2AA198"  # no button.border in the port: the edge is the fill
-dialog-button-ring = "#2AA198"  # focusBorder (Solarized VS Code port, alpha stripped; equals the fill, original renders it so)
-on-error-box = "#FDF6E3"  # analogy (DEC-60): on-fill (base3), on the unchanged dark red fill
+dialog-button-edge = "#196E6C"  # no button.border in the port: the edge is the fill
+dialog-button-ring = "#2AA198"  # focusBorder, alpha dropped (solarized-dark-color-theme.json:335): the focused button fill
+on-error-box = "#FFEAEA"  # errorForeground (solarized-dark-color-theme.json:361)
+dialog-border = "#2AA198"  # dropdown.border hue (#2AA19899, alpha stripped; solarized-dark-color-theme.json:367)
+dialog-title = "#2AA198"  # focusBorder hue (solarized-dark-color-theme.json:335; design §3.9)
+dialog-field-edge = "#003847"  # edge = fill (input.background)
+focus-ring = "#2AA198"  # focusBorder #2AA19899 (solarized-dark-color-theme.json:335): the focus colour of a field
+focus-fill-alpha = 60  # focusBorder #2AA19899 (0x99 = 60 %)
+on-dialog-button-ring = "#FFFFFF"  # button.foreground unset in the port: VS Code default white (DEC-76 Q3)
+collapsible = "#00212B"  # editorWidget.background (solarized-dark-color-theme.json:389; T5)
+on-collapsible = "#839496"  # foreground (solarized-dark-color-theme.json:6; T5)
+error-box = "#571B26"  # inputValidation.errorBackground (solarized-dark-color-theme.json:358)
+dialog-error-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359)
+response-background = "#571B26"  # inputValidation.errorBackground (T7)
+popup = "#00212B"  # dropdown.background (solarized-dark-color-theme.json:366)
 
 [filetype]
 default = "#839496"

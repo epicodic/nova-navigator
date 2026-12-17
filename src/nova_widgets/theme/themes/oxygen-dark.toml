@@ -28,8 +28,19 @@ menu-disabled = "#898887"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#393532"  # Button BackgroundNormal (OxygenDark.colors), the flat value of the gradient
 on-dialog-button = "#FFEAE1"  # ButtonText (OxygenDark.colors [Colors:Button] ForegroundNormal)
-dialog-button-edge = "#393532"  # edge = fill: bevel gradient and shadow are a named gap
-dialog-button-ring = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors), the glow drawn as a flat ring (named gap)
+dialog-button-edge = "#141312"  # calcShadowColor(Button #393532) (RES1, evidence/act18/oxygen-shadow-derivation.md; oxygenhelper.cpp:319-336)
+dialog-button-ring = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors): the focus glow as the focused fill (not #FFD9BE, DEC-76 Q9)
+focus-fill-alpha = 25  # Nova template: Oxygen has no focus fill in the original (ACT18 design T1)
+on-dialog-button-ring = "#262423"  # [Colors:Selection] ForegroundNormal (OxygenDark.colors)
+error-box = "#262423"  # Oxygen shows a Window with a red icon: [Colors:Window] BackgroundNormal (T7)
+on-error-box = "#FFE8DF"  # [Colors:Window] ForegroundNormal
+dialog-error-frame = "#BF0303"  # [Colors:Window] ForegroundNegative
+response-background = "#262423"  # [Colors:Window]: the confirm box is the same Window surface (T7)
+collapsible = "#262423"  # [Colors:Window] BackgroundNormal (T5)
+on-collapsible = "#FFEAE1"  # design §3.7: ButtonText colour on #262423 (T5)
+popup = "#1E1D1D"  # [Colors:View] BackgroundNormal (T8)
+on-popup = "#FFE6DE"  # [Colors:View] ForegroundNormal
+popup-border = "#141312"  # the shadow edge calcShadowColor (RES1; design §3.6, §3.7)
 
 [filetype]
 default = "#FFE6DE"

@@ -21,13 +21,9 @@ class Expected(NamedTuple):
 EXPECTED: dict[str, dict[str, Expected]] = {
     "nova-light": {
         "button.default.normal.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
-        "dialog.error.border": Expected("accepted", "FAINT 1.81 < 2.00, #6A3FA0 on #650008: no original (REQ-21): nova-light has no external original"),
-        "dialog.success.border": Expected("accepted", "FAINT 1.94 < 2.00, #6A3FA0 on #003200: no original (REQ-21): nova-light has no external original"),
-        "dialog.success.title": Expected("accepted", "FAINT 1.94 < 2.00, #6A3FA0 on #003200: no original (REQ-21): nova-light has no external original"),
+        "footer.key": Expected("accepted", "TEXT 4.35 < 4.50, #9A5B00 on #DCE8F1: no original (REQ-21): nova-light has no external original; the accent #9A5B00 is NL2 (DEC-95)"),
         "input.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
         "input.field.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
-        "jobs.row.action.hover": Expected("accepted", "LABEL 1.68 < 2.30, #1E1E1E on #004578: no original (REQ-21): nova-light has no external original"),
-        "jobs.row.completed.skipped": Expected("accepted", "TEXT 4.36 < 4.50, #794A00 on #B4CAC3: no original (REQ-21): nova-light has no external original"),
         "listing.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
         "pane.filter.input": Expected("accepted", "LABEL 2.15 < 2.30, #1E1E1E on #A01C38: no original (REQ-21): nova-light has no external original"),
         "pane.filter.input-edge": Expected("accepted", "FIELD 1.06 < 1.10, #5A5A5A on #A71C3A: no original (REQ-21): nova-light has no external original"),
@@ -36,23 +32,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "select.overlay.edge": Expected("accepted", "FIELD 1.05 < 1.10, #F5F5F5 on #EFEFEF: no original (REQ-21): nova-light has no external original"),
     },
     "mc-classic": {
-        "button.default.normal.edge": Expected(
-            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
-        ),
-        "button.error.normal.edge": Expected(
-            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
-        ),
-        "button.primary.normal.edge": Expected(
-            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
-        ),
-        "button.success.normal.edge": Expected(
-            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
-        ),
-        "button.warning.normal.edge": Expected(
-            "accepted", "FIELD 1.00 < 1.10, #FCFCFC on #FCFCFC: mechanism gap: mc draws a one-row [< OK >] button with no frame; the flat button's frame is its fill (ACT16 named gap, docs/themes.md)"
-        ),
         "checkbox.focus": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #1CA1DD: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
-        "collapsible.title": Expected("accepted", "LABEL 1.80 < 2.30, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "collapsible.title.hover": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #33A3F4: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.cursor.blurred": Expected("accepted", "LABEL 1.43 < 2.30, #FDBC4B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "datatable.even-row": Expected("accepted", "TEXT 2.66 < 4.50, #FCFCFC on #31A2F9: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
@@ -60,9 +40,15 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "datatable.header-hover": Expected("accepted", "TEXT 2.27 < 4.50, #FCFCFC on #5DBC83: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "dialog.error.body": Expected("accepted", "TEXT 4.45 < 4.50, #FFFFFF on #ED1515: original renders it so (DEC-58): both colours are values of the original's role table"),
         "dialog.response.body": Expected("accepted", "TEXT 3.57 < 4.50, #FCE0E0 on #ED1515: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
-        "dialog.success.border": Expected("accepted", "FAINT 1.98 < 2.00, #1CDC9A on #009C60: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
-        "dialog.success.title": Expected("accepted", "FAINT 1.98 < 2.00, #1CDC9A on #009C60: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
+        "dialog.success.border": Expected("accepted", "FAINT 1.47 < 2.00, #1ABC9C on #009C60: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
+        "dialog.success.title": Expected("accepted", "FAINT 1.47 < 2.00, #1ABC9C on #009C60: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.title": Expected("accepted", "TEXT 2.96 < 4.50, #1D99F3 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "dialog.warning.border": Expected(
+            "accepted", "FAINT 1.42 < 2.00, #1ABC9C on #B88000: no original (REQ-21): mc has no warning dialog; its variant colour is the dfocus cyan (default.ini:46, design §3.3 M4)"
+        ),
+        "dialog.warning.title": Expected(
+            "accepted", "FAINT 1.42 < 2.00, #1ABC9C on #B88000: no original (REQ-21): mc has no warning dialog; its variant colour is the dfocus cyan (default.ini:46, design §3.3 M4)"
+        ),
         "editor.border.focus": Expected("accepted", "FRAME 1.26 < 1.45, #1ABC9C on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.cursor": Expected("accepted", "TEXT 2.96 < 4.50, #1D99F3 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.gutter.cursor-line": Expected("accepted", "FAINT 1.92 < 2.00, #A2D4F8 on #1D99F3: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
@@ -77,14 +63,14 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "editor.text": Expected("accepted", "BODY 2.96 < 4.10, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.builtin-type.base": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.builtin-type.cursor-line": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.class.base": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.class.cursor-line": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.comment.base": Expected("accepted", "DIM 1.47 < 3.00, #11D116 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.comment.cursor-line": Expected("accepted", "DIM 1.47 < 3.00, #11D116 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.constant.base": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.constant.cursor-line": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.function.base": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.function.cursor-line": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.class.base": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.class.cursor-line": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.comment.base": Expected("accepted", "DIM 1.07 < 3.00, #F67400 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.comment.cursor-line": Expected("accepted", "DIM 1.07 < 3.00, #F67400 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.constant.base": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.constant.cursor-line": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.function.base": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.function.cursor-line": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.heading.base": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.heading.cursor-line": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.keyword-flow.base": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -97,22 +83,30 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "editor.token.marker.cursor-line": Expected("accepted", "FAINT 1.22 < 2.00, #3DAEE9 on #1D99F3: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "editor.token.number.base": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.number.cursor-line": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.operator.base": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.operator.cursor-line": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.operator.base": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.operator.cursor-line": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.property.base": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.property.cursor-line": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.string.base": Expected("accepted", "TEXT 1.70 < 4.50, #1CDC9A on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.string.cursor-line": Expected("accepted", "TEXT 1.70 < 4.50, #1CDC9A on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.string.base": Expected("accepted", "TEXT 1.47 < 4.50, #11D116 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.string.cursor-line": Expected("accepted", "TEXT 1.47 < 4.50, #11D116 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.tag.base": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.token.tag.cursor-line": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.type.base": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "editor.token.type.cursor-line": Expected("accepted", "TEXT 1.07 < 4.50, #16A085 on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.type.base": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "editor.token.type.cursor-line": Expected("accepted", "TEXT 2.96 < 4.50, #FCFCFC on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "footer.description": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "hintbar.chord": Expected("accepted", "TEXT 1.42 < 4.50, #FCBC4B on #1ABC9C: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "hintbar.hint-dim": Expected("accepted", "DIM 1.73 < 3.00, #AFE6DB on #1ABC9C: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "icon.cell.hover": Expected("accepted", "TEXT 2.88 < 4.50, #FCFCFC on #3E9ED9: no original (REQ-21): Nova-only widget or Nova-composed fill: icon"),
         "input.cursor": Expected("accepted", "TEXT 2.96 < 4.50, #1D99F3 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "input.field.selection": Expected("accepted", "TEXT 1.44 < 4.50, #7F8C8D on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "input.invalid.edge": Expected(
+            "accepted",
+            "GRAPHIC 2.34 < 3.00, #1ABC9C on #FCFCFC: original renders it so (DEC-58): mc marks no invalid input; edge = input/dfocus cyan (default.ini [core] input, dfocus:46) on the dialog",
+        ),
+        "input.invalid.focus.edge": Expected(
+            "accepted",
+            "GRAPHIC 2.34 < 3.00, #1ABC9C on #FCFCFC: original renders it so (DEC-58): mc marks no invalid input; edge = input/dfocus cyan (default.ini [core] input, dfocus:46) on the dialog",
+        ),
         "input.selection": Expected("accepted", "TEXT 1.80 < 4.50, #FDBC4B on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "jobs.row.action": Expected("accepted", "TEXT 1.51 < 4.50, #FCFCFC on #58E6C4: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
         "jobs.row.canceled.text": Expected("accepted", "TEXT 2.87 < 4.50, #FCFCFC on #32A88B: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
@@ -206,10 +200,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.hover": Expected("accepted", "INACTIVE 1.25 < 1.50, #0DA0BC on #0085DD: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.20 < 1.50, #0A9BC3 on #0085DD: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.sync": Expected("accepted", "LABEL 1.70 < 2.30, #1CDC9A on #1D99F3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "popup.body": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "popup.message": Expected("accepted", "DIM 1.88 < 3.00, #C3ECE4 on #1ABC9C: no original (REQ-21): Nova-only widget or Nova-composed fill: popup"),
         "popup.message.error": Expected("accepted", "SEMANTIC 2.27 < 2.40, #BF392B on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "popup.title": Expected("accepted", "TEXT 2.34 < 4.50, #FCFCFC on #1ABC9C: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.focus": Expected("accepted", "TEXT 2.84 < 4.50, #FCFCFC on #1CA1DD: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "select.placeholder": Expected("accepted", "DIM 2.15 < 3.00, #B9DEF9 on #1D99F3: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "sidebar.item": Expected("accepted", "TEXT 1.93 < 4.50, #FCFCFC on #61C1FF: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
@@ -230,11 +222,25 @@ EXPECTED: dict[str, dict[str, Expected]] = {
     },
     "nord": {
         "datatable.header-hover": Expected("accepted", "TEXT 4.42 < 4.50, #D8DEE9 on #546671: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
-        "dialog.warning.border": Expected("accepted", "FAINT 1.50 < 2.00, #8FBCBB on #AA8E51: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
-        "dialog.warning.title": Expected("accepted", "FAINT 1.50 < 2.00, #8FBCBB on #AA8E51: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
+        "dialog.error.body": Expected(
+            "accepted",
+            "TEXT 3.05 < 4.50, #2E3440 on #BF616A: original renders it so (DEC-58): nord-color-theme.json notification.errorForeground #2E3440 on notification.errorBackground #BF616A (:194-195)",
+        ),
+        "dialog.error.border": Expected(
+            "accepted",
+            "FAINT 1.00 < 2.00, #BF616A on #BF616A: original renders it so (DEC-58): the frame is the box's own fill, notification.errorBackground #BF616A (nord-color-theme.json:194; design §3.8 S4)",
+        ),
+        "dialog.response.body": Expected(
+            "accepted", "TEXT 3.48 < 4.50, #F6EAEB on #BF616A: mechanism gap: the response text is derived (no key); the original's #2E3440 (notification.errorForeground :195) cannot be set"
+        ),
+        "dialog.warning.border": Expected("accepted", "FAINT 1.56 < 2.00, #88C0D0 on #AA8E51: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
+        "dialog.warning.title": Expected("accepted", "FAINT 1.56 < 2.00, #88C0D0 on #AA8E51: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "editor.border": Expected("accepted", "FRAME 1.24 < 1.45, #3B4252 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.field.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "input.focus.placeholder": Expected("accepted", "DIM 2.01 < 3.00, #B6C5D2 on #698D9D: no original (REQ-21): the placeholder is Nova-composed (foreground 70 %) over the original's focus fill"),
+        "input.focus.text": Expected(
+            "accepted",
+            "TEXT 2.63 < 4.50, #D8DEE9 on #698D9D: original renders it so (DEC-58): list.focusForeground on list.focusBackground 60 % over input.background (nord-color-theme.json:164-165,141)",
+        ),
         "jobs.row.action": Expected("accepted", "TEXT 4.31 < 4.50, #D8DEE9 on #5E6576: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
         "jobs.row.action.hover": Expected("accepted", "LABEL 1.48 < 2.30, #D8DEE9 on #88C0D0: original renders it so (DEC-58): both colours are values of the original's role table"),
         "listing.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -246,10 +252,15 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.05 < 3.00, #8D515B on #2E3440: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.compare.different.cursor-blurred": Expected("accepted", "LABEL 2.10 < 2.30, #BF616A on #434C5E: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.blurred": Expected("accepted", "LABEL 1.24 < 2.30, #3B4252 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "popup.border": Expected(
+            "accepted", "FRAME 1.00 < 1.45, #3B4252 on #3B4252: original renders it so (DEC-58): dropdown.border #3B4252 equals dropdown.background #3B4252 (nord-color-theme.json:42-43)"
+        ),
+        "popup.title": Expected(
+            "accepted",
+            "TEXT 1.00 < 4.50, #3B4252 on #3B4252: mechanism gap: the popup title is drawn in the border colour (custom_border.py; no title key); dropdown.border = dropdown.background (:42-43)",
+        ),
     },
     "breeze-dark": {
-        "dialog.error.border": Expected("accepted", "FAINT 1.10 < 2.00, #4C4E51 on #940021: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.success.border": Expected("accepted", "FAINT 1.34 < 2.00, #4C4E51 on #007129: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.success.title": Expected("accepted", "FAINT 1.34 < 2.00, #4C4E51 on #007129: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
         "dialog.warning.border": Expected("accepted", "FAINT 1.32 < 2.00, #4C4E51 on #AD3800: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
@@ -273,6 +284,10 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.text.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.cursor-focused": Expected("accepted", "FAINT 1.80 < 2.00, #BBE1F5 on #3DAEE9: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.title.blurred": Expected("accepted", "LABEL 2.17 < 2.30, #4C4E51 on #141618: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "popup.title": Expected(
+            "accepted",
+            "TEXT 2.17 < 4.50, #4C4E51 on #141618: mechanism gap: the popup title is drawn in the border colour (custom_border.py; no title key); frame = frameOutlineColor (breezehelper.cpp:142-145)",
+        ),
         "terminal.ansi.bright-magenta": Expected("accepted", "GRAPHIC 2.59 < 3.00, #8E44AD on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-red": Expected("accepted", "GRAPHIC 2.80 < 3.00, #C0392B on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
@@ -311,6 +326,10 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.28 < 1.50, #9AC8E0 on #D9DADB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.blurred": Expected("accepted", "LABEL 1.63 < 2.30, #C6C8C9 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.title.sync-focused": Expected("accepted", "LABEL 1.76 < 2.30, #5AD886 on #FCFCFC: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
+        "popup.title": Expected(
+            "accepted",
+            "TEXT 1.63 < 4.50, #C6C8C9 on #FCFCFC: mechanism gap: the popup title is drawn in the border colour (custom_border.py; no title key); frame = frameOutlineColor (breezehelper.cpp:142-145)",
+        ),
         "tab.inactive": Expected("accepted", "DIM 2.99 < 3.00, #898B8C on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "terminal.ansi.bright-magenta": Expected("accepted", "GRAPHIC 2.59 < 3.00, #8E44AD on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-red": Expected("accepted", "GRAPHIC 2.80 < 3.00, #C0392B on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -318,21 +337,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "toast.edge.warning": Expected("accepted", "GRAPHIC 2.84 < 3.00, #F57400 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: toast"),
     },
     "oxygen": {
-        "button.default.normal.edge": Expected(
-            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
-        ),
-        "button.error.normal.edge": Expected(
-            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
-        ),
-        "button.primary.normal.edge": Expected(
-            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
-        ),
-        "button.success.normal.edge": Expected(
-            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
-        ),
-        "button.warning.normal.edge": Expected(
-            "accepted", "FIELD 1.09 < 1.10, #DFDCD9 on #D6D2D0: mechanism gap: Oxygen bevel gradient and shadow are not drawable; the frame is the flat fill (ACT16 named gap)"
-        ),
         "dialog.title": Expected("accepted", "TEXT 1.80 < 4.50, #3AA7DD on #D6D2D0: original renders it so (DEC-58): both colours are values of the original's role table"),
         "hintbar.chord": Expected("accepted", "TEXT 2.60 < 4.50, #AF8000 on #DFDCD9: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "jobs.row.completed.skipped": Expected("accepted", "TEXT 1.96 < 4.50, #AF8000 on #B2C6B5: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
@@ -365,7 +369,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "terminal.ansi.green": Expected("accepted", "GRAPHIC 2.83 < 3.00, #18B218 on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "oxygen-dark": {
-        "collapsible.title": Expected("accepted", "LABEL 1.24 < 2.30, #000000 on #1E1D1D: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.header-cursor": Expected("accepted", "INACTIVE 1.47 < 1.50, #FFE8DF on #DAC0AD: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "hintbar.chord": Expected("accepted", "TEXT 3.41 < 4.50, #AF8000 on #393532: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "input.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -382,7 +385,13 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.broken-symlink.hidden.blurred": Expected("accepted", "DIM 2.20 < 3.00, #A61717 on #1E1D1D: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.broken-symlink.hidden.focused": Expected("accepted", "DIM 2.20 < 3.00, #A61717 on #1E1D1D: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.compare.different.cursor-blurred": Expected("accepted", "LABEL 1.56 < 2.30, #BF0303 on #5E3900: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
+        "popup.border": Expected(
+            "accepted", "FRAME 1.10 < 1.45, #141312 on #1E1D1D: original renders it so (DEC-58): calcShadowColor(Button) (RES1, oxygenhelper.cpp:319-336) on View BackgroundNormal (OxygenDark.colors)"
+        ),
         "popup.message.error": Expected("accepted", "SEMANTIC 1.85 < 2.40, #BE0303 on #393532: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "popup.title": Expected(
+            "accepted", "TEXT 1.10 < 4.50, #141312 on #1E1D1D: mechanism gap: the popup title is drawn in the border colour (custom_border.py; no title key); frame = calcShadowColor(Button) (RES1)"
+        ),
         "select.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.overlay.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-magenta": Expected("accepted", "GRAPHIC 2.59 < 3.00, #8E44AD on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -393,27 +402,16 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "toast.title.warning": Expected("accepted", "TEXT 4.26 < 4.50, #CAAB56 on #4A4542: no original (REQ-21): Nova-only widget or Nova-composed fill: toast"),
     },
     "solarized-dark": {
-        "button.default.normal": Expected(
-            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
-        ),
-        "button.error.normal": Expected(
-            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
-        ),
-        "button.primary.normal": Expected(
-            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
-        ),
-        "button.success.normal": Expected(
-            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
-        ),
-        "button.warning.normal": Expected(
-            "accepted", "TEXT 3.15 < 4.50, #FFFFFF on #2AA198: original renders it so (DEC-58): the port's button fill with VS Code's default label, Color.white (DEC-76 Q3)"
-        ),
         "checkbox.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
         "collapsible.title.hover": Expected("accepted", "TEXT 3.59 < 4.50, #839496 on #193F49: no original (REQ-21): Nova-only widget or Nova-composed fill: collapsible"),
         "datatable.even-row": Expected("accepted", "TEXT 4.26 < 4.50, #839496 on #0A333E: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.fixed": Expected("accepted", "TEXT 3.59 < 4.50, #839496 on #1A3F48: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.header-cursor": Expected("accepted", "INACTIVE 1.30 < 1.50, #839496 on #008C84: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.header-hover": Expected("accepted", "TEXT 3.29 < 4.50, #839496 on #0C474B: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
+        "dialog.error.border": Expected(
+            "accepted",
+            "FAINT 1.88 < 2.00, #A92049 on #571B26: original renders it so (DEC-58): inputValidation.errorBorder on inputValidation.errorBackground (solarized-dark-color-theme.json:358-359)",
+        ),
         "editor.token.builtin-type.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "editor.token.class.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "editor.token.comment.cursor-line": Expected("accepted", "DIM 2.91 < 3.00, #657B83 on #073642: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
@@ -429,10 +427,11 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "editor.token.tag.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #859900 on #073642: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "editor.token.type.cursor-line": Expected("accepted", "TEXT 4.05 < 4.50, #B58900 on #073642: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
         "icon.cell.hover": Expected("accepted", "TEXT 3.82 < 4.50, #839496 on #063C44: no original (REQ-21): Nova-only widget or Nova-composed fill: icon"),
-        "input.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.field.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.focus.placeholder": Expected("accepted", "DIM 2.61 < 3.00, #698688 on #0A484E: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
-        "input.focus.text": Expected("accepted", "TEXT 3.83 < 4.50, #93A1A1 on #0A484E: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
+        "input.focus.placeholder": Expected("accepted", "DIM 1.60 < 3.00, #6E9494 on #197777: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
+        "input.focus.text": Expected(
+            "accepted",
+            "TEXT 1.98 < 4.50, #93A1A1 on #197777: original renders it so (DEC-58): input.foreground on focusBorder 60 % over input.background (solarized-dark-color-theme.json:335,348-349)",
+        ),
         "jobs.row.action": Expected("accepted", "TEXT 3.43 < 4.50, #839496 on #23414C: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
         "jobs.row.action.hover": Expected("accepted", "LABEL 1.00 < 2.30, #839496 on #2AA198: original renders it so (DEC-58): both colours are values of the original's role table"),
         "jobs.row.completed.skipped": Expected("accepted", "TEXT 3.94 < 4.50, #B48900 on #1A3922: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
@@ -466,24 +465,8 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.text.hidden.focused": Expected("accepted", "DIM 2.83 < 3.00, #567075 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.blurred": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
-        "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "sidebar.item": Expected("accepted", "TEXT 2.93 < 4.50, #839496 on #274C58: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
-        "state.button.default.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
-        ),
-        "state.button.error.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
-        ),
-        "state.button.primary.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
-        ),
-        "state.button.success.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
-        ),
-        "state.button.warning.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
-        ),
         "tab.disabled": Expected("accepted", "INACTIVE 1.44 < 1.50, #20454E on #002B36: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "tab.inactive": Expected("accepted", "DIM 2.18 < 3.00, #415F66 on #002B36: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 2.78 < 3.00, #586E75 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -514,8 +497,11 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "datatable.header-cursor": Expected("accepted", "INACTIVE 1.21 < 1.50, #657B83 on #9F805E: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "datatable.header-hover": Expected("accepted", "TEXT 2.87 < 4.50, #657B83 on #DCCEB7: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "dialog.body": Expected("accepted", "TEXT 4.12 < 4.50, #657B83 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "dialog.error.body": Expected(
+            "accepted", "TEXT 4.39 < 4.50, #586E75 on #EEE8D5: original renders it so (DEC-58): no error key in the port: text #586E75 on editorWidget.background (json:376; design §3.10 SL3)"
+        ),
         "dialog.muted": Expected("accepted", "DIM 2.73 < 3.00, #8B999B on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
-        "dialog.title": Expected("accepted", "TEXT 2.62 < 4.50, #B49471 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "dialog.title": Expected("accepted", "TEXT 2.97 < 4.50, #B58900 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.border": Expected("accepted", "FRAME 1.34 < 1.45, #DDD6C1 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.hex.cursor": Expected("accepted", "TEXT 4.12 < 4.50, #FDF6E3 on #657B83: original renders it so (DEC-58): both colours are values of the original's role table"),
         "editor.hex.offset": Expected("accepted", "DIM 2.73 < 3.00, #8B999B on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: editor"),
@@ -557,10 +543,10 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "hintbar.text": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #EEE8D5: original renders it so (DEC-58): both colours are values of the original's role table"),
         "icon.cell.hover": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #F2E7D1: no original (REQ-21): Nova-only widget or Nova-composed fill: icon"),
         "input.cursor": Expected("accepted", "TEXT 4.12 < 4.50, #FDF6E3 on #657B83: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.field.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.focus.placeholder": Expected("accepted", "DIM 2.51 < 3.00, #838F8B on #E8DFBF: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
-        "input.focus.text": Expected("accepted", "TEXT 4.03 < 4.50, #586E75 on #E8DFBF: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
+        "input.focus.placeholder": Expected("accepted", "DIM 1.87 < 3.00, #78817D on #C4AE91: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
+        "input.focus.text": Expected(
+            "accepted", "TEXT 2.51 < 4.50, #586E75 on #C4AE91: original renders it so (DEC-58): input.foreground on focusBorder 60 % over input.background (solarized-light json:334,343-345; Q5)"
+        ),
         "input.placeholder": Expected("accepted", "DIM 2.37 < 3.00, #7F8D8B on #DDD6C1: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
         "input.text": Expected("accepted", "TEXT 3.70 < 4.50, #586E75 on #DDD6C1: original renders it so (DEC-58): both colours are values of the original's role table"),
         "jobs.row.action": Expected("accepted", "TEXT 4.45 < 4.50, #657B83 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: jobs"),
@@ -645,30 +631,9 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "popup.body": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #EEE8D5: original renders it so (DEC-58): both colours are values of the original's role table"),
         "popup.message": Expected("accepted", "DIM 2.50 < 3.00, #879697 on #EEE8D5: no original (REQ-21): Nova-only widget or Nova-composed fill: popup"),
         "popup.title": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #EEE8D5: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.focus": Expected("accepted", "TEXT 3.34 < 4.50, #657B83 on #E8DFC0: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "select.placeholder": Expected("accepted", "DIM 2.53 < 3.00, #929F9F on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "sidebar.item": Expected("accepted", "TEXT 4.45 < 4.50, #657B83 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
-        "state.button.default.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
-        ),
-        "state.button.error.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
-        ),
-        "state.button.primary.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
-        ),
-        "state.button.success.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
-        ),
-        "state.button.warning.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
-        ),
         "state.pane.selected": Expected("accepted", "STATE ACTIVE ratio 1.13 dE 3.0, #EEE8D5 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.active": Expected("accepted", "TEXT 4.12 < 4.50, #657B83 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.disabled": Expected("accepted", "INACTIVE 1.34 < 1.50, #D7D7CB on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),

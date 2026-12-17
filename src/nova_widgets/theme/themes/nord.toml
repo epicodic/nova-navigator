@@ -28,10 +28,25 @@ on-menubar-active = "#2E3440"
 input = "#3B4252"
 on-input = "#D8DEE9"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
-dialog-button = "#88C0D0"  # button.background (Nord VS Code port, solid: alpha 88c0d0ee stripped)
-on-dialog-button = "#2E3440"  # button.foreground (Nord VS Code port)
-dialog-button-edge = "#88C0D0"  # no button.border in the port: the edge is the fill
-dialog-button-ring = "#3B4252"  # focusBorder (Nord VS Code port)
+dialog-button = "#434C5E"  # button.secondaryBackground (nord-color-theme.json:20): OK and Cancel alike (N1)
+on-dialog-button = "#D8DEE9"  # button.secondaryForeground (nord-color-theme.json:21)
+dialog-button-edge = "#434C5E"  # no button.border in the port: the edge is the fill
+dialog-button-ring = "#88C0D0"  # button.background (nord-color-theme.json:17-19, alpha stripped): the focused button fill
+dialog-border = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214)
+dialog-title = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214)
+dialog-field-edge = "#3B4252"  # edge = fill: input.border equals input.background (nord-color-theme.json:144)
+focus-ring = "#88C0D0"  # list.focusBackground (nord-color-theme.json:165): the focus colour of a field
+focus-fill-alpha = 60  # list.focusBackground #88C0D099 (0x99 = 60 %)
+on-dialog-button-ring = "#2E3440"  # button.foreground (nord-color-theme.json:18)
+collapsible = "#2E3440"  # editorWidget.background (T5)
+on-collapsible = "#D8DEE9"  # foreground (nord-color-theme.json:7; T5)
+error-box = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194)
+on-error-box = "#2E3440"  # notification.errorForeground (nord-color-theme.json:195)
+dialog-error-frame = "#BF616A"  # notification.errorBackground: frame = fill (S4)
+response-background = "#BF616A"  # notification.errorBackground (T7)
+popup = "#3B4252"  # dropdown.background (nord-color-theme.json:42)
+on-popup = "#D8DEE9"  # dropdown.foreground (nord-color-theme.json:44)
+popup-border = "#3B4252"  # dropdown.border (nord-color-theme.json:43)
 
 [filetype]
 default = "#D8DEE9"

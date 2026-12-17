@@ -265,8 +265,8 @@ def _without(theme: ResolvedTheme, *keys: str) -> ResolvedTheme:
 def test_focus_fill_provenance_follows_the_derivation_with_and_without_a_ring() -> None:
     theme = _themes()["solarized-dark"]
     assert "input" in theme.ui
-    no_ring = _without(theme, "focus-ring")
-    ring = dataclasses.replace(theme, ui={**theme.ui, "focus-ring": "#123456"})
+    no_ring = _without(theme, "focus-ring", "focus-fill-alpha")  # the shipped theme sets both since ACT18 task 5
+    ring = dataclasses.replace(no_ring, ui={**no_ring.ui, "focus-ring": "#123456"})
     # Without a ring the fill is `$primary 25%`: the input colour plays no part, so it is not a source.
     assert theme_keys("focus-fill", no_ring) == ("ui.primary",)
     # With a ring the fill is the input colour as it is unfocused with the ring colour blended over it (at `focus-fill-alpha`).

@@ -33,11 +33,20 @@ focus-ring = "#3DAEE9"
 focus-fill-alpha = 30  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
 cursor-blurred = "#C2E0F5"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
-on-error-box = "#FCFCFC"  # analogy (DEC-60): on-fill, the light text of the theme, on the unchanged dark red fill
+on-error-box = "#232627"  # [Colors:Window] ForegroundNormal
 dialog-button = "#EFF0F1"  # Button background (BreezeClassic.colors [Colors:Button] BackgroundNormal)
 on-dialog-button = "#232627"  # ButtonText (BreezeClassic.colors [Colors:Button] ForegroundNormal)
 dialog-button-edge = "#C6C8C9"  # computed Breeze outline mix(Button, ButtonText, 0.2) (breezehelper.cpp:705-706, default frameContrast 0.2)
-dialog-button-ring = "#3DAEE9"  # Highlight, focus ring (breezehelper.cpp:710-712; DecorationFocus)
+dialog-button-ring = "#BADCEF"  # focused button fill: Highlight #3DAEE9 30 % over Button #EFF0F1 (breezehelper.cpp:678-681, breezemetrics.h:176)
+on-dialog-button-ring = "#232627"  # ButtonText (BreezeClassic.colors [Colors:Button] ForegroundNormal)
+error-box = "#EFF0F1"  # Breeze message box = Window + red icon (BreezeClassic.colors [Colors:Window] BackgroundNormal; B3)
+dialog-error-frame = "#DA4453"  # [Colors:Window] ForegroundNegative
+response-background = "#EFF0F1"  # [Colors:Window]: the confirm box is the same Window surface (T7)
+collapsible = "#EFF0F1"  # [Colors:Window] BackgroundNormal (T5)
+on-collapsible = "#232627"  # [Colors:Window] ForegroundNormal (T5)
+popup = "#FCFCFC"  # [Colors:View] BackgroundNormal (T8)
+on-popup = "#232627"  # [Colors:View] ForegroundNormal
+popup-border = "#C6C8C9"  # frameOutlineColor mix(Window, WindowText, 0.2) (breezehelper.cpp:142-145)
 
 [filetype]
 default = "#232627"

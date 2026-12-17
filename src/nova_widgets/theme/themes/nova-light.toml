@@ -1,16 +1,15 @@
 dark = false
 
 [ui]
-primary = "#004578"
-secondary = "#0A63AD"
-accent = "#6A3FA0"
+primary = "#0178D4"  # NL1 (DEC-95): Nova dark's blue, drives menu, focus tint, focused button and selected row; was `secondary`
+secondary = "#004578"  # NL1 (DEC-95): was `primary`
+accent = "#9A5B00"  # NL2 (DEC-95): the warm colour of the palette, as Nova dark's accent is warm
 warning = "#7A4A00"
 error = "#A81C3A"
 success = "#17692F"
 foreground = "#1E1E1E"
 background = "#EFEFEF"
 surface = "#F5F5F5"
-cursor = "#DAD0E9"
 cursor-blurred = "#E3E3E3"
 on-error-box = "#F5F5F5"  # analogy (DEC-60): surface, the light text of the theme, on the unchanged dark red fill
 

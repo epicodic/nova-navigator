@@ -33,7 +33,7 @@ EXPECTED: dict[str, dict[str, tuple[str, str]]] = {
     },
     "nova-light": {
         "default": ("#F1F1F1", "#9C9C9C"),
-        "primary": ("#CBD5DC", "#47677F"),
+        "primary": ("#CBDCEA", "#477FA9"),  # ACT18 NL1: primary is now #0178D4
         "success": ("#CEDAD2", "#52785D"),
         "warning": ("#DCD6CB", "#7F6947"),
         "error": ("#E3CFD3", "#945462"),

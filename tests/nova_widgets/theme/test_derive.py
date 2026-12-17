@@ -10,6 +10,7 @@ from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
 from nova_widgets.theme.derive import FILL_ROLES, _dialog_buttons, derived_variables
 from nova_widgets.theme.wcag import contrast_ratio
 from tests.nova_widgets.theme.nova_derived_expected import NOVA_DERIVED
+from tests.nova_widgets.theme.nova_light_expected import NOVA_LIGHT_NL_CHANGES
 
 NOVA_DARK = {
     "primary": "#0178D4", "secondary": "#004578", "accent": "#FFA62B", "warning": "#FFA62B", "error": "#BA3C5B",
@@ -91,7 +92,8 @@ def test_hover_is_the_role_lightened_twice_as_textual_does(name: str, role: str)
 @pytest.mark.parametrize("name", ["nova-dark", "nova-light"])
 def test_nova_derived_variables_equal_the_pinned_values(name: str) -> None:
     derived = derived_variables(_SHIPPED[name].ui)
-    assert {key: derived[key] for key in NOVA_DERIVED[name]} == NOVA_DERIVED[name]
+    expected = {**NOVA_DERIVED[name], **(NOVA_LIGHT_NL_CHANGES if name == "nova-light" else {})}  # ACT18 NL1-NL4 moved nova-light's palette
+    assert {key: derived[key] for key in NOVA_DERIVED[name]} == expected
     assert set(derived) - set(NOVA_DERIVED[name]) <= {"collapsible", "on-collapsible", "on-popup", "popup-border"}  # ACT18 C4/C7 additions
 
 

@@ -184,7 +184,7 @@ def _inputs() -> Iterator[Pair]:
     yield Pair("input.focus.text", "input, focused: text", "$on-input", focus, _T, flat)
     yield Pair("input.placeholder", "input: placeholder", "$on-input 70%", _layers("$input"), _D, flat)
     yield Pair("input.focus.placeholder", "input, focused: placeholder", "$on-input 70%", focus, _D, flat)
-    yield Pair("input.edge", "input: frame against the dialog", "$dialog-edge", _DLG, _G, flat, tag="boundary")
+    yield Pair("input.edge", "input: frame against the dialog", "$dialog-field-edge", _DLG, _G, flat, tag="boundary")
     yield Pair("input.focus.edge", "input, focused: frame against the dialog", "$focus-fill", _DLG, _G, flat, tag="boundary")
     yield Pair("input.field.focus.edge", "dialog field, focused: frame (tall border)", "$dialog-primary", _DLG, _G, textual, tag="boundary")
     yield Pair("input.invalid.edge", "input, invalid: frame", "$dialog-error", _DLG, _G, flat)
@@ -308,7 +308,7 @@ def _extra() -> Iterator[Pair]:
     yield Pair("editor.hex.cursor", "hex view: cursor", "$input-cursor-foreground", _layers("$surface", "$input-cursor-background"), _T, hexv)
     flat = "nova_widgets/flat_widgets.py:Select|Checkbox|Input"
     yield Pair("select.focus", "select: current value, focused", "$foreground", _layers("$surface", "$primary 25%"), _T, flat)
-    yield Pair("select.edge", "select: edge, blurred", "$dialog-edge", _DLG, _G, flat, tag="boundary")
+    yield Pair("select.edge", "select: edge, blurred", "$dialog-field-edge", _DLG, _G, flat, tag="boundary")
     yield Pair("select.focus.edge", "select: edge, focused (tall border)", "$dialog-primary", _DLG, _G, flat, tag="boundary")
     yield Pair("checkbox.focus", "checkbox: label, focused", "$foreground", _layers("$primary 25%"), _T, flat)
     # The focused checkbox draws an inner frame in its own focus fill, so the edge is the fill colour itself.
@@ -394,7 +394,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     ),
     "input.edge": (
         "*|Input|border|inner $surface",
-        "*|#dialog_box Input|border|inner $dialog-edge",
+        "*|#dialog_box Input|border|inner $dialog-field-edge",
     ),
     "input.field.focus.edge": ("*|#dialog_box Input.dialog-field:focus|border|tall $dialog-primary",),
     "input.focus.edge": (
@@ -405,7 +405,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
     "select.edge": (
         "*|Select > SelectCurrent|border|inner $surface",
-        "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge",
+        "*|#dialog_box Select > SelectCurrent|border|inner $dialog-field-edge",
         "*|#dialog_box Select > SelectCurrent|background|$input",
     ),
     "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|tall $dialog-primary"),

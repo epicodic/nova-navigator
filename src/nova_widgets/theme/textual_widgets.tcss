@@ -101,7 +101,7 @@
         border: block $dialog-error-hover;
     }
     Input {
-        border: inner $dialog-edge;
+        border: inner $dialog-field-edge;
     }
     Input.dialog-field {
         background: $input;
@@ -141,7 +141,7 @@
     }
     Select > SelectCurrent {
         background: $input;
-        border: inner $dialog-edge;
+        border: inner $dialog-field-edge;
     }
     Select:focus > SelectCurrent {
         border: tall $dialog-primary;
