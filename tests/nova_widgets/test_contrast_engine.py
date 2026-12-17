@@ -269,8 +269,14 @@ def test_focus_fill_provenance_follows_the_derivation_with_and_without_a_ring() 
     ring = dataclasses.replace(theme, ui={**theme.ui, "focus-ring": "#123456"})
     # Without a ring the fill is `$primary 25%`: the input colour plays no part, so it is not a source.
     assert theme_keys("focus-fill", no_ring) == ("ui.primary",)
-    # With a ring the fill is the input colour as it is unfocused.
-    assert theme_keys("focus-fill", ring) == ("ui.input",)
+    # With a ring the fill is the input colour as it is unfocused with the ring colour blended over it (at `focus-fill-alpha`).
+    assert theme_keys("focus-fill", ring) == ("ui.input", "ui.focus-ring")
+    assert theme_keys("focus-edge", ring) == ("ui.input", "ui.focus-ring")
+    alpha = dataclasses.replace(ring, ui={**ring.ui, "focus-fill-alpha": "40"})
+    assert theme_keys("focus-fill", alpha) == ("ui.input", "ui.focus-ring", "ui.focus-fill-alpha")
+    assert resolve_variables(alpha)["focus-fill"] != resolve_variables(ring)["focus-fill"]
+    other_hue = dataclasses.replace(ring, ui={**ring.ui, "focus-ring": "#654321"})
+    assert resolve_variables(other_hue)["focus-fill"] != resolve_variables(ring)["focus-fill"]
     other = dataclasses.replace(no_ring, ui={**no_ring.ui, "input": "#ABCDEF"})
     assert resolve_variables(other)["focus-fill"] == resolve_variables(no_ring)["focus-fill"]
     other_ring = dataclasses.replace(ring, ui={**ring.ui, "input": "#ABCDEF"})
