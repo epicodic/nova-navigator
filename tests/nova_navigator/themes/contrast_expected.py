@@ -415,6 +415,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "datatable.header-cursor": Expected("accepted", "INACTIVE 1.47 < 1.50, #FFE8DF on #DAC0AD: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "hintbar.chord": Expected("accepted", "TEXT 3.41 < 4.50, #AF8000 on #393532: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "input.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
+        "input.focus.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "input.field.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "input.invalid.edge": Expected("accepted", "GRAPHIC 2.35 < 3.00, #BE0303 on #262423: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
         "input.invalid.focus.edge": Expected("accepted", "GRAPHIC 2.35 < 3.00, #BE0303 on #262423: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),

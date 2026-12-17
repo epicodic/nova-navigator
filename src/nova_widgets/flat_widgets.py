@@ -171,7 +171,7 @@ class Input(_Input):
 
         &:focus {
             background: $focus-fill;
-            border: inner $focus-edge;
+            border: inner $focus-fill;
         }
     }
     """

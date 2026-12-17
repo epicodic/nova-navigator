@@ -115,9 +115,10 @@
     Input.dialog-field:focus {
         background: $input;
         background-tint: $input-focus-tint;
+        border: tall $dialog-primary;
     }
     Input:focus {
-        border: inner $dialog-primary;
+        border: inner $focus-fill;
     }
     Input.-invalid, Input.-invalid:focus {
         border: inner $dialog-error;
@@ -126,13 +127,10 @@
         border: inner $dialog-edge;
     }
     Select:focus > SelectCurrent {
-        border: inner $dialog-primary;
+        border: tall $dialog-primary;
     }
     Select > SelectOverlay {
         border: tall $dialog-edge;
-    }
-    Checkbox:focus {
-        border: inner $dialog-primary;
     }
     Checkbox > .toggle--button, Checkbox.-on > .toggle--button {
         color: $on-dialog;

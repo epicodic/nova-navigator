@@ -1,0 +1,122 @@
+# rows
+00| 𑁔  File  Selection  Go  Command  Bookmarks  View                                                                    ●
+01|╭─/tmp/nn-layout-sample/sample─────────────────────────────╮╭─/tmp/nn-layout-sample/sample─────────────────────────────╮
+02|│   Name                               Size      Modified  ││   Name                               Size      Modified  │
+03|│📁 ..                                                     ││📁 ..                                                     │
+04|│📁 subdir                                -  Jan 01 00:00  ││📁 subdir                                -  Jan 01 00:00  │
+05|│📦 archive.tar.gz                   134  B  Jan 01 00:00  ││📦 archive.tar.gz                   134  B  Jan 01 00:00  │
+06|│❌!broken_link                       11  B  Jan 01 00:00  ││❌!broken_link                       11  B  Jan 01 00:00  │
+07|│🐍 hello.py                          66  B  Jan 01 00:00  ││🐍 hello.py                          66  B  Jan 01 00:00  │
+08|│📄~link_to_hello ╭─ Settings ───────────────────────────────────────────────────────────────────────╮B  Jan 01 00:00  │
+09|│📝 notes.txt     │                                                                                  │B  Jan 01 00:00  │
+10|│🌅 pixel.png     │  General  Network  Terminal  Copy Move  Selection                                │B  Jan 01 00:00  │
+11|│📝 run.sh        │ ╸━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │B  Jan 01 00:00  │
+12|│                 │                         ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖                                     │                 │
+13|│                 │ Show Hidden Files       ▐🞎                 ▌Show hidden files in the file        │                 │
+14|│                 │                         ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘browser.                             │                 │
+15|│                 │                         ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖                                     │                 │
+16|│                 │ Confirm Delete          ▐⛝                 ▌Ask for confirmation before deleting │                 │
+17|│                 │                         ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘files.                               │                 │
+18|│                 │                         ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖                                     │                 │
+19|│                 │ Use Binary Sizes        ▐🞎                 ▌Use binary (base-1024) size          │                 │
+20|│                 │                         ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘magnitudes instead of decimal        │                 │
+21|│                 │                         ▊▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▎                                     │                 │
+22|│                 │ Use Nerd Font           ▊  Auto         ▼  ▎NerdFont icon rendering: yes (always │                 │
+23|│                 │                         ▊▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▎on), no (always off), auto (detect). │                 │
+24|│                 │                         ▊▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▎                                     │                 │
+25|│                 │ Key Display Style       ▊  Classic      ▼  ▎Key display style: classic (Ctrl+V), │                 │
+26|│                 │                    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                     │                 │
+27|│                 │                    █        Ok        █ █      Cancel      █                     │                 │
+28|│                 │                    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                     │                 │
+29|│                 │                                                                                  │                 │
+30|│                 ╰──────────────────────────────────────────────────────────────────────────────────╯                 │
+31|│                                                          ││                                                          │
+32|│                                                          ││                                                          │
+33|│                                                          ││                                                          │
+34|│                                                          ││                                                          │
+35|│                                                          ││                                                          │
+36|│                                                          ││                                                          │
+37|╰──────────────────────────────────────────────────────────╯╰──────────────────────────────────────────────────────────╯
+38|
+39| esc Close  ⏎ Accept
+# regions
+Checkbox id=- classes=me-control x=0 y=0 w=0 h=0
+Checkbox id=- classes=me-control x=0 y=0 w=0 h=0
+Checkbox id=- classes=me-control x=0 y=0 w=0 h=0
+Horizontal id=- classes=me-row x=0 y=0 w=0 h=0
+Horizontal id=- classes=me-row x=0 y=0 w=0 h=0
+Horizontal id=- classes=me-row x=0 y=0 w=0 h=0
+Horizontal id=- classes=me-row x=0 y=0 w=0 h=0
+Horizontal id=- classes=me-row x=0 y=0 w=0 h=0
+Input id=- classes=-valid me-control x=0 y=0 w=0 h=0
+Input id=- classes=-valid me-control x=0 y=0 w=0 h=0
+Label id=- classes=me-comment x=0 y=0 w=0 h=0
+Label id=- classes=me-comment x=0 y=0 w=0 h=0
+Label id=- classes=me-comment x=0 y=0 w=0 h=0
+Label id=- classes=me-comment x=0 y=0 w=0 h=0
+Label id=- classes=me-comment x=0 y=0 w=0 h=0
+Label id=- classes=me-name x=0 y=0 w=0 h=0
+Label id=- classes=me-name x=0 y=0 w=0 h=0
+Label id=- classes=me-name x=0 y=0 w=0 h=0
+Label id=- classes=me-name x=0 y=0 w=0 h=0
+Label id=- classes=me-name x=0 y=0 w=0 h=0
+ModelEditor id=editor_copy_move classes=- x=0 y=0 w=0 h=0
+ModelEditor id=editor_network classes=- x=0 y=0 w=0 h=0
+ModelEditor id=editor_selection classes=- x=0 y=0 w=0 h=0
+ModelEditor id=editor_terminal classes=- x=0 y=0 w=0 h=0
+Vertical id=- classes=- x=0 y=0 w=0 h=0
+Vertical id=- classes=- x=0 y=0 w=0 h=0
+Vertical id=- classes=- x=0 y=0 w=0 h=0
+Vertical id=- classes=- x=0 y=0 w=0 h=0
+Vertical id=dialog_box classes=- x=18 y=8 w=84 h=23
+Container id=tabs-scroll classes=- x=20 y=10 w=80 h=2
+ContentTab id=--content-tab-tab-1 classes=-active x=20 y=10 w=9 h=1
+ContentTabs id=- classes=- x=20 y=10 w=80 h=2
+Horizontal id=tabs-list classes=- x=20 y=10 w=80 h=1
+TabbedContent id=- classes=- x=20 y=10 w=80 h=16
+Vertical id=tabs-list-bar classes=- x=20 y=10 w=80 h=2
+ContentTab id=--content-tab-tab-2 classes=- x=29 y=10 w=9 h=1
+ContentTab id=--content-tab-tab-3 classes=- x=38 y=10 w=10 h=1
+ContentTab id=--content-tab-tab-4 classes=- x=48 y=10 w=11 h=1
+ContentTab id=--content-tab-tab-5 classes=- x=59 y=10 w=11 h=1
+Underline id=- classes=- x=20 y=11 w=80 h=1
+ContentSwitcher id=- classes=- x=20 y=12 w=80 h=14
+Horizontal id=- classes=me-row x=20 y=12 w=80 h=3
+Label id=- classes=me-name x=20 y=12 w=24 h=2
+ModelEditor id=editor_general classes=- x=20 y=12 w=80 h=14
+TabPane id=tab-1 classes=- x=20 y=12 w=80 h=14
+Vertical id=- classes=- x=20 y=12 w=80 h=14
+Checkbox id=- classes=me-control x=44 y=12 w=20 h=3
+Label id=- classes=me-comment x=64 y=12 w=36 h=3
+Horizontal id=- classes=me-row x=20 y=15 w=80 h=3
+Label id=- classes=me-name x=20 y=15 w=24 h=2
+Checkbox id=- classes=-on me-control x=44 y=15 w=20 h=3
+Label id=- classes=me-comment x=64 y=15 w=36 h=3
+Horizontal id=- classes=me-row x=20 y=18 w=80 h=3
+Label id=- classes=me-name x=20 y=18 w=24 h=2
+Checkbox id=- classes=me-control x=44 y=18 w=20 h=3
+Label id=- classes=me-comment x=64 y=18 w=36 h=4
+Horizontal id=- classes=me-row x=20 y=21 w=80 h=3
+Label id=- classes=me-name x=20 y=21 w=24 h=2
+Select id=- classes=me-control x=44 y=21 w=20 h=3
+SelectCurrent id=- classes=-has-value x=44 y=21 w=20 h=3
+Label id=- classes=me-comment x=64 y=21 w=36 h=3
+NonSelectableStatic id=label classes=- x=47 y=22 w=12 h=1
+NonSelectableStatic id=- classes=arrow down-arrow x=59 y=22 w=2 h=1
+Horizontal id=- classes=me-row x=20 y=24 w=80 h=3
+Label id=- classes=me-name x=20 y=24 w=24 h=2
+Select id=- classes=me-control x=44 y=24 w=20 h=3
+SelectCurrent id=- classes=-has-value x=44 y=24 w=20 h=3
+Label id=- classes=me-comment x=64 y=24 w=36 h=3
+NonSelectableStatic id=label classes=- x=47 y=25 w=12 h=1
+NonSelectableStatic id=- classes=arrow down-arrow x=59 y=25 w=2 h=1
+ButtonBox id=button_box classes=- x=20 y=26 w=80 h=3
+Horizontal id=- classes=button-box-row x=20 y=26 w=80 h=3
+Vertical id=- classes=- x=20 y=26 w=80 h=3
+Button id=OK classes=-primary -style-flat x=39 y=26 w=20 h=3
+Button id=CANCEL classes=-error -style-flat x=60 y=26 w=20 h=3
+Footer id=- classes=- x=0 y=39 w=120 h=1
+FooterKey id=- classes=- x=0 y=39 w=11 h=1
+FooterKey id=- classes=- x=11 y=39 w=10 h=1
+# focused
+ContentTabs id=- classes=- x=20 y=10 w=80 h=2

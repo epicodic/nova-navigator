@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import copy
 import gzip
 import io
 import os
@@ -28,15 +29,17 @@ from unittest import mock
 from textual.pilot import Pilot
 
 import nova_navigator.nova_navigator as app_module
-from nova_navigator.config import loader
+from nova_navigator.config import conf_, loader
+from nova_navigator.dialogs.files_dialog import CopyMoveFilesDialog
 from nova_navigator.dialogs.input_name_dialog import InputNameDialog
 from nova_navigator.dialogs.response_dialog import ResponseDialog
+from nova_navigator.dialogs.settings_dialog import SettingsDialog
 from nova_navigator.scheduler import ResponseRequest
 from nova_navigator.terminal import terminal as terminal_module
 from nova_navigator.terminal.pty_backend import PtyBackend
 from nova_navigator.vfs.filesystems import LocalFilesystem
 from nova_navigator.widgets.directory_browser import DirectoryBrowser
-from nova_widgets import ButtonSpec, MessageBox, Response
+from nova_widgets import ButtonSpec, MessageBox, Response, ThemePicker
 
 SIZE = (120, 40)
 FIXED_MTIME = 1767225600  # 2026-01-01T00:00:00Z
@@ -225,6 +228,24 @@ async def _view_editor(app: app_module.NovaNavigator, pilot: Pilot[None]) -> Non
     await pilot.pause(0.3)
 
 
+async def _view_copy(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # The Copy dialog with one source file, so the filename input exists and takes the initial focus.
+    cwd = LocalFilesystem.singleton().cwd()
+    app.push_screen(CopyMoveFilesDialog([cwd / "hello.py"], cwd, move=False))
+    await pilot.pause()
+
+
+async def _view_settings(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    app.push_screen(SettingsDialog(copy.deepcopy(conf_.settings), choices={"general": {"theme": app.theme_names}}))
+    await pilot.pause()
+
+
+async def _view_theme_picker(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
+    # The first row is highlighted whatever the applied theme is, so the picker looks the same in every theme.
+    app.push_screen(ThemePicker(app.theme_names, app.theme_names[0], lambda _name: None))
+    await pilot.pause()
+
+
 async def _view_terminal(app: app_module.NovaNavigator, pilot: Pilot[None]) -> None:
     main = app._main_screen
     main.action_toggle_maximized_terminal()
@@ -245,6 +266,9 @@ VIEWS: dict[str, _ViewAction] = {
     "menu-highlight": _view_menu_highlight,
     "editor": _view_editor,
     "terminal": _view_terminal,
+    "copy": _view_copy,
+    "settings": _view_settings,
+    "theme-picker": _view_theme_picker,
 }
 
 
@@ -272,7 +296,19 @@ def _isolated(config_dir: Path, sample: Path) -> Iterator[None]:
         time.tzset()
 
 
-async def _render(theme: str | None, view: str, sample: Path, config_dir: Path) -> str:
+async def render_session[T](
+    theme: str | None,
+    view: str,
+    sample: Path,
+    config_dir: Path,
+    inspect: Callable[[app_module.NovaNavigator, str], T],
+    after_view: _ViewAction | None = None,
+) -> T:
+    """Render *view* with *theme*, then return ``inspect(app, svg)`` while the app is still running.
+
+    *after_view* runs once the view is open (for example to move the focus) before the screen is exported, so
+    *inspect* can read the live widgets next to the SVG of the same moment.
+    """
     shutil.rmtree(config_dir, ignore_errors=True)
     config_dir.mkdir(parents=True)
     with _isolated(config_dir, sample):
@@ -283,8 +319,14 @@ async def _render(theme: str | None, view: str, sample: Path, config_dir: Path) 
                 app.apply_theme(theme)
                 await pilot.pause()
             await VIEWS[view](app, pilot)
+            if after_view is not None:
+                await after_view(app, pilot)
             await pilot.pause(0.3)
-            return app.export_screenshot()
+            return inspect(app, app.export_screenshot())
+
+
+async def _render(theme: str | None, view: str, sample: Path, config_dir: Path) -> str:
+    return await render_session(theme, view, sample, config_dir, lambda _app, svg: svg)
 
 
 async def render_view(theme: str, view: str, sample: Path, config_dir: Path) -> str:
