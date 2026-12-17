@@ -95,6 +95,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#FCFCFC",
         "focus-ring": "#3DAEE9",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "focus-fill-alpha": 30,  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
         "on-error-box": "#FCFCFC",  # analogy (DEC-60): on-fill, light text on the unchanged dark red fill
     },
     "breeze-dark": {
@@ -104,6 +105,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "on-fill": "#000000",
         "focus-ring": "#3DAEE9",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "focus-fill-alpha": 30,  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
     },
     "mc-classic": {
         "primary": "#1ABC9C",
@@ -121,6 +123,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "footer-key": "#232627",
         "on-footer-key": "#FFFFFF",
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
+        "focus-fill-alpha": 0,  # mc input does not change fill on focus, ACT18 design T1
     },
     "nord": {
         "primary": "#88C0D0",

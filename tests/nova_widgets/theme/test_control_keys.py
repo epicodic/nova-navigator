@@ -40,7 +40,7 @@ def test_the_control_keys_are_optional() -> None:
 @pytest.mark.parametrize("key", CONTROL_KEYS)
 def test_each_control_key_is_read_from_the_ui_section(key: str) -> None:
     value = "#123456"
-    variable = {"footer-key": "footer-key-background", "on-footer-key": "footer-key-foreground", "focus-ring": "focus-edge"}.get(key, key)
+    variable = {"footer-key": "footer-key-background", "on-footer-key": "footer-key-foreground", "focus-ring": "focus-frame"}.get(key, key)
     assert derived_variables({**NOVA_DARK.ui, key: value})[variable] == value
 
 
@@ -80,10 +80,11 @@ def test_absent_focus_ring_keeps_the_primary_quarter_fill_and_edge() -> None:
     assert variables["focus-frame"] == Color.parse(MINIMAL["primary"]).hex
 
 
-def test_given_focus_ring_is_the_edge_and_the_fill_stays_the_unfocused_input() -> None:
-    variables = derived_variables({**MINIMAL, "focus-ring": RING})
-    assert variables["focus-edge"] == Color.parse(RING).hex
-    assert variables["focus-fill"] == derived_variables(MINIMAL)["input"]
+def test_given_focus_ring_is_the_fill_tint_and_the_edge_is_that_fill() -> None:
+    variables = derived_variables({**MINIMAL, "focus-ring": RING, "focus-fill-alpha": "30"})
+    field = Color.parse(derived_variables(MINIMAL)["input"])
+    assert variables["focus-fill"] == field.blend(Color.parse(RING), 0.3).with_alpha(1.0).hex
+    assert variables["focus-edge"] == variables["focus-fill"]
     assert variables["focus-frame"] == Color.parse(RING).hex
 
 
@@ -135,8 +136,8 @@ class _ThemedApp(App[None]):
 
 
 @pytest.mark.asyncio
-async def test_focus_ring_keeps_the_fill_and_frames_a_focused_input_in_it() -> None:
-    app = _ThemedApp({"focus-ring": RING})
+async def test_focus_ring_fills_a_focused_input_with_the_ring_tint_and_frames_it_in_that_fill() -> None:
+    app = _ThemedApp({"focus-ring": RING, "focus-fill-alpha": "30"})
     async with app.run_test() as pilot:
         await pilot.pause()
         field = app.query_one("#field", Input)
@@ -145,9 +146,9 @@ async def test_focus_ring_keeps_the_fill_and_frames_a_focused_input_in_it() -> N
         unfocused = field.styles.background
         field.focus()
         await pilot.pause()
-        assert field.styles.background == unfocused
+        assert field.styles.background == unfocused.blend(Color.parse(RING), 0.3).with_alpha(1.0)
         # one flat field: the frame is the fill, the ring is not painted around an Input
-        assert field.styles.border_top[1].hex.upper() == Color.parse(unfocused.hex).hex.upper()
+        assert field.styles.border_top[1] == field.styles.background
 
 
 @pytest.mark.asyncio
@@ -163,7 +164,7 @@ async def test_absent_focus_ring_draws_the_primary_quarter_fill_and_edge() -> No
 
 
 @pytest.mark.asyncio
-async def test_focus_ring_draws_a_border_on_a_focused_select() -> None:
+async def test_focus_ring_fills_a_focused_select_and_frames_it_in_that_fill() -> None:
     app = _ThemedApp({"focus-ring": RING})
     async with app.run_test() as pilot:
         await pilot.pause()
@@ -171,7 +172,8 @@ async def test_focus_ring_draws_a_border_on_a_focused_select() -> None:
         choice.focus()
         await pilot.pause()
         current = choice.query_one("SelectCurrent")
-        assert current.styles.border_top[1].hex.upper() == RING
+        assert current.styles.border_top[1] == current.styles.background
+        assert current.styles.border_top[1].hex.upper() != RING
 
 
 @pytest.mark.asyncio

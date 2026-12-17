@@ -289,18 +289,21 @@ def test_absent_ring_keeps_the_role_focus_look(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", THEMES)
-def test_given_ring_keeps_fill_and_label_and_sets_the_edge_of_every_variant(name: str) -> None:
-    variables = derived_variables({**THEMES[name], "dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-ring": "#3DAEE9"})
+def test_given_ring_is_the_focused_fill_and_edge_of_every_variant(name: str) -> None:
+    """Focus shows by fill (ACT18, C1): the ring colour is the focused fill and its edge; the label is `on-dialog-button-ring`."""
+    ui = {**THEMES[name], "dialog-button": "#FCFCFC", "on-dialog-button": "#232627", "dialog-button-ring": "#3DAEE9", "on-dialog-button-ring": "#101112"}
+    variables = derived_variables(ui)
     for suffix in ("", "-primary", "-success", "-warning", "-error"):
-        assert variables[f"dialog-button-focus-fill{suffix}"] == "#FCFCFC"
-        assert variables[f"dialog-button-focus-label{suffix}"] == "#232627"
+        assert variables[f"dialog-button-focus-fill{suffix}"] == "#3DAEE9"
+        assert variables[f"dialog-button-focus-label{suffix}"] == "#101112"
         assert variables[f"dialog-button-focus-edge{suffix}"] == "#3DAEE9"
 
 
-def test_ring_alone_keeps_the_default_unfocused_fill_on_focus() -> None:
+def test_ring_alone_is_the_focused_fill_with_the_automatic_label() -> None:
     variables = derived_variables({**NOVA_DARK, "dialog-button-ring": "#3DAEE9"})
-    assert variables["dialog-button-focus-fill-error"] == variables["dialog-button-fill-error"]
-    assert variables["dialog-button-focus-label-error"] == variables["dialog-button-label-error"]
+    assert variables["dialog-button-focus-fill-error"] == "#3DAEE9"
+    assert variables["dialog-button-focus-edge-error"] == "#3DAEE9"
+    assert variables["dialog-button-focus-label-error"] == variables["dialog-button-focus-label"]
 
 
 @pytest.mark.parametrize("name", THEMES)

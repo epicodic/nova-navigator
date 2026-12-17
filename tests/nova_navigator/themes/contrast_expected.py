@@ -251,7 +251,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.compare.different.cursor-blurred": Expected("accepted", "LABEL 2.10 < 2.30, #BF616A on #434C5E: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.blurred": Expected("accepted", "LABEL 1.24 < 2.30, #3B4252 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "select.overlay.edge": Expected("accepted", "FIELD 1.00 < 1.10, #2E3440 on #2E3440: original renders it so (DEC-58): both colours are values of the original's role table"),
     },
     "breeze-dark": {
         "dialog.error.border": Expected("accepted", "FAINT 1.10 < 2.00, #4C4E51 on #940021: no original (REQ-21): Nova-only widget or Nova-composed fill: dialog"),
@@ -317,23 +316,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.28 < 1.50, #9AC8E0 on #D9DADB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.title.blurred": Expected("accepted", "LABEL 1.63 < 2.30, #C6C8C9 on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "pane.title.sync-focused": Expected("accepted", "LABEL 1.76 < 2.30, #5AD886 on #FCFCFC: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "state.button.default.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
-        ),
-        "state.button.error.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
-        ),
-        "state.button.primary.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
-        ),
-        "state.button.success.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
-        ),
-        "state.button.warning.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #EFF0F1 on #EFF0F1: original renders it so (DEC-58): the focused button keeps its fill and draws the Highlight ring (breezehelper.cpp:710-712)"
-        ),
-        "state.input.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FCFCFC on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "state.select.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FCFCFC on #FCFCFC: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.inactive": Expected("accepted", "DIM 2.99 < 3.00, #898B8C on #EFF0F1: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "terminal.ansi.bright-magenta": Expected("accepted", "GRAPHIC 2.59 < 3.00, #8E44AD on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-red": Expected("accepted", "GRAPHIC 2.80 < 3.00, #C0392B on #232627: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -379,29 +361,7 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.scrollbar.active": Expected("accepted", "GRAPHIC 1.45 < 3.00, #3AA7DD on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.hover": Expected("accepted", "INACTIVE 1.23 < 1.50, #7DB2CC on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
         "pane.scrollbar.thumb": Expected("accepted", "INACTIVE 1.19 < 1.50, #8BB4C8 on #C1BDBB: no original (REQ-21): Nova-only widget or Nova-composed fill: pane"),
-        "state.button.default.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
-        ),
-        "state.button.error.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
-        ),
-        "state.button.primary.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
-        ),
-        "state.button.success.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
-        ),
-        "state.button.warning.focus": Expected(
-            "accepted",
-            "STATE ACTIVE ratio 1.00 dE 0.0, #DFDCD9 on #DFDCD9: mechanism gap: Oxygen focus glow is drawn as a flat ring (gradient glow not drawable); the fill is unchanged as in the original",
-        ),
         "state.checkbox.focus": Expected("accepted", "STATE ACTIVE ratio 1.17 dE 12.5, #AFC7D3 on #D6D2D0: mechanism gap: Button/Checkbox focus ring not drawable (DEC-67)"),
-        "state.input.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FFFFFF on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "state.select.focus": Expected("accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #FFFFFF on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.inactive": Expected("accepted", "DIM 2.96 < 3.00, #7A7775 on #D6D2D0: no original (REQ-21): Nova-only widget or Nova-composed fill: tab"),
         "terminal.ansi.bright-cyan": Expected("accepted", "GRAPHIC 1.22 < 3.00, #54FFFF on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
         "terminal.ansi.bright-green": Expected("accepted", "GRAPHIC 1.32 < 3.00, #54FF54 on #FFFFFF: original renders it so (DEC-58): both colours are values of the original's role table"),
@@ -415,7 +375,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "datatable.header-cursor": Expected("accepted", "INACTIVE 1.47 < 1.50, #FFE8DF on #DAC0AD: no original (REQ-21): Nova-only widget or Nova-composed fill: datatable"),
         "hintbar.chord": Expected("accepted", "TEXT 3.41 < 4.50, #AF8000 on #393532: no original (REQ-21): Nova-only widget or Nova-composed fill: hintbar"),
         "input.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
-        "input.focus.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "input.field.edge": Expected("accepted", "FIELD 1.08 < 1.10, #1E1D1D on #262423: original renders it so (DEC-58): both colours are values of the original's role table"),
         "input.invalid.edge": Expected("accepted", "GRAPHIC 2.35 < 3.00, #BE0303 on #262423: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
         "input.invalid.focus.edge": Expected("accepted", "GRAPHIC 2.35 < 3.00, #BE0303 on #262423: no original (REQ-21): Nova-only widget or Nova-composed fill: input"),
@@ -515,7 +474,6 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "pane.row.video.hidden.focused": Expected("accepted", "DIM 2.76 < 3.00, #577312 on #002B36: hidden row drawn dim, kept by DEC-40 rule 1"),
         "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.focus": Expected("accepted", "TEXT 3.23 < 4.50, #839496 on #0A484E: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
-        "select.overlay.edge": Expected("accepted", "FIELD 1.00 < 1.10, #002B36 on #002B36: original renders it so (DEC-58): both colours are values of the original's role table"),
         "sidebar.item": Expected("accepted", "TEXT 2.93 < 4.50, #839496 on #274C58: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
         "state.button.default.focus": Expected(
             "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #2AA198 on #2AA198: original renders it so (DEC-58): the focus ring equals the fill (focusBorder, DEC-76 ruling 5)"
@@ -695,23 +653,27 @@ EXPECTED: dict[str, dict[str, Expected]] = {
         "popup.title": Expected("accepted", "TEXT 3.63 < 4.50, #657B83 on #EEE8D5: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.focus": Expected("accepted", "TEXT 3.34 < 4.50, #657B83 on #E8DFC0: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
-        "select.overlay.edge": Expected("accepted", "FIELD 1.00 < 1.10, #FDF6E3 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "select.placeholder": Expected("accepted", "DIM 2.53 < 3.00, #929F9F on #FDF6E3: no original (REQ-21): Nova-only widget or Nova-composed fill: select"),
         "sidebar.item": Expected("accepted", "TEXT 4.45 < 4.50, #657B83 on #FFFFFF: no original (REQ-21): Nova-only widget or Nova-composed fill: sidebar"),
         "state.button.default.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+            "accepted",
+            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
         ),
         "state.button.error.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+            "accepted",
+            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
         ),
         "state.button.primary.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+            "accepted",
+            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
         ),
         "state.button.success.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+            "accepted",
+            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
         ),
         "state.button.warning.focus": Expected(
-            "accepted", "STATE ACTIVE ratio 1.00 dE 0.0, #AC9D57 on #AC9D57: original renders it so (DEC-58): the focused button keeps its fill and draws the focusBorder ring (DEC-76 ruling 5)"
+            "accepted",
+            "STATE ACTIVE ratio 1.04 dE 11.6, #B49471 on #AC9D57: original renders it so (DEC-58): focused fill = focusBorder (solarized-light:334), ACT18 C1; task 5 sets the design value",
         ),
         "state.pane.selected": Expected("accepted", "STATE ACTIVE ratio 1.13 dE 3.0, #EEE8D5 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),
         "tab.active": Expected("accepted", "TEXT 4.12 < 4.50, #657B83 on #FDF6E3: original renders it so (DEC-58): both colours are values of the original's role table"),

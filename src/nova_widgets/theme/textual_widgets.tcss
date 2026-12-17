@@ -124,13 +124,15 @@
         border: inner $dialog-error;
     }
     Select > SelectCurrent {
+        background: $input;
         border: inner $dialog-edge;
     }
     Select:focus > SelectCurrent {
         border: tall $dialog-primary;
     }
     Select > SelectOverlay {
-        border: tall $dialog-edge;
+        background: $input;
+        border: tall $input;
     }
     Checkbox > .toggle--button, Checkbox.-on > .toggle--button {
         color: $on-dialog;

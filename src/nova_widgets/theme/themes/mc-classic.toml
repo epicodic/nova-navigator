@@ -48,6 +48,7 @@ on-input = "#232627"
 field-selection = "#1ABC9C"  # [core] inputunchanged gray;cyan: the initial text of a field is cyan like the field (mc-real-c-dialog-mkdir row 17)
 on-field-selection = "#7F8C8D"  # inputunchanged gray = Konsole Color0Intense (bright black)
 focus-ring = "#1ABC9C"
+focus-fill-alpha = 0  # mc input does not change fill on focus, ACT18 design T1
 footer-key = "#232627"
 on-footer-key = "#FFFFFF"  # [buttonbar] hotkey white;black: default.ini:88 white = Color7Intense
 hintbar-label = "#232627"  # [buttonbar] button black;cyan: the label is black on the footer fill (panel cyan)

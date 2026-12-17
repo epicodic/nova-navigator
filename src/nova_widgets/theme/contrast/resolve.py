@@ -128,9 +128,14 @@ def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
         return _optional(theme, "dialog-button-edge", _derived_keys(f"dialog-edge-{role}" if role else "dialog-edge", theme) or ())
     fill = _optional(theme, "dialog-button", (f"ui.{role}", "ui.background") if role else ("ui.surface",))
     label = _optional(theme, "on-dialog-button", ("ui.foreground", *fill) if not role else ("ui.background", f"ui.{role}"))
+    if focused and "dialog-button-ring" in theme.ui:
+        # the ring colour is the fill and the edge; the label is `on-dialog-button-ring`, else the automatic text on the ring
+        if part == "label":
+            return _optional(theme, "on-dialog-button-ring", ("ui.dialog-button-ring",))
+        return ("ui.dialog-button-ring",)
     if focused and part == "edge":
-        return _optional(theme, "dialog-button-ring", _optional(theme, f"dialog-{base}", (f"ui.{base}",)))
-    if focused and "dialog-button-ring" not in theme.ui:
+        return _optional(theme, f"dialog-{base}", (f"ui.{base}",))
+    if focused:
         # the role fill and its text (`on-<role>`)
         return (_derived_keys(f"on-{base}", theme) or ()) if part == "label" else (f"ui.{base}",)
     return fill if part == "fill" else label
@@ -193,8 +198,8 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "hintbar-key": _optional(theme, "hintbar-key", ("ui.foreground",)),
         "on-hintbar-key": _optional(theme, "on-hintbar-key", (*texts, "ui.hintbar-key") if "hintbar-key" in theme.ui else _optional(theme, "panel", _generated_panel(theme))),
         "list-cursor-blurred": _optional(theme, "list-cursor-blurred", selected),
-        "focus-fill": field if "focus-ring" in theme.ui else ("ui.primary",),
-        "focus-edge": ring,
+        "focus-fill": (*field, *ring, *_optional(theme, "focus-fill-alpha", ())) if "focus-ring" in theme.ui else ("ui.primary",),
+        "focus-edge": (*field, *ring, *_optional(theme, "focus-fill-alpha", ())) if "focus-ring" in theme.ui else ring,
         "focus-frame": ring,
         "menu": menu_fill,
         "on-menu": on_menu,
@@ -209,7 +214,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "menubar-active": menubar_active,
         "on-menubar-active": _optional(theme, "on-menubar-active", (*menubar_active, *texts) if "on-fill" in theme.ui else menubar_active),
         "pane-header": _optional(theme, "pane-header", ("ui.foreground",)),
-        "input-focus-tint": ("ui.foreground", *_optional(theme, "focus-ring", ())),
+        "input-focus-tint": ("ui.foreground", *_optional(theme, "focus-ring", ()), *_optional(theme, "focus-fill-alpha", ())),
         "pane-focus-tint": ("ui.foreground", *_optional(theme, "pane-focus-tint", ())),
         "border-focused": _optional(theme, "border-focused", ("ui.accent",)),
         "compare-left-only": _optional(theme, "compare-left-only", ("ui.warning",)),

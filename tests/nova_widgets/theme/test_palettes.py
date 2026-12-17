@@ -122,7 +122,7 @@ def test_every_value_is_a_published_palette_entry(name: str) -> None:
             ("syntax", theme.syntax),
         )
         for key, value in values.items()
-        if key != "pane-focus-tint"  # a percentage, not a colour (DEC-68.3)
+        if key not in ("pane-focus-tint", "focus-fill-alpha")  # percentages, not colours (DEC-68.3)
         and value.upper() not in PALETTES[name] | set(DERIVED_BY_FORMULA.get(name, {})) | set(PORT_VALUES.get(name, {}))
     }
     assert stray == {}

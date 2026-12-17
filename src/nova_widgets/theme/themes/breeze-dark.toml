@@ -30,6 +30,7 @@ dialog = "#202326"
 dialog-border = "#4C4E51"
 menubar = "#202326"
 focus-ring = "#3DAEE9"
+focus-fill-alpha = 30  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
 cursor-blurred = "#1B4155"
 pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
 dialog-button = "#292C30"  # Button background (BreezeDark.colors [Colors:Button] BackgroundNormal)

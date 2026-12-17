@@ -388,7 +388,11 @@ COVERS: dict[str, tuple[str, ...]] = {
     "input.field.focus.edge": ("*|#dialog_box Input.dialog-field:focus|border|tall $dialog-primary",),
     "input.focus.edge": ("*|Input:focus|border|inner $focus-fill", "*|#dialog_box Input:focus|border|inner $focus-fill"),
     "select.focus": ("*|Select:focus > SelectCurrent|background|$focus-fill",),
-    "select.edge": ("*|Select > SelectCurrent|border|inner $surface", "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge"),
+    "select.edge": (
+        "*|Select > SelectCurrent|border|inner $surface",
+        "*|#dialog_box Select > SelectCurrent|border|inner $dialog-edge",
+        "*|#dialog_box Select > SelectCurrent|background|$input",
+    ),
     "select.focus.edge": ("*|Select:focus > SelectCurrent|border|inner $focus-edge", "*|#dialog_box Select:focus > SelectCurrent|border|tall $dialog-primary"),
     "checkbox.focus": ("*|Checkbox:focus|background|$primary 25%",),
     "checkbox.focus.edge": ("*|Checkbox:focus|border|inner $primary 25%",),
@@ -514,7 +518,7 @@ COVERS.update(_button_covers())
 COVERS.update(
     {
         "select.placeholder": (),
-        "select.overlay.edge": ("*|#dialog_box Select > SelectOverlay|border|tall $dialog-edge",),
+        "select.overlay.edge": ("*|#dialog_box Select > SelectOverlay|border|tall $input", "*|#dialog_box Select > SelectOverlay|background|$input"),
         "optionlist.disabled": (),
         "checkbox.glyph": (
             "*|#dialog_box Checkbox > .toggle--button|color|$on-dialog",
@@ -571,7 +575,7 @@ def _textual() -> Iterator[Pair]:
     yield Pair("collapsible.title.hover", "collapsible: title, hovered", "$foreground", hover, _T, coll)
     sel = "textual/widgets/_select.py:150-260; nova_widgets/flat_widgets.py:Select"
     yield Pair("select.placeholder", "select: placeholder label and arrow", "$foreground 70%", _layers("$surface"), _D, sel)
-    yield Pair("select.overlay.edge", "select: dropdown frame against the dialog", "$dialog-edge", _DLG, _G, sel, tag="boundary")
+    yield Pair("select.overlay.edge", "select: dropdown frame against the dialog", "$input", _DLG, _G, sel, tag="boundary")
     yield Pair("optionlist.disabled", "select: disabled option", "$foreground 70%", _layers("$surface"), _D, sel)
     yield Pair("checkbox.glyph", "checkbox: box glyph", "$on-dialog", _DLG, _G, "nova_widgets/flat_widgets.py:Checkbox")
     tabs = "textual/widgets/_tabs.py:98-125 (Textual default; the nn Tab rules were removed)"
