@@ -141,10 +141,10 @@
 
 /* Tab labels in a dialog read from the dialog text: 50 % when idle, full when active (underline unchanged). */
 #dialog_box Tab {
-    color: $on-dialog 50%;
+    color: $dialog-tab-inactive;
 }
 #dialog_box Tab.-active {
-    color: $on-dialog;
+    color: $dialog-tab;
 }
 
 /* Popup panels: body and text take the popup roles; a framed popup (the default) draws its frame in $popup-border.
@@ -152,6 +152,7 @@
 PopupWidget {
     background: $popup;
     color: $on-popup;
+    border-title-color: $popup-title;
 }
 PopupWidget.-framed {
     border: solid $popup-border;

@@ -66,6 +66,9 @@ on-collapsible = "#232627"  # [dialog] _default_:45 (T5)
 popup = "#FCFCFC"  # [dialog] _default_:45: the mc dialog/hotlist (T8, M7)
 on-popup = "#232627"  # [dialog] _default_:45
 popup-border = "#232627"  # [dialog] _default_:45 frame
+popup-title = "#1D99F3"  # [dialog] dtitle (default.ini:44-50): the popup is mc's dialog/hotlist, its title is the dialog title (R2)
+error-box-title = "#FDBC4B"  # [error] errdtitle yellow = Konsole Color3Intense (default.ini:51-57): the title of the error and confirm box
+response-frame = "#FFFFFF"  # [error] _default_ white;red (default.ini:51-57): the confirm box frame is drawn in the box text colour, as the error box
 
 [filetype]
 default = "#FCFCFC"

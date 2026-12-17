@@ -61,6 +61,7 @@ DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
         "#1B4155": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
         "#535659": "dialog button outline: mix(Button #292C30, ButtonText #FCFCFC, 0.2), breezehelper.cpp:705-706 (default frameContrast)",
         "#2F5367": "focused dialog button fill: Highlight #3DAEE9 at 30 % over Button #292C30, breezehelper.cpp:678-681, Blend_Value breezemetrics.h:176 (ACT18)",
+        "#2D4655": "default dialog button fill: Highlight #3DAEE9 at 20 % over Button #292C30, breezehelper.cpp:700-702 (DEC-99 R3.1)",
     },
     "breeze-classic": {
         "#C6C8C9": "frame outline and separator: mix(Window #EFF0F1, WindowText #232627, 0.2)",
@@ -69,6 +70,7 @@ DERIVED_BY_FORMULA: dict[str, dict[str, str]] = {
         "#399ACC": "menu highlight frame: mix(focus #3DAEE9, WindowText, 0.15)",
         "#C2E0F5": "inactive selection: tint(Window, Selection #3DAEE9, 0.4); Enable=false adds no effect",
         "#BADCEF": "focused dialog button fill: Highlight #3DAEE9 at 30 % over Button #EFF0F1, breezehelper.cpp:678-681, Blend_Value breezemetrics.h:176 (ACT18)",
+        "#CBE3EF": "default dialog button fill: Highlight #3DAEE9 at 20 % over Button #EFF0F1, breezehelper.cpp:700-702 (DEC-99 R3.1)",
     },
     # kcolorscheme.cpp:372-390 tint(Window, Selection, 0.4) then ColorEffect 1 with ColorAmount -0.9 (act15/blurred-cursor.md)
     "oxygen": {
@@ -93,6 +95,7 @@ PORT_VALUES: dict[str, dict[str, str]] = {
         "#571B26": "inputValidation.errorBackground (error and confirm box fill, ACT18 T7)",
         "#A92049": "inputValidation.errorBorder (error box frame)",
         "#FFEAEA": "errorForeground (error box text and title)",
+        "#D6DBDB": "tab.activeForeground (dialog tabs, DEC-99 R3.5; solarized-dark-color-theme.json:461)",
     },
     "solarized-light": {
         "#DFCA88": "list.activeSelectionBackground",
@@ -133,7 +136,7 @@ def test_every_value_is_a_published_palette_entry(name: str) -> None:
             ("syntax", theme.syntax),
         )
         for key, value in values.items()
-        if key not in ("pane-focus-tint", "focus-fill-alpha")  # percentages, not colours (DEC-68.3)
+        if key not in ("pane-focus-tint", "focus-fill-alpha", "dialog-tab-inactive-alpha")  # percentages, not colours (DEC-68.3)
         and value.upper() not in PALETTES[name] | set(DERIVED_BY_FORMULA.get(name, {})) | set(PORT_VALUES.get(name, {}))
     }
     assert stray == {}

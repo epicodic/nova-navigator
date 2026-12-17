@@ -364,6 +364,9 @@ _MC = "evidence/originals/raw/default.ini"
 _PY = "mc 4.8.30 /usr/share/mc/syntax/python.syntax (design §3.3 M6)"
 _BD = "BreezeDark.colors"
 _BC = "BreezeClassic.colors"
+NORD = "nord-color-theme.json"
+SD = "solarized-dark-color-theme.json"
+SL = "solarized-light-color-theme.json"
 
 # ``(variable, expected, source)`` per theme; the source is the design §3 row's own Source column.
 SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
@@ -394,6 +397,9 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("syntax-function", "#FCFCFC", f"{_PY}: unlisted -> _default_"),
         ("syntax-class", "#FCFCFC", f"{_PY}: unlisted -> _default_"),
         ("syntax-type", "#FCFCFC", f"{_PY}: unlisted -> _default_"),
+        ("popup-title", "#1D99F3", f"{_MC} [dialog] dtitle:44-50 (R2: the popup title is the dialog title)"),
+        ("error-box-title", "#FDBC4B", f"{_MC} [error] errdtitle yellow = Konsole Color3Intense (design §3.3)"),
+        ("response-frame", "#FFFFFF", f"{_MC} [error] _default_ white;red:51-57 (frame in the box text colour, design §3.3)"),
     ),
     "breeze-dark": (
         ("dialog-button-edge", "#292C30", f"{_BD} [Colors:Button] BackgroundNormal; the #535659 outline is a shape (B1)"),
@@ -409,6 +415,10 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("on-popup", "#FCFCFC", f"{_BD} [Colors:View] ForegroundNormal"),
         ("popup-border", "#4C4E51", "breezehelper.cpp:142-145 frameOutlineColor"),
         ("on-dialog", "#FCFCFC", f"{_BD} [Colors:Window] ForegroundNormal (rule, tabs)"),
+        ("popup-title", "#3DAEE9", "the dialog title colour of the theme: accent = BreezeDark.colors [Colors:Selection] Highlight (R2)"),
+        ("dialog-button-default", "#2D4655", "breezehelper.cpp:700-702: Highlight #3DAEE9 20 % over Button #292C30 (design §3.4)"),
+        ("dialog-button-default-edge", "#2D4655", "edge = fill (design §3.4, B1): the tinted default button fill"),
+        ("response-frame", "#DA4453", "BreezeDark.colors [Colors:Window] ForegroundNegative (design §3.4 error/confirm, T7)"),
     ),
     "breeze-classic": (
         ("dialog-button-edge", "#C6C8C9", "mix(Button, ButtonText, 0.2) breezehelper.cpp:705-706 (E1; the button equals the dialog fill)"),
@@ -424,6 +434,9 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("on-popup", "#232627", f"{_BC} [Colors:View] ForegroundNormal"),
         ("popup-border", "#C6C8C9", "breezehelper.cpp:142-145 frameOutlineColor (design §3.5: same structure as §3.4, frame #C6C8C9)"),
         ("on-dialog", "#232627", f"{_BC} [Colors:Window] ForegroundNormal"),
+        ("popup-title", "#3DAEE9", "the dialog title colour of the theme: accent = BreezeClassic.colors [Colors:Selection] Highlight (R2)"),
+        ("dialog-button-default", "#CBE3EF", "breezehelper.cpp:700-702: Highlight #3DAEE9 20 % over Button #EFF0F1 (design §3.5)"),
+        ("response-frame", "#DA4453", "BreezeClassic.colors [Colors:Window] ForegroundNegative (design §3.5, T7)"),
     ),
     "oxygen": (
         ("dialog-button-edge", "#DFDCD9", "edge = fill: Button BackgroundNormal, Oxygen.colors [Colors:Button] (DEC-99 R1; the RES1 calcShadowColor edge is not drawn)"),
@@ -441,6 +454,8 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("popup", "#FFFFFF", "Oxygen.colors [Colors:View] BackgroundNormal"),
         ("on-popup", "#1F1C1B", "Oxygen.colors [Colors:View] ForegroundNormal"),
         ("popup-border", "#3E3C3A", "frame = the shadow edge (RES1/F1), design §3.6"),
+        ("popup-title", "#3AA7DD", "the dialog title colour of the theme: accent = Oxygen.colors View DecorationFocus (R2)"),
+        ("response-frame", "#BF0303", "Oxygen.colors [Colors:Window] ForegroundNegative (design §3.6, T7)"),
     ),
     "oxygen-dark": (
         ("dialog-button-edge", "#393532", "edge = fill: Button BackgroundNormal, OxygenDark.colors [Colors:Button] (DEC-99 R1; the RES1 calcShadowColor edge is not drawn)"),
@@ -458,6 +473,8 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("on-popup", "#FFE6DE", "OxygenDark.colors [Colors:View] ForegroundNormal"),
         ("popup-border", "#141312", "frame = the shadow edge (RES1/F1), design §3.6/§3.7"),
         ("on-dialog", "#FFE8DF", "OxygenDark.colors [Colors:Window] ForegroundNormal (rule, tabs)"),
+        ("popup-title", "#F0D5C2", "the dialog title colour of the theme: accent = OxygenDark.colors View DecorationFocus (R2)"),
+        ("response-frame", "#BF0303", "OxygenDark.colors [Colors:Window] ForegroundNegative (design §3.7, T7)"),
     ),
     "nord": (
         ("dialog-border", "#88C0D0", "nord-color-theme.json:214 panelTitle.activeForeground"),
@@ -478,6 +495,9 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("on-popup", "#D8DEE9", "nord-color-theme.json:44 dropdown.foreground"),
         ("popup-border", "#3B4252", "nord-color-theme.json:43 dropdown.border"),
         ("on-dialog", "#D8DEE9", "nord-color-theme.json:7 foreground (rule, tabs)"),
+        ("popup-title", "#88C0D0", f"{NORD}:214 panelTitle.activeForeground (R2: the dialog title)"),
+        ("response-frame", "#BF616A", f"{NORD}:194 notification.errorBackground (frame = fill, S4, T7)"),
+        ("dialog-tab", "#D8DEE9", f"{NORD}:262 tab.activeForeground"),
     ),
     "solarized-dark": (
         ("dialog-border", "#2AA198", "solarized-dark-color-theme.json:367 dropdown.border (#2AA19899, alpha stripped; = focusBorder hue)"),
@@ -497,6 +517,11 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("dialog-error-frame", "#A92049", "json:359 inputValidation.errorBorder"),
         ("response-background", "#571B26", "json:358 inputValidation.errorBackground"),
         ("popup", "#00212B", "json:366 dropdown.background"),
+        ("popup-title", "#2AA198", f"{SD}:335 focusBorder hue (R2: the dialog title)"),
+        ("response-frame", "#A92049", f"{SD}:359 inputValidation.errorBorder (T7)"),
+        ("dialog", "#00212B", f"{SD}:389 editorWidget.background (design §3.9)"),
+        ("on-dialog", "#839496", f"{SD}:6 foreground (design §3.9)"),
+        ("dialog-tab", "#D6DBDB", f"{SD}:461 tab.activeForeground"),
     ),
     "solarized-light": (
         ("dialog-border", "#B49471", "solarized-light-color-theme.json:334 focusBorder"),
@@ -517,6 +542,12 @@ SOURCED_VALUES: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("dialog-error-frame", "#DC322F", "json:39 token `invalid` (Q7)"),
         ("response-background", "#EEE8D5", "json:376 editorWidget.background"),
         ("popup", "#EEE8D5", "json:356 dropdown.background"),
+        ("popup-title", "#B58900", f"{SL}:367 list.highlightForeground (R2: the dialog title, Q6)"),
+        ("error-box-title", "#586E75", "design §3.10 error/confirm title #586E75 (json:345 input.foreground)"),
+        ("response-frame", "#DC322F", f"{SL}:39 token `invalid` (Q7, T7)"),
+        ("dialog", "#EEE8D5", f"{SL}:376 editorWidget.background (design §3.10)"),
+        ("on-dialog", "#657B83", f"{SL}:6 foreground (design §3.10)"),
+        ("dialog-tab", "#586E75", f"design §3.10 tabs 100 % #586E75 (the port sets no tab.activeForeground; {SL}:439 tab.inactiveForeground)"),
     ),
     "nova-light": (
         ("primary", "#0178D4", "NL1 (DEC-95): Nova dark's blue, today `secondary`"),
@@ -573,6 +604,8 @@ def test_no_red_cancel_outside_nova(theme_name: str) -> None:
     variables = _resolved(theme_name)
     for part in ("dialog-button-fill", "dialog-button-label", "dialog-button-edge", "dialog-button-focus-fill", "dialog-button-focus-label", "dialog-button-focus-edge"):
         assert variables[f"{part}-error"].upper() == variables[part].upper(), part
+        if theme_name.startswith("breeze") and part in ("dialog-button-fill", "dialog-button-edge") and "dialog-button-default" in _load(theme_name).ui:
+            continue  # Breeze tints the default (accepting) button, breezehelper.cpp:700-702 (DEC-99 R3.1); Cancel stays plain
         assert variables[f"{part}-primary"].upper() == variables[part].upper(), part
 
 

@@ -44,6 +44,13 @@ error-box = "#571B26"  # inputValidation.errorBackground (solarized-dark-color-t
 dialog-error-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359)
 response-background = "#571B26"  # inputValidation.errorBackground (T7)
 popup = "#00212B"  # dropdown.background (solarized-dark-color-theme.json:366)
+popup-title = "#2AA198"  # focusBorder hue (solarized-dark-color-theme.json:335): the dialog title colour (R2)
+response-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359): the confirm box frame (T7)
+dialog = "#00212B"  # editorWidget.background (solarized-dark-color-theme.json:389): the dialog body (design §3.9)
+on-dialog = "#839496"  # foreground (solarized-dark-color-theme.json:6): the dialog text on the sourced fill
+dialog-tab = "#D6DBDB"  # tab.activeForeground (solarized-dark-color-theme.json:461)
+dialog-tab-inactive = "#93A1A1"  # tab.inactiveForeground (solarized-dark-color-theme.json:463)
+dialog-tab-inactive-alpha = 100  # tab.inactiveForeground is a solid colour in the port
 
 [filetype]
 default = "#839496"

@@ -213,17 +213,19 @@ def _dialogs() -> Iterator[Pair]:
         source = "nova_widgets/message_box.py:21-38"
         fill = _layers("$error-box" if variant == "error" else f"${variant}-darken-3")
         yield Pair(f"dialog.{variant}.border", f"{variant} message box: border", "$dialog-error-frame" if variant == "error" else f"$dialog-frame-{variant}", fill, _G, source)
-        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", "$on-error-box" if variant == "error" else f"$dialog-frame-{variant}", fill, _T, source)
+        yield Pair(f"dialog.{variant}.title", f"{variant} message box: title", "$error-box-title" if variant == "error" else f"$dialog-frame-{variant}", fill, _T, source)
     yield Pair("dialog.error.body", "error message box: body text", "$on-error-box", _layers("$error-box"), _T, "nova_widgets/message_box.py:34-39")
     response = "nova_navigator/dialogs/response_dialog.py:34-44"
     fill = _layers("$response-background")
     yield Pair("dialog.response.body", "response dialog: body", "$on-response-background", fill, _T, response)
-    yield Pair("dialog.response.border", "response dialog: border", "$accent", fill, _G, response)
-    yield Pair("dialog.response.title", "response dialog: title", "$on-response-background", fill, _T, response)
+    yield Pair("dialog.response.border", "response dialog: border", "$response-frame", fill, _G, response)
+    yield Pair("dialog.response.title", "response dialog: title", "$response-title", fill, _T, response)
     popup = "nova_widgets/popup_widget.py:32-34"
     yield Pair("popup.body", "popup panel: text", "$on-popup", _POPUP, _T, popup)
     yield Pair("popup.border", "popup panel: border", "$popup-border", _POPUP, _G, popup)
-    yield Pair("popup.title", "popup panel: title (drawn in the border colour)", "$popup-border", _POPUP, _T, "nova_widgets/custom_border.py:30-42; popup_widget.py:34")
+    yield Pair(
+        "popup.title", "popup panel: title (drawn in the popup title colour)", "$popup-title", _POPUP, _T, "nova_widgets/popup_widget.py:render_border_top_left; textual_widgets.tcss PopupWidget"
+    )
     bm = "nova_navigator/dialogs/bookmarks_dialog.py:34-44"
     yield Pair("bookmarks.edit", "bookmarks: edit button", "$on-secondary", _layers("$secondary"), _T, bm)
     yield Pair("bookmarks.edit.hover", "bookmarks: edit button, hovered", "$on-accent", _layers("$accent"), _T, bm)
@@ -424,7 +426,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "dialog.title": ("*|Dialog #dialog_box|border-title-color|$dialog-title",),
     "dialog.error.border": ("*|MessageBox #dialog_box.-error|border|round $dialog-error-frame", "*|MessageBox #dialog_box.-error|background|$error-box"),
     "dialog.error.body": ("*|MessageBox #dialog_box.-error|background|$error-box", "*|MessageBox #dialog_box.-error|color|$on-error-box"),
-    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$on-error-box",),
+    "dialog.error.title": ("*|MessageBox #dialog_box.-error|border-title-color|$error-box-title",),
     "dialog.success.border": ("*|MessageBox #dialog_box.-success|border|round $dialog-frame-success", "*|MessageBox #dialog_box.-success|background|$success-darken-3"),
     "dialog.success.title": ("*|MessageBox #dialog_box.-success|border-title-color|$dialog-frame-success",),
     "dialog.warning.border": ("*|MessageBox #dialog_box.-warning|border|round $dialog-frame-warning", "*|MessageBox #dialog_box.-warning|background|$warning-darken-3"),
@@ -434,11 +436,12 @@ COVERS: dict[str, tuple[str, ...]] = {
         "*|ResponseDialog #dialog_box|color|$on-response-background",
         "*|OverwriteResponseDialog #file_info|color|$on-response-background",
     ),
-    "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $accent",),
-    "dialog.response.title": ("*|ResponseDialog #dialog_box|border-title-color|$on-response-background",),
+    "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $response-frame",),
+    "dialog.response.title": ("*|ResponseDialog #dialog_box|border-title-color|$response-title",),
     "dialog.muted": ("*|IconPickerDialog #icon_status|color|$on-dialog 75%",),
     "popup.body": ("*|PopupWidget|background|$popup", "*|PopupWidget|color|$on-popup"),
     "popup.border": ("*|PopupWidget.-framed|border|solid $popup-border",),
+    "popup.title": ("*|PopupWidget|border-title-color|$popup-title",),
     "popup.message": ("*|GotoPopup #goto_message|color|$foreground 75%",),
     "popup.message.error": ("*|GotoPopup #goto_message.-error|color|$error",),
     "bookmarks.edit": ("*|BookmarksDialog #btn_edit|background|$secondary", "*|BookmarksDialog #btn_edit|color|$on-secondary"),
@@ -543,8 +546,8 @@ COVERS.update(
         "datatable.fixed": (),
         "datatable.header-hover": (),
         "collapsible.title": ("*|CopyMoveFilesDialog Collapsible|background|$collapsible", "*|CopyMoveFilesDialog Collapsible CollapsibleTitle|color|$on-collapsible"),
-        "tab.inactive": ("*|#dialog_box Tab|color|$on-dialog 50%",),
-        "tab.active": ("*|#dialog_box Tab.-active|color|$on-dialog",),
+        "tab.inactive": ("*|#dialog_box Tab|color|$dialog-tab-inactive",),
+        "tab.active": ("*|#dialog_box Tab.-active|color|$dialog-tab",),
         "tab.disabled": (),
     },
 )
@@ -595,8 +598,8 @@ def _textual() -> Iterator[Pair]:
     yield Pair("optionlist.disabled", "select: disabled option", "$foreground 70%", _layers("$surface"), _D, sel)
     yield Pair("checkbox.glyph", "checkbox: box glyph", "$on-dialog", _DLG, _G, "nova_widgets/flat_widgets.py:Checkbox")
     tabs = "textual/widgets/_tabs.py:98-125 (Textual default; the nn Tab rules were removed)"
-    yield Pair("tab.inactive", "tab: inactive label", "$on-dialog 50%", _DLG, _D, tabs)
-    yield Pair("tab.active", "tab: active label", "$on-dialog", _DLG, _T, tabs)
+    yield Pair("tab.inactive", "tab: inactive label", "$dialog-tab-inactive", _DLG, _D, tabs)
+    yield Pair("tab.active", "tab: active label", "$dialog-tab", _DLG, _T, tabs)
     yield Pair("tab.disabled", "tab: disabled label", "$foreground 25%", _DLG, _D, tabs)
     yield Pair("tab.focus-active", "tab: active label, tab bar focused", "$block-cursor-foreground", cursor, _T, tabs)
 

@@ -130,6 +130,7 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "background": "#2E3440",
         "on-fill": "#2E3440",
         "focus-fill-alpha": 60,  # list.focusBackground #88C0D099, ACT18 design T1
+        "dialog-tab-inactive-alpha": 40,  # tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267), DEC-99 R3.4
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "nova-light": {"on-error-box": "#F5F5F5"},  # analogy (DEC-60): surface; the error box key is no row of the project's own bc7cffc table
@@ -157,6 +158,8 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "border-blurred": "#839496",
         "on-fill": "#FDF6E3",
         "focus-fill-alpha": 60,  # focusBorder #2AA19899, ACT18 design T1
+        "dialog-tab-inactive": "#93A1A1",  # tab.inactiveForeground (solarized-dark-color-theme.json:463), DEC-99 R3.5
+        "dialog-tab-inactive-alpha": 100,  # a solid colour in the port
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
     "solarized-light": {
@@ -167,6 +170,8 @@ _GROUP_B_VALUES: dict[str, dict[str, str | int]] = {
         "background": "#FDF6E3",
         "on-fill": "#002B36",
         "focus-fill-alpha": 60,  # analogy to the dark port's 0x99, ACT18 design T1, Q5
+        "dialog-tab-inactive": "#586E75",  # tab.inactiveForeground (solarized-light-color-theme.json:439), DEC-99 R3.5
+        "dialog-tab-inactive-alpha": 50,  # design §3.10 tabs 100 % / 50 %
         "pane-focus-tint": 0,  # original draws no tint (DEC-58, DEC-68.3)
     },
 }

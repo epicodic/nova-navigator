@@ -95,9 +95,11 @@ async def test_error_and_response_title_never_equals_own_fill(name: str, kind: s
         fill = box.styles.background
         title = box.styles.border_title_color
         assert title.hex != fill.hex, f"{name}/{kind}: title {title.hex} on its own fill"
-        assert _ratio(title, fill) >= 3.0, f"{name}/{kind}: title {title.hex} on {fill.hex}"
+        # mc-classic: errdtitle yellow #FDBC4B on the [error] red #ED1515 is 2.64:1 in the original (default.ini [error]:51-57, DEC-99 R3.2, DEC-58)
+        floor = 2.6 if name == "mc-classic" else 3.0
+        assert _ratio(title, fill) >= floor, f"{name}/{kind}: title {title.hex} on {fill.hex}"
         variables = app.get_css_variables()
-        want = variables["on-error-box"] if kind == "error" else variables["on-response-background"]
+        want = variables["error-box-title"] if kind == "error" else variables["response-title"]
         assert title.hex == Color.parse(want).hex
 
 
@@ -118,7 +120,14 @@ def test_defaults_of_the_new_keys_equal_today_for_nova_dark() -> None:
 def test_nova_dark_pinned_values_are_unchanged_by_the_new_keys() -> None:
     derived = derived_variables(_THEMES["nova-dark"].ui)
     assert {name: derived[name] for name in NOVA_DERIVED["nova-dark"]} == NOVA_DERIVED["nova-dark"]
-    assert set(derived) - set(NOVA_DERIVED["nova-dark"]) <= set(_NEW_KEYS)
+    assert set(derived) - set(NOVA_DERIVED["nova-dark"]) <= set(_NEW_KEYS) | {
+        "popup-title",
+        "error-box-title",
+        "response-title",
+        "response-frame",
+        "dialog-tab",
+        "dialog-tab-inactive",
+    }  # DEC-99 R2/R3 additions
 
 
 @pytest.mark.parametrize("key", _NEW_KEYS)
@@ -138,8 +147,8 @@ def test_files_dialog_scopes_rule_and_collapsible_to_dialog_roles() -> None:
 
 def test_tab_rules_are_scoped_to_the_dialog_box() -> None:
     text = textual_widgets_css().read_text(encoding="utf-8")
-    assert re.search(r"^#dialog_box Tab \{\s*color: \$on-dialog 50%;", text, re.MULTILINE)
-    assert re.search(r"^#dialog_box Tab\.-active \{\s*color: \$on-dialog;", text, re.MULTILINE)
+    assert re.search(r"^#dialog_box Tab \{\s*color: \$dialog-tab-inactive;", text, re.MULTILINE)
+    assert re.search(r"^#dialog_box Tab\.-active \{\s*color: \$dialog-tab;", text, re.MULTILINE)
     assert not [line for line in text.splitlines() if line.lstrip().startswith("Tab {")]
 
 
@@ -149,5 +158,5 @@ def test_popup_widget_uses_the_popup_roles() -> None:
     assert "$popup" not in own
     assert "background: $panel;" in own
     sheet = textual_widgets_css().read_text(encoding="utf-8")
-    assert "PopupWidget {\n    background: $popup;\n    color: $on-popup;\n}" in sheet
+    assert "PopupWidget {\n    background: $popup;\n    color: $on-popup;\n    border-title-color: $popup-title;\n}" in sheet
     assert "PopupWidget.-framed {\n    border: solid $popup-border;\n}" in sheet

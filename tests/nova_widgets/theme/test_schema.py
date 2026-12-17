@@ -36,8 +36,18 @@ def test_key_counts() -> None:
         "popup-border",
         "on-dialog",
     )
-    assert (*base, *scoped, *button, *compare, "response-background", *menu, *control) == schema.UI_OPTIONAL_KEYS
-    assert len(schema.UI_OPTIONAL_KEYS) == 62
+    act18_fix = (  # DEC-99 R2/R3
+        "popup-title",
+        "error-box-title",
+        "response-frame",
+        "dialog-button-default",
+        "dialog-button-default-edge",
+        "dialog-tab",
+        "dialog-tab-inactive",
+        "dialog-tab-inactive-alpha",
+    )
+    assert (*base, *scoped, *button, *compare, "response-background", *menu, *control, *act18_fix) == schema.UI_OPTIONAL_KEYS
+    assert len(schema.UI_OPTIONAL_KEYS) == 70
     assert len(schema.FILETYPE_KEYS) == 13
     assert len(schema.TERMINAL_KEYS) == 18
     assert len(schema.SYNTAX_KEYS) == 24

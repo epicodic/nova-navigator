@@ -47,6 +47,9 @@ on-collapsible = "#232627"  # [Colors:Window] ForegroundNormal (T5)
 popup = "#FCFCFC"  # [Colors:View] BackgroundNormal (T8)
 on-popup = "#232627"  # [Colors:View] ForegroundNormal
 popup-border = "#C6C8C9"  # frameOutlineColor mix(Window, WindowText, 0.2) (breezehelper.cpp:142-145)
+popup-title = "#3DAEE9"  # the dialog title colour of the theme (accent, Highlight; R2)
+dialog-button-default = "#CBE3EF"  # default-button tint: Highlight #3DAEE9 20 % over Button #EFF0F1 (breezehelper.cpp:700-702); Cancel stays plain
+response-frame = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeClassic.colors): the confirm box frame (T7)
 
 [filetype]
 default = "#232627"

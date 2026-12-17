@@ -34,8 +34,8 @@ class ResponseDialog(ModalScreen[Response]):
         align: center middle;
 
         #dialog_box {
-            border: round $accent;
-            border-title-color: $on-response-background;
+            border: round $response-frame;
+            border-title-color: $response-title;
             background: $response-background;
             color: $on-response-background;
             width: 50%;

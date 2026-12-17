@@ -45,6 +45,14 @@ error-box = "#EEE8D5"  # no error key in the port: editorWidget.background (SL3)
 dialog-error-frame = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7)
 response-background = "#EEE8D5"  # editorWidget.background (T7)
 popup = "#EEE8D5"  # dropdown.background (solarized-light-color-theme.json:356)
+popup-title = "#B58900"  # list.highlightForeground (solarized-light-color-theme.json:367): the dialog title colour (R2)
+error-box-title = "#586E75"  # design §3.10 error/confirm title (json:345 input.foreground): the title of the error box and the response dialog
+response-frame = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7): the confirm box frame (T7)
+dialog = "#EEE8D5"  # editorWidget.background (solarized-light-color-theme.json:376): the dialog body (design §3.10)
+on-dialog = "#657B83"  # foreground (solarized-light-color-theme.json:6): the dialog text on the sourced fill
+dialog-tab = "#586E75"  # design §3.10 tabs 100 % (the port sets no tab.activeForeground; its tab.inactiveForeground is #586E75, json:439)
+dialog-tab-inactive = "#586E75"  # tab.inactiveForeground (solarized-light-color-theme.json:439), at 50 % (design §3.10)
+dialog-tab-inactive-alpha = 50  # design §3.10: tabs 100 % / 50 %
 
 [filetype]
 default = "#657B83"

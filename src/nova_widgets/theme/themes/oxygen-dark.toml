@@ -41,6 +41,8 @@ on-collapsible = "#FFEAE1"  # design §3.7: ButtonText colour on #262423 (T5)
 popup = "#1E1D1D"  # [Colors:View] BackgroundNormal (T8)
 on-popup = "#FFE6DE"  # [Colors:View] ForegroundNormal
 popup-border = "#141312"  # the shadow edge calcShadowColor (RES1; design §3.6, §3.7)
+popup-title = "#F0D5C2"  # the dialog title colour of the theme (accent, View DecorationFocus; R2)
+response-frame = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors): the confirm box frame (T7)
 
 [filetype]
 default = "#FFE6DE"

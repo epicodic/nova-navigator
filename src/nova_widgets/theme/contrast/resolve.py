@@ -123,6 +123,9 @@ def _dialog_button_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...]:
         raise KeyError(name)
     role, part, focused = match["role"], match["part"], match["focus"] is not None
     base = role or "primary"
+    if role == "primary" and not focused and part in ("fill", "edge") and f"dialog-button-default{'-edge' if part == 'edge' else ''}" in theme.ui:
+        # the accepting button of a dialog: the default-button keys replace the fill and the edge of the `-primary` variant
+        return (f"ui.dialog-button-default{'-edge' if part == 'edge' else ''}",)
     if part == "edge" and not focused:
         # the unfocused frame: the key, else the dialog edge (a button's own fill when `dialog-edge` is absent)
         return _optional(theme, "dialog-button-edge", _derived_keys(f"dialog-edge-{role}" if role else "dialog-edge", theme) or ())
@@ -185,6 +188,7 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
     menu_frame = _optional(theme, "menu-frame", on_menu)
     menu_highlight = _optional(theme, "menu-highlight", ("ui.accent",))
     menubar_active = _optional(theme, "menubar-active", ("ui.primary",))
+    on_dialog = _optional(theme, "on-dialog", (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",))
     field = _optional(theme, "input", ("ui.surface",))
     ring = _optional(theme, "focus-ring", ("ui.primary",))
     selection_text = (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",)
@@ -241,12 +245,18 @@ def _derived_keys(name: str, theme: ResolvedTheme) -> tuple[str, ...] | None:
         "border-blurred": border,
         "footer-key-foreground": _optional(theme, "on-footer-key", ("ui.accent", "ui.foreground", *_optional(theme, "panel", ("ui.surface",)))),
         "dialog": dialog,
-        "on-dialog": _optional(theme, "on-dialog", (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",)),
+        "on-dialog": on_dialog,
         "collapsible": _optional(theme, "collapsible", ("ui.surface",)),
         "on-collapsible": _optional(theme, "on-collapsible", (*selected, *texts) if "selected" in theme.ui else ("ui.foreground",)),
         "popup": _optional(theme, "popup", ("ui.panel",) if "panel" in theme.ui else _generated_panel(theme)),
         "on-popup": _optional(theme, "on-popup", ("ui.foreground",)),
         "popup-border": _optional(theme, "popup-border", ("ui.foreground",)),
+        "popup-title": _optional(theme, "popup-title", _optional(theme, "popup-border", ("ui.foreground",))),
+        "error-box-title": _optional(theme, "error-box-title", _optional(theme, "on-error-box", (*dialog, *texts) if "dialog" in theme.ui else ("ui.foreground",))),
+        "response-title": _optional(theme, "error-box-title", (*_optional(theme, "response-background", ("ui.error",)), *texts)),
+        "response-frame": _optional(theme, "response-frame", ("ui.accent",)),
+        "dialog-tab": _optional(theme, "dialog-tab", on_dialog),
+        "dialog-tab-inactive": (*_optional(theme, "dialog-tab-inactive", on_dialog), *_optional(theme, "dialog-tab-inactive-alpha", ())),
     }
     return table.get(name)
 

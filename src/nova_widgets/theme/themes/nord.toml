@@ -47,6 +47,9 @@ response-background = "#BF616A"  # notification.errorBackground (T7)
 popup = "#3B4252"  # dropdown.background (nord-color-theme.json:42)
 on-popup = "#D8DEE9"  # dropdown.foreground (nord-color-theme.json:44)
 popup-border = "#3B4252"  # dropdown.border (nord-color-theme.json:43)
+popup-title = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214): the dialog title colour (R2)
+response-frame = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194): frame = fill (S4, T7)
+dialog-tab-inactive-alpha = 40  # tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267; 0x66 = 40 %)
 
 [filetype]
 default = "#D8DEE9"

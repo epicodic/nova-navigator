@@ -40,9 +40,9 @@ Top-level keys:
 ### `[ui]`
 
 Required: `primary`, `secondary`, `accent`, `warning`, `error`, `success`, `foreground`, `background`, `surface`.
-Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`, and the dialog text `on-dialog`.
+Optional: `panel`, `border-blurred`, `on-fill`, `cursor`, `cursor-blurred`, `on-cursor`, `selected`, `dialog`, `response-background`, the error-box keys `error-box`, `on-error-box` and `dialog-error-frame`, the compare keys `compare-left-only`, `compare-right-only` and `compare-different`, and the dialog-scoped keys `dialog-border`, `dialog-title`, `dialog-edge`, `dialog-field-edge`, `dialog-primary`, `dialog-success`, `dialog-warning` and `dialog-error`, and the dialog button keys `dialog-button`, `on-dialog-button`, `dialog-button-edge`, `dialog-button-ring` and `on-dialog-button-ring`, the focus alpha `focus-fill-alpha`, and the collapsible and popup keys `collapsible`, `on-collapsible`, `popup`, `on-popup` and `popup-border`, and the dialog text `on-dialog`, and the ACT18 fix keys `popup-title`, `error-box-title`, `response-frame`, `dialog-button-default`, `dialog-button-default-edge`, `dialog-tab`, `dialog-tab-inactive` and `dialog-tab-inactive-alpha`.
 The keys from `menu` to `pane-focus-tint` in the table below are optional too.
-The optional set has 62 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup`, `popup-border` and `on-dialog`.
+The optional set has 70 keys: the 54 counted by the earlier groups (the base, dialog-scoped, compare, `response-background`, dialog button, menu, pane-header, input, footer, hint bar and focus keys, `pane-focus-tint` and the error-box keys), plus `on-dialog-button-ring`, `focus-fill-alpha`, `collapsible`, `on-collapsible`, `popup`, `on-popup`, `popup-border` and `on-dialog`, plus the eight fix keys of DEC-99 (R2/R3) named above.
 
 `panel` sets Textual's `panel` color; when absent, Textual derives it.
 `border-blurred` sets the CSS variable `$border-blurred`, the border of an unfocused pane and the frame of inputs, buttons, selects and lists.
@@ -66,6 +66,8 @@ A dark theme with a `panel` therefore lightens a hovered list, tree or option ro
 | `error-box` | `$error-box`, the fill of the error message box (`MessageBox(variant="error")`) | `error-darken-3` |
 | `on-error-box` | `$on-error-box`, the text of the error message box, used as given | `$on-dialog`, the dialog's own text colour |
 | `dialog-error-frame` | `$dialog-error-frame`, the frame and title of the error message box (only this box; the response dialog and the invalid input keep `dialog-error`) | `$dialog-frame-error` (the `dialog-error` key, else the 732fa39 frame) |
+| `error-box-title` | `$error-box-title`, the title of the error message box, and `$response-title`, the title of the response (confirm) dialog | `$on-error-box` (the error box) and `$on-response-background` (the response dialog), the title colours before the key existed; `mc-classic` sets `#FDBC4B` (`[error]` `errdtitle`), `solarized-light` `#586E75` |
+| `response-frame` | `$response-frame`, the frame of the response (confirm) dialog | `$accent`, the 732fa39 frame; the non-Nova themes set the frame of their original's confirm box (`mc-classic` `#FFFFFF`, Nord `#BF616A`, Solarized dark `#A92049`, Breeze `#DA4453`, Oxygen `#BF0303`, Solarized light `#DC322F`) |
 | `compare-left-only`, `compare-right-only`, `compare-different` | `$compare-left-only`, `$compare-right-only`, `$compare-different`, the text colors of a compared file that exists on one side only or differs | `warning`, `accent`, `error` |
 | `menu` | `$menu`, the fill of an open menu | `primary` |
 | `on-menu` | `$on-menu`, the text of an open menu, used as given | the foreground when it reads on the menu fill, else the text on the fill |
@@ -146,6 +148,8 @@ When they are absent the button draws what it drew before the keys existed: Text
 | `dialog-button` | `$dialog-button-fill`, `$dialog-button-fill-<role>` | fill of an unfocused button, every variant | the variant's muted fill (`$<role>-muted`; the default button `$surface`) |
 | `on-dialog-button` | `$dialog-button-label`, `$dialog-button-label-<role>` | label of an unfocused button, every variant | `$text-<role>` (the default button `auto 90%`) |
 | `dialog-button-edge` | `$dialog-button-edge`, `$dialog-button-edge-<role>` | frame of an unfocused button, every variant; buttons only | `dialog-edge` (`$dialog-edge`; each role variable `$dialog-edge-<role>`, the button's own muted fill without `dialog-edge`) |
+| `dialog-button-default` | `$dialog-button-fill-primary` | the unfocused fill of the default (accepting, OK) button of a dialog, which is the `-primary` variant; Cancel keeps `dialog-button`. Breeze tints it: Highlight `#3DAEE9` at 20 % over the button fill (`breezehelper.cpp:700-702`) | `dialog-button` (the plain button) |
+| `dialog-button-default-edge` | `$dialog-button-edge-primary` | the unfocused frame of that button | `dialog-button-edge` |
 | `dialog-button-ring` | `$dialog-button-focus-fill` and `-focus-edge` (each also `-<role>`) | the fill of a focused button, and its edge (focus by fill: no ring is drawn; the key name is kept for user themes) | the role fill and `$dialog-<role>` (the focus look of before) |
 | `on-dialog-button-ring` | `$dialog-button-focus-label` (also `-<role>`) | the label of a focused button when `dialog-button-ring` is set | the automatic text on the ring colour (`auto 87%`) |
 
@@ -207,10 +211,24 @@ Every key is optional; absent keys give the colours drawn before they existed.
 | `popup` | `$popup` | fill of a popup panel (Textual's `$panel`) | `panel` when set, else Textual's generated panel |
 | `on-popup` | `$on-popup` | text of a popup panel | `$foreground` |
 | `popup-border` | `$popup-border` | frame of a popup panel | `$foreground` |
+| `popup-title` | `$popup-title` | the border title of a popup panel (`PopupWidget` draws it in `border-title-color`; the stylesheet sets `$popup-title`) | `$popup-border`, the colour the title was drawn in before the key existed |
 
 `$popup-lighten-1` and `$popup-lighten-2` are derived from the popup colour like Textual's `$panel-lighten-1` and `-2` (steps of `0.075` luminosity); without a `popup` key they equal the panel shades, so the Jobs rows, separator and "Clear all" button look as before.
-`PopupWidget`'s own CSS uses Textual's `$panel` and `$foreground`, so the widget starts in any `App`; `textual_widgets.tcss` paints it with `$popup`, `$on-popup` and (class `-framed`, the default; `FRAMED = False` for the filter and go-to-path bars) `$popup-border`.
+`PopupWidget`'s own CSS uses Textual's `$panel` and `$foreground`, so the widget starts in any `App`; `textual_widgets.tcss` paints it with `$popup`, `$on-popup` and (class `-framed`, the default; `FRAMED = False` for the filter and go-to-path bars) `$popup-border`; the title is drawn in `$popup-title`.
+The non-Nova themes set `popup-title` to their dialog title colour, because their frame colour is (nearly) the popup fill and the title was invisible in it.
 The Bookmarks edit button keeps `$secondary` and `$accent`: no popup role equals them.
+
+### Dialog tab keys
+
+The tab labels of a dialog (`#dialog_box Tab`, Settings) read from `$dialog-tab` (active) and `$dialog-tab-inactive` (idle, written out as `<color> <percent>%`).
+
+| Key | Variable | Meaning | Default when absent |
+|---|---|---|---|
+| `dialog-tab` | `$dialog-tab` | colour of the active tab label | `$on-dialog` |
+| `dialog-tab-inactive` | `$dialog-tab-inactive` | colour of an idle tab label | `$on-dialog` |
+| `dialog-tab-inactive-alpha` | `$dialog-tab-inactive` | the percentage 0..100 of that colour (a percentage like `focus-fill-alpha`) | `50` |
+
+Nord sets the alpha 40 (`tab.inactiveForeground #D8DEE966`); Solarized dark the tab colours `#D6DBDB` / `#93A1A1` at 100 %; Solarized light `#586E75` / `#586E75` at 50 % (design §3.10).
 
 #### Derived variables
 
@@ -231,6 +249,8 @@ The shipped CSS and `DEFAULT_CSS` use no lighten/darken shade except three delib
 | `$dialog`, `$on-dialog` | fill of the dialog box (transparent when the theme has no `dialog` key) and the text on it |
 | `$on-menu` | text of an open menu: `foreground` (the inherited text colour of `732fa39`) when it reaches 3.0 on `primary`, else `$on-primary` |
 | `$error-box`, `$on-error-box`, `$dialog-error-frame` | fill, text and frame of the error message box; with none of the keys set they are `error-darken-3`, `$on-dialog` and `$dialog-frame-error`, which is what the box drew before the keys existed |
+| `$error-box-title`, `$response-title`, `$response-frame` | title of the error message box, title and frame of the response dialog (keys `error-box-title`, `response-frame`; defaults `$on-error-box`, `$on-response-background`, `$accent`) |
+| `$popup-title`, `$dialog-tab`, `$dialog-tab-inactive` | border title of a popup, active and idle tab label of a dialog (see "Dialog tab keys") |
 | `$response-background`, `$on-response-background` | fill of the response dialog (`response-background`, default `error-darken-2`) and its text: `foreground` when it reaches 4.5 on the fill, else Textual's `$text` |
 | `$input-selection-*`, `$block-cursor-foreground`, `$block-cursor-blurred-*` | the Textual variables of the same names; with a `selected` key they use `$selected` / `$on-selected`, without it they keep Textual's own values, and `$block-cursor-foreground` is `$on-primary` |
 
@@ -393,7 +413,8 @@ Its blurred edge is `$dialog-field-edge` and its selected text `$field-selection
 `mc-classic` (`dialog-primary` `#1ABC9C`) and `oxygen-dark` (`dialog-primary` `#F0D5C2`) draw the focus edge of a dialog control in the original's focus colour.
 Named gap: `Checkbox`, and a `Button` outside a dialog or in a theme without `dialog-button-ring`, keep Textual's own focus look: a flat button's focus fill is its variant colour, not the field fill, so Nova paints no focus colour of the original on them.
 A button in a dialog takes its fill, label and focus edge from the dialog button keys (see "Dialog button keys").
-A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box` and its text `$on-error-box`.
+A message box frame and title use `$dialog-frame-<role>`: the `dialog-success`, `dialog-warning` or `dialog-error` key when the theme sets it, otherwise the 732fa39 frame `round $accent`. The error box uses `$dialog-error-frame` for it, which is that same value unless the theme sets `dialog-error-frame`; its fill is `$error-box`, its text `$on-error-box` and its title `$error-box-title`.
+The response (confirm) dialog draws its frame in `$response-frame` and its title in `$response-title`; the default-variant `MessageBox` (About, Yes/No questions) has no error surface and keeps `$dialog-border`.
 
 ### Running the check
 
@@ -531,17 +552,18 @@ The table counts both, and every row is `accepted`.
 |-------|---------|------------------------|----------------------|---------------|-------------|----------|
 | `nova-dark` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `nova-light` | 10 | 0 | 0 | 0 | 10 | 0 |
-| `mc-classic` | 164 | 98 | 26 | 1 | 39 | 0 |
-| `nord` | 22 | 11 | 2 | 2 | 7 | 0 |
-| `breeze-dark` | 25 | 5 | 15 | 1 | 4 | 0 |
-| `breeze-classic` | 40 | 5 | 19 | 1 | 15 | 0 |
-| `oxygen` | 31 | 8 | 13 | 1 | 9 | 0 |
-| `oxygen-dark` | 26 | 11 | 2 | 1 | 12 | 0 |
-| `solarized-dark` | 64 | 6 | 22 | 1 | 35 | 0 |
-| `solarized-light` | 156 | 58 | 26 | 1 | 71 | 0 |
-| Total | 538 | 202 | 125 | 9 | 202 | 0 |
+| `mc-classic` | 170 | 104 | 26 | 1 | 39 | 0 |
+| `nord` | 23 | 13 | 2 | 1 | 7 | 0 |
+| `breeze-dark` | 24 | 5 | 15 | 0 | 4 | 0 |
+| `breeze-classic` | 41 | 7 | 19 | 0 | 15 | 0 |
+| `oxygen` | 37 | 14 | 13 | 1 | 9 | 0 |
+| `oxygen-dark` | 25 | 11 | 2 | 0 | 12 | 0 |
+| `solarized-dark` | 62 | 5 | 22 | 1 | 34 | 0 |
+| `solarized-light` | 157 | 57 | 26 | 2 | 72 | 0 |
+| Total | 549 | 216 | 125 | 6 | 202 | 0 |
 
-The state findings among the entries are two in `mc-classic`, one in `oxygen` and one in `solarized-light`.
+The state findings among the entries are two in `mc-classic`, one in `breeze-classic` (the focused default button against the 20 % default tint), one in `oxygen` and three in `solarized-light` (`state.pane.selected`, `state.checkbox.focus`, `state.icon.hover`).
+The popup title findings are original pairs: `popup.title` of `mc-classic`, `breeze-classic`, `oxygen` and `solarized-light` is the theme's dialog title on its popup fill (DEC-99 R2); the invisible titles of Nord, Breeze dark and Oxygen dark (1.00, 2.17, 1.10) are gone.
 
 #### Named mechanism gaps
 
@@ -554,6 +576,7 @@ These are the places where the theme draws the original's role in a different wa
 - The focused pane title (`mc-classic`): mc draws it in reverse video; Nova draws it in the border colour.
 - Dialog button frames: `dialog-button-edge` frames only the unfocused button; the input, select and list frames keep `dialog-edge`. mc draws an unfocused button as plain text on the dialog (`#FCFCFC`, edge = fill), Oxygen and Oxygen Dark draw the `Button` slab with edge = fill (DEC-99 R1), and Breeze Dark draws the fill (its outline is a shape).
 - Oxygen focus glow (`oxygen`, `oxygen-dark`): the glow is drawn as the focused fill (`dialog-button-ring`), a flat colour instead of the original's gradient and glow (`mechanism gap`).
+- The popup title (R2, fixed): `PopupWidget` now draws its title in `border-title-color` (`$popup-title`), no longer in the border colour; the `mechanism gap` entries of `nord`, `breeze-dark`, `breeze-classic` and `oxygen-dark` are gone.
 - Hotkey letters: the separate colour of the hotkey letter is not drawn; it stays in the backlog.
 
 The analogies kept where the original has no role for the key are these: `nord` `selected`, the menu shortcut and disabled text of `nord` and `solarized-dark` (Textual's defaults), and the editor selection colour that `solarized-light` uses for the pane selection.
@@ -624,7 +647,7 @@ The rows and headers of the file pane and the terminal palette are not in Group 
 
 - `sidebar.item`: mc-classic, solarized-dark, solarized-light
 - `tab.disabled`: solarized-dark, solarized-light
-- `tab.inactive`: breeze-classic, oxygen, solarized-dark, solarized-light
+- `tab.inactive`: breeze-classic, oxygen, solarized-light
 
 **Editor** (56 entries)
 
@@ -821,7 +844,7 @@ Its 15 findings are all "no original" (see the reasons below).
 The menu bar and the open menu are cyan with white text, and the highlighted row is black.
 The panes are blue with white frames, and the button bar is black on cyan with white hotkeys.
 `hintbar-label` `#232627` on the cyan `panel`, `hintbar-key` `#232627` and `on-hintbar-key` `#FFFFFF` draw it (mc `[buttonbar]`: `button black;cyan`, `hotkey white;black`); the main footer is the hint bar, which `footer-key` does not colour.
-`error-box` `#ED1515`, `on-error-box` `#FFFFFF` and `dialog-error-frame` `#FFFFFF` draw the error message box as mc's `[error]` dialog (`_default_ = white;red`, red is Konsole Color1, white is Color7Intense); the frame is drawn in the text colour, and the title (`errdtitle`, yellow) follows the frame: a named gap.
+`error-box` `#ED1515`, `on-error-box` `#FFFFFF` and `dialog-error-frame` `#FFFFFF` draw the error message box as mc's `[error]` dialog (`_default_ = white;red`, red is Konsole Color1, white is Color7Intense); the frame is drawn in the text colour, and the title is `error-box-title` `#FDBC4B` (`errdtitle`, yellow = Konsole Color3Intense); the confirm (response) dialog takes the same frame (`response-frame` `#FFFFFF`) and title.
 White on that red is 4.45, accepted as `dialog.error.body` ("original renders it so", DEC-58).
 `focus-ring` is the skin's cyan with `focus-fill-alpha` 0, so a focused input keeps mc's colour (mc does not change the fill on focus).
 `list-cursor-blurred` is the cyan that mc's list box always draws, and `cursor-blurred` is the pane blue, because mc does not draw a blurred row.
@@ -832,6 +855,7 @@ The Nova-only warning box (yellow `#FDBC4B`) and the table's fixed columns (blac
 **nord.** The Nord palette.
 The open menu body is `#3B4252`, its frame is the body colour, and the highlighted row is `#88C0D0` with `#2E3440` text (contrast 5.03 against the body).
 The input is `#3B4252` with `#D8DEE9` text.
+The idle dialog tab label is `#D8DEE9` at 40 % (`dialog-tab-inactive-alpha`, `tab.inactiveForeground #D8DEE966`).
 The pane borders are the port's own values: `border-blurred` `#3B4252` (`panel.border`, also `focusBorder`) and `border-focused` `#88C0D0` (`button.background`, `#88C0D0EE` with its alpha dropped).
 Kept, named analogy (no original role): `selected` `#4C566A`, the port has no marked-row role; the menu shortcut and disabled text use Textual's defaults; there is no focus colour of its own.
 
@@ -872,11 +896,14 @@ The named gaps are the same gradients as oxygen's.
 The open menu body is `#00212B`, and the highlighted row and the cursor row are `#005A6F` (contrast 2.15 against the body).
 The text of the focused cursor row is white, because VS Code draws white when the port leaves the active selection foreground unset; that is the original's rendering, so it is kept.
 The blurred cursor is `#003846`, composited over the background, and the input is `#003847` with `#93A1A1` text.
+The dialog body is `editorWidget.background` `#00212B` (`dialog`, with `on-dialog` `#839496`, the port's foreground), no longer the pane background `#002B36`; the dialog tabs are `#D6DBDB` active and `#93A1A1` idle (`tab.activeForeground` / `tab.inactiveForeground`, solid).
 Kept analogies: there is no focus colour of its own beyond `focusBorder`, and the menu shortcut and disabled text use Textual's defaults.
 
 **solarized-light.** The VS Code Solarized light values.
 The open menu body is `#EEE8D5` with a `#D3AF86` frame, and the highlighted row and the cursor row are `#DFCA88` (contrast 1.32 against the body, so it is visible).
 The input is `#DDD6C1` with `#586E75` text, and the blurred cursor is `#D1CBB8`.
+The dialog body is `editorWidget.background` `#EEE8D5` (`dialog`, with `on-dialog` `#657B83`); the dialog tabs are `#586E75` (design §3.10: the port sets no `tab.activeForeground`; `tab.inactiveForeground` is `#586E75`) at 100 % active and 50 % idle.
+The response dialog's title is `#586E75` (`error-box-title`), its frame `#DC322F`.
 The pane selection is the port's editor selection colour `#EEE8D5` on the `#FDF6E3` row (contrast 1.13); it is the original's own value, accepted under "original renders it so".
 
 ### Corrections to earlier summaries
