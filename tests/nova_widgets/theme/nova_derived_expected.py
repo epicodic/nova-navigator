@@ -132,11 +132,12 @@ NOVA_DERIVED: dict[str, dict[str, str]] = {
         "dialog-button-label-disabled-primary": "#57A5E2",
         "dialog-button-label-disabled-success": "#8AD4A1",
         "dialog-button-label-disabled-warning": "#FFC473",
-        # DEC-106: the destructive dialog variables; with no key set each equals the dialog / response / button value of the same role.
-        "destructive-box": "#00000000",
+        # DEC-106/DEC-107: the destructive dialog variables; box and title are today's response values (Delete takes the overwrite red),
+        # the rest equals the dialog / response / button value of the same role.
+        "destructive-box": "#8B0000",
         "on-destructive-box": "#E0E0E0",
         "destructive-frame": "#FEA62B",
-        "destructive-title": "#FEA62B",
+        "destructive-title": "#E0E0E0",
         "destructive-response-box": "#8B0000",
         "on-destructive-response-box": "#E0E0E0",
         "destructive-response-frame": "#FEA62B",

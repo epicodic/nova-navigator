@@ -72,6 +72,8 @@ def test_nova_dark_matches_todays_look(themes: dict[str, ResolvedTheme]) -> None
         "response-background": "#8B0000",
         # what 732fa39 drew (Textual's auto 87% over the cursor fill, alpha dropped by Rich: pure white)
         "on-cursor": "#FFFFFF",
+        # DEC-106/DEC-107: Delete takes the red the overwrite prompt draws today (no original)
+        "destructive-box": "#8B0000", "on-destructive-box": "#E0E0E0", "destructive-title": "#E0E0E0",
     }  # fmt: skip
     # nn.tcss:46 and :53; every other file type equals the foreground (no section colors today)
     assert theme.filetype["executable"] == "#88FF88"

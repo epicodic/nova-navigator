@@ -5,7 +5,7 @@ primary = "#F79F52"
 secondary = "#0057AE"
 accent = "#F0D5C2"
 warning = "#B08000"
-error = "#BF0303"
+error = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors), = dialog-error-frame
 success = "#006E28"
 foreground = "#FFE8DF"
 background = "#262423"
@@ -43,6 +43,14 @@ on-popup = "#FFE6DE"  # [Colors:View] ForegroundNormal
 popup-border = "#141312"  # the popup frame: Oxygen dark draws a popup in the shadow edge colour calcShadowColor (design §3.6, §3.7, F1); not a button edge, the button edges are flat since DEC-99 R1
 popup-title = "#F0D5C2"  # the dialog title colour of the theme (accent, View DecorationFocus; R2)
 response-frame = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors): the confirm box frame (T7)
+destructive-box = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors)
+on-destructive-box = "#FFE8DF"  # [Colors:Window] ForegroundNormal (OxygenDark.colors)
+destructive-frame = "#FFE8DF"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-title = "#FFE8DF"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#393532"  # [Colors:Button] BackgroundNormal (OxygenDark.colors): the dialog button
+on-destructive-button = "#FFEAE1"  # [Colors:Button] ForegroundNormal (OxygenDark.colors)
+destructive-button-focus = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors): the focused button fill
+on-destructive-button-focus = "#262423"  # [Colors:Selection] ForegroundNormal (OxygenDark.colors)
 
 [filetype]
 default = "#FFE6DE"

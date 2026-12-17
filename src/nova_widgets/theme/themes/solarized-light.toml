@@ -5,7 +5,7 @@ primary = "#AC9D57"
 secondary = "#073642"
 accent = "#B49471"
 warning = "#CB4B16"
-error = "#DC322F"
+error = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39), = dialog-error-frame
 success = "#859900"
 foreground = "#657B83"
 background = "#FDF6E3"
@@ -54,6 +54,14 @@ on-dialog = "#657B83"  # foreground (solarized-light-color-theme.json:6): the di
 dialog-tab = "#586E75"  # design §3.10 tabs 100 % (the port sets no tab.activeForeground; its tab.inactiveForeground is #586E75, json:439)
 dialog-tab-inactive = "#586E75"  # tab.inactiveForeground (solarized-light-color-theme.json:439), at 50 % (design §3.10)
 dialog-tab-inactive-alpha = 50  # design §3.10: tabs 100 % / 50 %
+destructive-box = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7)
+on-destructive-box = "#FFFFFF"  # VS Code default Color.white (DEC-76 Q3): the port sets no error text colour
+destructive-frame = "#FFFFFF"  # VS Code default white: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-title = "#FFFFFF"  # VS Code default white: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#AC9D57"  # button.background (Solarized VS Code port, solid: alpha stripped): the dialog button
+on-destructive-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+destructive-button-focus = "#B58900"  # extensionButton.prominentBackground (solarized-light-color-theme.json:485): the focused button fill
+on-destructive-button-focus = "#FFFFFF"  # extensionButton.prominentForeground unset in the port: VS Code default white (DEC-76 Q3)
 
 [filetype]
 default = "#657B83"

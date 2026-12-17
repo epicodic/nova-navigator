@@ -176,6 +176,30 @@ def _buttons() -> Iterator[Pair]:
         yield Pair(f"button.{name}.disabled", f"button {name}, disabled: label", "auto 50%", _layers(normal_bg), _D, textual)
 
 
+_DESTRUCTIVE_BOX = _layers("$destructive-box")
+# The edge of the Delete buttons (primary, error) and the base button is measured against the box.
+# The success and warning edges on Nova dark's red are what the overwrite prompt drew before the destructive style (dark green on #8B0000, never measured); a Nova dark finding is not allowed (DEC-58).
+_EDGE_ROLES = ("default", "primary", "error")
+
+
+def _destructive_buttons() -> Iterator[Pair]:
+    """The buttons of a destructive dialog, drawn on its red box (``textual_widgets.tcss`` ``#dialog_box.-destructive``)."""
+    source = "nova_widgets/theme/textual_widgets.tcss #dialog_box.-destructive Button.-style-flat"
+    for name, role in _BUTTONS:
+        sfx = _button_suffix(name)
+        normal_bg = f"$destructive-button-fill{sfx}"
+        states = (
+            ("normal", f"$destructive-button-label{sfx}", normal_bg, f"$destructive-button-edge{sfx}"),
+            ("focus", f"$destructive-button-focus-label{sfx}", f"$destructive-button-focus-fill{sfx}", f"$destructive-button-focus-edge{sfx}"),
+            ("hover", "$text", f"${role}-lighten-2", f"$dialog-{role}-hover"),
+        )
+        for state, fg, bg, edge in states:
+            yield Pair(f"destructive.button.{name}.{state}", f"destructive button {name}, {state}: label", fg, _layers(bg), _T, source)
+            if name in _EDGE_ROLES:
+                yield Pair(f"destructive.button.{name}.{state}.edge", f"destructive button {name}, {state}: edge against the box", edge, _DESTRUCTIVE_BOX, _G, source, tag="boundary")
+        yield Pair(f"destructive.button.{name}.disabled", f"destructive button {name}, disabled: label", "auto 50%", _layers(normal_bg), _D, source)
+
+
 def _inputs() -> Iterator[Pair]:
     flat = "nova_widgets/flat_widgets.py:166-175"
     textual = "textual/widgets/_input.py:185-230"
@@ -220,6 +244,22 @@ def _dialogs() -> Iterator[Pair]:
     yield Pair("dialog.response.body", "response dialog: body", "$on-response-background", fill, _T, response)
     yield Pair("dialog.response.border", "response dialog: border", "$response-frame", fill, _G, response)
     yield Pair("dialog.response.title", "response dialog: title", "$response-title", fill, _T, response)
+    for prefix, label, source, infix in (
+        ("destructive", "destructive dialog", "nova_widgets/dialog.py:55-60", ""),
+        ("destructive-response", "destructive response dialog", "nova_navigator/dialogs/response_dialog.py:46-51", "-response"),
+    ):
+        fill = _layers(f"$destructive{infix}-box")
+        yield Pair(f"dialog.{prefix}.body", f"{label}: body text", f"$on-destructive{infix}-box", fill, _T, source)
+        yield Pair(f"dialog.{prefix}.border", f"{label}: border", f"$destructive{infix}-frame", fill, _G, source)
+        yield Pair(f"dialog.{prefix}.title", f"{label}: title", f"$destructive{infix}-title", fill, _T, source)
+    yield Pair(
+        "dialog.destructive-response.info",
+        "destructive overwrite dialog: file lines",
+        "$on-destructive-response-box",
+        _layers("$destructive-response-box"),
+        _T,
+        "nova_navigator/dialogs/response_dialog.py:OverwriteResponseDialog #file_info",
+    )
     popup = "nova_widgets/popup_widget.py:32-34"
     yield Pair("popup.body", "popup panel: text", "$on-popup", _POPUP, _T, popup)
     yield Pair("popup.border", "popup panel: border", "$popup-border", _POPUP, _G, popup)
@@ -441,6 +481,16 @@ COVERS: dict[str, tuple[str, ...]] = {
     ),
     "dialog.response.border": ("*|ResponseDialog #dialog_box|border|round $response-frame",),
     "dialog.response.title": ("*|ResponseDialog #dialog_box|border-title-color|$response-title",),
+    "dialog.destructive.body": ("*|Dialog #dialog_box.-destructive|background|$destructive-box", "*|Dialog #dialog_box.-destructive|color|$on-destructive-box"),
+    "dialog.destructive.border": ("*|Dialog #dialog_box.-destructive|border|round $destructive-frame",),
+    "dialog.destructive.title": ("*|Dialog #dialog_box.-destructive|border-title-color|$destructive-title",),
+    "dialog.destructive-response.body": (
+        "*|ResponseDialog #dialog_box.-destructive|background|$destructive-response-box",
+        "*|ResponseDialog #dialog_box.-destructive|color|$on-destructive-response-box",
+    ),
+    "dialog.destructive-response.border": ("*|ResponseDialog #dialog_box.-destructive|border|round $destructive-response-frame",),
+    "dialog.destructive-response.title": ("*|ResponseDialog #dialog_box.-destructive|border-title-color|$destructive-response-title",),
+    "dialog.destructive-response.info": ("*|OverwriteResponseDialog #dialog_box.-destructive #file_info|color|$on-destructive-response-box",),
     "dialog.muted": ("*|IconPickerDialog #icon_status|color|$on-dialog 75%",),
     "popup.body": ("*|PopupWidget|background|$popup", "*|PopupWidget|color|$on-popup"),
     "popup.border": ("*|PopupWidget.-framed|border|solid $popup-border",),
@@ -535,7 +585,39 @@ def _button_covers() -> dict[str, tuple[str, ...]]:
     return covers
 
 
+def _destructive_button_covers() -> dict[str, tuple[str, ...]]:
+    covers: dict[str, tuple[str, ...]] = {}
+    for name, role in _BUTTONS:
+        sfx = _button_suffix(name)
+        base = "#dialog_box.-destructive " + ("Button.-style-flat" if name == "default" else f"Button.-style-flat.-{role}")
+        states = {
+            "normal": (
+                (f"*|{base}|background|$destructive-button-fill{sfx}", f"*|{base}|color|$destructive-button-label{sfx}"),
+                (f"*|{base}|border|block $destructive-button-edge{sfx}",),
+            ),
+            "focus": (
+                (f"*|{base}:focus|background|$destructive-button-focus-fill{sfx}", f"*|{base}:focus|color|$destructive-button-focus-label{sfx}"),
+                (f"*|{base}:focus|border|block $destructive-button-focus-edge{sfx}",),
+            ),
+            "hover": (
+                (f"*|{base}:hover|color|$text", f"*|{base}:hover|background|${role}-lighten-2"),
+                (f"*|{base}:hover|border|block $dialog-{role}-hover",),
+            ),
+        }
+        for state, (label, edge) in states.items():
+            if name in _EDGE_ROLES:
+                covers[f"destructive.button.{name}.{state}"] = label
+                covers[f"destructive.button.{name}.{state}.edge"] = edge
+            else:
+                covers[f"destructive.button.{name}.{state}"] = (*label, *edge)  # no edge pair for this role, see _EDGE_ROLES
+        covers[f"destructive.button.{name}.disabled"] = (
+            ("*|#dialog_box.-destructive Button.-style-flat:disabled|color|auto 50%",) if name == "default" else (f"*|{base}:disabled|color|$destructive-button-label-disabled{sfx}",)
+        )
+    return covers
+
+
 COVERS.update(_button_covers())
+COVERS.update(_destructive_button_covers())
 COVERS.update(
     {
         "select.placeholder": (),
@@ -608,7 +690,7 @@ def _textual() -> Iterator[Pair]:
 
 
 def _all() -> Iterator[Pair]:
-    for group in (_pane, _menus, _buttons, _inputs, _dialogs, _bars, _editor, _terminal, _extra, _textual):
+    for group in (_pane, _menus, _buttons, _destructive_buttons, _inputs, _dialogs, _bars, _editor, _terminal, _extra, _textual):
         yield from group()
 
 
@@ -636,6 +718,9 @@ _RULED_KINDS: dict[str, Kind] = {
     "toast.edge.error": _FIELD,  # Textual's default toast edge (outer $error)
     "datatable.header-cursor": _INACTIVE,  # Textual's default header cursor ($accent-darken-1, $foreground)
 }
+
+
+_TEXT_ON_FILL = ("$on-dialog", "$on-response-background", "$on-error-box", "$on-input", "$on-popup", "$on-destructive-box", "$on-destructive-response-box")
 
 
 def _reclassify(pair: Pair) -> Pair | None:
@@ -675,13 +760,11 @@ def _reclassify(pair: Pair) -> Pair | None:
         return replace(pair, kind=_FAINT)
     if pair.kind is _D and (pair.id == "menu.shortcut" or pair.id.endswith(("hidden.cursor-focused", "hidden.cursor-blurred"))):
         return replace(pair, kind=_FAINT)
-    label_on_fill = (pair.id.startswith("button.") and pair.id.split(".")[2] in ("focus", "hover")) or pair.id == "jobs.row.action.hover"
-    if pair.kind is _T and (
-        label_on_fill
-        or pair.id.startswith("pane.title.")
-        or ".compare." in pair.id
-        or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in ("$on-dialog", "$on-response-background", "$on-error-box", "$on-input", "$on-popup"))
-    ):
+    parts = pair.id.split(".")
+    label_on_fill = (
+        (pair.id.startswith("button.") and parts[2] in ("focus", "hover")) or (pair.id.startswith("destructive.button.") and parts[3] in ("focus", "hover")) or pair.id == "jobs.row.action.hover"
+    )
+    if pair.kind is _T and (label_on_fill or pair.id.startswith("pane.title.") or ".compare." in pair.id or (pair.fg.startswith(("$on-", "$block-cursor")) and pair.fg not in _TEXT_ON_FILL)):
         return replace(pair, kind=_LABEL)
     return pair
 

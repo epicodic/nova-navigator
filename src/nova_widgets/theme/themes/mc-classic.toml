@@ -5,7 +5,7 @@ primary = "#1ABC9C"
 secondary = "#232627"  # Nova-only key (table fixed columns; no original role, mc draws none): mc black, Konsole palette Color0 (35,38,39)
 accent = "#FDBC4B"
 warning = "#FDBC4B"
-error = "#C0392B"
+error = "#C0392B"  # Konsole Color1Intense (= terminal bright-red); the red of the destructive box is destructive-box
 success = "#1CDC9A"
 foreground = "#FCFCFC"
 background = "#1D99F3"
@@ -69,6 +69,14 @@ popup-border = "#232627"  # [dialog] _default_:45 frame
 popup-title = "#1D99F3"  # [dialog] dtitle (default.ini:44-50): the popup is mc's dialog/hotlist, its title is the dialog title (R2)
 error-box-title = "#FDBC4B"  # [error] errdtitle yellow = Konsole Color3Intense (default.ini:51-57): the title of the error and confirm box
 response-frame = "#FFFFFF"  # [error] _default_ white;red (default.ini:51-57): the confirm box frame is drawn in the box text colour, as the error box
+destructive-box = "#ED1515"  # [error] _default_ white;red (default.ini:52): the red is Konsole Color1, as error-box
+on-destructive-box = "#FFFFFF"  # [error] _default_ white (default.ini:52): white = Color7Intense
+destructive-frame = "#FFFFFF"  # [error] _default_ white;red (default.ini:52): the frame is drawn in the box text colour
+destructive-title = "#FDBC4B"  # [error] errdtitle yellow = Konsole Color3Intense (default.ini:56)
+destructive-button = "#ED1515"  # [error] _default_ white;red (default.ini:52): an unfocused button is plain text on the box
+on-destructive-button = "#FFFFFF"  # [error] _default_ white (default.ini:52)
+destructive-button-focus = "#FCFCFC"  # [error] errdfocus black;lightgray (default.ini:53): lightgray is the [dialog] fill
+on-destructive-button-focus = "#232627"  # [error] errdfocus black (default.ini:53)
 
 [filetype]
 default = "#FCFCFC"

@@ -137,6 +137,10 @@ class OverwriteResponseDialog(ResponseDialog):
             padding: 0 1;
             margin: 1 0;
         }
+
+        #dialog_box.-destructive #file_info {
+            color: $on-destructive-response-box;
+        }
     }
     """
     )

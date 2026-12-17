@@ -5,7 +5,7 @@ primary = "#3DAEE9"
 secondary = "#2980B9"
 accent = "#3DAEE9"
 warning = "#F67400"
-error = "#DA4453"
+error = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeClassic.colors), = dialog-error-frame
 success = "#27AE60"
 foreground = "#232627"
 background = "#EFF0F1"
@@ -50,6 +50,14 @@ popup-border = "#C6C8C9"  # frameOutlineColor mix(Window, WindowText, 0.2) (bree
 popup-title = "#3DAEE9"  # the dialog title colour of the theme (accent, Highlight; R2)
 dialog-button-default = "#CBE3EF"  # default-button tint: Highlight #3DAEE9 20 % over Button #EFF0F1 (breezehelper.cpp:700-702); Cancel stays plain
 response-frame = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeClassic.colors): the confirm box frame (T7)
+destructive-box = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeClassic.colors)
+on-destructive-box = "#232627"  # [Colors:Window] ForegroundNormal (BreezeClassic.colors)
+destructive-frame = "#232627"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-title = "#232627"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#EFF0F1"  # [Colors:Button] BackgroundNormal (BreezeClassic.colors): the dialog button
+on-destructive-button = "#232627"  # [Colors:Button] ForegroundNormal (BreezeClassic.colors)
+destructive-button-focus = "#BADCEF"  # Highlight #3DAEE9 30 % over Button #EFF0F1 (breezehelper.cpp:678-681): the focused button fill
+on-destructive-button-focus = "#232627"  # [Colors:Button] ForegroundNormal (BreezeClassic.colors)
 
 [filetype]
 default = "#232627"
