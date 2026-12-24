@@ -12,15 +12,18 @@ import os
 import pty
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path, PurePath
+from typing import override
 
 import pytest
 from textual import events
+from textual.message import Message
 
 from nova_navigator.commands.errors import TerminalBusyError
 from nova_navigator.terminal import terminal as terminal_module
 from nova_navigator.terminal.pty_backend import LocalPtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, ZshDriver
 from nova_navigator.terminal.terminal import Terminal
+from tests.terminal.idle_queue import IdleQueue, wait_idle
 from tests.terminal.test_terminal import FakePtyBackend, TerminalTestApp
 from tests.terminal.test_terminal_has_input import _real_shell, _wait_until, home
 
@@ -30,14 +33,34 @@ _REPORT = "\x1b]7;panel=;file:///w\x07"
 _PUT_BACK = ZshDriver().put_back_sequence()
 
 
+class _CountingTerminal(Terminal):
+    """A terminal that counts the path changes it posts, so a test can wait until all of them have arrived."""
+
+    posted_changes = 0
+
+    @override
+    def post_message(self, message: Message) -> bool:
+        self.posted_changes += isinstance(message, Terminal.PathChanged)
+        return super().post_message(message)
+
+
 class _Shell:
     """A started terminal whose shell output and prompt reports the test supplies."""
 
-    def __init__(self, terminal: Terminal, backend: FakePtyBackend, app: TerminalTestApp) -> None:
+    def __init__(self, terminal: _CountingTerminal, backend: FakePtyBackend, app: TerminalTestApp) -> None:
         self.terminal = terminal
         self.backend = backend
         self.app = app
         self.changed: list[tuple[PurePath, object | None]] = []
+        self.recv_queue: IdleQueue[list[object]] = IdleQueue()
+        self.send_queue: IdleQueue[list[object]] = IdleQueue()
+
+    def start(self) -> None:
+        """Start the terminal on queues that tell when it has handled everything in them."""
+        self.terminal.start()
+        # ``recv`` and the send loop have not run yet, so they take these queues.
+        self.terminal.recv_queue = self.recv_queue
+        self.terminal.send_queue = self.send_queue
 
     def queue_report(self, cwd: str = "/w") -> None:
         assert self.terminal.recv_queue is not None
@@ -54,7 +77,9 @@ class _Shell:
             await self.terminal.on_key(events.Key(key, char))
 
     async def settle(self) -> None:
-        await asyncio.sleep(0.05)
+        """Wait until the queued messages, keys and path changes are handled."""
+        await wait_idle(self.recv_queue, self.send_queue)
+        await _wait_until(lambda: len(self.changed) == self.terminal.posted_changes, "the path changes")
 
     async def report(self, cwd: str = "/w") -> None:
         self.queue_report(cwd)
@@ -68,7 +93,7 @@ class _Shell:
 async def _shell() -> AsyncIterator[_Shell]:
     """A shell that has reported its first prompt in ``/w``."""
     backend = FakePtyBackend()
-    terminal = Terminal("/bin/zsh", backend=backend, driver=ZshDriver())
+    terminal = _CountingTerminal("/bin/zsh", backend=backend, driver=ZshDriver())
     shell: _Shell
 
     class _App(TerminalTestApp):
@@ -79,7 +104,7 @@ async def _shell() -> AsyncIterator[_Shell]:
     shell = _Shell(terminal, backend, app)
     async with app.run_test() as pilot:
         await pilot.pause()
-        terminal.start()
+        shell.start()
         await shell.settle()
         await shell.report()
         backend.writes.clear()
@@ -225,7 +250,7 @@ async def test_run_command_is_not_completed_by_a_report_older_than_its_line(monk
 
         await shell.report()
 
-        assert task.done()
+        await asyncio.wait_for(asyncio.shield(task), timeout=60)
 
 
 @pytest.mark.asyncio
@@ -235,7 +260,7 @@ async def test_run_command_on_an_empty_line_leaves_the_line_counting_as_empty() 
         await shell.settle()
         await shell.report()
 
-        assert task.done()
+        await asyncio.wait_for(asyncio.shield(task), timeout=60)
         assert not shell.terminal.has_input()
 
 
@@ -248,7 +273,7 @@ async def test_run_command_ends_without_a_restore_into_the_next_program() -> Non
         await shell.type("cat\r")
         await shell.settle()
 
-        assert task.done()
+        await asyncio.wait_for(asyncio.shield(task), timeout=60)
         assert _PUT_BACK not in shell.backend.writes
 
         await shell.report()
@@ -337,7 +362,7 @@ async def test_a_report_still_unread_in_the_pty_stays_older_than_the_input() -> 
         os.write(slave, _REPORT.encode())
 
         backend.post_after_output(loop, queue, ["marker"])
-        await asyncio.sleep(0.05)
+        await _wait_until(lambda: queue.qsize() >= 2, "the report and the marker")
 
         assert [queue.get_nowait()[0] for _ in range(queue.qsize())] == ["pre_cmd", "marker"]
     finally:

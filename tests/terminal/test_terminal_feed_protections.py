@@ -10,17 +10,18 @@ import pytest
 from nova_navigator.terminal import terminal as terminal_module
 from nova_navigator.terminal.shell_driver import BashDriver
 from nova_navigator.terminal.terminal import Terminal
+from tests.terminal.idle_queue import IdleQueue, wait_idle
 from tests.terminal.test_terminal import FakePtyBackend, TerminalTestApp
 
 
 async def _receive(terminal: Terminal, *messages: list[object]) -> None:
     """Let ``recv`` process *messages*, then stop it."""
-    queue: asyncio.Queue[list[object]] = asyncio.Queue()
+    queue: IdleQueue[list[object]] = IdleQueue()
     for message in messages:
         queue.put_nowait(message)
     terminal.recv_queue = queue
     task = asyncio.create_task(terminal.recv())
-    await asyncio.sleep(0.05)
+    await wait_idle(queue)
     task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task
