@@ -332,7 +332,8 @@ async def _press_enter(terminal: Terminal) -> None:
 
 
 async def _report_prompt(terminal: Terminal, cwd: Path) -> None:
-    """Deliver a hook report and wait until the terminal has processed it."""
+    """Deliver a hook report of a shell that has read all input, and wait until the terminal has processed it."""
+    await _wait_until(lambda: not terminal._unreached_input, "the input to be sent")
     assert terminal.recv_queue is not None
     terminal.recv_queue.put_nowait(["pre_cmd", str(cwd), True])
     queue = terminal.recv_queue

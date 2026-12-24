@@ -67,6 +67,7 @@ It manages the lifecycle of a shell process and provides byte-level I/O.
 | `resume()` | Send `SIGCONT` to the shell process (no-op for SSH) |
 | `attach_readers(loop, recv_queue)` | Register callbacks that push messages into recv_queue |
 | `detach_readers()` | Remove reader callbacks |
+| `post_after_output(loop, recv_queue, message)` | Queue *message* behind the output the shell has emitted so far (see [Reports older than user input](#reports-older-than-user-input)) |
 | `teardown()` | Terminate the process and close all file descriptors |
 | `supports_precmd` | Property — True if this backend delivers precmd CWD notifications (always True) |
 
@@ -98,6 +99,7 @@ Without this, every later shell and its jobs would hold the master of an earlier
 A reader callback registered via `attach_readers()` uses `loop.add_reader()` on the master fd.
 It pushes `["stdout", ...]` messages (with OSC sequences extracted) into `recv_queue`.
 On read errors, a `["disconnect", 1]` message is pushed.
+The callback polls the master before it reads, because `post_after_output()` may already have taken the output it was scheduled for, and a read of the empty blocking master would stall the event loop.
 
 ### SshPtyBackend
 
@@ -225,6 +227,8 @@ Runs that Rich would not record are omitted.
 | `send_queue` | `asyncio.Queue \| None` | Commands from the widget to the PTY writer task |
 | `recv_queue` | `asyncio.Queue \| None` | Events from the backend readers, consumed by `recv()` |
 | `_draining` | `bool` | When True, stdout is discarded (not fed to pyte) |
+| `_unreached_input` | `list[_SentInput]` | Input whose mark in `recv_queue` `recv()` has not reached (see [Reports older than user input](#reports-older-than-user-input)) |
+| `_queued_input` | `deque[_SentInput]` | The part of it that is still in `send_queue` |
 | `_input_since_precmd` | `bool` | True once any user-originated byte was sent since the last precmd, or while `_startup_input` is set |
 | `_startup_input` | `bool` | User input was sent before the first hook report and no Enter has followed that report |
 | `_prompt_snapshot` | `tuple[int, int, str] \| None` | Cursor line, column, and row text captured after every stdout chunk until the first user byte |
@@ -258,7 +262,7 @@ Runs that Rich would not record are omitted.
 |----------|-------|---------|
 | `_CTRL_KEYS` | `dict[str, str]` | Maps Textual key names (arrows, F-keys, etc.) to VT escape sequences |
 | `_MOUSE_TRACKING_MODES` | `frozenset({"1000", "1002", "1003", "1006"})` | DECSET mode numbers that toggle mouse tracking |
-| `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration |
+| `_RECV_DRAIN_LIMIT` | `100` | Maximum messages drained per `recv()` iteration; a message beyond it stays in the queue for the next one |
 | `_FEED_SLICE` | `512` | Characters passed to each pyte feed call (see Phase 1) |
 | `_FEED_BUDGET_S` | `0.0015` | CPU seconds per event-loop turn in `recv()` before it yields to the event loop |
 | `_CHAR_DATA_OF` | `operator.itemgetter(0)` | Extracts `Char.data` from a pyte cell at C level; used by `_compact_row` |
@@ -582,6 +586,7 @@ A restore sets it only when the line set aside held input or the user typed mean
 Keys typed into a running command count as such typing: after a `run_command()` line that read keys (a question, a pager, an editor), `has_input()` stays True also when the line was and is empty.
 The terminal cannot tell whether the program read the keys or left them for the prompt, so it takes the safe side: the next Enter on a panel goes to the terminal, and the one after it navigates.
 If no user byte was sent since the last precmd, the line is taken to be empty.
+"Since the last precmd" refers to the moment the shell emitted it, not to the moment it is processed (see [Reports older than user input](#reports-older-than-user-input)).
 This is wrong for input typed while a command was still running: that command's precmd clears the flag, so such input is not detected, for any driver.
 It is also wrong for a line that the shell puts at the prompt by itself, such as zsh's `hist_verify`, `push-line` and `print -z`.
 Hidden writes to a line-editing shell therefore do not depend on `has_input()`; only the choice what Enter on a panel does is affected, and plain shells.
@@ -786,6 +791,39 @@ These remain too, and run nothing:
 
 `has_input()`'s snapshot cannot be safely recaptured immediately after a restore: the shell's echo of the restored text can arrive fused with the freshly drawn prompt in the very same stdout chunk, so there is no reliable way to isolate "prompt only" from "prompt plus restored text" by observing chunk boundaries.
 This is why a restore of input sets `_input_since_precmd` rather than trying to snapshot.
+
+### Reports older than user input
+
+The feed is time-sliced, so a prompt report can wait in `recv_queue` behind unfed output for seconds.
+The user may have typed, or started another program, in the meantime.
+Such a report must not mark the line as empty, and if a line was entered it must not mark the shell as at a prompt.
+
+Every user input (`on_key`, paste, `send()`) and the line of `run_command()` is recorded as a `_SentInput`.
+Right before it is written, `_mark_input` puts an `["input", sent]` mark into `recv_queue` with `PtyBackend.post_after_output()`.
+The mark lands behind all output the shell emitted before:
+
+- `LocalPtyBackend` first reads what the PTY still holds.
+- While only the start of a report has arrived, the mark is held until the rest of it has been queued.
+
+A report processed while a mark is still ahead is older than that input:
+
+- The line counts as occupied: `has_input()` is True.
+- If that input submits a line, `_at_prompt` stays False and nothing is written.
+  A running navigation is left (`_leave_nav`), a `run_command()` is reported done, and a line set aside for either is restored at the next report.
+  A target not reached yet is kept and applied at the next report.
+- A report in front of the `run_command()` line does not end that command.
+- The report's `PathChanged` carries the owner of the command it ends, not of one entered since.
+- The navigation watchdog writes nothing while a submitted line is still ahead of its mark.
+
+What the report says about the shell itself (its directory, the hook, `noedit`) always applies.
+Mouse reports, resizes and hidden writes set no mark.
+
+Two cases are not covered, and in both a hidden write or a command can reach a running program:
+
+- A report that is still on its way when the input is written is taken to be newer than the input.
+  For a local shell this is output the shell writes in the very instant of the key press.
+  For SSH it is everything still on the network or not yet read by the reader thread.
+- A line entered while a command is running is older than that command's report, so the report marks the shell as at a prompt although the shell has yet to run the line.
 
 ### Precmd classification
 

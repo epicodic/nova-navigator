@@ -35,6 +35,7 @@ import time
 from asyncio import Future, Task, TimerHandle
 from collections import deque
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any, Literal, NamedTuple, cast
 
@@ -96,6 +97,17 @@ class _ScrollbackRow(NamedTuple):
 
     def __str__(self) -> str:
         return self.plain
+
+
+@dataclass(eq=False)
+class _SentInput:
+    """Input on its way to the shell whose place in ``recv_queue`` ``recv`` has not reached yet."""
+
+    submits: bool
+    # The owner of the command running when the input was sent; taken by a report older than it.
+    previous_owner: object | None
+    # The line of ``run_command``.
+    runs_command: bool = False
 
 
 __all__ = [
@@ -512,6 +524,10 @@ class Terminal(ScrollView, can_focus=True):
         # _command_owner when the user submits a command.
         self.owner: object | None = None
         self._command_owner: object | None = None
+        # Input newer than any report processed now, see _forward_input; and the part of it
+        # that is still in send_queue.
+        self._unreached_input: list[_SentInput] = []
+        self._queued_input: deque[_SentInput] = deque()
         self._init_navigation_state()
         # Last known cwd reported by the shell via precmd.
         self._cwd: PurePath | None = None
@@ -866,7 +882,7 @@ class Terminal(ScrollView, can_focus=True):
         event.stop()
         char = _CTRL_KEYS.get(event.key) or event.character
         if char:
-            self._note_user_input(char, submits=event.key == "enter")
+            self._queued_input.append(self._forward_input(char, submits=event.key == "enter"))
             self.scroll_end(animate=False, force=True, immediate=True)
             assert self.send_queue is not None
             self.send_queue.put_nowait(["stdin", char])
@@ -886,7 +902,7 @@ class Terminal(ScrollView, can_focus=True):
         # treats the whole paste as literal text instead of executing embedded newlines.
         if self.bracketed_paste:
             text = f"\x1b[200~{text}\x1b[201~"
-        self._note_user_input(text)
+        self._queued_input.append(self._forward_input(text))
         self.scroll_end(animate=False, force=True, immediate=True)
         assert self.send_queue is not None
         self.send_queue.put_nowait(["stdin", text])
@@ -909,6 +925,46 @@ class Terminal(ScrollView, can_focus=True):
         if submitted:
             self._at_prompt = False
             self._command_owner = self.owner
+
+    def _forward_input(self, data: str, *, submits: bool = False) -> _SentInput:
+        """Note user input that is on its way to the shell and count it as newer than the reports to come.
+
+        The caller passes the result to ``_mark_input`` right before the data is written; until
+        ``recv`` reaches that mark, prompt reports are older than this input.
+        """
+        sent = self._track_input(submits=submits or "\r" in data or "\n" in data)
+        self._note_user_input(data, submits=submits)
+        return sent
+
+    def _track_input(self, *, submits: bool, runs_command: bool = False) -> _SentInput:
+        """Add input about to be written to the unreached input; call before it changes the owner."""
+        sent = _SentInput(submits, self._command_owner, runs_command)
+        if self.recv_queue is not None:
+            self._unreached_input.append(sent)
+        return sent
+
+    def _mark_input(self, sent: _SentInput) -> None:
+        """Put *sent* into ``recv_queue``, behind the output the shell emitted before it was written."""
+        if self.recv_queue is not None:
+            self._backend.post_after_output(asyncio.get_running_loop(), self.recv_queue, ["input", sent])
+
+    def _reach_input(self, sent: _SentInput) -> None:
+        """Every report still to come was emitted after *sent* was written."""
+        if sent in self._unreached_input:
+            self._unreached_input.remove(sent)
+
+    def _submit_unreached(self) -> bool:
+        """True while input that submits a line is newer than any report processed now."""
+        return any(sent.submits for sent in self._unreached_input)
+
+    def _take_command_owner(self) -> object | None:
+        """Return and forget the owner of the command that the report processed now ends."""
+        newer = next((sent for sent in self._unreached_input if sent.submits), None)
+        if newer is None:
+            owner, self._command_owner = self._command_owner, None
+        else:
+            owner, newer.previous_owner = newer.previous_owner, None
+        return owner
 
     def _row_text(self, row: int) -> str:
         """Return the text of pyte screen *row* including trailing padding."""
@@ -1060,19 +1116,27 @@ class Terminal(ScrollView, can_focus=True):
         if self._run_stashed:
             self._stash_input()
         self._at_prompt = False
+        sent = self._track_input(submits=True, runs_command=True)
         self._command_owner = self.owner
+        self._mark_input(sent)
         self._backend.write((line + "\n").encode())
         await future
 
-    def _finish_run(self) -> None:
-        """Complete a pending ``run_command`` once its precmd arrives."""
+    def _finish_run(self, *, restore: bool = True) -> None:
+        """Complete a pending ``run_command`` once its precmd arrives.
+
+        With *restore* unset nothing may be written now: the line stays set aside until a later prompt.
+        """
         future = self._run_future
         if future is None:
             return
         self._run_future = None
         if self._run_stashed:
             self._run_stashed = False
-            self._restore_input()
+            if restore:
+                self._restore_input()
+            else:
+                self._nav_stashed = True
         if not future.done():
             future.set_result(None)
 
@@ -1192,6 +1256,26 @@ class Terminal(ScrollView, can_focus=True):
         self._end_draining()
         self._resolve_nav_future(cwd)
 
+    def _leave_nav(self, cwd: PurePath) -> None:
+        """End a transaction whose report is older than a submitted line, writing nothing.
+
+        The shell runs that line now.  Its report restores a line set aside and applies a target
+        not reached yet.
+        """
+        self._cancel_watchdog()
+        target, stashed = self._nav_target, self._nav_stashed
+        self._nav_stashed = False
+        self._finish_nav(cwd)
+        self._nav_stashed = stashed
+        if target != cwd:
+            self._nav_target = target
+
+    def _restore_left_line(self) -> None:
+        """Restore a line that a transaction or command ended without writing left set aside."""
+        if self._nav_stashed and self._run_future is None:
+            self._nav_stashed = False
+            self._restore_input()
+
     def _apply_pending_target(self, cwd: PurePath) -> None:
         """Start a transaction for a target stored while the shell was busy.
 
@@ -1243,6 +1327,10 @@ class Terminal(ScrollView, can_focus=True):
         self._nav_watchdog = None
         if not self._nav_busy:
             return
+        if self._submit_unreached():
+            # The awaited report may be waiting in front of that input; nothing is written until then.
+            self._arm_watchdog()
+            return
         if not self._hook_repaired:
             self._hook_repaired = True
             _logger.warning("No precmd after cd; re-installing the shell hook")
@@ -1279,6 +1367,8 @@ class Terminal(ScrollView, can_focus=True):
         self._startup_input = False
         self._prompt_snapshot = None
         self._command_owner = None
+        self._unreached_input.clear()
+        self._queued_input.clear()
         self._draining = False
         self._run_stashed = False
         if self._run_future is not None and not self._run_future.done():
@@ -1294,9 +1384,10 @@ class Terminal(ScrollView, can_focus=True):
         """
         if not self._started or self._gave_up:
             return
-        self._note_user_input(data)
+        sent = self._forward_input(data)
         if mode == "silent" and self._backend.supports_precmd:
             self._draining = True
+        self._mark_input(sent)
         self._backend.write(data.encode())
 
     async def on_resize(self, _event: events.Resize) -> None:
@@ -1448,29 +1539,27 @@ class Terminal(ScrollView, can_focus=True):
         reached yet is kept and applied at the next precmd, as for a plain shell.
         Any other precmd is a user command cycle: it may report a user-initiated
         directory change and then applies a target stored while the shell was busy.
+
+        A report can be processed long after the shell emitted it.  Input sent since (see
+        ``_note_user_input``) stays on the line, and if it submits one the shell is not at a prompt:
+        nothing is written then, and the next report does what this one would have done.
         """
         if not from_nn:
             return
-        # Keys written before this report were read by now, or their echo has arrived before it.
-        self._key_echoes.clear()
-        self._shell_hooked = True
-        self._shell_edits = line_editing
-        self._no_integration = False
-        self._early_exits = 0
-        held_back, self._startup_output = self._startup_output is not None, None
-        if held_back:
-            self._send_size()
-        self._cancel_startup_timer()
+        self._note_hook_report(line_editing)
         cwd = PurePath(raw.strip())
         plain_cd_sent, self._plain_cd_sent = self._plain_cd_sent, False
         cwd_changed = cwd != self._cwd and not plain_cd_sent
         is_bootstrap_precmd = self._cwd is None
         self._cwd = cwd
-        self._at_prompt = True
+        submitted_since = self._submit_unreached()
+        self._at_prompt = not submitted_since
         # Input typed before the first report counts as input on this prompt line too.
-        self._input_since_precmd = self._startup_input
+        self._input_since_precmd = self._startup_input or bool(self._unreached_input)
         self._prompt_snapshot = None
-        if self._nav_busy:
+        if self._nav_busy and submitted_since:
+            self._leave_nav(cwd)
+        elif self._nav_busy:
             self._cancel_watchdog()
             can_retry = self._nav_same_target_attempts < _NAV_MAX_SAME_TARGET_ATTEMPTS
             if self._nav_target is not None and cwd != self._nav_target and not self._edits_lines():
@@ -1488,15 +1577,34 @@ class Terminal(ScrollView, can_focus=True):
         else:
             if self._draining:
                 self._end_draining()
-            owner = self._command_owner
-            self._command_owner = None
+            # A report in front of run_command's line does not end that command.
+            run_line_unreached = any(sent.runs_command for sent in self._unreached_input)
+            owner = self._take_command_owner()
             # The shell's very first precmd merely reports where it happened to launch, not a
             # real navigation, unless it is itself the result of a user-submitted command.
             if cwd_changed and (not is_bootstrap_precmd or owner is not None):
                 self.post_message(Terminal.PathChanged(self, cwd, owner=owner))
-            self._finish_run()
-            self._apply_pending_target(cwd)
+            if not run_line_unreached:
+                self._finish_run(restore=not submitted_since)
+            if submitted_since:
+                self._resolve_nav_future(cwd)
+            else:
+                self._restore_left_line()
+                self._apply_pending_target(cwd)
         self.post_message(Terminal.PreCmd(self, cwd))
+
+    def _note_hook_report(self, line_editing: bool) -> None:
+        """Record what any report says about the shell, however old: its hook works."""
+        # Keys written before this report were read by now, or their echo has arrived before it.
+        self._key_echoes.clear()
+        self._shell_hooked = True
+        self._shell_edits = line_editing
+        self._no_integration = False
+        self._early_exits = 0
+        held_back, self._startup_output = self._startup_output is not None, None
+        if held_back:
+            self._send_size()
+        self._cancel_startup_timer()
 
     async def recv(self) -> None:
         """Process messages from recv_queue: stdout, pre_cmd, setup, disconnect.
@@ -1515,6 +1623,8 @@ class Terminal(ScrollView, can_focus=True):
                     cmd = message[0]
                     if cmd == "setup":
                         self._send_size()
+                    elif cmd == "input":
+                        self._reach_input(cast("_SentInput", message[1]))
                     elif cmd == "pre_cmd":
                         from_nn = bool(message[_PRE_CMD_FROM_NN_IDX]) if len(message) > _PRE_CMD_FROM_NN_IDX else True
                         line_editing = bool(message[_PRE_CMD_LINE_EDITING_IDX]) if len(message) > _PRE_CMD_LINE_EDITING_IDX else True
@@ -1942,6 +2052,8 @@ class Terminal(ScrollView, can_focus=True):
             while True:
                 msg = list(await self.send_queue.get())
                 if msg[0] == "stdin":
+                    if self._queued_input:
+                        self._mark_input(self._queued_input.popleft())
                     self._backend.write(str(msg[1]).encode())
                 elif msg[0] == "set_size":
                     self._backend.resize(cast("int", msg[1]), cast("int", msg[2]))

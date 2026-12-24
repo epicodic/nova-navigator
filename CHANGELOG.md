@@ -97,6 +97,8 @@
   In bash, an Alt+P or Alt+N search drops a line recalled from the history.
 - A bash completion question (`Display all ... possibilities?`) or `--More--` list is closed by a change of the panel's folder or by a command.
 - A pending zsh vi search or named command (`/`, `?`, `:`, Alt+x) is cancelled by a change of the panel's folder.
+- A line that you enter while a command is still running, and that starts a program such as `cat` or `ssh`, is not noticed as running: after the first command ends, changing the panel's folder or running a command types into that program.
+- In an SSH terminal, the same can happen when you press Enter just after a command ended and before its new prompt has arrived from the server.
 - A line that the shell puts back at the prompt by itself (zsh `hist_verify`, `push-line`, `print -z`) is kept, but Enter on a file panel treats the command line as empty.
 - With zsh `hist_verify`, a user menu or other command that contains `!` is put back at the prompt instead of run.
 - In bash with line editing turned off (`set +o emacs` and no vi mode), and in bash older than 5, the shell follows the panels only on an empty command line, as plain shells do.
