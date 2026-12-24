@@ -99,6 +99,7 @@ An `input` field's name is also visible, once its dialog has been answered, wher
 - `path` (absolute path string), `uri`.
 - `is_file`, `is_dir`, `is_link`, `is_broken_link`, `is_executable`, `is_hidden`.
 - `size`, `mtime` (`datetime`), `mimetype` (guessed from the name with `mimetypes`; `""` if unknown).
+  Shell, csh and Tcl scripts are always `text/x-…`, also where the MIME database of the host says `application/x-…`.
 - `matches(*globs, ignore_case=False)`: `fnmatch` on `name`.
 - `re(pattern)`: `re.search` on `name`, returns `bool`.
 

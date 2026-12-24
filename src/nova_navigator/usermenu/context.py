@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import fnmatch
-import mimetypes
 import os
 import re
 import shlex
@@ -13,6 +12,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from urllib.parse import urlparse
 
+from nova_navigator.file_mimetype import guess_mimetype
 from nova_navigator.vfs import Stat, VPath
 
 CONTEXT_NAMES = frozenset({"file", "selection", "targets", "dir", "other", "which", "env"})
@@ -148,7 +148,7 @@ class FileInfo:
     @property
     def mimetype(self) -> str:
         """MIME type guessed from the name, or ``""`` if unknown."""
-        return mimetypes.guess_type(self.name)[0] or ""
+        return guess_mimetype(self.name) or ""
 
     def matches(self, *globs: str, ignore_case: bool = False) -> bool:
         """Return True if the name matches any of *globs* (``fnmatch`` syntax)."""
