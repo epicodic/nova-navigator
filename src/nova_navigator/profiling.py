@@ -18,7 +18,10 @@ from pathlib import Path
 
 PROFILE_ENV_VAR = "NN_PROFILE"
 MISSING_PYINSTRUMENT_MESSAGE = (
-    "NN_PROFILE: pyinstrument is not installed, so this session was not profiled. Install it next to nova-navigator, for example: uv tool install --with pyinstrument nova-navigator"
+    "NN_PROFILE: pyinstrument is not installed, so this session was not profiled. "
+    "Install it next to nova-navigator: uv tool install --with pyinstrument nova-navigator "
+    "(if you installed the azure extra, write 'nova-navigator[azure]', or it is removed), "
+    "or: pipx inject nova-navigator pyinstrument"
 )
 DEFAULT_PROFILE_DIR = Path.home() / ".cache" / "nova-navigator" / "profiles"
 

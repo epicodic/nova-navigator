@@ -193,7 +193,7 @@ Choose Continue to keep `nn` running, or copy `crash.txt` before you choose Abor
 |---|---|
 | `NN_DEBUG_ANALYTICS` | Enables debug analytics when set to any value other than `0`. |
 | `NN_LIVE_PDB` | On a crash, opens a live `pdb` session when set to any value other than `0`. It has an effect only with `NN_DEBUG_ANALYTICS` set. |
-| `NN_PROFILE` | Profiles the session and writes an HTML report to `~/.cache/nova-navigator/profiles/` when set to any value other than `0`. It needs the `pyinstrument` package, which is not installed by default: `uv tool install --with pyinstrument nova-navigator`. |
+| `NN_PROFILE` | Profiles the session and writes an HTML report to `~/.cache/nova-navigator/profiles/` when set to any value other than `0`. It needs the `pyinstrument` package, which is not installed by default. With `uv`, run `uv tool install --with pyinstrument nova-navigator`; if you installed the `azure` extra, name it again (`'nova-navigator[azure]'`), or it is removed. With `pipx`, run `pipx inject nova-navigator pyinstrument`, which keeps extras. |
 
 ```sh
 NN_DEBUG_ANALYTICS=1 nn

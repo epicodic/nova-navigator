@@ -87,6 +87,8 @@ def test_missing_pyinstrument_runs_unprofiled_and_says_so(tmp_path: Path, monkey
     assert report.path is None
     assert report.problem is not None
     assert "pyinstrument" in report.problem
+    assert "nova-navigator[azure]" in report.problem, "uv tool install drops an extra that is not named again"
+    assert "pipx inject nova-navigator pyinstrument" in report.problem
     assert list(tmp_path.iterdir()) == []
 
 
