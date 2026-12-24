@@ -802,7 +802,8 @@ Every user input (`on_key`, paste, `send()`) and the line of `run_command()` is 
 Right before it is written, `_mark_input` puts an `["input", sent]` mark into `recv_queue` with `PtyBackend.post_after_output()`.
 The mark lands behind all output the shell emitted before:
 
-- `LocalPtyBackend` first reads what the PTY still holds.
+- `LocalPtyBackend` first reads what the PTY still holds, for at most 64 reads of up to 64 KiB each.
+  Output still held after that is queued behind the mark, so it is taken to be newer than the input.
 - While only the start of a report has arrived, the mark is held until the rest of it has been queued.
 
 A report processed while a mark is still ahead is older than that input:
