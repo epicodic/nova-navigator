@@ -346,7 +346,7 @@ Rendering is split into two phases with different frequencies.
 ### Phase 1 — per stdout message: `_feed_stdout_sliced(chars, deadline)`
 
 Called once per `stdout` message received from the PTY, at full read rate.
-`recv()` feeds each message through `_feed_stdout_sliced`:
+`recv()` first removes the expected echoes of private keys (`_strip_key_echo`, see [Echo of the private keys](#echo-of-the-private-keys)) and then feeds each message through `_feed_stdout_sliced`:
 
 1. **ANSI scan:** `_scan_modes(chars)` runs once over the whole message and searches it with `_re_ansi_sequence` for DECSET sequences.
 Any sequence whose mode numbers intersect `_MOUSE_TRACKING_MODES` updates `mouse_tracking` — `h` enables, `l` disables.
@@ -362,7 +362,7 @@ The first slice is fed without a budget check, so a message of at most `_FEED_SL
 If `respawn()` replaces the pyte stream during a yield, the rest of the message is dropped, because it belongs to the old process.
 A message dropped this way does not refresh the prompt snapshot.
 Other synchronous feeds, such as `_end_draining`, can run at a slice yield, exactly as they could between two PTY reads.
-`_draining` is checked at message start: while draining, the message is skipped without being fed.
+`_draining` is checked at message start: while draining, the message is skipped without being fed, and during startup draining it is kept in `_startup_output`.
 When a row is scrolled off the top of the screen, the scroll-off hook appends `_compact_row(...)` to `_history`.
 No `rich.text.Text` or `Style` is built during the feed; see [Scrollback storage](#scrollback-storage).
 
@@ -405,6 +405,7 @@ After conversion, `dirty` is cleared.
 Scrollback rows are not converted here; they are built when painted (see [Scrollback storage](#scrollback-storage)).
 
 4. **`TerminalDisplay` creation:** A copy of the `_live_rows` list and the cursor position are wrapped in a new `TerminalDisplay` and stored as `self._display`.
+In the [one-row view](#two-row-minimum-and-the-one-row-view) the copy ends with the cursor's row (`_live_row_count()`); the cache always holds the whole screen.
 
 5. **`refresh()`:** The widget is marked dirty.
 Textual calls `render()` which returns `self._display`.
