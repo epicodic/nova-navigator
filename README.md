@@ -10,6 +10,7 @@ It shows two file panels side by side, with an embedded shell.
 - **Built-in editor**: press `F4` to edit a file in `ned`, a text editor that comes with the package.
 - **Read-only viewer**: press `F3` to look at a file without any risk of changing it.
 - **Live shell**: an embedded terminal running your shell (`$SHELL`) in the same window.
+- **Themes**: ten colour themes, a picker with live preview, and your own themes as TOML files.
 - **File operations**: copy (`F5`), move (`F6`), rename (`Shift+F6`), delete (`F8`), with progress, cancellation and conflict handling.
 - **Background jobs**: long operations run in the background, and the Jobs dialog lists and cancels them.
 - **Bookmarks**, a **user menu** (`F2`) and **file type** icons and openers, all set in configuration files.
@@ -58,7 +59,8 @@ Start the file manager with:
 nn
 ```
 
-`nn` takes no options.
+`nn --check-themes` reports low-contrast colour pairs of the themes and exits; theme names or theme files can be given as arguments.
+`nn` takes no other options.
 `ned` is the editor, and it can also be started on its own:
 
 ```sh
@@ -67,7 +69,7 @@ ned [file] [--config-dir DIR] [--hex]
 
 `ned` opens the file, or an empty document when no file is given.
 `--hex` opens the file in the hex view, whatever its content.
-`--config-dir` sets the directory of `keybindings.toml`, which defaults to `~/.config/nova-edit`.
+`--config-dir` sets the directory of `keybindings.toml` and `settings.toml`, which defaults to `~/.config/nova-edit`.
 
 ## Key bindings
 
@@ -122,6 +124,13 @@ Help is then reached by clicking the first menu.
 
 `F1` shows the key bindings; some fixed keys, such as `Tab`, `Shift+Tab` and `Ctrl+Down`, are not listed.
 
+## Themes
+
+Choose a theme with `Theme…` in the first menu, or in the settings dialog.
+In `ned`, `View` > `Theme…` chooses the theme of the standalone editor, which is saved separately.
+The shipped themes are `nova-dark` (the default), `nova-light`, `mc-classic`, `breeze-dark`, `breeze-classic`, `oxygen`, `oxygen-dark`, `nord`, `solarized-dark` and `solarized-light`.
+`nn` also loads your own themes from `~/.config/nova-navigator/themes/` at start; the format is described in [docs/themes.md](https://github.com/epicodic/nova-navigator/blob/main/docs/themes.md).
+
 ## SSH, archives and Azure Blob Storage
 
 SSH is tested with OpenSSH servers on Debian and on Alpine (BusyBox) in containers: password and key-file login, identity files from `~/.ssh/config`, ProxyJump, host key prompts, listing, copy, move, delete, symbolic links and editing.
@@ -152,6 +161,9 @@ The directory does not follow the `XDG_CONFIG_HOME` variable.
 | `usermenu.toml` | The user menu (`F2`); copied from the shipped default when first needed |
 | `keybindings.toml` | Key binding overrides; created when you save a change in the Key Bindings dialog |
 | `icons.csv` | Optional icon names and glyphs; when absent, the shipped copy is used |
+| `themes/*.toml` | Your own themes; optional |
+
+`ned` keeps its theme in `~/.config/nova-edit/settings.toml`.
 
 The shipped defaults are in the installed package, in `nova_navigator/_default/` (`icons.csv` and `usermenu.toml`).
 
@@ -181,6 +193,7 @@ Choose Continue to keep `nn` running, or copy `crash.txt` before you choose Abor
 |---|---|
 | `NN_DEBUG_ANALYTICS` | Enables debug analytics when set to any value other than `0`. |
 | `NN_LIVE_PDB` | On a crash, opens a live `pdb` session when set to any value other than `0`. It has an effect only with `NN_DEBUG_ANALYTICS` set. |
+| `NN_PROFILE` | Profiles the session and writes an HTML report to `~/.cache/nova-navigator/profiles/` when set to any value other than `0`. It needs the `pyinstrument` package, which is not installed by default: `uv tool install --with pyinstrument nova-navigator`. |
 
 ```sh
 NN_DEBUG_ANALYTICS=1 nn

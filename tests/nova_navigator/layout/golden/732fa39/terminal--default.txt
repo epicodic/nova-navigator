@@ -1,0 +1,77 @@
+# rows
+00| 𑁔  File  Selection  Go  Command  Bookmarks  View                                                                  ●
+01|╭─/tmp/nn-layout-sample/sample────────────────────────────╮╭─/tmp/nn-layout-sample/sample────────────────────────────╮
+02|$ theme-screenshot
+03|fg30-37 ████████████████████████████████
+04|fg90-97 ████████████████████████████████
+05|bg40-47
+06|bg100-107
+07|default fg/bg line
+08|256 fg ████████████████████████████████████████████████████████████████████████████████████████████████
+09|256 bg
+10|truecolor fg ████████████████████████████████████████████████████████████████
+11|truecolor bg
+12|
+13|end
+14|
+15|
+16|
+17|
+18|
+19|
+20|
+21|
+22|
+23|
+24|
+25|
+26|
+27|
+28|
+29|
+30|
+31|
+32|
+33|
+34|
+35|
+36|
+37|
+38|
+39| F2  User Menu   F4  Edit   F5  Copy   F6  Move   F7  Directory   F8  Delete   Ctrl+F  Filter   Ctrl+B  Bookmarks     ▇▇
+# regions
+Button id=btn_clear_all classes=-style-flat x=0 y=0 w=0 h=0
+Button id=close-button classes=-style-default -textual-compact x=0 y=0 w=0 h=0
+Button id=close-button classes=-style-default -textual-compact x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=114 h=1
+Horizontal id=- classes=- x=0 y=0 w=118 h=1
+Input id=- classes=-textual-compact x=0 y=0 w=0 h=0
+Input id=- classes=-textual-compact x=0 y=0 w=0 h=0
+Input id=- classes=-textual-compact x=0 y=0 w=0 h=0
+Input id=- classes=-textual-compact x=0 y=0 w=0 h=0
+JobListView id=- classes=- x=0 y=0 w=0 h=0
+MenuBar id=- classes=- x=0 y=0 w=118 h=1
+MenuBarItem id=- classes=- x=0 y=0 w=3 h=1
+Static id=- classes=- x=0 y=0 w=0 h=0
+Static id=- classes=- x=0 y=0 w=0 h=0
+Vertical id=- classes=- x=0 y=0 w=0 h=0
+MenuBarItem id=- classes=- x=3 y=0 w=6 h=1
+MenuBarItem id=- classes=- x=9 y=0 w=11 h=1
+MenuBarItem id=- classes=- x=20 y=0 w=4 h=1
+MenuBarItem id=- classes=- x=24 y=0 w=9 h=1
+MenuBarItem id=- classes=- x=33 y=0 w=11 h=1
+MenuBarItem id=- classes=- x=44 y=0 w=6 h=1
+AnimatedIcon id=- classes=- x=114 y=0 w=4 h=1
+Horizontal id=- classes=- x=114 y=0 w=4 h=1
+JobStatusIcon id=- classes=- x=114 y=0 w=4 h=1
+DirectoryBrowser id=pane-left classes=- x=0 y=1 w=59 h=2
+Horizontal id=- classes=- x=0 y=1 w=118 h=1
+DirectoryBrowser id=pane-right classes=- x=59 y=1 w=59 h=2
+Terminal id=terminal classes=- x=0 y=2 w=120 h=38
+HintBar id=- classes=- x=0 y=39 w=118 h=1
+# focused
+Terminal id=terminal classes=- x=0 y=2 w=120 h=38

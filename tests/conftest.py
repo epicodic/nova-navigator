@@ -3,10 +3,12 @@ from collections.abc import Generator, Iterator
 from pathlib import Path
 
 import pytest
+from textual.app import App
 
 from nova_navigator import session_state
 from nova_navigator.config import loader
 from nova_navigator.secret_registry import clear_secrets
+from nova_widgets.theme import variable_defaults
 from tests._utils.trace import restored_trace_function
 
 # Redirect __pycache__ to avoid polluting the source tree.
@@ -48,3 +50,22 @@ def _clear_registered_secrets() -> Generator[None, None, None]:
     clear_secrets()
     yield
     clear_secrets()
+
+
+_TEXTUAL_DEFAULTS = App.get_theme_variable_defaults
+
+
+@pytest.fixture(autouse=True)
+def _nova_variable_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give every test ``App`` the Nova CSS variables, as ``NovaNavigator`` and ``NovaEditApp`` have them."""
+
+    def with_nova_defaults(self: App[object]) -> dict[str, str]:
+        return {**_TEXTUAL_DEFAULTS(self), **variable_defaults()}
+
+    monkeypatch.setattr(App, "get_theme_variable_defaults", with_nova_defaults)
+
+
+@pytest.fixture
+def plain_host_defaults(_nova_variable_defaults: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Restore Textual's own ``get_theme_variable_defaults``, so a test sees what a host without an override gets."""
+    monkeypatch.setattr(App, "get_theme_variable_defaults", _TEXTUAL_DEFAULTS)

@@ -1,0 +1,140 @@
+dark = true
+
+[ui]
+primary = "#1ABC9C"
+secondary = "#232627"  # Nova-only key (table fixed columns; no original role, mc draws none): mc black, Konsole palette Color0 (35,38,39)
+accent = "#FDBC4B"
+warning = "#FDBC4B"
+error = "#C0392B"  # Konsole Color1Intense (= terminal bright-red); the red of the destructive box is destructive-box
+success = "#1CDC9A"
+foreground = "#FCFCFC"
+background = "#1D99F3"
+surface = "#1D99F3"
+panel = "#1ABC9C"
+border-blurred = "#FCFCFC"
+cursor = "#1ABC9C"
+selected = "#1D99F3"
+on-fill = "#232627"
+cursor-blurred = "#1D99F3"
+dialog = "#FCFCFC"
+dialog-border = "#232627"
+dialog-title = "#1D99F3"
+dialog-edge = "#232627"
+dialog-button = "#FCFCFC"  # [dialog] _default_ black;lightgray: an unfocused button is black on the dialog background
+on-dialog-button = "#232627"
+dialog-button-edge = "#FCFCFC"  # edge = fill (Nova dark template, flat), DEC-99 R1: mc draws an unfocused button as plain text on the dialog ([dialog] _default_ black;lightgray, default.ini:45), no frame
+dialog-field-edge = "#1ABC9C"  # [core] input black;cyan: mc draws no frame around the field, so the edge is the field's own fill
+dialog-primary = "#1ABC9C"  # focus edge of a dialog control: mc draws a focused button and the input field in cyan ([dialog] dfocus black;cyan, [core] input black;cyan)
+dialog-success = "#1ABC9C"  # [dialog] dfocus:46: mc has one dialog look, every variant is the dfocus fill (M4)
+dialog-warning = "#1ABC9C"  # [dialog] dfocus:46 (M4)
+dialog-error = "#1ABC9C"  # [dialog] dfocus:46: no red in an mc dialog (M4)
+border-focused = "#FCFCFC"
+on-selected = "#FDBC4B"
+on-cursor = "#232627"
+pane-header = "#FDBC4B"
+menu = "#1ABC9C"
+on-menu = "#FFFFFF"
+menu-frame = "#FFFFFF"
+menu-highlight = "#232627"
+on-menu-highlight = "#FFFFFF"
+menu-shortcut = "#FFFFFF"
+menu-disabled = "#FFFFFF"
+on-menubar = "#232627"
+menubar-active = "#232627"
+on-menubar-active = "#FFFFFF"
+response-background = "#ED1515"
+input = "#1ABC9C"
+on-input = "#232627"
+field-selection = "#1ABC9C"  # [core] inputunchanged gray;cyan: the initial text of a field is cyan like the field (mc-real-c-dialog-mkdir row 17)
+on-field-selection = "#7F8C8D"  # inputunchanged gray = Konsole Color0Intense (bright black)
+focus-ring = "#1ABC9C"
+focus-fill-alpha = 0  # mc input does not change fill on focus, ACT18 design T1
+footer-key = "#232627"
+on-footer-key = "#FFFFFF"  # [buttonbar] hotkey white;black: default.ini:88 white = Color7Intense
+hintbar-label = "#232627"  # [buttonbar] button black;cyan: the label is black on the footer fill (panel cyan)
+hintbar-key = "#232627"  # [buttonbar] hotkey white;black: the key cell fill
+on-hintbar-key = "#FFFFFF"  # [buttonbar] hotkey white (default.ini:88 white = Color7Intense)
+list-cursor-blurred = "#1ABC9C"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+error-box = "#ED1515"  # [error] _default_ white;red: the red is Konsole Color1 (as response-background)
+dialog-error-frame = "#FFFFFF"  # [error] _default_ white;red: the frame is drawn in the box text colour (the title, errdtitle yellow, is `error-box-title`, DEC-99 R3)
+on-error-box = "#FFFFFF"  # [error] _default_ white (default.ini:88 white = Color7Intense)
+dialog-button-ring = "#1ABC9C"  # [dialog] dfocus black;cyan:46: the focused button fill (focus by fill)
+on-dialog-button-ring = "#232627"  # [dialog] dfocus black;cyan:46
+collapsible = "#FCFCFC"  # [dialog] _default_ black;lightgray:45: the checkbox row (T5)
+on-collapsible = "#232627"  # [dialog] _default_:45 (T5)
+popup = "#FCFCFC"  # [dialog] _default_:45: the mc dialog/hotlist (T8, M7)
+on-popup = "#232627"  # [dialog] _default_:45
+popup-border = "#232627"  # [dialog] _default_:45 frame
+popup-title = "#1D99F3"  # [dialog] dtitle (default.ini:44-50): the popup is mc's dialog/hotlist, its title is the dialog title (R2)
+error-box-title = "#FDBC4B"  # [error] errdtitle yellow = Konsole Color3Intense (default.ini:51-57): the title of the error and confirm box
+response-frame = "#FFFFFF"  # [error] _default_ white;red (default.ini:51-57): the confirm box frame is drawn in the box text colour, as the error box
+destructive-box = "#ED1515"  # [error] _default_ white;red (default.ini:52): the red is Konsole Color1, as error-box
+on-destructive-box = "#FFFFFF"  # [error] _default_ white (default.ini:52): white = Color7Intense
+destructive-frame = "#FFFFFF"  # [error] _default_ white;red (default.ini:52): the frame is drawn in the box text colour
+destructive-title = "#FDBC4B"  # [error] errdtitle yellow = Konsole Color3Intense (default.ini:56)
+destructive-button = "#ED1515"  # [error] _default_ white;red (default.ini:52): an unfocused button is plain text on the box
+on-destructive-button = "#FFFFFF"  # [error] _default_ white (default.ini:52)
+destructive-button-focus = "#FCFCFC"  # [error] errdfocus black;lightgray (default.ini:53): lightgray is the [dialog] fill
+on-destructive-button-focus = "#232627"  # [error] errdfocus black (default.ini:53)
+
+[filetype]
+default = "#FCFCFC"
+video = "#11D116"
+image = "#16A085"
+python = "#1ABC9C"
+archive = "#8E44AD"
+pdf = "#F67400"
+deb = "#8E44AD"
+audio = "#11D116"
+cpp = "#1ABC9C"
+text = "#F67400"
+model = "#FCFCFC"
+executable = "#1CDC9A"
+broken-symlink = "#C0392B"
+
+[terminal]
+foreground = "#FCFCFC"
+background = "#232627"
+black = "#232627"
+red = "#ED1515"
+green = "#11D116"
+yellow = "#F67400"
+blue = "#1D99F3"
+magenta = "#9B59B6"
+cyan = "#1ABC9C"
+white = "#FCFCFC"
+bright-black = "#7F8C8D"
+bright-red = "#C0392B"
+bright-green = "#1CDC9A"
+bright-yellow = "#FDBC4B"
+bright-blue = "#3DAEE9"
+bright-magenta = "#8E44AD"
+bright-cyan = "#16A085"
+bright-white = "#FFFFFF"
+
+[syntax]
+foreground = "#FCFCFC"
+background = "#1D99F3"
+gutter-foreground = "#FCFCFC"
+cursor-foreground = "#1D99F3"
+cursor-background = "#FCFCFC"
+cursor-line-background = "#1D99F3"
+selection-background = "#232627"
+bracket-match-background = "#232627"
+comment = "#F67400"  # python.syntax:245 `context # \n brown` (mc 4.8.30)
+string = "#11D116"  # python.syntax:211,228,251,265 `green`
+keyword = "#FDBC4B"  # python.syntax:23-56 `yellow`
+keyword-flow = "#FDBC4B"  # python.syntax:23-56 `yellow`
+number = "#FCFCFC"  # python.syntax: not listed, `_default_`
+constant = "#FCFCFC"  # python.syntax: not listed, `_default_`
+function = "#FCFCFC"  # python.syntax: not listed, `_default_`
+class = "#FCFCFC"  # python.syntax: not listed, `_default_`
+type = "#FCFCFC"  # python.syntax: not listed, `_default_`
+builtin-type = "#16A085"  # python.syntax:58 builtins `brightcyan`
+tag = "#FDBC4B"
+property = "#FCFCFC"
+operator = "#16A085"  # python.syntax:14-20 brackets and comma `brightcyan`; the group also holds the yellow operators
+link = "#16A085"
+heading = "#FDBC4B"
+marker = "#3DAEE9"

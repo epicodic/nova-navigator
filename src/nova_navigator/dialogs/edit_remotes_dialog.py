@@ -35,7 +35,7 @@ class EditRemotesDialog(Dialog):
 
         #remote_list {
             width: 1fr;
-            border: inner $surface;
+            border: inner $dialog-edge;
         }
 
         #action_col {

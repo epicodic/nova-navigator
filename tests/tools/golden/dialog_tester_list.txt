@@ -89,3 +89,6 @@ UserMenuInputDialog
 KeyHelpDialog
   F1 key help list
 
+ThemePicker
+  Choose a color theme with live preview callback.
+

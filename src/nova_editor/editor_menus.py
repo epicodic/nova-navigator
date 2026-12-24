@@ -24,6 +24,6 @@ def build_menu_bar(actions: dict[str, Action], *, standalone: bool) -> MenuBar:
     menu_bar.add_menu("File", *items("editor.open", "editor.save", "editor.save_as", "editor.reload", "editor.quit" if standalone else "editor.close"), name="file")
     menu_bar.add_menu("Edit", *items("editor.undo", "editor.redo", "editor.cut", "editor.copy", "editor.paste", "editor.select_all"), name="edit")
     menu_bar.add_menu("Search", *items("editor.find", "editor.find_next", "editor.find_previous", "editor.goto"), name="search")
-    menu_bar.add_menu("View", *items("editor.line_numbers", "editor.wrap_mode", "editor.hex_mode", "editor.keyboard_shortcuts"), name="view")
+    menu_bar.add_menu("View", *items("editor.line_numbers", "editor.wrap_mode", "editor.hex_mode", "editor.keyboard_shortcuts", "editor.theme_picker"), name="view")
 
     return menu_bar

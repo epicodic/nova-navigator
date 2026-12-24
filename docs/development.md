@@ -16,6 +16,32 @@ uv run nn
 `uv run` also syncs the environment, so `uv sync` is optional.
 The tests need `zsh` installed (`sudo apt-get install zsh`), because the stub SSH server runs commands with it.
 
+## Global commands `nn` and `ned`
+
+Run `launchers/install.sh` once from the main checkout to link `nn` and `ned` into `~/.local/bin`.
+The links point into that checkout, and the commands run its `.venv`.
+Running the script from another worktree repoints the links there, so the last checkout to run it wins.
+If a venv is already active, the commands leave it untouched.
+They never change .venv themselves.
+After exit, a hint tells you when `uv sync` is needed.
+Use `launchers/install.sh --bin-dir DIR` to link into another directory instead.
+The script warns if that directory is not in `PATH`.
+Running the script again is safe; it only refreshes the two links.
+
+## Profiling
+
+Set `NN_PROFILE=1` to profile a whole session with [pyinstrument](https://github.com/joerick/pyinstrument).
+On exit, an HTML report is written to `~/.cache/nova-navigator/profiles/` and its path is printed.
+Only the main thread (the Textual event loop) is sampled; work in worker threads does not show up.
+`pyinstrument` is a development dependency; without it, `nn` runs unprofiled and says so after exit.
+
+```sh
+NN_PROFILE=1 uv run nn
+xdg-open ~/.cache/nova-navigator/profiles/nn-*.html   # open a report in the browser
+```
+
+The measurement tools are described in [terminal_measurements.md](terminal_measurements.md).
+
 ## Tests
 
 ```sh

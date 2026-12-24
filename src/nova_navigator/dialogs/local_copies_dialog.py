@@ -48,7 +48,7 @@ class LocalCopiesDialog(Dialog):
         #local_copies_empty {
             height: 1fr;
             content-align: center middle;
-            color: $text-muted;
+            color: $on-dialog 75%;
         }
 
         #local_copies_actions {

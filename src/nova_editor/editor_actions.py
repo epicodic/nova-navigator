@@ -40,3 +40,8 @@ def build_editor_actions() -> list[Action]:
 def build_keyboard_shortcuts_action() -> Action:
     """Build the action that opens the keyboard shortcuts dialog (no default key; only a screen with a key config has it)."""
     return Action("Keyboard Shortcuts…", id="editor.keyboard_shortcuts", action="keyboard_shortcuts", description="Edit the key bindings of the editor")
+
+
+def build_theme_action() -> Action:
+    """Build the action that opens the theme picker (no default key; only a host that offers a picker has it)."""
+    return Action("Theme…", id="editor.theme_picker", action="theme_picker", description="Choose the color theme")

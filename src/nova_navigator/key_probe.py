@@ -8,10 +8,15 @@ from textual.containers import Vertical
 from textual.widgets import RichLog, Static
 
 from nova_navigator.runtime_patches import apply_runtime_patches
+from nova_widgets.theme import variable_defaults
 
 
 class KeyProbeApp(App[None]):
     """Small terminal app that shows detected key events in a scrolling log."""
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
+        return variable_defaults()
 
     CSS = """
     Screen {

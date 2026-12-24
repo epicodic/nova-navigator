@@ -1,0 +1,122 @@
+dark = true
+
+[ui]
+primary = "#3DAEE9"
+secondary = "#1D99F3"
+accent = "#3DAEE9"
+warning = "#F67400"
+error = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeDark.colors), = dialog-error-frame
+success = "#27AE60"
+foreground = "#FCFCFC"
+background = "#202326"
+surface = "#141618"
+panel = "#292C30"
+cursor = "#3DAEE9"
+on-fill = "#000000"
+selected = "#1E5774"
+on-cursor = "#FCFCFC"
+border-blurred = "#4C4E51"
+menu = "#1C1F22"
+on-menu = "#FCFCFC"
+menu-frame = "#4C4E51"
+menu-shortcut = "#FCFCFC"
+menu-disabled = "#A1A9B1"
+menu-highlight = "#264A5E"
+on-menu-highlight = "#FCFCFC"
+menu-highlight-frame = "#5ABAEC"
+menubar-active = "#3DAEE9"
+on-menubar-active = "#FCFCFC"
+dialog = "#202326"
+dialog-border = "#4C4E51"
+menubar = "#202326"
+focus-ring = "#3DAEE9"
+focus-fill-alpha = 30  # Breeze Blend_Value (breezemetrics.h:176), ACT18 design T1
+cursor-blurred = "#1B4155"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#292C30"  # Button background (BreezeDark.colors [Colors:Button] BackgroundNormal)
+on-dialog-button = "#FCFCFC"  # ButtonText (BreezeDark.colors [Colors:Button] ForegroundNormal)
+dialog-button-edge = "#292C30"  # edge = fill: the #535659 outline (mix(Button, ButtonText, 0.2), breezehelper.cpp:705-706) is a shape (B1, DEC-79)
+dialog-button-ring = "#2F5367"  # focused button fill: Highlight #3DAEE9 30 % over Button #292C30 (breezehelper.cpp:678-681, Blend_Value breezemetrics.h:176)
+on-dialog-button-ring = "#FCFCFC"  # ButtonText (BreezeDark.colors [Colors:Button] ForegroundNormal)
+error-box = "#202326"  # Breeze message box = Window + red icon (BreezeDark.colors [Colors:Window] BackgroundNormal; B3)
+on-error-box = "#FCFCFC"  # [Colors:Window] ForegroundNormal
+dialog-error-frame = "#DA4453"  # [Colors:Window] ForegroundNegative
+response-background = "#202326"  # [Colors:Window]: the confirm box is the same Window surface (T7)
+collapsible = "#202326"  # [Colors:Window] BackgroundNormal (T5)
+on-collapsible = "#FCFCFC"  # [Colors:Window] ForegroundNormal (T5)
+popup = "#141618"  # [Colors:View] BackgroundNormal (T8)
+on-popup = "#FCFCFC"  # [Colors:View] ForegroundNormal
+popup-border = "#4C4E51"  # frameOutlineColor mix(Window, WindowText, 0.2) (breezehelper.cpp:142-145)
+popup-title = "#3DAEE9"  # the dialog title colour of the theme (accent, Highlight; R2)
+dialog-button-default = "#2D4655"  # default-button tint: Highlight #3DAEE9 20 % over Button #292C30 (breezehelper.cpp:700-702); Cancel stays plain
+dialog-button-default-edge = "#2D4655"  # edge = fill (B1, DEC-79): the tinted fill
+response-frame = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeDark.colors): the confirm box frame (T7)
+destructive-box = "#DA4453"  # [Colors:Window] ForegroundNegative (BreezeDark.colors)
+on-destructive-box = "#FCFCFC"  # [Colors:Window] ForegroundNormal (BreezeDark.colors; B3 error text)
+destructive-frame = "#FCFCFC"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-title = "#FCFCFC"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#292C30"  # [Colors:Button] BackgroundNormal (BreezeDark.colors): the dialog button
+on-destructive-button = "#FCFCFC"  # [Colors:Button] ForegroundNormal (BreezeDark.colors)
+destructive-button-focus = "#2F5367"  # Highlight #3DAEE9 30 % over Button #292C30 (breezehelper.cpp:678-681): the focused button fill
+on-destructive-button-focus = "#FCFCFC"  # [Colors:Button] ForegroundNormal (BreezeDark.colors)
+
+[filetype]
+default = "#FCFCFC"
+video = "#1CDC9A"
+image = "#1ABC9C"
+python = "#27AE60"
+archive = "#FDBC4B"
+pdf = "#F67400"
+deb = "#F67400"
+audio = "#3DAEE9"
+cpp = "#1D99F3"
+text = "#EFF0F1"
+model = "#A1A9B1"
+executable = "#11D116"
+broken-symlink = "#DA4453"
+
+[terminal]
+foreground = "#FCFCFC"
+background = "#232627"
+black = "#232627"
+red = "#ED1515"
+green = "#11D116"
+yellow = "#F67400"
+blue = "#1D99F3"
+magenta = "#9B59B6"
+cyan = "#1ABC9C"
+white = "#FCFCFC"
+bright-black = "#7F8C8D"
+bright-red = "#C0392B"
+bright-green = "#1CDC9A"
+bright-yellow = "#FDBC4B"
+bright-blue = "#3DAEE9"
+bright-magenta = "#8E44AD"
+bright-cyan = "#16A085"
+bright-white = "#FFFFFF"
+
+[syntax]
+foreground = "#FCFCFC"
+background = "#141618"
+gutter-foreground = "#A1A9B1"
+cursor-foreground = "#141618"
+cursor-background = "#FCFCFC"
+cursor-line-background = "#1D1F22"
+selection-background = "#1E5774"
+bracket-match-background = "#292C30"
+comment = "#A1A9B1"
+string = "#27AE60"
+keyword = "#3DAEE9"
+keyword-flow = "#3DAEE9"
+number = "#F67400"
+constant = "#FDBC4B"
+function = "#1D99F3"
+class = "#1ABC9C"
+type = "#1ABC9C"
+builtin-type = "#1ABC9C"
+tag = "#3DAEE9"
+property = "#1D99F3"
+operator = "#FCFCFC"
+link = "#1D99F3"
+heading = "#3DAEE9"
+marker = "#A1A9B1"

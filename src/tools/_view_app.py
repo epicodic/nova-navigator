@@ -25,6 +25,7 @@ from nova_editor.document._lazy_config import LazyConfig
 from nova_editor.document._lazy_document import LazyDocument, RowUnavailable
 from nova_editor.timed_text_area import TimedNovaTextArea
 from nova_editor.widget import NovaTextArea
+from nova_widgets.theme import variable_defaults
 
 SIZE = (120, 30)
 """Terminal size of every headless run (columns, rows)."""
@@ -188,6 +189,10 @@ def open_probe(
 
 class ProbeApp(App[None]):
     """Minimal app hosting one widget."""
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
+        return variable_defaults()
 
     def __init__(self, widget: NovaTextArea) -> None:
         super().__init__()

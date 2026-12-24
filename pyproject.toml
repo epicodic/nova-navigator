@@ -23,6 +23,7 @@ dependencies = [
     "paramiko>=4.0.0,<5",
     "pygments>=2.19.2",
     "rich>=14.2.0",
+    "pyinstrument>=5.1.4",
 ]
 
 [project.optional-dependencies]

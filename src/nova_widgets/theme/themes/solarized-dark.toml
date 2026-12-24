@@ -1,0 +1,122 @@
+dark = true
+
+[ui]
+primary = "#2AA198"
+secondary = "#586E75"
+accent = "#2AA198"
+warning = "#B58900"
+error = "#DC322F"  # Solarized red (= terminal red); the dialog red is inputValidation.errorBackground (destructive-box)
+success = "#859900"
+foreground = "#839496"
+background = "#002B36"
+surface = "#002B36"
+panel = "#00212B"
+border-blurred = "#839496"
+cursor = "#005A6F"
+selected = "#274642"
+on-fill = "#FDF6E3"
+on-cursor = "#FFFFFF"
+cursor-blurred = "#003846"
+menu = "#00212B"
+on-menu = "#839496"
+menu-frame = "#196E6C"
+menu-highlight = "#005A6F"
+on-menu-highlight = "#FFFFFF"
+menubar-active = "#005A6F"
+on-menubar-active = "#FFFFFF"
+input = "#003847"
+on-input = "#93A1A1"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#196E6C"  # button.background #2AA19899 (60 %) over the dialog fill #00212B (solarized-dark-color-theme.json:370)
+on-dialog-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+dialog-button-edge = "#196E6C"  # no button.border in the port: the edge is the fill
+dialog-button-ring = "#2AA198"  # focusBorder, alpha dropped (solarized-dark-color-theme.json:335): the focused button fill
+on-error-box = "#FFEAEA"  # errorForeground (solarized-dark-color-theme.json:361)
+dialog-border = "#2AA198"  # dropdown.border hue (#2AA19899, alpha stripped; solarized-dark-color-theme.json:367)
+dialog-title = "#2AA198"  # focusBorder hue (solarized-dark-color-theme.json:335; design §3.9)
+dialog-field-edge = "#003847"  # edge = fill (input.background)
+focus-ring = "#2AA198"  # focusBorder #2AA19899 (solarized-dark-color-theme.json:335): the focus colour of a field
+focus-fill-alpha = 60  # focusBorder #2AA19899 (0x99 = 60 %)
+on-dialog-button-ring = "#FFFFFF"  # button.foreground unset in the port: VS Code default white (DEC-76 Q3)
+collapsible = "#00212B"  # editorWidget.background (solarized-dark-color-theme.json:389; T5)
+on-collapsible = "#839496"  # foreground (solarized-dark-color-theme.json:6; T5)
+error-box = "#571B26"  # inputValidation.errorBackground (solarized-dark-color-theme.json:358)
+dialog-error-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359)
+response-background = "#571B26"  # inputValidation.errorBackground (T7)
+popup = "#00212B"  # dropdown.background (solarized-dark-color-theme.json:366)
+popup-title = "#2AA198"  # focusBorder hue (solarized-dark-color-theme.json:335): the dialog title colour (R2)
+response-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359): the confirm box frame (T7)
+dialog = "#00212B"  # editorWidget.background (solarized-dark-color-theme.json:389): the dialog body (design §3.9)
+on-dialog = "#839496"  # foreground (solarized-dark-color-theme.json:6): the dialog text on the sourced fill
+dialog-tab = "#D6DBDB"  # tab.activeForeground (solarized-dark-color-theme.json:461)
+dialog-tab-inactive = "#93A1A1"  # tab.inactiveForeground (solarized-dark-color-theme.json:463)
+dialog-tab-inactive-alpha = 100  # tab.inactiveForeground is a solid colour in the port
+destructive-box = "#571B26"  # inputValidation.errorBackground (solarized-dark-color-theme.json:358)
+on-destructive-box = "#FFEAEA"  # errorForeground (solarized-dark-color-theme.json:361)
+destructive-frame = "#A92049"  # inputValidation.errorBorder (solarized-dark-color-theme.json:359)
+destructive-title = "#FFEAEA"  # errorForeground (solarized-dark-color-theme.json:361): frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#196E6C"  # button.background #2AA19899 (60 %) over the dialog fill #00212B (solarized-dark-color-theme.json:370): the dialog button
+on-destructive-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+destructive-button-focus = "#2AA198"  # focusBorder, alpha dropped (solarized-dark-color-theme.json:335): the focused button fill
+on-destructive-button-focus = "#FFFFFF"  # button.foreground unset in the port: VS Code default white (DEC-76 Q3)
+
+[filetype]
+default = "#839496"
+video = "#859900"
+image = "#EEE8D5"
+python = "#2AA198"
+archive = "#B58900"
+pdf = "#B58900"
+deb = "#B58900"
+audio = "#859900"
+cpp = "#2AA198"
+text = "#839496"
+model = "#93A1A1"
+executable = "#859900"
+broken-symlink = "#DC322F"
+
+[terminal]
+foreground = "#839496"
+background = "#002B36"
+black = "#073642"
+red = "#DC322F"
+green = "#859900"
+yellow = "#B58900"
+blue = "#268BD2"
+magenta = "#D33682"
+cyan = "#2AA198"
+white = "#EEE8D5"
+bright-black = "#002B36"
+bright-red = "#CB4B16"
+bright-green = "#586E75"
+bright-yellow = "#657B83"
+bright-blue = "#839496"
+bright-magenta = "#6C71C4"
+bright-cyan = "#93A1A1"
+bright-white = "#FDF6E3"
+
+[syntax]
+foreground = "#93A1A1"
+background = "#002B36"
+gutter-foreground = "#93A1A1"
+cursor-foreground = "#002B36"
+cursor-background = "#839496"
+cursor-line-background = "#073642"
+selection-background = "#073642"
+bracket-match-background = "#073642"
+comment = "#657B83"
+string = "#2AA198"
+keyword = "#859900"
+keyword-flow = "#B58900"
+number = "#2AA198"
+constant = "#2AA198"
+function = "#2AA198"
+class = "#B58900"
+type = "#B58900"
+builtin-type = "#B58900"
+tag = "#859900"
+property = "#2AA198"
+operator = "#93A1A1"
+link = "#2AA198"
+heading = "#B58900"
+marker = "#93A1A1"

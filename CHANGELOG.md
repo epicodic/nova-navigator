@@ -34,6 +34,13 @@
 - Icons from a Nerd Font when one is installed; Unicode icons otherwise.
 - A menu bar; arrow keys, Enter and Esc work once a menu is open.
 - F1 opens help.
+- Ten colour themes, chosen with `Theme…` or in the settings dialog, with a live preview.
+  They cover the panels, dialogs, file type colours, the embedded terminal and the editor's syntax highlighting.
+  Own themes are TOML files in `~/.config/nova-navigator/themes/`.
+  `ned` has the shipped themes and saves its choice separately.
+  `nn --check-themes` reports low-contrast colour pairs.
+- Prompts that can overwrite or delete data are drawn in a warning style in all shipped themes.
+- A lot of output in the embedded terminal is processed in small slices, so the application keeps reacting to keys.
 - F3 views a file read-only.
 - The right panel's folder and sort order are restored when the application starts again.
 - Azure Blob Storage, installed with the optional `azure` extra.

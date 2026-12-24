@@ -1,0 +1,125 @@
+dark = false
+
+[ui]
+primary = "#AC9D57"
+secondary = "#073642"
+accent = "#B49471"
+warning = "#CB4B16"
+error = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39), = dialog-error-frame
+success = "#859900"
+foreground = "#657B83"
+background = "#FDF6E3"
+surface = "#FDF6E3"
+panel = "#EEE8D5"
+border-blurred = "#DDD6C1"
+cursor = "#DFCA88"
+selected = "#EEE8D5"
+on-fill = "#002B36"
+on-cursor = "#6C6C6C"
+cursor-blurred = "#D1CBB8"
+menu = "#EEE8D5"
+on-menu = "#657B83"
+menu-frame = "#D3AF86"
+menu-highlight = "#DFCA88"
+on-menu-highlight = "#6C6C6C"
+menubar-active = "#DFCA88"
+on-menubar-active = "#6C6C6C"
+input = "#DDD6C1"
+on-input = "#586E75"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#AC9D57"  # button.background (Solarized VS Code port, solid: alpha stripped)
+on-dialog-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+dialog-button-edge = "#AC9D57"  # no button.border in the port: the edge is the fill
+dialog-button-ring = "#B58900"  # extensionButton.prominentBackground (solarized-light-color-theme.json:485): the focused button fill, the port's own prominent button; DEC-99 R4 (the old list.activeSelectionBackground #DFCA88 was paler than the unfocused fill and read as disabled)
+on-error-box = "#586E75"  # design §3.10 title colour (the port's input.foreground family)
+dialog-border = "#B49471"  # focusBorder (solarized-light-color-theme.json:334)
+dialog-title = "#B58900"  # list.highlightForeground (solarized-light-color-theme.json:367; SL2, Q6)
+dialog-primary = "#B49471"  # focusBorder = the focus colour F: the frame of a focused dialog field (design §5)
+dialog-field-edge = "#DDD6C1"  # edge = fill (input.background, SL2)
+focus-ring = "#B49471"  # focusBorder (solarized-light-color-theme.json:334): the focus colour of a field
+focus-fill-alpha = 60  # analogy to the dark port's focusBorder 0x99 (design §3.10, Q5)
+on-dialog-button-ring = "#FFFFFF"  # extensionButton.prominentForeground unset in the port (json:485 has only the background): VS Code default Color.white (DEC-76 Q3); DEC-99 R4
+collapsible = "#EEE8D5"  # editorWidget.background (solarized-light-color-theme.json:376; T5)
+on-collapsible = "#657B83"  # foreground (solarized-light-color-theme.json:374; T5)
+error-box = "#EEE8D5"  # no error key in the port: editorWidget.background (SL3)
+dialog-error-frame = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7)
+response-background = "#EEE8D5"  # editorWidget.background (T7)
+popup = "#EEE8D5"  # dropdown.background (solarized-light-color-theme.json:356)
+popup-title = "#B58900"  # list.highlightForeground (solarized-light-color-theme.json:367): the dialog title colour (R2)
+error-box-title = "#586E75"  # design §3.10 error/confirm title (json:345 input.foreground): the title of the error box and the response dialog
+response-frame = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7): the confirm box frame (T7)
+icon-hover = "#EAE0C0"  # list.hoverBackground #DFCA8844 (solarized-light-color-theme.json:365) composited over the sourced dialog fill #EEE8D5 (json:376); the icon picker hover cell
+dialog = "#EEE8D5"  # editorWidget.background (solarized-light-color-theme.json:376): the dialog body (design §3.10)
+on-dialog = "#657B83"  # foreground (solarized-light-color-theme.json:6): the dialog text on the sourced fill
+dialog-tab = "#586E75"  # design §3.10 tabs 100 % (the port sets no tab.activeForeground; its tab.inactiveForeground is #586E75, json:439)
+dialog-tab-inactive = "#586E75"  # tab.inactiveForeground (solarized-light-color-theme.json:439), at 50 % (design §3.10)
+dialog-tab-inactive-alpha = 50  # design §3.10: tabs 100 % / 50 %
+destructive-box = "#DC322F"  # the port's own red, token `invalid` (solarized-light-color-theme.json:39; Q7)
+on-destructive-box = "#FFFFFF"  # VS Code default Color.white (DEC-76 Q3): the port sets no error text colour
+destructive-frame = "#FFFFFF"  # VS Code default white: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-title = "#FFFFFF"  # VS Code default white: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#AC9D57"  # button.background (Solarized VS Code port, solid: alpha stripped): the dialog button
+on-destructive-button = "#FFFFFF"  # button.foreground unset in the port: VS Code default Color.white (DEC-76 Q3)
+destructive-button-focus = "#B58900"  # extensionButton.prominentBackground (solarized-light-color-theme.json:485): the focused button fill
+on-destructive-button-focus = "#FFFFFF"  # extensionButton.prominentForeground unset in the port: VS Code default white (DEC-76 Q3)
+
+[filetype]
+default = "#657B83"
+video = "#D33682"
+image = "#6C71C4"
+python = "#859900"
+archive = "#CB4B16"
+pdf = "#DC322F"
+deb = "#B58900"
+audio = "#2AA198"
+cpp = "#268BD2"
+text = "#586E75"
+model = "#6C71C4"
+executable = "#859900"
+broken-symlink = "#DC322F"
+
+[terminal]
+foreground = "#586E75"
+background = "#FDF6E3"
+black = "#EEE8D5"
+red = "#DC322F"
+green = "#859900"
+yellow = "#B58900"
+blue = "#268BD2"
+magenta = "#D33682"
+cyan = "#2AA198"
+white = "#073642"
+bright-black = "#FDF6E3"
+bright-red = "#CB4B16"
+bright-green = "#93A1A1"
+bright-yellow = "#839496"
+bright-blue = "#657B83"
+bright-magenta = "#6C71C4"
+bright-cyan = "#586E75"
+bright-white = "#002B36"
+
+[syntax]
+foreground = "#073642"
+background = "#FDF6E3"
+gutter-foreground = "#073642"
+cursor-foreground = "#FDF6E3"
+cursor-background = "#586E75"
+cursor-line-background = "#EEE8D5"
+selection-background = "#93A1A1"
+bracket-match-background = "#93A1A1"
+comment = "#657B83"
+string = "#2AA198"
+keyword = "#859900"
+keyword-flow = "#859900"
+number = "#2AA198"
+constant = "#2AA198"
+function = "#268BD2"
+class = "#B58900"
+type = "#B58900"
+builtin-type = "#B58900"
+tag = "#268BD2"
+property = "#268BD2"
+operator = "#859900"
+link = "#6C71C4"
+heading = "#CB4B16"
+marker = "#073642"
