@@ -2,7 +2,8 @@
 
 A layer is the text of every cell and the regions of every widget (see ``tools._layout_layer``); colours are not
 part of it. The sample files sit under a fixed path so that path text in the dialogs is the same in every run.
-Concurrent test runs share that path, so :func:`locked_sample` serialises them with an ``fcntl`` lock.
+Parallel workers and test runs share that path. Rendering only reads the sample, so they use it at the same time:
+:func:`shared_sample` holds a shared ``fcntl`` lock, and the sample is built and removed only while nobody else does.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from tools._layout_matrix import STATE_BY_NAME, State
 
 SIZE = ts.SIZE
 SAMPLE_ROOT = Path(tempfile.gettempdir()) / "nn-layout-sample"  # fixed: /tmp unless TMPDIR is set
-# Kept between runs: deleting a lock file that another run waits on races.
+# Held shared by every user of the sample. Kept between runs: deleting a lock file that another run waits on races.
 LOCK_PATH = SAMPLE_ROOT.with_name(SAMPLE_ROOT.name + ".lock")
 REFERENCE_THEME = "nova-dark"
 # Other themes are compared on this subset (Copy, message box, settings, gear menu). The full matrix took 224.7 s
@@ -157,19 +158,51 @@ def difference(golden: str, actual: str) -> Pinned:
 
 
 @contextmanager
-def locked_sample() -> Iterator[Path]:
-    """Hold the lock, build the sample under :data:`SAMPLE_ROOT`, and remove it when the block ends.
+def _setup_lock() -> Iterator[None]:
+    """Serialise joining and leaving the sample; held only for that, never during a render."""
+    with LOCK_PATH.with_name(LOCK_PATH.name + ".setup").open("w") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield
+
+
+def _try_exclusive(descriptor: int) -> bool:
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
+def _join(descriptor: int) -> None:
+    """Take the shared lock on a complete sample under :data:`SAMPLE_ROOT`; the first user builds it."""
+    ready = SAMPLE_ROOT / "ready"
+    while True:
+        with _setup_lock():
+            if _try_exclusive(descriptor):
+                shutil.rmtree(SAMPLE_ROOT, ignore_errors=True)  # a killed run may have left one behind
+                ts.build_sample(SAMPLE_ROOT)
+                ready.touch()
+            fcntl.flock(descriptor, fcntl.LOCK_SH)  # waits only for ``tools.layout_dump``, one state at most
+            if ready.exists():  # the dump removes the sample, also between the two locks above
+                return
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+
+
+@contextmanager
+def shared_sample() -> Iterator[Path]:
+    """Use the sample under :data:`SAMPLE_ROOT` together with other users; the last one to leave removes it.
 
     Yields:
         The sample directory, the directory the app starts in.
     """
     with LOCK_PATH.open("w") as lock:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        _join(lock.fileno())
         try:
-            shutil.rmtree(SAMPLE_ROOT, ignore_errors=True)
-            yield ts.build_sample(SAMPLE_ROOT)
+            yield SAMPLE_ROOT / "sample"
         finally:
-            shutil.rmtree(SAMPLE_ROOT, ignore_errors=True)
+            with _setup_lock():
+                if _try_exclusive(lock.fileno()):
+                    shutil.rmtree(SAMPLE_ROOT, ignore_errors=True)
 
 
 async def _apply(state: State, app: NovaNavigator, pilot: Pilot[None]) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import os
 from collections.abc import Iterator
@@ -16,6 +17,9 @@ from tools import theme_screenshots as ts
 # The pane header prints the sample path and the pinned hashes were made at /tmp/nova-theme-identity,
 # so the root is that fixed path: built from the separator (not gettempdir) so a TMPDIR cannot move it.
 ROOT = Path(os.sep) / "tmp" / "nova-theme-identity"
+# Parallel workers and test runs share that path, so each render holds this lock. The file is kept: deleting a lock
+# file that another run waits on races.
+LOCK_PATH = ROOT.with_name(ROOT.name + ".lock")
 
 
 @pytest.fixture(autouse=True)
@@ -29,6 +33,8 @@ def _restore_global_config() -> Iterator[None]:
 
 @pytest.mark.parametrize("view", sorted(NOVA_DARK_SVG_SHA256))
 def test_nova_dark_svg_is_byte_identical(view: str, tmp_path: Path) -> None:
-    assert ts.main(["--out", str(tmp_path), "--root", str(ROOT), "--themes", "nova-dark", "--views", view]) == 0
+    with LOCK_PATH.open("w") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        assert ts.main(["--out", str(tmp_path), "--root", str(ROOT), "--themes", "nova-dark", "--views", view]) == 0
     svg = (tmp_path / f"{view}-nova-dark.svg").read_bytes()
     assert hashlib.sha256(svg).hexdigest() == NOVA_DARK_SVG_SHA256[view]

@@ -1036,7 +1036,9 @@ uv run pytest tests/nova_navigator/layout/test_layout_golden.py::test_nova_dark_
 
 Every state is rendered with the real app at 120x40, on a sample directory with fixed names and mtimes.
 The theme comparison renders a reduced set of states for the nine other themes, because the full matrix for all ten themes took over three minutes.
-The sample directory is `nn-layout-sample` in the temporary directory, and a test run holds an `fcntl` lock on `nn-layout-sample.lock` next to it, so two runs wait for each other.
+The sample directory is `nn-layout-sample` in the temporary directory.
+Test workers and runs use it at the same time: each holds a shared `fcntl` lock on `nn-layout-sample.lock` next to it, and the sample is built and removed only while nobody holds it.
+`tools.layout_dump` takes that lock exclusively for one state at a time.
 
 ### What the tests compare
 

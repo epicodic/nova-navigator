@@ -16,7 +16,8 @@ compares the sample and the payload.
 
 The views and the sample are the ones of ``tools.theme_screenshots`` at the head: the same fixed sample path
 (``<tmp>/nn-layout-sample``, with the same fixed names and mtimes), the same isolated config, time zone and working
-directory. Concurrent runs share the sample path, so the run holds the same ``fcntl`` lock as the tests.
+directory. Test runs share the sample path, so each state is built and rendered under an exclusive ``fcntl`` lock on
+the file that the tests lock shared.
 """
 
 from __future__ import annotations
@@ -407,15 +408,15 @@ def write_fixtures(out: Path, root: Path) -> tuple[list[str], list[str]]:
     absent: list[str] = []
     config_dir = Path(tempfile.mkdtemp(prefix="nn-layout-config-"))
     try:
-        with _locked_sample(root) as sample:
-            for state in STATES:
-                try:
+        for state in STATES:
+            try:
+                with _locked_sample(root) as sample:  # per state, so test runs in parallel never wait for the whole dump
                     text = asyncio.run(_render_state(state, sample, config_dir))
-                except ImportError as error:
-                    absent.append(f"{state.name}\tview {state.view!r} absent: {error}")
-                    continue
-                (out / f"{state.name}.txt").write_text(text, encoding="utf-8")
-                written.append(state.name)
+            except ImportError as error:
+                absent.append(f"{state.name}\tview {state.view!r} absent: {error}")
+                continue
+            (out / f"{state.name}.txt").write_text(text, encoding="utf-8")
+            written.append(state.name)
     finally:
         shutil.rmtree(config_dir, ignore_errors=True)
     (out / "absent.txt").write_text("".join(f"{line}\n" for line in absent), encoding="utf-8")
