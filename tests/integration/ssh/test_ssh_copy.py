@@ -14,7 +14,6 @@ Tests cover:
 
 from __future__ import annotations
 
-import asyncio
 import errno
 import os
 import stat
@@ -29,14 +28,13 @@ from nova_navigator.vfs.filesystem import StreamWriterLike
 from nova_navigator.vfs.filesystems import LocalFilesystem
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_widgets import Response
-from tests.integration.conftest import auto_confirm_copy_dialog, auto_confirm_response_dialog, poll_until
+from tests.integration.conftest import auto_confirm_copy_dialog, auto_confirm_response_dialog, poll_until, press_and_wait_for_job
 from tests.integration.ssh.conftest import SshAppCtx, set_ssh_panels, set_ssh_panels_remote_left
 
 _COPY_DIALOG_PATH = "nova_navigator.filemanager.jobs.CopyMoveFilesDialog"
 _RESPONSE_DIALOG_PATH = "nova_navigator.nova_navigator.make_response_dialog"
 
 # Give SSH exec_command (subprocess) time to complete in addition to the copy I/O.
-_COPY_WAIT = 1.5
 
 
 # ---------------------------------------------------------------------------
@@ -207,8 +205,7 @@ async def test_copy_local_to_remote_overwrites_when_confirmed(ssh_app_ctx: SshAp
     p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
     p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.YES))
     with p_copy, p_dec:
-        await ssh_app_ctx.pilot.press("f5")
-        await poll_until(ssh_app_ctx.pilot, lambda: (ssh_app_ctx.remote_dir / "file.txt").read_text() == "new content")
+        await press_and_wait_for_job(ssh_app_ctx.pilot, "f5")
 
     assert (ssh_app_ctx.remote_dir / "file.txt").read_text() == "new content"
 
@@ -237,8 +234,7 @@ async def test_copy_local_to_remote_skips_when_overwrite_declined(ssh_app_ctx: S
     p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
     p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.NO))
     with p_copy, p_dec:
-        await ssh_app_ctx.pilot.press("f5")
-        await ssh_app_ctx.pilot.pause(delay=_COPY_WAIT)
+        await press_and_wait_for_job(ssh_app_ctx.pilot, "f5")
 
     assert (ssh_app_ctx.remote_dir / "file.txt").read_text() == "old content"
 
@@ -284,8 +280,7 @@ async def test_failed_overwrite_on_ssh_restores(ssh_app_ctx: SshAppCtx, monkeypa
     p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
     p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.YES))
     with p_copy, p_dec:
-        await ssh_app_ctx.pilot.press("f5")
-        await asyncio.sleep(_COPY_WAIT)
+        await press_and_wait_for_job(ssh_app_ctx.pilot, "f5")
 
     assert remote.read_bytes() == b"old-content"
     assert remote.stat().st_ino == inode
@@ -318,8 +313,7 @@ async def test_new_remote_file_is_opened_with_the_old_permissions(
     p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
     p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.YES))
     with p_copy, p_dec:
-        await ssh_app_ctx.pilot.press("f5")
-        await asyncio.sleep(_COPY_WAIT)
+        await press_and_wait_for_job(ssh_app_ctx.pilot, "f5")
 
     assert remote.read_bytes() == b"new-content"
     assert sent_modes

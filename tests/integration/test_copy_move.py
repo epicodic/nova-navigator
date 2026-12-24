@@ -20,6 +20,7 @@ from tests.integration.conftest import (
     auto_confirm_copy_dialog,
     auto_confirm_response_dialog,
     poll_until,
+    press_and_wait_for_job,
     set_panels,
 )
 
@@ -147,8 +148,7 @@ async def test_copy_overwrites_existing_file_when_user_confirms(app_ctx: AppCtx)
     p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
     p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.YES))
     with p_copy, p_dec:
-        await app_ctx.pilot.press("f5")
-        await poll_until(app_ctx.pilot, lambda: (app_ctx.dst_dir / "file.txt").read_text() == "new content")
+        await press_and_wait_for_job(app_ctx.pilot, "f5")
 
     assert (app_ctx.dst_dir / "file.txt").read_text() == "new content"
 
@@ -164,8 +164,7 @@ async def test_copy_skips_existing_file_when_user_declines_overwrite(app_ctx: Ap
     p_copy = patch(_COPY_DIALOG_PATH, return_value=auto_confirm_copy_dialog())
     p_dec = patch(_RESPONSE_DIALOG_PATH, return_value=auto_confirm_response_dialog(Response.NO))
     with p_copy, p_dec:
-        await app_ctx.pilot.press("f5")
-        await app_ctx.pilot.pause(delay=0.5)
+        await press_and_wait_for_job(app_ctx.pilot, "f5")
 
     assert (app_ctx.dst_dir / "file.txt").read_text() == "old content"
 
