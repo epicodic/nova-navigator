@@ -37,7 +37,7 @@ import tempfile
 import time
 import zlib
 from collections.abc import Awaitable, Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -336,9 +336,18 @@ def _locked_sample(root: Path) -> Iterator[Path]:
             shutil.rmtree(root, ignore_errors=True)
 
 
+def _isolated_session_state(config_dir: Path) -> AbstractContextManager[object]:
+    """Keep the render away from the user's session state file; the base commit has no session state at all."""
+    try:
+        session_state = importlib.import_module("nova_navigator.session_state")
+    except ImportError:
+        return nullcontext()
+    return mock.patch.object(session_state, "_STATE_FILE", config_dir / "state.toml")
+
+
 @contextmanager
 def _isolated(config_dir: Path, sample: Path) -> Iterator[None]:
-    """Pin what would otherwise make a render depend on the host: config, cwd, time zone, PTY and orphan scan."""
+    """Pin what would make a render depend on the host or change it: config, session state, cwd, time zone, PTY, orphans."""
     previous_cwd = Path.cwd()
     previous_tz = os.environ.get("TZ")
     os.environ["TZ"] = "UTC"  # listing times are formatted in local time
@@ -347,6 +356,7 @@ def _isolated(config_dir: Path, sample: Path) -> Iterator[None]:
     try:
         with (
             mock.patch.object(loader, "_APP_CONFIG_DIR", config_dir),
+            _isolated_session_state(config_dir),
             mock.patch.object(app_module, "find_orphans", list),
             mock.patch.object(terminal_module, "LocalPtyBackend", FakePtyBackend),
         ):

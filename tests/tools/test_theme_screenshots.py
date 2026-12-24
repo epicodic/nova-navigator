@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from nova_navigator import session_state
 from nova_navigator.config import conf_
 from nova_widgets.theme.install import SHIPPED_ORDER
 from tools import theme_screenshots as ts
@@ -111,3 +112,29 @@ async def test_menu_input_view_differs_from_menu(tmp_path: Path) -> None:
     menu_input = await ts.render_view("nova-dark", "menu-input", sample, tmp_path / "config")
     assert menu_input.lstrip().startswith("<svg")
     assert menu_input != menu
+
+
+def _users_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A session state file of a user, whose right panel was last in a folder with ``users-own-file``."""
+    folder = tmp_path / "users-folder"
+    folder.mkdir()
+    (folder / "users-own-file").touch()
+    state_file = tmp_path / "state.toml"
+    state_file.write_text(f'[right]\npath = "{folder}"\n', encoding="utf-8")
+    monkeypatch.setattr(session_state, "_STATE_FILE", state_file)
+    return state_file
+
+
+@pytest.mark.asyncio
+async def test_render_neither_shows_nor_writes_the_users_session_state(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state_file = _users_session(tmp_path, monkeypatch)
+    before = state_file.read_bytes()
+    sample = ts.build_sample(tmp_path / "root")
+
+    svg = await ts.render_view("nova-dark", "main", sample, tmp_path / "config")
+
+    assert "users-own-file" not in svg
+    assert state_file.read_bytes() == before
