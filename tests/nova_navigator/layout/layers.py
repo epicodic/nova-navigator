@@ -45,24 +45,22 @@ def sentence(*parts: str) -> str:
 
 # Causes of the allowed differences (one constant per cause).
 CAUSE_MENU_THEME_ROW = sentence(
-    "story 008 e1276e3 adds the 'Theme...' row to the gear menu: the menu is one row taller (8 -> 9)",
+    "the 'Theme...' row of the gear menu: the menu is one row taller (8 -> 9)",
     "and the background rows below it shift",
 )
-CAUSE_MENU_BEHIND_DIALOG = "story 008 e1276e3 gear menu 'Theme...' row behind the dialog (rows 4-9)"
+CAUSE_MENU_BEHIND_DIALOG = "gear menu 'Theme...' row behind the dialog (rows 4-9)"
 CAUSE_NAME_FIELD_CLASS = sentence(
-    "the name input carries the class dialog-field (story 008 a056939/3f21a78/46503eb);",
+    "the name input carries the class dialog-field of the themes;",
     "class only, geometry unchanged",
 )
 CAUSE_NAME_FIELD_INNER = sentence(
-    "the unfocused name input draws the inner border of the dialog-field look (rows 17-19;",
-    "story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border;",
-    "the input carries class dialog-field",
+    "the unfocused name input draws the inner border of the dialog-field look (rows 17-19)",
+    "instead of 732fa39's tall border; the input carries class dialog-field",
 )
 CAUSE_SETTINGS_SELECTS = sentence(
     "the Select controls of the settings dialog draw the inner border of the dialog-field look",
-    "(story 008 a056939/3f21a78/46503eb) instead of 732fa39's tall border; the 'Theme' row",
-    "(story 008 ee99f48/fa5c1a8) exists, so the box is `height: auto; max-height: 90%` (27 rows, 6-32, was",
-    "60 % = 23 rows) and shows all six rows and OK/Cancel at rest (story 008 ACT18 fix round 1, F1);",
+    "instead of 732fa39's tall border; the 'Theme' row exists, so the box is `height: auto; max-height: 90%`",
+    "(27 rows, 6-32, was 60 % = 23 rows) and shows all six rows and OK/Cancel at rest;",
     "every row below the tabs, the tab bar and the buttons shift by the taller box",
 )
 CAUSE_FOOTER_KEYS = "the main footer offers F1 Help and F3 View, so its last entries move right and 'Ctrl+B Bookmarks' no longer fits (row 39)"
@@ -109,7 +107,7 @@ _NAME_REMOVED = (_NAME_INPUT.format(""),)
 _NAME_ADDED = (_NAME_INPUT.format(" dialog-field"),)
 
 # Nova dark differs from the golden fixtures of 732fa39 (test_layout_golden.py) only in these fixtures, each for a
-# story 008 feature (or a Textual version change, none so far: base and head both pin textual 8.2.8). A fixture
+# feature added since (or a Textual version change, none so far: base and head both pin textual 8.2.8). A fixture
 # listed here must still differ from its golden fixture, and in exactly the rows and region lines pinned in
 # PINNED_DIFFERENCES: the test fails when it stops differing and when it differs anywhere else.
 ALLOWED_DIFFERENCES: dict[str, str] = {

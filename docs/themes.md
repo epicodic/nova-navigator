@@ -1071,7 +1071,7 @@ Regenerate the golden data against the base checkout only, never by running the 
 ### Allowed differences
 
 `ALLOWED_DIFFERENCES` in `tests/nova_navigator/layout/layers.py` maps a state to the cause of its difference from the golden fixture.
-Add an entry only when a feature of this story or a Textual version change explains the difference, and write the cause in the entry.
+Add an entry only when an accepted feature or a Textual version change explains the difference, and write the cause in the entry.
 The cause must cover every difference, and each entry is pinned in `PINNED_DIFFERENCES`: the numbers of the differing rows and the region lines that only one side has.
 A listed fixture must still differ from its golden fixture, and exactly as pinned: `test_allowed_difference_really_differs` fails when the entry is stale or when the fixture differs anywhere else.
 A difference that no feature explains goes to `OTHER_REGRESSIONS` as a strict expected failure, and the marker is removed when the difference is fixed.

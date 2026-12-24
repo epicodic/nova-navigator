@@ -9,6 +9,7 @@ Differences are either allowed with a cause and pinned to exact rows and region 
 from __future__ import annotations
 
 import difflib
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -97,22 +98,51 @@ def test_allowed_difference_really_differs(layers: LayerStore, state: str) -> No
     assert difference(_golden(state), actual) == PINNED_DIFFERENCES[state], "the difference is not the pinned one"
 
 
-# The exact content of the rows that the added keys change; the pins above only name the row numbers.
+# The exact content of what the added keys and menu rows change; the pins above only name the row numbers.
 _FOOTER = " F1  Help   F2  User Menu   F3  View   F4  Edit   F5  Copy   F6  Move   F7  Directory   F8  Delete   Ctrl+F  Filter"
-_GEAR_MENU_END = ("Help", "About", "├", "Quit", "└")
+_FOOTER_TAILS = {"terminal--default": "   ▇▇"}  # the terminal draws this past the last key hint
+_GEAR_MENU = (  # screen rows 1 to 10, columns 0 to 26
+    "┌─────────────────────────┐",
+    "│  ⚙️Settings   Ctrl+F1  │ ",  # one character more: the emoji's variation selector takes no cell of its own
+    "│     Key Bindings…       │",
+    "│     Theme…              │",
+    "├─────────────────────────┤",
+    "│     Help            F1  │",
+    "│  🛈  About               │",
+    "├─────────────────────────┤",
+    "│     Quit        Ctrl+Q  │",
+    "└─────────────────────────┘",
+)
+_GEAR_MENU_WIDTH = 27
+# The states that show the gear menu, on its own or behind a dialog.
+_GEAR_MENU_STATES = ("main--menu-open", "main--menu-highlight", "create-dir--focused", "create-dir--none")
+
+
+def _split_at_column(row: str, column: int) -> tuple[str, str]:
+    """Split the text of a screen row before the character at *column*, counting cells as ``_layout_layer`` does."""
+    drawn = 0
+    for index, char in enumerate(row):
+        if drawn >= column:
+            return row[:index], row[index:]
+        drawn += 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+    return row, ""
 
 
 @pytest.mark.parametrize("state", [*FOOTER_STATES, "main--menu-open", "main--menu-highlight"])
-def test_footer_offers_help_and_view(layers: LayerStore, state: str) -> None:
-    row = dump(layers.get(REFERENCE_THEME, state)).splitlines()[FOOTER_ROW + 1]
-    assert row.partition("|")[2].startswith(_FOOTER)
-
-
-@pytest.mark.parametrize("state", ["main--menu-open", "main--menu-highlight"])
-def test_gear_menu_ends_with_help_about_and_quit(layers: LayerStore, state: str) -> None:
+def test_footer_row_is_exactly_the_one_with_help_and_view(layers: LayerStore, state: str) -> None:
     lines = dump(layers.get(REFERENCE_THEME, state)).splitlines()
-    for row, text in enumerate(_GEAR_MENU_END, start=6):
-        assert text in lines[row + 1][:31], f"row {row}"
+    assert lines[FOOTER_ROW + 1] == f"{FOOTER_ROW:02}|{_FOOTER}{_FOOTER_TAILS.get(state, '')}"
+
+
+@pytest.mark.parametrize("state", _GEAR_MENU_STATES)
+def test_gear_menu_rows_are_exact_and_the_cells_right_of_it_are_the_base_ones(layers: LayerStore, state: str) -> None:
+    actual = dump(layers.get(REFERENCE_THEME, state)).splitlines()
+    golden = _golden(state).splitlines()
+    for row, menu_row in enumerate(_GEAR_MENU, start=1):
+        left, right = _split_at_column(actual[row + 1].partition("|")[2], _GEAR_MENU_WIDTH)
+        assert left == menu_row, f"gear menu row {row}"
+        base_right = _split_at_column(golden[row + 1].partition("|")[2], _GEAR_MENU_WIDTH)[1]
+        assert right == base_right, f"row {row} right of the gear menu"
 
 
 def test_every_allowed_difference_is_pinned() -> None:
