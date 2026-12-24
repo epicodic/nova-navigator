@@ -96,10 +96,28 @@ def test_ci_can_be_called_and_keeps_its_jobs() -> None:
     workflow = _load("ci.yml")
     assert "workflow_call" in workflow[True]
     assert workflow["permissions"] == {"contents": "read"}
-    job = workflow["jobs"]["qa"]
-    assert job["name"] == "qa (${{ matrix.os }}, python ${{ matrix.python }})"
-    assert job["strategy"]["matrix"] == {"os": ["ubuntu-24.04", "ubuntu-26.04"], "python": ["3.12", "3.13", "3.14"]}
-    assert "uv run qa" in [step.get("run") for step in job["steps"]]
+    assert set(workflow["jobs"]) == {"qa", "real-servers"}
+    for name, job in workflow["jobs"].items():
+        assert job["name"] == name + " (${{ matrix.os }}, python ${{ matrix.python }})"
+        assert job["strategy"] == {"fail-fast": False, "matrix": {"os": ["ubuntu-24.04", "ubuntu-26.04"], "python": ["3.12", "3.13", "3.14"]}}
+
+
+def test_ci_jobs_run_side_by_side_and_each_one_can_stop_a_release() -> None:
+    # Without "needs" both jobs start at once, and without "if" none is left out; either failing fails the called workflow.
+    for job in _load("ci.yml")["jobs"].values():
+        assert "needs" not in job
+        assert "if" not in job
+        assert all("if" not in step for step in job["steps"])
+
+
+def test_ci_splits_the_checks_between_its_jobs() -> None:
+    runs = {name: [step["run"] for step in job["steps"] if "run" in step] for name, job in _load("ci.yml")["jobs"].items()}
+    assert runs["qa"][-1] == "uv run qa --no-real-server-tests"
+    assert runs["real-servers"][-3:] == [
+        "uv run python -m tests.real_servers.docker prepare",
+        "uv run qa --only-real-server-tests",
+        "uv run install_check",
+    ]
 
 
 @pytest.mark.parametrize("job", ["preflight", "qa", "build", "verify-testpypi", "github-release"])
@@ -158,7 +176,7 @@ def test_every_job_is_time_limited_and_the_build_uses_no_cache() -> None:
     # A job that calls a reusable workflow cannot set a limit; the called jobs have their own.
     for name, job in _jobs().items():
         assert ("timeout-minutes" in job) != ("uses" in job), name
-    assert _load("ci.yml")["jobs"]["qa"]["timeout-minutes"] == 15
+    assert {name: job["timeout-minutes"] for name, job in _load("ci.yml")["jobs"].items()} == {"qa": 15, "real-servers": 10}
     setup = next(step for step in _steps("build") if "setup-uv" in step.get("uses", ""))
     assert setup["with"] == {"enable-cache": False}
 
