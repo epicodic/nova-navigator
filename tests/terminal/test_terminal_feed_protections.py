@@ -75,3 +75,14 @@ async def test_one_row_view_follows_the_cursor_across_incremental_rebuilds() -> 
         terminal._rebuild_display()
         assert [line.plain.rstrip() for line in terminal._display.lines] == ["first", "second"]
         assert terminal.virtual_size.height == 2
+
+
+@pytest.mark.asyncio
+async def test_no_message_is_lost_when_more_than_one_drain_is_queued() -> None:
+    terminal = Terminal("/bin/bash", backend=FakePtyBackend(), driver=BashDriver())
+    count = terminal_module._RECV_DRAIN_LIMIT * 2
+
+    messages: list[list[object]] = [["stdout", f"{index};"] for index in range(count)]
+    await _receive(terminal, *messages)
+
+    assert "".join(_screen_text(terminal).split()) == "".join(f"{index};" for index in range(count))

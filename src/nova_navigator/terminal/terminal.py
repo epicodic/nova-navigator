@@ -1511,7 +1511,7 @@ class Terminal(ScrollView, can_focus=True):
                 deadline = time.perf_counter() + _FEED_BUDGET_S
                 stdout_fed = False
                 disconnected = False
-                for _ in range(_RECV_DRAIN_LIMIT):
+                for taken in range(1, _RECV_DRAIN_LIMIT + 1):
                     cmd = message[0]
                     if cmd == "setup":
                         self._send_size()
@@ -1537,10 +1537,10 @@ class Terminal(ScrollView, can_focus=True):
                         self._last_budget_yield_at = time.perf_counter()
                         await asyncio.sleep(0)
                         deadline = time.perf_counter() + _FEED_BUDGET_S
-                    try:
-                        message = self.recv_queue.get_nowait()
-                    except asyncio.QueueEmpty:
+                    # Nothing is taken from the queue that this drain does not process.
+                    if taken == _RECV_DRAIN_LIMIT or self.recv_queue.empty():
                         break
+                    message = self.recv_queue.get_nowait()
                 if stdout_fed and not self._draining:
                     self._schedule_rebuild()
                 if disconnected:
