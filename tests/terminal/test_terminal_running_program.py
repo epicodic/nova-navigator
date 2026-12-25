@@ -907,6 +907,8 @@ async def test_a_users_accept_key_that_enters_no_line_by_default_loses_nothing(h
         await _type_ahead_during_a_slow_cd(terminal, home, "cat > ../f", _CTRL_T)
         await _wait_until((home / "f").exists, "cat to start")
         await asyncio.sleep(0.5)
+        # What cat may have read of the restore keys ends no line, so Ctrl+D alone would not end it.
+        await terminal.send("\r")
         await terminal.send(_CTRL_D)
         await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
         assert await _buffer(terminal, home) == "touch "
