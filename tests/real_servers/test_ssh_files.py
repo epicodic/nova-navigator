@@ -54,6 +54,18 @@ async def test_listing_inside_a_hostile_directory(ssh_server: SshServer, connect
 
 
 @pytest.mark.asyncio
+async def test_directory_below_an_unsearchable_one_is_not_empty(ssh_server: SshServer, connect: ConnectFactory, workdir: Callable[[SshServer], str]) -> None:
+    fs = await connect(ssh_server)
+    directory = workdir(ssh_server)
+    ssh_server.run('cd "$1" && mkdir -p locked/inner && touch locked/inner/f && chmod 000 locked', directory)
+    try:
+        with pytest.raises(PermissionError):
+            _ = [vp.name async for vp in VPath(f"{directory}/locked/inner", fs).iterdir()]
+    finally:
+        ssh_server.run('chmod 755 "$1/locked"', directory)
+
+
+@pytest.mark.asyncio
 async def test_a_name_too_long_for_the_server_lists_empty(ssh_server: SshServer, connect: ConnectFactory, workdir: Callable[[SshServer], str]) -> None:
     fs = await connect(ssh_server)
     directory = f"{workdir(ssh_server)}/{'n' * 300}"
