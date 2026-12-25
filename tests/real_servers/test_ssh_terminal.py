@@ -465,6 +465,23 @@ async def test_the_users_zle_line_init_still_runs(gnu_server: SshServer) -> None
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("option", ["ignore_braces", "ignore_close_braces"])
+async def test_the_marker_is_printed_under_the_users_brace_options(gnu_server: SshServer, option: str) -> None:
+    async with _remote(gnu_server, "zsh", extra=f"setopt {option}") as remote:
+        start = time.monotonic()
+        await remote.follow("sub")
+        await remote.follow("")
+        # Without the marker each of these waits for the time limit of 5 s.
+        assert time.monotonic() - start < 4.0
+        await remote.settle()
+        await remote.terminal.send("echo kept")
+        await remote.settle()
+        await remote.follow("sub")
+        await remote.settle()
+        assert await remote.buffer() == "echo kept"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("max_sessions", [2, 3])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 async def test_the_terminal_takes_no_session_of_the_connection(gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:

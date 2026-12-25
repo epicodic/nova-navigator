@@ -232,7 +232,9 @@ class ZshDriver(ShellDriver):
         Both append to what is saved already.  Running the init code again
         keeps the saved text.
         The init line is parsed under the user's options, so it uses no pattern
-        syntax that an option such as ``sh_glob`` changes.  ``read`` and ``print``
+        syntax that an option such as ``sh_glob`` changes.  Every ``}`` that closes a
+        group follows a ``;``, and ``{name}`` redirections are parsed by ``eval`` under
+        ``emulate``: ``ignore_braces`` and ``ignore_close_braces`` change both.  ``read`` and ``print``
         are named as builtins, so that a function or alias of the user's does not
         take their place and lose saved lines.
         A ``preexec`` function reports that a command starts.  The hook reports
@@ -247,27 +249,27 @@ class ZshDriver(ShellDriver):
         if self.prompt_marker:
             marker = (
                 "typeset -gi _nn_fd; "
-                "_nn_line_ready() { zle -F $1; emulate -L zsh; exec {_nn_fd}<&-; _nn_fd=0; "
-                f"if [[ $CONTEXT == start ]]; then builtin printf '{_PROMPT_MARKER}' >/dev/tty; fi }}; zle -N _nn_line_ready; "
-                "_nn_arm() { emulate -L zsh; (( _nn_fd )) || exec {_nn_fd}</dev/null; zle -F -w $_nn_fd _nn_line_ready }; "
+                "_nn_line_ready() { zle -F $1; emulate -L zsh; eval 'exec {_nn_fd}<&-'; _nn_fd=0; "
+                f"if [[ $CONTEXT == start ]]; then builtin printf '{_PROMPT_MARKER}' >/dev/tty; fi; }}; zle -N _nn_line_ready; "
+                "_nn_arm() { emulate -L zsh; (( _nn_fd )) || eval 'exec {_nn_fd}</dev/null'; zle -F -w $_nn_fd _nn_line_ready; }; "
             )
             arm = "; _nn_arm"
         return (
             " setopt HIST_IGNORE_SPACE; "
-            "_nn_insert() { REGION_ACTIVE=0; [[ $KEYMAP == main || $KEYMAP == emacs || $KEYMAP == viins ]] || zle -K main }; "
+            "_nn_insert() { REGION_ACTIVE=0; [[ $KEYMAP == main || $KEYMAP == emacs || $KEYMAP == viins ]] || zle -K main; }; "
             "_nn_stash() { _nn_insert; emulate -L zsh; local x; _nn_line+=$BUFFER; BUFFER=; "
-            'while IFS= builtin read -rz x; do _nn_stack+=("$x"); done }; '
+            'while IFS= builtin read -rz x; do _nn_stack+=("$x"); done; }; '
             "_nn_restore() { _nn_insert; emulate -L zsh; local i; "
             'for ((i=$#_nn_stack; i>0; i--)); do builtin print -rz -- "$_nn_stack[i]"; done; _nn_stack=(); '
-            "LBUFFER+=$_nn_line; _nn_line= }; "
+            "LBUFFER+=$_nn_line; _nn_line=; }; "
             "typeset -ga _nn_stack; : ${_nn_line=}; "
             "zle -N _nn_insert; zle -N _nn_stash; zle -N _nn_restore; "
             "_nn_bind() { emulate -L zsh; local map; for map in $keymaps; do case $map in .safe|isearch|command) continue;; esac; bindkey -M $map "
             "$'\\e[95~' _nn_insert $'\\e[96~' _nn_stash $'\\e[94~' _nn_restore "
-            "$'\\e[93~' vi-history-search-backward $'\\e[92~' send-break; done }; "
-            f"_nn_preexec() {{ {_BUSY_REPORT} }}; preexec_functions+=(_nn_preexec); "
+            "$'\\e[93~' vi-history-search-backward $'\\e[92~' send-break; done; }; "
+            f"_nn_preexec() {{ {_BUSY_REPORT}; }}; preexec_functions+=(_nn_preexec); "
             f"{marker}"
-            f"_nn_precmd() {{ if [[ -o zle ]]; then {self._hook_body()}; else {self._hook_body('noedit')}; fi; _nn_bind{arm} }}; precmd_functions+=(_nn_precmd)\n"
+            f"_nn_precmd() {{ if [[ -o zle ]]; then {self._hook_body()}; else {self._hook_body('noedit')}; fi; _nn_bind{arm}; }}; precmd_functions+=(_nn_precmd)\n"
         )
 
     def quote(self, arg: str) -> str:
