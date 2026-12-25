@@ -8,8 +8,43 @@ or that may not be inspected.
 from __future__ import annotations
 
 import os
+import platform
+import stat
 from collections.abc import Iterator
+from enum import Enum, auto
 from typing import NamedTuple
+
+
+class _Syscalls(NamedTuple):
+    read: int
+    # Calls that wait for one of several files: poll, select and epoll in their variants.
+    polls: frozenset[int]
+
+
+# Numbers of the system calls, which differ between the architectures.
+_SYSCALLS = {
+    "x86_64": _Syscalls(0, frozenset({7, 23, 232, 270, 271, 281, 441})),
+    "aarch64": _Syscalls(63, frozenset({22, 72, 73, 441})),
+}.get(platform.machine())
+
+# The device of /dev/tty, which stands for the controlling terminal of whoever opened it.
+_DEV_TTY = os.makedev(5, 0)
+
+# Kernel functions in which a shell waits for a program or a signal, not for its terminal.
+_BUSY_WCHANS = ("do_wait", "sigsuspend", "do_sigsuspend")
+
+
+class Wait(Enum):
+    """What a sleeping process waits in."""
+
+    TTY_READ = auto()
+    """A read of the terminal."""
+    POLL = auto()
+    """A wait for one of several files, as a line editor does."""
+    OTHER = auto()
+    """Anything else: a program, a pipe, a signal."""
+    UNKNOWN = auto()
+    """The system does not say."""
 
 
 class ProcessStat(NamedTuple):
@@ -81,3 +116,44 @@ def find_process(root: int, reported_pid: int) -> int | None:
 def is_still(pid: int, reported_pid: int) -> bool:
     """True while *pid* is the process that ``find_process`` returned for *reported_pid*."""
     return _innermost_pid(pid) == reported_pid
+
+
+def _wait_from_wchan(path: str) -> Wait:
+    """The coarser answer, for a process whose system call may not be read (Yama ``ptrace_scope`` 2 and 3)."""
+    try:
+        with open(f"{path}/wchan", "rb") as wchan_file:
+            wchan = wchan_file.read().decode("ascii", errors="replace")
+    except OSError:
+        return Wait.UNKNOWN
+    return Wait.OTHER if "pipe" in wchan or wchan.startswith(_BUSY_WCHANS) else Wait.UNKNOWN
+
+
+def waits_in(path: str, tty: int) -> Wait:
+    """Return what the thread at *path* (``/proc/<pid>`` or one of its tasks) waits in.
+
+    Args:
+        path: The ``/proc`` directory of the thread.
+        tty: Device number of the terminal whose reads count as ``Wait.TTY_READ``.
+    """
+    if _SYSCALLS is None:
+        return _wait_from_wchan(path)
+    try:
+        with open(f"{path}/syscall", "rb") as syscall_file:
+            fields = syscall_file.read().split()
+    except PermissionError:
+        return _wait_from_wchan(path)
+    except OSError:
+        return Wait.UNKNOWN
+    if not fields or not fields[0].isdigit():
+        return Wait.OTHER
+    number = int(fields[0])
+    if number in _SYSCALLS.polls:
+        return Wait.POLL
+    if number != _SYSCALLS.read:
+        return Wait.OTHER
+    try:
+        read_from = os.stat(f"{path}/fd/{int(fields[1], 16)}")
+    except OSError:
+        return Wait.UNKNOWN
+    is_tty = stat.S_ISCHR(read_from.st_mode) and read_from.st_rdev in (tty, _DEV_TTY)
+    return Wait.TTY_READ if is_tty else Wait.OTHER

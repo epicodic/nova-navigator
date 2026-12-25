@@ -596,3 +596,93 @@ async def test_a_reported_pid_of_another_process_does_not_decide() -> None:
             assert backend.hidden_write_ready(line_editor=False), pid
             backend._process_chunk(b"\033]7;panel=busy;\007", asyncio.get_running_loop(), queue)
             assert not backend.hidden_write_ready(line_editor=False), pid
+
+
+# ---------------------------------------------------------------------------
+# Programs that a line editor widget starts
+# ---------------------------------------------------------------------------
+
+# A widget on Ctrl+T that captures the output of a program reading the terminal, as fzf's widgets do.
+# The line editor's terminal mode stays, so the program takes one key, without Enter.
+_PICKER = """sh -c ': >started; exec head -c1 </dev/tty >f'"""
+_WIDGETS = {
+    "bash": f"""PS1='pp$ '; _w() {{ local x; x=$({_PICKER}); }}; bind -x '"\\C-t": _w'""",
+    "zsh": f"""PS1='pp$ '; bindkey -e; _w() {{ local x; x=$({_PICKER}); }}; zle -N _w; bindkey '^T' _w""",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_widget_program_with_captured_output_receives_nothing(home: Path, shell: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(terminal_module, "_NAV_WATCHDOG_TIMEOUT", 0.2)
+    async with _real_shell(home, shell, 20, _WIDGETS[shell], zsh_keys="") as (terminal, _pilot):
+        await _send(terminal, "touch ", _CTRL_T)
+        await _wait_until((home / "started").exists, "the program to start")
+        await _processed(terminal)
+        with pytest.raises(TerminalBusyError):
+            await asyncio.wait_for(terminal.run_command("echo INJECTED"), timeout=5)
+        terminal.request_cd(home / "sub")
+        await asyncio.sleep(1)
+        await terminal.send("q")
+        await _wait_until(lambda: terminal.cwd == home / "sub", "the cd")
+        assert (home / "f").read_bytes() == b"q"
+
+
+# Helpers that stay around, as prompt frameworks and completion plugins start them.
+_HELPERS = {
+    "bash": "coproc cat; sleep 100 & exec {fd}< <(sleep 100)",
+    "zsh": "coproc cat; sleep 100 & exec {fd}< <(sleep 100); _h() { :; }; exec {zfd}< <(sleep 100); zle -N _h; zle -F $zfd _h; TMOUT=1; TRAPALRM() { : }",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_long_lived_helpers_do_not_stop_the_following(home: Path, shell: str) -> None:
+    async with _editing_shell(home, shell, "emacs", _HELPERS[shell]) as terminal:
+        for target in (home / "sub", home, home / "sub"):
+            terminal.request_cd(target)
+            await _wait_until(lambda target=target: terminal.cwd == target, "the cd")
+        await asyncio.wait_for(terminal.run_command("true"), timeout=5)
+
+
+# ---------------------------------------------------------------------------
+# The watchdog and builtins that read
+# ---------------------------------------------------------------------------
+
+# The directory change itself asks for 20 keys, with a builtin of the shell.
+_READING_CD = {
+    "bash": """PS1='pp$ '; cd() { builtin cd "$@" && { : >"$HOME/started"; read -n20 x; printf %s "$x" >>"$HOME/f"; }; }""",
+    "zsh": """PS1='pp$ '; chpwd() { : >"$HOME/started"; read -k20 x; print -rn -- "$x" >>"$HOME/f" }""",
+    "zsh-question": """PS1='pp$ '; chpwd() { : >"$HOME/started"; if read -q 'x?sure '; then :; fi; print -rn -- "$x" >>"$HOME/f" }""",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["bash", "zsh", "zsh-question"])
+async def test_the_watchdog_writes_nothing_into_a_reading_builtin(home: Path, case: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(terminal_module, "_NAV_WATCHDOG_TIMEOUT", 0.1)
+    async with _real_shell(home, case.partition("-")[0], 20, _READING_CD[case]) as (terminal, _pilot):
+        terminal.request_cd(home / "sub")
+        await _wait_until((home / "started").exists, "the builtin to start")
+        await asyncio.sleep(1)
+        answer = "n" if case == "zsh-question" else "abcdefghijklmnopqrst"
+        await terminal.send(answer)
+        await _wait_until(lambda: terminal.cwd == home / "sub", "the cd")
+        assert (home / "f").read_text() == answer
+
+
+# The directory change removes the report of the prompt, and leaves the report that a command starts.
+_HOOK_LOSING_CD = {
+    "bash": """PS1='pp$ '; cd() { builtin cd "$@" && PROMPT_COMMAND=; }""",
+    "zsh": """PS1='pp$ '; chpwd() { precmd_functions=(); chpwd() { : } }""",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_the_watchdog_still_repairs_a_lost_hook(home: Path, shell: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(terminal_module, "_NAV_WATCHDOG_TIMEOUT", 0.3)
+    async with _real_shell(home, shell, 20, _HOOK_LOSING_CD[shell]) as (terminal, _pilot):
+        terminal.request_cd(home / "sub")
+        await _wait_until(lambda: terminal.cwd == home / "sub", "the repaired cd")
+        assert terminal._hook_repaired

@@ -37,7 +37,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import NamedTuple
 
-from nova_navigator.terminal.process_state import find_process, is_still, process_stat
+from nova_navigator.terminal.process_state import Wait, find_process, is_still, process_stat, waits_in
 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
@@ -148,7 +148,8 @@ class PtyBackend(ABC):
         Args:
             line_editor: The shell reads its line with a line editor, which takes the terminal out of
                 canonical mode.
-            report_overdue: A hidden line brought no report: do not rely on one having arrived.
+            report_overdue: A hidden line brought no report.  A backend that sees the shell reading
+                its line editor may take that as proof that the report is lost.
         """
         return not self._command_running
 
@@ -454,9 +455,9 @@ class LocalPtyBackend(PtyBackend):
         super().post_after_output(loop, recv_queue, message)
 
     def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
-        """Check the PTY and the shell: it sleeps in the foreground, nothing waits to be read and no command runs.
+        """Check the PTY and the shell: it sleeps in the foreground, waits for its input and nothing is unread.
 
-        With a line editor the terminal must also be out of canonical mode.  A shell that has just taken
+        With a line editor the terminal must also be as that editor sets it.  A shell that has just taken
         a line passes these checks until it acts on the line, so it must also stay asleep, without running
         once, for ``_SETTLE_TIME``.  This call blocks that long when everything else passes.
 
@@ -474,7 +475,8 @@ class LocalPtyBackend(PtyBackend):
         shell = self._inspect(pid)
         if asleep is None or shell is None or not shell.in_the_foreground:
             return False
-        if not self._takes_input(shell, line_editor=line_editor):
+        wait = waits_in(f"/proc/{pid}", shell.tty)
+        if wait is Wait.OTHER or not self._takes_input(shell, wait, line_editor=line_editor):
             return False
         # A shell that waits for its output to be read must not pass for one that waits for input.
         self._read_pending_output()
@@ -482,7 +484,10 @@ class LocalPtyBackend(PtyBackend):
         if self._sleep_of(pid) != asleep:
             return False
         self._read_pending_output()
-        return report_overdue or super().hidden_write_ready(line_editor=line_editor)
+        # A shell seen reading its line editor runs no command, whatever the last report said.
+        if report_overdue and line_editor and wait is not Wait.UNKNOWN:
+            return True
+        return super().hidden_write_ready(line_editor=line_editor)
 
     def shell_may_read_its_line(self) -> bool:
         if not self._nothing_unread():
@@ -521,14 +526,25 @@ class LocalPtyBackend(PtyBackend):
             return None
         return _ReportingShell(pid, state.tty, state.tty == self._slave_device, state.foreground_group, state.process_group == state.foreground_group)
 
-    def _takes_input(self, shell: _ReportingShell, *, line_editor: bool) -> bool:
-        """True if nothing waits to be read on the terminal of *shell* and a line editor left canonical mode."""
+    def _takes_input(self, shell: _ReportingShell, wait: Wait, *, line_editor: bool) -> bool:
+        """True if the terminal of *shell* is as it is while the shell reads a command line.
+
+        A line editor turns canonical mode and echo off.  zsh waits for its editor in ``read``, as its
+        ``read -k`` and ``read -q`` do, but only the editor also turns ``INLCR`` on.
+        """
         try:
             attributes, unread = self._terminal_of(shell)
         except (OSError, termios.error):
             # A shell on another PTY that may not be opened: the other checks have to do.
             return not shell.on_this_pty
-        return not unread and not (line_editor and attributes[3] & termios.ICANON)
+        if unread:
+            return False
+        if not line_editor:
+            return True
+        input_flags, local_flags = attributes[0], attributes[3]
+        if local_flags & (termios.ICANON | termios.ECHO):
+            return False
+        return wait is not Wait.TTY_READ or bool(input_flags & termios.INLCR)
 
     def _terminal_of(self, shell: _ReportingShell) -> tuple[list, int]:
         """Return the attributes of the terminal of *shell* and the bytes it has not read on another PTY."""
