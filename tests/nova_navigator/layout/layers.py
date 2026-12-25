@@ -22,6 +22,7 @@ from textual.pilot import Pilot
 from textual.widgets import Collapsible
 
 from nova_navigator.nova_navigator import NovaNavigator
+from tests._utils.shared_results import shared_result
 from tests.nova_navigator.layout.settings_pins import SETTINGS_PINS
 from tests.nova_navigator.themes.svg_cells import Cell, parse_cells
 from tools import theme_screenshots as ts
@@ -243,9 +244,10 @@ async def render_layer(theme: str, state: State, sample: Path, config_dir: Path)
 
 
 class LayerStore:
-    """Renders each (theme, state) once per session and keeps the layer."""
+    """Renders each (theme, state) once per test run and keeps the layer; the xdist workers share the renders."""
 
-    def __init__(self, sample: Path, config_dir: Path) -> None:
+    def __init__(self, sample: Path, config_dir: Path, renders: Path) -> None:
+        self._renders = renders
         self._sample = sample
         self._config_dir = config_dir
         self._looks: dict[tuple[str, str], Look] = {}
@@ -255,7 +257,11 @@ class LayerStore:
         key = (theme, state_name)
         if key not in self._looks:
             state = STATE_BY_NAME[state_name]
-            self._looks[key] = asyncio.run(render_look(theme, state, self._sample, self._config_dir))
+
+            def render() -> Look:
+                return asyncio.run(render_look(theme, state, self._sample, self._config_dir))
+
+            self._looks[key] = shared_result(self._renders, f"{theme}--{state_name}", render)
         return self._looks[key]
 
     def get(self, theme: str, state_name: str) -> Layer:
