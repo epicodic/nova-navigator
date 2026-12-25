@@ -17,7 +17,7 @@ from paramiko.common import MSG_CHANNEL_CLOSE
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_navigator.vfs.vpath import VPath
 from tests.real_servers.fakes import ConnectFactory
-from tests.real_servers.ssh import SshServer, limited_ssh_server, sftp_only_ssh_server
+from tests.real_servers.ssh import SshServer, audited_ssh_server, limited_ssh_server, sftp_only_ssh_server
 
 pytestmark = [pytest.mark.real_server, pytest.mark.integration, pytest.mark.ssh]
 
@@ -51,6 +51,26 @@ async def test_listing_inside_a_hostile_directory(ssh_server: SshServer, connect
     _touch(ssh_server, directory, ["inner"])
     names = [vp.name async for vp in VPath(directory, fs).iterdir()]
     assert names == ["inner"]
+
+
+@pytest.mark.asyncio
+async def test_a_name_too_long_for_the_server_lists_empty(ssh_server: SshServer, connect: ConnectFactory, workdir: Callable[[SshServer], str]) -> None:
+    fs = await connect(ssh_server)
+    directory = f"{workdir(ssh_server)}/{'n' * 300}"
+
+    assert [vp.name async for vp in VPath(directory, fs).iterdir()] == []
+
+
+@pytest.mark.asyncio
+async def test_output_after_the_listing_does_not_turn_the_connection_to_sftp(connect: ConnectFactory, workdir: Callable[[SshServer], str]) -> None:
+    server = audited_ssh_server()
+    base = workdir(server)
+    server.run('echo x > "$1/here" && mkdir "$1/empty"', base)
+    fs = await connect(server)
+
+    assert sorted([vp.name async for vp in VPath(base, fs).iterdir()]) == ["empty", "here"]
+    assert [vp.name async for vp in VPath(f"{base}/empty", fs).iterdir()] == []
+    assert not fs._listing_via_sftp
 
 
 @pytest.mark.asyncio

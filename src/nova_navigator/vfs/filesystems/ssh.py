@@ -180,7 +180,9 @@ class _CommandRun:
 
     def answer(self) -> bytes | None:
         """The records of a listing or probe script, ``None`` when it did not come to its end (see ``_END_MARK``)."""
-        return self.stdout.removesuffix(_END_MARK) if self.stdout.endswith(_END_MARK) else None
+        # What follows the mark is not the script's: a forced command or an audit wrapper may print after it.
+        records, mark, _ = self.stdout.rpartition(_END_MARK)
+        return records if mark else None
 
 
 _DANGLING_LINK_ERRORS = ("no such file or directory", "too many levels of symbolic links")
@@ -1478,13 +1480,18 @@ class SSHFilesystem(Filesystem):
 
         The shell's test is false for every failure to look, such as a directory below one that may not be searched.
         """
-        try:
-            with _stream_errors(), self._sftp_lock:
+        with _stream_errors(), self._sftp_lock:
+            try:
                 attrs = self._sftp_client.stat(os.fsencode(path))
-        except FileNotFoundError:
-            return
-        except PermissionError as exc:
-            raise PermissionError(13, "Permission denied", path) from exc
+            except FileNotFoundError:
+                return
+            except PermissionError as exc:
+                raise PermissionError(13, "Permission denied", path) from exc
+            except OSError:
+                # The server could not look either (a name of more than 255 bytes, say), which contradicts nothing.
+                # On a lost connection the next request fails too.
+                self._sftp_client.stat(b"/")
+                return
         if attrs.st_mode is None or stat.S_ISDIR(attrs.st_mode):
             raise OSError(errno.EIO, "Cannot enter the directory", path)
 

@@ -153,6 +153,23 @@ def sftp_only_ssh_server() -> SshServer:
     return _further_server("gnu-sftp-only", "-o ForceCommand=/usr/lib/openssh/sftp-server")
 
 
+_AUDIT_WRAPPER = "/home/nova/audit-wrapper"
+_AUDIT_SCRIPT = b"""#!/bin/sh
+sh -c "$SSH_ORIGINAL_COMMAND"
+status=$?
+echo "session recorded"
+exit $status
+"""
+
+
+@functools.cache
+def audited_ssh_server() -> SshServer:
+    """Start a gnu server whose forced command runs what was asked for and then prints a line of its own."""
+    server = _further_server("gnu-audited", f"-o ForceCommand={_AUDIT_WRAPPER}")
+    server.run('cat > "$1" && chmod 755 "$1"', _AUDIT_WRAPPER, input=_AUDIT_SCRIPT)
+    return server
+
+
 def _further_server(alias: str, options: str) -> SshServer:
     """A gnu server beside the two flavours; *alias* is its own name on their network."""
     setup = _setup()

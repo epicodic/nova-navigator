@@ -593,6 +593,53 @@ def test_dir_stat_connection_lost_during_the_probe_is_oserror_and_does_not_switc
     assert fs._listing_via_sftp is False
 
 
+def test_dir_stat_ignores_what_is_printed_after_the_end_mark() -> None:
+    """A forced command or an audit wrapper runs the script and then prints something of its own."""
+    fs, mock_ssh, _ = _make_fs()
+    mock_ssh.exec_command.return_value = _exec_result(_stat_record("x") + _END_MARK + b"session recorded\n", ran=False)
+    assert list(fs._dir_stat("/d", follow_symlinks=False)) == ["x"]
+    assert fs._listing_via_sftp is False
+    assert mock_ssh.exec_command.call_count == 1  # no probe
+
+
+# ── the shell finds no directory ──────────────────────────────────────────────
+
+
+def test_dir_stat_below_an_unsearchable_directory_raises_permission_error() -> None:
+    fs, mock_ssh, mock_sftp = _make_fs()
+    mock_sftp.stat.side_effect = PermissionError(13, "Permission denied")
+    _set_exec_error(mock_ssh, exit_code=121, stderr_text="")
+    with pytest.raises(PermissionError):
+        fs._dir_stat("/locked/inner", follow_symlinks=False)
+    assert ("/locked/inner", False) not in fs._stat_cache
+
+
+def test_dir_stat_is_empty_when_the_server_cannot_look_at_the_path() -> None:
+    """OpenSSH answers "Bad message" for a name of more than 255 bytes; that does not contradict the shell."""
+    fs, mock_ssh, mock_sftp = _make_fs()
+    mock_sftp.stat.side_effect = [OSError("Bad message"), MagicMock()]  # the session still answers
+    _set_exec_error(mock_ssh, exit_code=121, stderr_text="")
+    assert fs._dir_stat("/" + "n" * 300, follow_symlinks=False) == {}
+
+
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [
+        (OSError("Socket is closed"), "Socket is closed"),
+        (EOFError(), "SSH connection lost"),
+        (paramiko.SSHException("Server connection dropped"), "Server connection dropped"),
+    ],
+    ids=["closed-channel", "end-of-stream", "dropped"],
+)
+def test_dir_stat_connection_lost_while_confirming_is_oserror_and_not_cached(error: Exception, message: str) -> None:
+    fs, mock_ssh, mock_sftp = _make_fs()
+    mock_sftp.stat.side_effect = error  # every request fails from now on
+    _set_exec_error(mock_ssh, exit_code=121, stderr_text="")
+    with pytest.raises(OSError, match=message):
+        fs._dir_stat("/d", follow_symlinks=False)
+    assert ("/d", False) not in fs._stat_cache
+
+
 # ── stat ──────────────────────────────────────────────────────────────────────
 
 
