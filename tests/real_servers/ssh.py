@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import functools
 import secrets
 import shutil
 import socket
+import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -16,7 +18,7 @@ from typing import Literal
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tests.real_servers.docker import ServerUnavailable, build_image, run_docker, start_once
+from tests.real_servers.docker import CALL_TIMEOUT, DOCKER_COMMAND, DOCKER_ENV, ServerUnavailable, build_image, run_docker, start_once
 
 LOOPBACK = "127.0.0.1"
 FLAVOURS: tuple[Literal["gnu", "busybox"], ...] = ("gnu", "busybox")
@@ -46,6 +48,11 @@ class SshServer:
         """Run *script* as the server user; used to arrange and verify files on the server."""
         return run_docker("exec", "-i", "-u", "nova", self.container, "sh", "-c", script, "sh", *args, input=input)
 
+    def log(self) -> str:
+        """What sshd has logged so far."""
+        result = subprocess.run([DOCKER_COMMAND, "logs", self.container], capture_output=True, env=DOCKER_ENV, check=True, timeout=CALL_TIMEOUT)
+        return (result.stdout + result.stderr).decode(errors="replace")
+
 
 def _published_port(container: str) -> int:
     lines = run_docker("port", container, "22/tcp").decode().splitlines()
@@ -68,7 +75,7 @@ def _wait_for_banner(container: str, port: int) -> None:
     raise ServerUnavailable(f"sshd in {container} did not greet within {READY_DEADLINE:g} s: {logs[-500:]}")
 
 
-def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, public_key: str) -> SshServer:
+def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, public_key: str, extra_options: str = "") -> SshServer:
     build_image(flavour)
     container = f"nova-rs-{flavour}-{secrets.token_hex(4)}"
     run_docker(
@@ -86,7 +93,7 @@ def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, pub
         f"nova-rs-{flavour}",
         "sh",
         "-c",
-        f"ssh-keygen -A && exec timeout 1800 /usr/sbin/sshd -D -e {SSHD_OPTIONS_BY_FLAVOUR[flavour]}",
+        f"ssh-keygen -A && exec timeout 1800 /usr/sbin/sshd -D -e {SSHD_OPTIONS_BY_FLAVOUR[flavour]} {extra_options}",
     )
     atexit.register(_remove_container, container)
     password = secrets.token_urlsafe(16)
@@ -107,9 +114,16 @@ def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, pub
     return SshServer(flavour=flavour, container=container, port=port, alias=flavour, password=password, identity=identity)
 
 
+@dataclass(frozen=True)
+class _Setup:
+    network: str
+    identity: Path
+    public_key: str
+
+
 @start_once
-def ssh_servers() -> dict[str, SshServer]:
-    """Start the gnu and busybox servers on one network, once per process; everything is removed at exit."""
+def _setup() -> _Setup:
+    """Create the key pair and the network, once per process; both are removed at exit."""
     workdir = Path(tempfile.mkdtemp(prefix="nova-rs-keys-"))
     atexit.register(shutil.rmtree, workdir, True)
     identity = workdir / "id_ed25519"
@@ -122,7 +136,21 @@ def ssh_servers() -> dict[str, SshServer]:
     run_docker("network", "create", network)
     # atexit runs last-in first-out: containers are removed before the network they are attached to.
     atexit.register(_remove_network, network)
-    return {flavour: _start(flavour, network, identity, public_key) for flavour in FLAVOURS}
+    return _Setup(network, identity, public_key)
+
+
+@start_once
+def ssh_servers() -> dict[str, SshServer]:
+    """Start the gnu and busybox servers on one network, once per process; everything is removed at exit."""
+    setup = _setup()
+    return {flavour: _start(flavour, setup.network, setup.identity, setup.public_key) for flavour in FLAVOURS}
+
+
+@functools.cache
+def limited_ssh_server(max_sessions: int) -> SshServer:
+    """Start a gnu server that allows *max_sessions* sessions per connection, once per process."""
+    setup = _setup()
+    return _start("gnu", setup.network, setup.identity, setup.public_key, f"-o MaxSessions={max_sessions}")
 
 
 def _remove_container(name: str) -> None:

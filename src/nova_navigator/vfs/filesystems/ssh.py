@@ -1391,6 +1391,9 @@ class SSHFilesystem(Filesystem):
             stderr_output = stderr.read().decode("utf-8", "replace")
             _logger.debug("stderr: %s", stderr_output)
             exit_code = stdout.channel.recv_exit_status()
+            # Left to the server's close, the answer to it can follow the request for the next session,
+            # which a server with few sessions per connection then refuses.
+            stdout.channel.close()
         except paramiko.SSHException as exc:
             raise OSError(str(exc)) from exc
         return _CommandRun(output, stderr_output, exit_code)

@@ -14,7 +14,7 @@ import pytest
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_navigator.vfs.vpath import VPath
 from tests.real_servers.fakes import ConnectFactory
-from tests.real_servers.ssh import SshServer
+from tests.real_servers.ssh import SshServer, limited_ssh_server
 
 pytestmark = [pytest.mark.real_server, pytest.mark.integration, pytest.mark.ssh]
 
@@ -174,3 +174,20 @@ async def test_copy_within_one_connection(ssh_server: SshServer, connect: Connec
 
     _run_all(copy_job)
     ssh_server.run('cmp -- "$1" "$2"', f"{directory}/src", f"{directory}/dst")
+
+
+@pytest.mark.asyncio
+async def test_listings_reuse_the_session_beside_an_open_terminal(connect: ConnectFactory, ssh_pair: dict[str, SshServer]) -> None:
+    del ssh_pair  # builds the image of the limited server
+    server = limited_ssh_server(3)
+    fs = await connect(server)
+    transport = fs._ssh_client.get_transport()
+    assert transport is not None
+    terminal = transport.open_session()  # with the SFTP session this leaves one for the listing command
+    try:
+        for _ in range(20):
+            fs.refresh()
+            assert [vp.name async for vp in VPath("/etc", fs).iterdir()]
+        assert not fs._listing_via_sftp
+    finally:
+        terminal.close()
