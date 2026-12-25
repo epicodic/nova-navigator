@@ -102,7 +102,7 @@
 - In `sh`, `dash`, `ash` and other shells than bash and zsh, a `read` that you entered while a command was still running can receive the folder change or the command from the menu.
   In an SSH terminal with such a shell, this also happens to programs such as `cat` or `ssh`, also when you press Enter just after a command ended and before its new prompt has arrived.
 - In an SSH terminal with bash or zsh, a folder change or command can type into a program that you started if the server needs more than about 0.1 s to start a line that you typed ahead.
-- In an SSH terminal with bash or zsh, a folder change or command waits 5 s when a prompt theme or setting removes the marker that the terminal prints with the prompt, or when the server never answers the terminal's requests.
+- In an SSH terminal with bash or zsh, a folder change or command waits 5 s when a prompt theme or setting removes the marker that the terminal prints with the prompt, when a zsh prompt hook added after the terminal's asks with `vared`, or when the server never answers the terminal's requests.
   A command from the menu is refused as busy meanwhile.
   A prompt or a program that needs longer than that can receive the typed text, as can a question that a prompt hook asks for more than 5 s.
 - Over SSH, a shell that cannot report that a command starts, which is bash older than 4.4 or a setup that clears `PS0`, gets the folder change or command typed into a program that you typed ahead.
@@ -113,6 +113,7 @@
 - A command from the menu is refused as busy when the prompt takes more than about a second to appear, or over an SSH link with a round trip above about 0.85 s.
 - After an Enter that runs no line, such as one that accepts an entry in zsh's completion menu or ends a bash vi `/` search, a command from the menu is refused as busy and folder changes wait until you run or cancel the line.
 - An SSH server that allows only two sessions per connection (`MaxSessions 2`) leaves none for further commands: directories are listed through SFTP, and background commands from the menu fail.
+  With `MaxSessions 3`, two folders listed at the same time can switch the connection to SFTP listing too.
 - In an SSH terminal with bash, if you export `PS1`, a zsh that you start there without a prompt of its own shows `${_nn_mark-}` in its prompt.
 - In bash and zsh, a line that you enter while a folder change is still running (a slow `cd` function or `chpwd` hook), or while a command started from the menu runs without reading it, runs without the text that was on the command line before, which comes back afterwards.
   In vi mode, Escape followed by `a`, `h`, `v`, `z`, `#` or `?` during such a folder change counts as entering a line, as does a `v` or `#` typed at any time after an Escape, so a line entered just after it can run without that text too.

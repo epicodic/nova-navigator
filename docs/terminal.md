@@ -177,6 +177,7 @@ Nothing ends the shell when Nova Navigator itself crashes or is killed; it only 
 **ZshDriver** — installs a precmd hook via `precmd_functions+=(_nn_precmd)` and the start report via `preexec_functions+=(_nn_preexec)`.
 The hook emits an OSC 7 CWD sequence, with `noedit` after `unsetopt zle`.
 The init code also installs the widgets and private key bindings for hidden writes.
+The init line is read under the user's options: every closing brace of a group follows a `;`, and `{name}` redirections go through `eval` after `emulate`, because `ignore_braces` and `ignore_close_braces` change both.
 
 **BashDriver** — installs a precmd hook via `PROMPT_COMMAND`.
 The hook appends the start report to `PS0`, and appends it again when something has set `PS0` since.
@@ -755,6 +756,8 @@ An entered line (a line end outside a bracketed paste), a report and a start rep
 
 The request is a channel request of type `keepalive@openssh.com` on the shell's own channel, with "want reply".
 It takes no session of the connection (`MaxSessions`), and neither OpenSSH nor the application logs it.
+The terminal itself and the SFTP session hold one session each, so `MaxSessions 3` leaves one for listings and commands.
+Two listings at once, such as those of both panels, then find none free for the second; when the first takes longer than the pauses before it is asked again (0.25 s together), the connection switches to SFTP listing for good.
 It does nothing: RFC 4254 (5.4) has a server answer a request it does not know with a failure, and the failure is the answer.
 The name is the one OpenSSH uses for its own sign-of-life requests, so that gateways are likely to know it.
 The server handles it behind the input that was written before it.
@@ -779,10 +782,11 @@ The hook appends the reference again when something has set `PS1` since, and tak
 zsh prints the marker from a widget that the line editor calls once it waits for input.
 The hook registers it at every prompt with `zle -F` on a descriptor of `/dev/null`, which is always readable.
 It is none of the user's `zle-line-init` widgets, so their result and order do not matter to it, and they run and fail as they would without the terminal.
+A precmd hook that runs after the terminal's and calls `vared` starts the line editor first: the widget is called for that question, prints nothing and is gone, so the prompt gets no marker.
 Only a backend with `needs_prompt_marker` gets this code, so the local init line is unchanged.
 
 When no marker comes, the prompt counts as drawn 5 s after the report (or after the entered line).
-This happens when something sets `PS1` after the terminal's hook at every prompt, turns `promptvars` off, redefines the zsh marker widget, or after `unsetopt zle`.
+This happens when something sets `PS1` after the terminal's hook at every prompt, turns `promptvars` off, redefines the zsh marker widget, asks with `vared` in a later precmd hook, or after `unsetopt zle`.
 `run_command()` waits only one second, so it reports a busy terminal during those 5 s.
 
 `sh`, dash, ash and other shells have no start report and no marker, and are written to as soon as they report.
