@@ -37,7 +37,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import NamedTuple
 
-from nova_navigator.terminal.process_state import Wait, find_process, is_still, process_stat, reads_of_terminal, waits_in
+from nova_navigator.terminal.process_state import Wait, find_process, is_still, process_stat, waits_in
 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
@@ -153,21 +153,10 @@ class PtyBackend(ABC):
         """
         return not self._command_running
 
-    def program_reads_input(self) -> bool:
-        """True when a program, or a builtin of the shell, is seen waiting to read the terminal.
-
-        Input held back for a restore then goes on: it is an answer to that program.  A backend that
-        cannot tell says False.
-        """
-        return False
-
-    def private_input_expected(self) -> bool:
-        """True when a program is there that must get only what is typed from now on, and gets it at once.
-
-        This is a question without echo, or one answered key by key, such as a password prompt or an
-        editor.  Input held for a restore stays held.  A backend that cannot tell says False.
-        """
-        return False
+    @property
+    def command_running(self) -> bool:
+        """True while the last report of the hook says that the shell runs a command."""
+        return self._command_running
 
     def post_after_output(
         self,
@@ -309,7 +298,6 @@ class _ReportingShell(NamedTuple):
     tty: int
     # False for a shell that runs on a PTY of its own, behind a program on this one.
     on_this_pty: bool
-    foreground_group: int
     in_the_foreground: bool
 
 
@@ -498,41 +486,6 @@ class LocalPtyBackend(PtyBackend):
             return True
         return super().hidden_write_ready(line_editor=line_editor)
 
-    def program_reads_input(self) -> bool:
-        shell = self._reporting_shell()
-        return shell is not None and self._seen_reading(shell) and not self.private_input_expected()
-
-    def private_input_expected(self) -> bool:
-        """True for a foreground program that is not the shell, with echo or canonical mode off.
-
-        The program itself is not inspected, so this also holds for one whose ``/proc`` entry may not be
-        read, such as ``sudo``, and for any way of waiting.  A builtin of the shell counts when it is seen
-        reading with echo off.
-        """
-        shell = self._reporting_shell()
-        if shell is None:
-            return False
-        try:
-            local_flags = self._terminal_of(shell)[0][3]
-        except (OSError, termios.error):
-            return False
-        hidden = not local_flags & termios.ECHO
-        if not shell.in_the_foreground:
-            return hidden or not local_flags & termios.ICANON
-        return hidden and self._seen_reading(shell)
-
-    def _reporting_shell(self) -> _ReportingShell | None:
-        if self._p_out is None or self._p_out.closed or self._pid <= 0:
-            return None
-        pid = self._shell_process()
-        return None if pid is None else self._inspect(pid)
-
-    def _seen_reading(self, shell: _ReportingShell) -> bool:
-        """True if a foreground process is blocked in a read of the terminal of *shell*, its editor apart."""
-        readers = reads_of_terminal(self._pid, shell.tty, shell.foreground_group)
-        # The line editor of zsh reads the terminal too.
-        return any(reader != shell.pid or not self._takes_input(shell, line_editor=True) for reader in readers)
-
     def _shell_process(self) -> int | None:
         """Return the process of the reporting shell, None when it is not below this PTY.
 
@@ -558,7 +511,7 @@ class LocalPtyBackend(PtyBackend):
         state = process_stat(pid)
         if state is None or not state.tty:
             return None
-        return _ReportingShell(pid, state.tty, state.tty == self._slave_device, state.foreground_group, state.process_group == state.foreground_group)
+        return _ReportingShell(pid, state.tty, state.tty == self._slave_device, state.process_group == state.foreground_group)
 
     def _takes_input(self, shell: _ReportingShell, *, line_editor: bool) -> bool:
         """True if the terminal of *shell* is as it is while the shell reads a command line.
