@@ -26,6 +26,7 @@ Each layer is unaware of the layers above it.
 nova_navigator/terminal/
 ├── __init__.py          # Public API re-exports
 ├── pty_backend.py       # PtyBackend ABC + LocalPtyBackend
+├── process_state.py     # What /proc says about the local shell and its programs
 ├── ssh_pty_backend.py   # SshPtyBackend (paramiko-based)
 ├── local_shell.py       # resolve_local_shell(): the local shell from $SHELL, the login shell or /bin/sh
 ├── shell_driver.py      # ShellDriver ABC + ZshDriver, BashDriver, FallbackDriver, detect_driver()
@@ -69,7 +70,7 @@ It manages the lifecycle of a shell process and provides byte-level I/O.
 | `detach_readers()` | Remove reader callbacks |
 | `post_after_output(loop, recv_queue, message)` | Queue *message* behind the output the shell has emitted so far (see [Reports older than user input](#reports-older-than-user-input)) |
 | `hidden_write_ready(line_editor, report_overdue)` | Whether hidden text may be written now (see [Readiness check](#readiness-check)) |
-| `shell_may_read_its_line()` | Whether input now can still only reach the shell's command line |
+| `program_reads_input()` | Whether a program is seen waiting to read the terminal (see [Input held for a restore](#input-held-for-a-restore)) |
 | `teardown()` | Terminate the process and close all file descriptors |
 | `supports_precmd` | Property — True if this backend delivers precmd CWD notifications (always True) |
 
@@ -297,9 +298,9 @@ Runs that Rich would not record are omitted.
 | `_NAV_DEFERRALS_BEFORE_SHOWING` | `2` | Watchdog intervals without a ready shell after which the output of a hidden line is shown |
 | `_WRITE_RETRY_MIN`, `_WRITE_RETRY_MAX` | `0.01`, `0.2` | Seconds between tries of a waiting hidden write, doubling |
 | `_RUN_COMMAND_WAIT` | `1.0` | Seconds `run_command()` waits for the shell to read its line |
-| `_RESTORE_INPUT_WAIT` | `10.0` | Longest time user input waits for a restore that has to go first |
-| `_RESTORE_OFF_THE_WAY` | `0.1` | Seconds the shell must be off its way to the restore before held input goes on |
-| `_INTERRUPT_KEYS` | Ctrl+C, Ctrl+Z, Ctrl+\ | Input that never waits for a restore |
+| `_SEND_WAIT` | `1.0` | Seconds `send()` waits, at most, for held input to be written |
+| `_READER_SETTLE` | `0.05` | Seconds a program must be seen reading the terminal before held input goes to it |
+| `_INTERRUPT_KEYS` | Ctrl+C, Ctrl+Z, Ctrl+\ | Input that is never held for a restore |
 
 ### Lifecycle
 
@@ -690,38 +691,94 @@ See [Giving up on an unreachable target](#giving-up-on-an-unreachable-target) fo
 
 ### Readiness check
 
-Hidden text (a `cd`, the setup line sent again, the line of `run_command()`, the set-aside and restore keys) is written only when the shell said it is at its prompt and the backend confirms it at that moment.
-It is never written into a program the user started.
+Hidden text is a `cd`, the setup line sent again, the line of `run_command()`, and the set-aside and restore keys.
+It is written only when the shell said it is at its prompt and the backend confirms it at that moment.
+The aim is that it never reaches a program the user started; [the remaining windows](#where-hidden-text-can-still-reach-a-program) are listed below.
 
 `PtyBackend.hidden_write_ready(line_editor=..., report_overdue=...)` answers for the moment of the call.
 A False answer is asked again later, so a backend may start a check in one call and answer it in a later one.
 The base answer only refuses while the last report says that a command runs.
 
-`LocalPtyBackend` also checks the PTY and the shell, in this order:
+`LocalPtyBackend` also inspects the PTY and the shell:
 
 1. No input waits to be read on the terminal (`FIONREAD` on the slave, which is opened for this check only, with `O_NOCTTY`).
    The slave is polled first, which takes in what was written and is still on its way through the kernel.
    In canonical mode only complete lines count.
-2. The shell that reported (`pid=`) sleeps, and does not run once during the next 2 ms (`/proc/<pid>/status`).
-   A shell that has just taken a line passes the other checks until it acts on it.
-   The call blocks the event loop for these 2 ms, only when all other checks pass.
-3. With a line editor, the terminal is out of canonical mode.
-4. The foreground process group is the shell's.
+2. The reporting shell (`pid=`) sleeps, is in the foreground of its terminal, and does not run once during the next 2 ms.
+3. The shell waits for input: in a read of its terminal or in `poll`, `select` or `epoll` (`/proc/<pid>/syscall`).
+   A shell that waits for a program, a signal or a pipe is not ready.
+   This covers a program started by a line editor widget, also one whose output the widget captures (as fzf's widgets do), although that program runs in the shell's process group without a start report.
+   Helpers that run beside the shell (coprocesses, background jobs, prompt workers) do not matter.
+4. With a line editor, the terminal is as the editor sets it: canonical mode and echo are off.
+   zsh waits for its editor in a read, like its builtins `read -k` and `read -q`, so then `INLCR` must also be on, which only the editor does.
 5. The output still in the PTY is read, and no start report is in it.
 
-The terminal adds that no key is still in `send_queue`.
+The call blocks the event loop for the 2 ms, only when checks 1 to 4 pass.
+The other checks take about 0.2 ms together.
+
+The terminal adds that no key is still in `send_queue` or held for a restore.
+
+With `report_overdue` (the watchdog, after a `cd` that brought no report), a shell that passes checks 1 to 4 with a line editor counts as ready even though the last report said that a command runs: the report that ended it is lost.
+Time alone never overrides a start report.
+
+#### The reporting shell
+
+`$$` names the shell's process, which need not be the process started on the PTY.
+An rc file can start a second shell through `script`, or in a new PID namespace.
+The backend therefore looks for the process that calls itself by the reported number among the started process and its descendants (`NSpid` in `/proc/<pid>/status`).
+It looks once per reported number.
+
+A shell found on a PTY of its own is checked like any other: its terminal is opened through `/proc/<pid>/fd/0`.
+The terminal on this side must then only have no unread input.
+
+A shell that is not found is decided by the reports alone, the start report included.
+This is a shell that no descendant of the started process is, such as one in a container run by a daemon.
+It is also the answer when two descendants use the same number.
+A tmux or screen started from an rc file swallows the reports, so such a shell is a [plain terminal](#startup-bootstrap).
+
+#### Waiting writes
 
 A waiting write is tried again after 10 ms, doubling to 200 ms; nothing is given up.
 
 - A `cd` waits for the shell's report of the prompt.
   When a command starts meanwhile, the next report starts it again.
   A report that arrives while a `cd` waits ends a command of the user, unless it reports the target.
-- A restore waits likewise.
-  Input typed meanwhile is held back and written after the restored text, while the shell is on its way to read its line.
-  `shell_may_read_its_line()` tells that; it makes the same checks without conditions 2 and 3.
-  Ctrl+C, Ctrl+Z and Ctrl+\ are not held, and neither is input for a shell that has not been on its way for 100 ms; the line then stays set aside until the next prompt.
-  Input is held for at most ten seconds.
-- `run_command()` waits for up to one second and then raises `TerminalBusyError`.
+- A restore waits likewise, and [input typed meanwhile](#input-held-for-a-restore) waits behind it.
+- `run_command()` waits for up to one second and then raises `TerminalBusyError`, saying that the shell is not at its prompt yet.
+
+#### Input held for a restore
+
+While a restore is due, user input is held and written after the restored text.
+Otherwise a line typed during a slow prompt or a slow precmd hook would run without the part that was set aside.
+There is no time limit; the input is let go when one of these happens:
+
+- the shell reads its line: the restore goes first;
+- a program, or a builtin of the shell, is seen reading the terminal for 50 ms (`program_reads_input()`): the input is its answer, and the line stays set aside until the next prompt;
+- Ctrl+C, Ctrl+Z or Ctrl+\ is typed: the key is written at once, the held input is dropped as the terminal driver drops typed input then, and the line stays set aside until the next prompt.
+
+Resizes and mouse reports are never held.
+`send()` returns after one second at the latest; the input stays held.
+
+A program that waits for keys with `poll` or `select` instead of a read is not seen.
+The keys for it stay held until the shell reaches its prompt or Ctrl+C is typed.
+
+#### Where hidden text can still reach a program
+
+For a local bash or zsh:
+
+- Between the line editor taking the last byte of a line submitted by a key and leaving raw mode: microseconds, and a panel change must fall exactly there.
+- A builtin that reads a whole line through readline or the zsh line editor, started from the command line or from a hook without a start report: `read -e` in bash, `vared` and `select` in zsh.
+- A widget (bash `bind -x`, zsh `zle`) or a `zle -F` handler that reads the terminal itself looks like the line editor in bash `read -e`, and one that only waits in `poll` or `select` looks like it in both shells.
+- A shell behind `script` or the like: a start report that the program in between has not passed on yet.
+- A shell that is not found (see above): only the reports protect it, so a line typed ahead and a widget's program are not noticed.
+  The watchdog then never overrides a start report, so a precmd hook lost there is not repaired.
+- Where `/proc/<pid>/syscall` may not be read (Yama `ptrace_scope` 2 or 3, or an architecture other than x86-64 and ARM64), only `wchan` is seen: waiting for a program or a pipe is still refused, but the watchdog never overrides a start report.
+
+Input is held only once the restore is due.
+A line entered while the hidden `cd` itself still runs, for example in a slow `cd` function or `chpwd` hook, goes to the shell at once and runs without the text that was set aside.
+
+For `sh`, dash and other shells without a start report, a builtin `read` in a typed-ahead line or loop receives hidden text.
+Shells over SSH are not inspected, see [Reports older than user input](#reports-older-than-user-input).
 
 ### The line sequences are driver-specific
 
@@ -882,7 +939,7 @@ What the report says about the shell itself (its directory, the hook, `noedit`) 
 Mouse reports, resizes and hidden writes set no mark.
 
 A report alone does not tell that the shell still waits: a line entered while a command ran is run after that command's report.
-The [readiness check](#readiness-check) and the start report cover this for local shells.
+The [readiness check](#readiness-check) and the start report cover this for local shells that the backend can inspect.
 Two cases remain for shells reached over SSH, where a hidden write or a command can reach a running program:
 
 - A report that is still on its way when the input is written is taken to be newer than the input.
