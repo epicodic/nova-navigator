@@ -12,7 +12,7 @@ from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_navigator.vfs.vpath import VPath
 from tests.filemanager.common import run_task
 from tests.real_servers.fakes import ConnectFactory, FakeMessageBox
-from tests.real_servers.ssh import SshServer
+from tests.real_servers.ssh import SshServer, limited_ssh_server
 from tests.real_servers.test_ssh_transfer import PAYLOAD, _arrange, _local, _remote_tree, _tree_of_dir, _write_local_payload
 
 pytestmark = [pytest.mark.real_server, pytest.mark.integration, pytest.mark.ssh]
@@ -71,3 +71,11 @@ async def test_proxyjump_list_and_copy(
     target_server.run('mkdir -p "$1"', upload)
     await run_task(lambda ctx: copy_files(ctx, [_local(src / PAYLOAD)], VPath(upload, fs)))
     assert _remote_tree(target_server, upload) == _tree_of_dir(src / PAYLOAD)
+
+
+def test_a_server_name_on_the_network_belongs_to_one_server(ssh_pair: dict[str, SshServer]) -> None:
+    limited_ssh_server(3)  # a further server of the gnu flavour must not answer to the name of the first
+
+    for server in ssh_pair.values():
+        addresses = ssh_pair["gnu"].run('getent ahostsv4 "$1" | cut -d" " -f1 | sort -u', server.alias).split()
+        assert len(addresses) == 1, f"{server.alias!r} resolves to {addresses}"

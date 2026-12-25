@@ -34,7 +34,7 @@ SSHD_OPTIONS_BY_FLAVOUR: dict[str, str] = {
 
 @dataclass(frozen=True)
 class SshServer:
-    """One running OpenSSH container, published on the loopback interface and reachable by alias on the test network."""
+    """One running OpenSSH container, published on the loopback interface and reachable by its own alias on the test network."""
 
     flavour: Literal["gnu", "busybox"]
     container: str
@@ -75,8 +75,9 @@ def _wait_for_banner(container: str, port: int) -> None:
     raise ServerUnavailable(f"sshd in {container} did not greet within {READY_DEADLINE:g} s: {logs[-500:]}")
 
 
-def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, public_key: str, extra_options: str = "") -> SshServer:
+def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, public_key: str, extra_options: str = "", alias: str | None = None) -> SshServer:
     build_image(flavour)
+    alias = alias or flavour
     container = f"nova-rs-{flavour}-{secrets.token_hex(4)}"
     run_docker(
         "run",
@@ -87,7 +88,7 @@ def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, pub
         "--network",
         network,
         "--network-alias",
-        flavour,
+        alias,
         "-p",
         f"{LOOPBACK}::22",
         f"nova-rs-{flavour}",
@@ -111,7 +112,7 @@ def _start(flavour: Literal["gnu", "busybox"], network: str, identity: Path, pub
     )
     port = _published_port(container)
     _wait_for_banner(container, port)
-    return SshServer(flavour=flavour, container=container, port=port, alias=flavour, password=password, identity=identity)
+    return SshServer(flavour=flavour, container=container, port=port, alias=alias, password=password, identity=identity)
 
 
 @dataclass(frozen=True)
@@ -149,8 +150,13 @@ def ssh_servers() -> dict[str, SshServer]:
 @functools.cache
 def limited_ssh_server(max_sessions: int) -> SshServer:
     """Start a gnu server that allows *max_sessions* sessions per connection, once per process."""
+    return _further_server(f"gnu-max-{max_sessions}", f"-o MaxSessions={max_sessions}")
+
+
+def _further_server(alias: str, options: str) -> SshServer:
+    """A gnu server beside the two flavours; *alias* is its own name on their network."""
     setup = _setup()
-    return _start("gnu", setup.network, setup.identity, setup.public_key, f"-o MaxSessions={max_sessions}")
+    return _start("gnu", setup.network, setup.identity, setup.public_key, options, alias)
 
 
 def _remove_container(name: str) -> None:
