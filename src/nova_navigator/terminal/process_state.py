@@ -157,3 +157,13 @@ def waits_in(path: str, tty: int) -> Wait:
         return Wait.UNKNOWN
     is_tty = stat.S_ISCHR(read_from.st_mode) and read_from.st_rdev in (tty, _DEV_TTY)
     return Wait.TTY_READ if is_tty else Wait.OTHER
+
+
+def reads_of_terminal(root: int, tty: int, group: int) -> Iterator[int]:
+    """Yield the processes at or below *root*, in process group *group*, that read the terminal *tty*."""
+    for pid in processes_below(root):
+        state = process_stat(pid)
+        if state is None or state.tty != tty or state.process_group != group:
+            continue
+        if any(waits_in(f"/proc/{pid}/task/{task}", tty) is Wait.TTY_READ for task in _tasks(pid)):
+            yield pid

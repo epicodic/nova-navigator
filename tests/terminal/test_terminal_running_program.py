@@ -15,6 +15,7 @@ from pathlib import Path, PurePath
 
 import pytest
 import pytest_asyncio
+from textual import events
 
 from nova_navigator.commands import TerminalBusyError
 from nova_navigator.terminal import terminal as terminal_module
@@ -284,11 +285,11 @@ async def test_hidden_write_ready_needs_an_empty_input_queue_and_leaks_nothing(h
         # A builtin loop keeps the shell in the foreground; the line after it is not read.
         backend.write(b": >busy; while :; do :; done\n")
         await _wait_until((home / "busy").exists, "the loop")
-        assert backend.shell_may_read_its_line()
+        assert backend._nothing_unread()
         # What was just written is still on its way to the shell's input; it counts all the same.
         for _ in range(20):
             backend.write(b"unread\n")
-            assert not backend.shell_may_read_its_line()
+            assert not backend._nothing_unread()
 
 
 @pytest.mark.asyncio
@@ -337,14 +338,14 @@ class _SwitchedBackend(FakePtyBackend):
     def __init__(self) -> None:
         super().__init__()
         self.ready = True
-        # What the check without the line editor answers: the shell is on its way to reading its line.
-        self.on_the_way = True
+        # A program is seen reading the terminal.
+        self.reading = False
 
     def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
         return self.ready
 
-    def shell_may_read_its_line(self) -> bool:
-        return self.ready or self.on_the_way
+    def program_reads_input(self) -> bool:
+        return self.reading
 
     def cds(self) -> list[bytes]:
         return [write for write in self.writes if write.startswith(b" cd ")]
@@ -502,10 +503,9 @@ async def test_input_waits_for_the_restore(shell: _Shell) -> None:
 
 @pytest.mark.asyncio
 async def test_input_still_waits_while_keys_are_briefly_unread(shell: _Shell) -> None:
-    # A line editor that has not yet read the last keys looks for a moment like a shell that reads something else.
+    # A line editor that has not yet read the last keys is not ready for a moment.
     await shell.terminal.send("l")
     await _leave_a_restore_waiting(shell)
-    shell.backend.on_the_way = False
 
     sending = asyncio.ensure_future(shell.terminal.send("s"))
     await asyncio.sleep(0.02)
@@ -520,7 +520,7 @@ async def test_input_still_waits_while_keys_are_briefly_unread(shell: _Shell) ->
 async def test_input_for_someone_else_does_not_wait_for_the_restore(shell: _Shell, data: str) -> None:
     await shell.terminal.send("l")
     await _leave_a_restore_waiting(shell)
-    shell.backend.on_the_way = data == "\x03"
+    shell.backend.reading = data != "\x03"
 
     await asyncio.wait_for(shell.terminal.send(data), timeout=1)
     shell.backend.ready = True
@@ -686,3 +686,75 @@ async def test_the_watchdog_still_repairs_a_lost_hook(home: Path, shell: str, mo
         terminal.request_cd(home / "sub")
         await _wait_until(lambda: terminal.cwd == home / "sub", "the repaired cd")
         assert terminal._hook_repaired
+
+
+# ---------------------------------------------------------------------------
+# Keys held for a restore
+# ---------------------------------------------------------------------------
+
+# A hook of the user's that runs after the terminal's own, in a program of its own, while "hold" exists.
+_SLOW_HOOK = {
+    "bash": """_slow() { sh -c 'while test -e "$HOME/hold"; do sleep 0.02; done'; }; PROMPT_COMMAND+=$'\\n'_slow""",
+    "zsh": """_slow() { sh -c 'while test -e "$HOME/hold"; do sleep 0.02; done' }; precmd_functions+=(_slow)""",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_line_typed_during_a_slow_hook_runs_as_typed(home: Path, shell: str) -> None:
+    async with _editing_shell(home, shell, "emacs") as terminal:
+        await asyncio.wait_for(terminal.run_command(_SLOW_HOOK[shell]), timeout=5)
+        await _send(terminal, "touch ")
+        (home / "hold").touch()
+        await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
+        sending = asyncio.ensure_future(terminal.send("EXECUTED\r"))
+        await asyncio.sleep(0.6)
+        (home / "hold").unlink()
+        await asyncio.wait_for(sending, timeout=10)
+        assert await _buffer(terminal, home) == ""
+        assert [path.name for path in home.rglob("EXECUTED")] == ["EXECUTED"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_hook_that_asks_gets_the_typed_answer(home: Path, shell: str) -> None:
+    ask = {
+        "bash": """_ask() { test -e ask && sh -c 'rm ask; read x; echo "$x" >answer'; }; PROMPT_COMMAND+=$'\\n'_ask""",
+        "zsh": """_ask() { test -e ask && sh -c 'rm ask; read x; echo "$x" >answer' }; precmd_functions+=(_ask)""",
+    }
+    async with _editing_shell(home, shell, "emacs") as terminal:
+        await asyncio.wait_for(terminal.run_command(ask[shell]), timeout=5)
+        await _send(terminal, "touch ")
+        (home / "sub" / "ask").touch()
+        await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
+        await asyncio.wait_for(terminal.send("yes\r"), timeout=5)
+        await _wait_until((home / "sub" / "answer").exists, "the answer")
+        assert (home / "sub" / "answer").read_text() == "yes\n"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_interrupt_and_resize_pass_a_held_key(home: Path, shell: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    async with _editing_shell(home, shell, "emacs", _HELD_PROMPT[shell]) as terminal:
+        await _send(terminal, "touch ")
+        (home / "hold").touch()
+        await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
+        writes: list[bytes] = []
+        sizes: list[tuple[int, int]] = []
+        write, resize = terminal._backend.write, terminal._backend.resize
+        monkeypatch.setattr(terminal._backend, "write", lambda data: (writes.append(data), write(data))[1])
+        monkeypatch.setattr(terminal._backend, "resize", lambda rows, cols: (sizes.append((rows, cols)), resize(rows, cols))[1])
+        await terminal.on_key(events.Key("x", "x"))
+        assert terminal.send_queue is not None
+        terminal.send_queue.put_nowait(["set_size", 24, 100])
+        await terminal.on_key(events.Key("ctrl+c", "\x03"))
+        await _wait_until(lambda: b"\x03" in writes and (24, 100) in sizes, "the interrupt and the new size", seconds=1)
+        # As the terminal driver does with what was typed before the interrupt, the key is dropped.
+        assert b"x" not in writes
+        (home / "hold").unlink()
+        # The shell may report a new prompt for the interrupt; otherwise Enter brings one.
+        await asyncio.sleep(0.5)
+        if terminal._nav_stashed:
+            await terminal.send("\r")
+        await _wait_until(lambda: not terminal._nav_stashed, "the restore")
+        assert await _buffer(terminal, home) == "touch "

@@ -108,6 +108,17 @@ class _SentInput:
     previous_owner: object | None
     # The line of ``run_command``.
     runs_command: bool = False
+    # Held back for a restore: the shell has not got it, so no report is older than it.
+    held: bool = False
+
+
+class _HeldInput(NamedTuple):
+    """User input that waits for the restore of the set-aside line."""
+
+    data: str
+    sent: _SentInput | None
+    silent: bool
+    done: asyncio.Future[None]
 
 
 __all__ = [
@@ -141,9 +152,9 @@ _NAV_DEFERRALS_BEFORE_SHOWING = 2
 _WRITE_RETRY_MIN = 0.01
 _WRITE_RETRY_MAX = 0.2
 _RUN_COMMAND_WAIT = 1.0  # seconds run_command waits for the shell to read its line
-_RESTORE_INPUT_WAIT = 10.0  # seconds user input waits, at most, for a restore that has to go first
-# Seconds the shell must have been off its way to the restore before held input goes on without it.
-_RESTORE_OFF_THE_WAY = 0.1
+_SEND_WAIT = 1.0  # seconds send() waits, at most, for input that is held back for a restore
+# Seconds a program must be seen reading the terminal before held input goes to it.
+_READER_SETTLE = 0.05
 # Ctrl+C, Ctrl+Z and Ctrl+\ must reach a hanging prompt at once.
 _INTERRUPT_KEYS = frozenset("\x03\x1a\x1c")
 # Bytes below this are control characters; a terminal driver with echoctl shows them as ^X.
@@ -609,6 +620,9 @@ class Terminal(ScrollView, can_focus=True):
         self._nav_stashed: bool = False
         # While a line is set aside: it held input, or the user typed meanwhile (see _restore_input).
         self._stash_held_input: bool = False
+        # User input that waits for a restore, and the task that writes it.
+        self._held_input: list[_HeldInput] = []
+        self._holding: asyncio.Task[None] | None = None
         # Resolved when the transaction chain completes; awaited by set_terminal_directory.
         self._nav_future: Future[PurePath] | None = None
         # A plain-shell cd was written; the precmd that follows is not a user navigation.
@@ -977,11 +991,11 @@ class Terminal(ScrollView, can_focus=True):
 
     def _submit_unreached(self) -> bool:
         """True while input that submits a line is newer than any report processed now."""
-        return any(sent.submits for sent in self._unreached_input)
+        return any(sent.submits and not sent.held for sent in self._unreached_input)
 
     def _take_command_owner(self) -> object | None:
         """Return and forget the owner of the command that the report processed now ends."""
-        newer = next((sent for sent in self._unreached_input if sent.submits), None)
+        newer = next((sent for sent in self._unreached_input if sent.submits and not sent.held), None)
         if newer is None:
             owner, self._command_owner = self._command_owner, None
         else:
@@ -1164,8 +1178,11 @@ class Terminal(ScrollView, can_focus=True):
             await asyncio.sleep(_WRITE_RETRY_MIN)
 
     def _shell_reads_its_line(self) -> bool:
-        """True if a hidden line may be written now: the backend confirms the prompt and no key is on its way."""
-        return not self._queued_input and self._backend.hidden_write_ready(line_editor=self._edits_lines())
+        """True if a hidden line may be written now: the backend confirms the prompt and no key is on its way.
+
+        Keys held back for a restore are on their way too.
+        """
+        return not self._queued_input and not self._held_input and self._backend.hidden_write_ready(line_editor=self._edits_lines())
 
     def _finish_run(self, *, restore: bool = True) -> None:
         """Complete a pending ``run_command`` once its precmd arrives.
@@ -1258,31 +1275,88 @@ class Terminal(ScrollView, can_focus=True):
         if held_input:
             self._input_since_precmd = True
 
-    async def _let_restore_go_first(self, data: str) -> None:
-        """Hold back user input *data* while a restore is due, so that it lands after the restored text.
+    def _deliver(self, data: str, sent: _SentInput | None, *, silent: bool = False) -> asyncio.Future[None] | None:
+        """Write user input *data* to the shell, behind a restore that is due.
 
-        It is held only while the shell is on its way to read its line.  Otherwise, and for keys that
-        interrupt, the restore waits for the next prompt and the input goes on at once.
+        Held input is written after the restored text, so that the shell never runs a line without the
+        part that was set aside.  It waits until the shell reads its line, or until a program is seen
+        reading the terminal, which the input then answers.  Keys that interrupt never wait: what was
+        typed before them is dropped, as the terminal driver drops it, and the line stays set aside until
+        the next prompt.
+
+        Returns:
+            None when *data* was written at once, otherwise a future that ends when it was written or dropped.
         """
-        if not self._restore_due:
-            return
+        if data in _INTERRUPT_KEYS:
+            self._restore_due = False
+            self._drop_held_input()
+        elif self._restore_due and self._backend.hidden_write_ready(line_editor=True) and not self._held_input:
+            self._write_restore()
+        if not self._restore_due and not self._held_input:
+            self._write_input(data, sent, silent=silent)
+            return None
+        if sent is not None:
+            sent.held = True
+        done: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self._held_input.append(_HeldInput(data, sent, silent, done))
+        if self._holding is None or self._holding.done():
+            self._holding = asyncio.create_task(self._hold_input())
+        return done
+
+    def _write_input(self, data: str, sent: _SentInput | None, *, silent: bool) -> None:
+        if silent and self._backend.supports_precmd:
+            self._draining = True
+        if sent is not None:
+            self._mark_input(sent)
+        self._backend.write(data.encode())
+
+    async def _hold_input(self) -> None:
+        """Write the restore once the shell reads its line, and the held input after it."""
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + _RESTORE_INPUT_WAIT
-        off_the_way_since: float | None = None
-        interrupts = not _INTERRUPT_KEYS.isdisjoint(data)
-        while self._restore_due and not interrupts:
+        read_since: float | None = None
+        delay = _WRITE_RETRY_MIN
+        while self._held_input and self._restore_due:
             if self._backend.hidden_write_ready(line_editor=True):
                 self._write_restore()
-                return
-            now = loop.time()
-            if self._backend.shell_may_read_its_line():
-                off_the_way_since = None
-            elif off_the_way_since is None:
-                off_the_way_since = now
-            if now >= deadline or (off_the_way_since is not None and now - off_the_way_since >= _RESTORE_OFF_THE_WAY):
                 break
-            await asyncio.sleep(_WRITE_RETRY_MIN)
-        self._restore_due = False
+            if not self._backend.program_reads_input():
+                read_since = None
+            elif read_since is None:
+                read_since = loop.time()
+                delay = _WRITE_RETRY_MIN
+            elif loop.time() - read_since >= _READER_SETTLE:
+                self._restore_due = False
+                break
+            await asyncio.sleep(delay)
+            delay = min(2 * delay, _WRITE_RETRY_MAX) if read_since is None else _WRITE_RETRY_MIN
+        self._write_held_input()
+
+    def _write_held_input(self) -> None:
+        held, self._held_input = self._held_input, []
+        for item in held:
+            if item.sent is not None:
+                item.sent.held = False
+                if item.sent.submits:
+                    self._at_prompt = False
+            self._write_input(item.data, item.sent, silent=item.silent)
+            if not item.done.done():
+                item.done.set_result(None)
+        # A cd may have waited for the input.
+        if held and self._started:
+            self._write_retry_delay = _WRITE_RETRY_MIN
+            self._write_pending()
+
+    def _drop_held_input(self) -> None:
+        held, self._held_input = self._held_input, []
+        for item in reversed(held):
+            if item.sent is not None:
+                self._reach_input(item.sent)
+                if item.sent.submits:
+                    # The line was never submitted: the shell is still where it was.
+                    self._command_owner = item.sent.previous_owner
+                    self._at_prompt = True
+            if not item.done.done():
+                item.done.set_result(None)
 
     def _write_pending(self) -> None:
         """Write the hidden text that waits for the shell, or try again later.
@@ -1317,6 +1391,16 @@ class Terminal(ScrollView, can_focus=True):
             return self._cd_pending
         # A shell without line editing gets its cd only onto an empty line.
         return self._nav_target is not None and not self._edits_lines() and not self._no_integration and not self._holds_startup_input() and not self.has_input()
+
+    def _cancel_holding(self) -> None:
+        """Forget the held input: the shell it was typed for is gone."""
+        if self._holding is not None:
+            self._holding.cancel()
+            self._holding = None
+        held, self._held_input = self._held_input, []
+        for item in held:
+            if not item.done.done():
+                item.done.set_result(None)
 
     def _cancel_write_retry(self) -> None:
         if self._write_retry is not None:
@@ -1475,7 +1559,7 @@ class Terminal(ScrollView, can_focus=True):
             self._end_draining_if_on()
             return
         # The report that would end "command running" may be the one that is lost.
-        if self._queued_input or not self._backend.hidden_write_ready(line_editor=self._edits_lines(), report_overdue=True):
+        if self._queued_input or self._held_input or not self._backend.hidden_write_ready(line_editor=self._edits_lines(), report_overdue=True):
             self._nav_deferrals += 1
             if self._nav_deferrals >= _NAV_DEFERRALS_BEFORE_SHOWING:
                 self._end_draining_if_on()
@@ -1532,6 +1616,7 @@ class Terminal(ScrollView, can_focus=True):
         self._command_owner = None
         self._unreached_input.clear()
         self._queued_input.clear()
+        self._cancel_holding()
         self._draining = False
         self._run_stashed = False
         if self._run_future is not None and not self._run_future.done():
@@ -1547,14 +1632,10 @@ class Terminal(ScrollView, can_focus=True):
         """
         if not self._started or self._gave_up:
             return
-        await self._let_restore_go_first(data)
-        if not self._started or self._gave_up:
-            return
-        sent = self._forward_input(data)
-        if mode == "silent" and self._backend.supports_precmd:
-            self._draining = True
-        self._mark_input(sent)
-        self._backend.write(data.encode())
+        written = self._deliver(data, self._forward_input(data), silent=mode == "silent")
+        if written is not None:
+            # The caller handles a key of the application: it must not wait for as long as the shell is busy.
+            await asyncio.wait([written], timeout=_SEND_WAIT)
 
     async def on_resize(self, _event: events.Resize) -> None:
         if not self._started:
@@ -2244,10 +2325,7 @@ class Terminal(ScrollView, can_focus=True):
             while True:
                 msg = list(await self.send_queue.get())
                 if msg[0] == "stdin":
-                    await self._let_restore_go_first(str(msg[1]))
-                    if self._queued_input:
-                        self._mark_input(self._queued_input.popleft())
-                    self._backend.write(str(msg[1]).encode())
+                    self._deliver(str(msg[1]), self._queued_input.popleft() if self._queued_input else None)
                 elif msg[0] == "set_size":
                     self._backend.resize(cast("int", msg[1]), cast("int", msg[2]))
                 elif msg[0] in ("click", "scroll"):

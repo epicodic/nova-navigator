@@ -37,7 +37,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import NamedTuple
 
-from nova_navigator.terminal.process_state import Wait, find_process, is_still, process_stat, waits_in
+from nova_navigator.terminal.process_state import Wait, find_process, is_still, process_stat, reads_of_terminal, waits_in
 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
@@ -153,12 +153,13 @@ class PtyBackend(ABC):
         """
         return not self._command_running
 
-    def shell_may_read_its_line(self) -> bool:
-        """True while nothing shows that input now would go anywhere but to the shell's command line.
+    def program_reads_input(self) -> bool:
+        """True when a program, or a builtin of the shell, is seen waiting to read the terminal.
 
-        Weaker than ``hidden_write_ready``: the shell may still be drawing its prompt.
+        Input held back for a restore then goes on: it is an answer to that program.  A backend that
+        cannot tell says False.
         """
-        return not self._command_running
+        return False
 
     def post_after_output(
         self,
@@ -489,15 +490,16 @@ class LocalPtyBackend(PtyBackend):
             return True
         return super().hidden_write_ready(line_editor=line_editor)
 
-    def shell_may_read_its_line(self) -> bool:
-        if not self._nothing_unread():
+    def program_reads_input(self) -> bool:
+        if self._p_out is None or self._p_out.closed or self._pid <= 0:
             return False
         pid = self._shell_process()
         shell = None if pid is None else self._inspect(pid)
-        if shell is not None and not shell.in_the_foreground:
+        if shell is None:
             return False
-        self._read_pending_output()
-        return super().shell_may_read_its_line()
+        readers = reads_of_terminal(self._pid, shell.tty, shell.foreground_group)
+        # The line editor of zsh reads the terminal too.
+        return any(reader != shell.pid or not self._takes_input(shell, Wait.TTY_READ, line_editor=True) for reader in readers)
 
     def _shell_process(self) -> int | None:
         """Return the process of the reporting shell, None when it is not below this PTY.
