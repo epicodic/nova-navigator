@@ -66,8 +66,9 @@ The second runs the `wall_clock` tests serially with `-n 0`.
 The third runs the `real_server` tests serially with `-n 0`, because they start Docker containers; `--no-integration-tests` skips it.
 New elapsed-time assertions must carry the marker.
 
-CI runs `uv run qa` in parallel and `uv run install_check` on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14.
-Each CI job is stopped after 15 minutes.
+CI runs two jobs, each on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14.
+The job `qa` runs `uv run qa --no-real-server-tests`, with the tests in parallel, and is stopped after 15 minutes.
+The job `real-servers` runs `uv run qa --only-real-server-tests` and `uv run install_check`, and is stopped after 10 minutes.
 
 ### Quality Assurance (lint, type check, tests)
 

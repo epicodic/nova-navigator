@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -100,10 +101,30 @@ def test_the_ci_passes_cover_every_test_exactly_once(monkeypatch: pytest.MonkeyP
     assert sorted(selected) == sorted(f"test_sample.py::test_{number}" for number in range(len(combinations)))
 
 
+def _added_pytest_options(workflow: dict[str, Any]) -> list[str]:
+    """Every ``PYTEST_ADDOPTS`` of *workflow*, set for the whole workflow, a job or a step."""
+    jobs = workflow["jobs"].values()
+    scopes = [workflow, *jobs, *(step for job in jobs for step in job["steps"])]
+    return [scope["env"]["PYTEST_ADDOPTS"] for scope in scopes if "PYTEST_ADDOPTS" in scope.get("env", {})]
+
+
+def test_pytest_options_are_found_at_every_level_of_a_workflow() -> None:
+    workflow = yaml.safe_load("""
+        env: {PYTEST_ADDOPTS: -k workflow}
+        jobs:
+          job:
+            env: {PYTEST_ADDOPTS: -m job}
+            steps:
+              - env: {PYTEST_ADDOPTS: --deselect step}
+              - env: {OTHER: value}
+              - run: command
+    """)
+    assert _added_pytest_options(workflow) == ["-k workflow", "-m job", "--deselect step"]
+
+
 def test_the_configured_pytest_options_select_no_tests() -> None:
     """``addopts`` and the CI's ``PYTEST_ADDOPTS`` apply to every pass, so a selection there would lose tests."""
     project = tomllib.loads((_REPOSITORY / "pyproject.toml").read_text(encoding="utf-8"))
     assert project["tool"]["pytest"]["ini_options"]["addopts"] == "--import-mode=importlib"
     workflow = yaml.safe_load((_REPOSITORY / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
-    added = [step["env"]["PYTEST_ADDOPTS"] for job in workflow["jobs"].values() for step in job["steps"] if "env" in step]
-    assert added == ["-n 4 --dist worksteal -v"]
+    assert _added_pytest_options(workflow) == ["-n 4 --dist worksteal -v"]

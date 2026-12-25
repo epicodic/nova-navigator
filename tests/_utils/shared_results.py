@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import fcntl
-import os
 import pickle
 from collections.abc import Callable
 from pathlib import Path
@@ -11,10 +10,10 @@ from pathlib import Path
 import pytest
 
 
-def run_directory(tmp_path_factory: pytest.TempPathFactory, name: str) -> Path:
+def run_directory(config: pytest.Config, tmp_path_factory: pytest.TempPathFactory, name: str) -> Path:
     """A directory *name* that all workers of this test run share, and no other run does."""
     base = tmp_path_factory.getbasetemp()
-    if "PYTEST_XDIST_WORKER" in os.environ:
+    if hasattr(config, "workerinput"):  # set by xdist on the config of its workers, not inherited by processes
         base = base.parent  # each worker's base lies below the one of its run
     directory = base / name
     directory.mkdir(exist_ok=True)

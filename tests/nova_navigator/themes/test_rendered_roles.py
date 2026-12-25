@@ -69,8 +69,8 @@ class _Renders(Mapping[str, dict[str, Grid]]):
 
 
 @pytest.fixture(scope="module")
-def renders(tmp_path_factory: pytest.TempPathFactory) -> _Renders:
-    return _Renders(run_directory(tmp_path_factory, "role-renders"))
+def renders(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> _Renders:
+    return _Renders(run_directory(request.config, tmp_path_factory, "role-renders"))
 
 
 def _channels(color: str) -> tuple[int, int, int]:
