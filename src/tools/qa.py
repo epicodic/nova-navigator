@@ -7,6 +7,8 @@ from rich.console import Console
 
 console = Console()
 
+REAL_SERVER_LABEL = "Real-server tests (serial)"
+
 
 def header(msg: str, style: str) -> None:
     console.print()
@@ -26,10 +28,21 @@ def run_step(label: str, style: str, cmd: list[str], ok_codes: tuple[int, ...] =
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run QA checks (lint, format, typecheck, tests).")
-    parser.add_argument(
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument(
         "--no-tests",
         action="store_true",
         help="Do not run tests, only code quality checks (format, lint, type checks).",
+    )
+    scope.add_argument(
+        "--no-real-server-tests",
+        action="store_true",
+        help="Run everything except the real-server pass (the tests that need Docker).",
+    )
+    scope.add_argument(
+        "--only-real-server-tests",
+        action="store_true",
+        help="Run the real-server pass and nothing else.",
     )
     parser.add_argument(
         "--no-integration-tests",
@@ -38,6 +51,8 @@ def main() -> None:
     )
     parser.add_argument("--fix", action="store_true", help="Apply autofixes where possible.")
     args = parser.parse_args()
+    if args.only_real_server_tests and args.no_integration_tests:
+        parser.error("--only-real-server-tests: all real-server tests are integration tests, so --no-integration-tests would leave nothing")
 
     steps: list[tuple[str, str, list[str], tuple[int, ...]]] = [
         (
@@ -71,21 +86,24 @@ def main() -> None:
             (
                 "Wall-clock tests (serial)",
                 "magenta",
-                ["uv", "run", "pytest", "-m", f"wall_clock{integration_filter}", "-n", "0"],
+                ["uv", "run", "pytest", "-m", f"wall_clock and not real_server{integration_filter}", "-n", "0"],
                 (0, 5) if args.no_integration_tests else (0,),
             )
         )
-        # Real-server tests start Docker containers, so they run serially after the parallel pass.
+        # Real-server tests start Docker containers, so they run serially, in a pass of their own that takes them all.
         # All of them are integration tests, hence the step is skipped with --no-integration-tests.
-        if not args.no_integration_tests:
+        if not args.no_integration_tests and not args.no_real_server_tests:
             steps.append(
                 (
-                    "Real-server tests (serial)",
+                    REAL_SERVER_LABEL,
                     "magenta",
                     ["uv", "run", "pytest", "-m", "real_server", "-n", "0", "-rs"],
                     (0,),
                 )
             )
+
+    if args.only_real_server_tests:
+        steps = [step for step in steps if step[0] == REAL_SERVER_LABEL]
 
     failed = [label for label, style, cmd, ok_codes in steps if not run_step(label, style, cmd, ok_codes)]
 

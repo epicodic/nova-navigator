@@ -39,10 +39,11 @@ The marker is declared in `pyproject.toml`.
 `uv run qa` runs three passes:
 
 1. The unmarked tests, excluding `real_server` and `wall_clock`, in parallel when `PYTEST_ADDOPTS` sets `-n`, as in CI.
-2. The `wall_clock` tests, serially.
+2. The `wall_clock` tests, except those also marked `real_server`, serially.
 3. The `real_server` tests, serially, because each one starts containers.
 
-The third pass is skipped with `--no-integration-tests`.
+The third pass is skipped with `--no-integration-tests` or `--no-real-server-tests`, and `--only-real-server-tests` runs it alone.
+CI runs it in a job of its own; see [development.md](development.md).
 
 ## Skipped or failed
 

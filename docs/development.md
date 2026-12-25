@@ -73,6 +73,8 @@ See [testing.md](testing.md) for the real-server tests.
 uv run qa                 # all QA checks: lint, format check, type check, tests
 uv run qa --fix           # same, with auto-fixes applied where possible
 uv run qa --no-tests      # only lint, format check and type check
+uv run qa --no-real-server-tests    # everything except the real-server pass
+uv run qa --only-real-server-tests  # only the real-server pass
 ```
 
 `uv run qa` runs the quality checks first, then three test passes:
@@ -80,9 +82,9 @@ uv run qa --no-tests      # only lint, format check and type check
 1. The tests that are neither `wall_clock` nor `real_server`.
    They run in parallel only when `PYTEST_ADDOPTS="-n 4 --dist worksteal"` is set, as in CI.
    A bare `uv run qa` runs them serially.
-2. The `wall_clock` tests, serially with `-n 0`.
+2. The `wall_clock` tests, except those also marked `real_server`, serially with `-n 0`.
 3. The `real_server` tests, serially with `-n 0`, because they start Docker containers.
-   `--no-integration-tests` skips this pass.
+   `--no-integration-tests` and `--no-real-server-tests` skip this pass.
 
 Individual tools:
 
@@ -129,6 +131,13 @@ uv run release_tool fetch --version VERSION --built DIR --out DIR
 
 ## Continuous integration
 
-The `qa` job in `.github/workflows/ci.yml` runs on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14.
-Each job installs `zsh`, prepares the Docker images, runs `uv run qa` with `PYTEST_ADDOPTS="-n 4 --dist worksteal -v"`, and then runs `uv run install_check`.
-Each job is stopped after 15 minutes.
+The workflow in `.github/workflows/ci.yml` has two jobs, which run at the same time.
+Each runs on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14, and each installs `zsh`.
+
+- `qa` runs `uv run qa --no-real-server-tests` with `PYTEST_ADDOPTS="-n 4 --dist worksteal -v"`.
+  It is stopped after 15 minutes.
+- `real-servers` prepares the Docker images, runs `uv run qa --only-real-server-tests` and then `uv run install_check`.
+  It is stopped after 10 minutes.
+
+A failure in either job fails the workflow, and therefore stops a release.
+The tests in `tests/tools/test_qa.py` check that the passes of the two jobs together run every test exactly once.
