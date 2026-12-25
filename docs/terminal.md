@@ -856,6 +856,9 @@ For a bash or zsh over SSH:
 
 - The server needs more than about 0.1 s to start a line that was typed ahead (a stalled or swapping server, a slow widget on `accept-line`).
   Closing this fully would need an answer from the line editor, which has to be asked for with input, and a running program would read that.
+- A shell that cannot report a command start, which is bash older than 4.4 (it has no `PS0`) or a setup that clears `PS0` after the terminal's hook: a line typed ahead starts a program unnoticed, and the `cd` or command goes into it.
+  Reproduced with bash 4.2, 4.3 and, with `PS0` cleared, 5.2.
+  A local shell is protected by the inspection of its process.
 - The prompt marker is missing and the prompt is drawn more than 5 s after its report.
 - A zsh `zle-line-init` widget that asks a question through the line editor (`zle recursive-edit`, `read-from-minibuffer`) receives it: the editor waits for input, so the marker has come.
 - A precmd hook that runs after the terminal's own, or a program in the prompt, waits for an answer for more than 5 s: no marker has come, so the text goes into it.
@@ -1123,6 +1126,10 @@ Both settings are idempotent and have no effect on user-typed commands that do n
 
 `Terminal.run_command(line)` types *line* into the shell as if the user had typed it, then waits for it to finish.
 It refuses with `TerminalBusyError` when the shell is not at a prompt, is running a command, is navigating, holds typed input on a shell without line editing, or does not read its line within one second (see [Readiness check](#readiness-check)).
+The shell counts as not at a prompt from an entered line until its next prompt report, also when the Enter ran no line: it accepted an entry in zsh's completion menu, or ended a bash vi `/` search.
+A folder change waits for that report too.
+This is deliberate.
+Nothing the shell prints tells such an Enter from a line that it has not started yet, and treating it as the former would let hidden text reach a program typed ahead.
 A line-editing shell sets its line aside with the shared `_stash_input()` helper before the line is sent, also when it looks empty, and restores it with `_restore_input()` once the command's precmd fires; these are the same helpers the [Directory Navigation Flow](#directory-navigation-flow) uses to protect input around a `cd`.
 The line is sent to the real shell, so it is echoed on screen and recorded in the shell's history exactly like a command the user typed.
 
