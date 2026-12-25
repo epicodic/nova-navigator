@@ -611,7 +611,6 @@ async def test_a_shell_behind_another_pty_follows_and_protects_its_programs(home
             terminal.request_cd(target)
             await _wait_until(lambda target=target: terminal.cwd == target, "the cd")
         await asyncio.wait_for(terminal.run_command("true"), timeout=5)
-        # An Enter held for the restore would not enter the line.
         await _wait_until(lambda: not terminal._restore_due, "the restore")
         await _type_ahead_cat(terminal)
         (home / "go").touch()
