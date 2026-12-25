@@ -35,6 +35,9 @@ import threading
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from typing import NamedTuple
+
+from nova_navigator.terminal.process_state import find_process, is_still, process_stat
 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
@@ -147,7 +150,7 @@ class PtyBackend(ABC):
                 canonical mode.
             report_overdue: A hidden line brought no report: do not rely on one having arrived.
         """
-        return report_overdue or not self._command_running
+        return not self._command_running
 
     def shell_may_read_its_line(self) -> bool:
         """True while nothing shows that input now would go anywhere but to the shell's command line.
@@ -289,6 +292,17 @@ class PtyBackend(ABC):
         """
 
 
+class _ReportingShell(NamedTuple):
+    """The process of the shell whose hook reports, and the terminal it runs on."""
+
+    pid: int
+    tty: int
+    # False for a shell that runs on a PTY of its own, behind a program on this one.
+    on_this_pty: bool
+    foreground_group: int
+    in_the_foreground: bool
+
+
 def _reap_if_exited(pid: int) -> bool:
     """Reap the child *pid* if it has ended; return True when there is no child left to end."""
     try:
@@ -335,6 +349,9 @@ class LocalPtyBackend(PtyBackend):
         self._pid: int = -1
         self._master_fd: int = -1
         self._slave_path: str = ""
+        self._slave_device: int = 0
+        # The last reported process ID and the process it named, None for a shell that is not below this PTY.
+        self._found_shell: tuple[int, int | None] | None = None
         self._p_out: io.FileIO | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._on_readable: Callable[[], bool] | None = None
@@ -371,6 +388,8 @@ class LocalPtyBackend(PtyBackend):
         self._p_out = os.fdopen(fd, "w+b", 0)
         number = struct.unpack("I", fcntl.ioctl(fd, _TIOCGPTN, bytes(4)))[0]
         self._slave_path = f"/dev/pts/{number}"
+        self._slave_device = os.stat(self._slave_path).st_rdev
+        self._found_shell = None
         self.resize(rows, cols)
         return None
 
@@ -440,29 +459,88 @@ class LocalPtyBackend(PtyBackend):
         With a line editor the terminal must also be out of canonical mode.  A shell that has just taken
         a line passes these checks until it acts on the line, so it must also stay asleep, without running
         once, for ``_SETTLE_TIME``.  This call blocks that long when everything else passes.
+
+        A shell that is not a process of this terminal, such as one in a container or behind a terminal
+        multiplexer's server, cannot be inspected: the reports of its hook alone decide then.
         """
         # The unread input comes first: a shell that took it before is then seen running or acting.
         if not self._nothing_unread():
             return False
-        asleep = self._sleeping_shell()
-        if asleep is None or not self._in_the_foreground(canonical_refused=line_editor):
+        pid = self._shell_process()
+        if pid is None:
+            self._read_pending_output()
+            return super().hidden_write_ready(line_editor=line_editor)
+        asleep = self._sleep_of(pid)
+        shell = self._inspect(pid)
+        if asleep is None or shell is None or not shell.in_the_foreground:
+            return False
+        if not self._takes_input(shell, line_editor=line_editor):
             return False
         # A shell that waits for its output to be read must not pass for one that waits for input.
         self._read_pending_output()
         time.sleep(_SETTLE_TIME)
-        if self._sleeping_shell() != asleep:
+        if self._sleep_of(pid) != asleep:
             return False
         self._read_pending_output()
-        return super().hidden_write_ready(line_editor=line_editor, report_overdue=report_overdue)
+        return report_overdue or super().hidden_write_ready(line_editor=line_editor)
 
     def shell_may_read_its_line(self) -> bool:
-        if not (self._nothing_unread() and self._in_the_foreground(canonical_refused=False)):
+        if not self._nothing_unread():
+            return False
+        pid = self._shell_process()
+        shell = None if pid is None else self._inspect(pid)
+        if shell is not None and not shell.in_the_foreground:
             return False
         self._read_pending_output()
         return super().shell_may_read_its_line()
 
-    def _shell_id(self) -> int:
-        return self._shell_pid or self._pid
+    def _shell_process(self) -> int | None:
+        """Return the process of the reporting shell, None when it is not below this PTY.
+
+        A shell that was found and has ended keeps its number: it is then not ready until a shell reports.
+        """
+        reported = self._shell_pid
+        if not reported:
+            return self._pid
+        if self._found_shell is not None and self._found_shell[0] == reported:
+            found = self._found_shell[1]
+            if found is None or is_still(found, reported):
+                return found
+            again = find_process(self._pid, reported)
+            if again is None:
+                return found
+            found = again
+        else:
+            found = find_process(self._pid, reported)
+        self._found_shell = (reported, found)
+        return found
+
+    def _inspect(self, pid: int) -> _ReportingShell | None:
+        state = process_stat(pid)
+        if state is None or not state.tty:
+            return None
+        return _ReportingShell(pid, state.tty, state.tty == self._slave_device, state.foreground_group, state.process_group == state.foreground_group)
+
+    def _takes_input(self, shell: _ReportingShell, *, line_editor: bool) -> bool:
+        """True if nothing waits to be read on the terminal of *shell* and a line editor left canonical mode."""
+        try:
+            attributes, unread = self._terminal_of(shell)
+        except (OSError, termios.error):
+            # A shell on another PTY that may not be opened: the other checks have to do.
+            return not shell.on_this_pty
+        return not unread and not (line_editor and attributes[3] & termios.ICANON)
+
+    def _terminal_of(self, shell: _ReportingShell) -> tuple[list, int]:
+        """Return the attributes of the terminal of *shell* and the bytes it has not read on another PTY."""
+        if shell.on_this_pty:
+            return termios.tcgetattr(self._master_fd), 0
+        fd = os.open(f"/proc/{shell.pid}/fd/0", os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            if os.fstat(fd).st_rdev != shell.tty:
+                raise OSError("the standard input of the shell is not its terminal")
+            return termios.tcgetattr(fd), self._unread_on(fd)
+        finally:
+            os.close(fd)
 
     def _nothing_unread(self) -> bool:
         if self._p_out is None or self._p_out.closed or self._pid <= 0:
@@ -472,18 +550,10 @@ class LocalPtyBackend(PtyBackend):
         except OSError:
             return False
 
-    def _in_the_foreground(self, *, canonical_refused: bool) -> bool:
+    def _sleep_of(self, pid: int) -> bytes | None:
+        """Return the context switch counts of *pid* while it sleeps, None otherwise."""
         try:
-            if canonical_refused and termios.tcgetattr(self._master_fd)[3] & termios.ICANON:
-                return False
-            return os.tcgetpgrp(self._master_fd) == os.getpgid(self._shell_id())
-        except (OSError, termios.error):
-            return False
-
-    def _sleeping_shell(self) -> bytes | None:
-        """Return the context switch counts of the shell while it sleeps, None otherwise."""
-        try:
-            with open(f"/proc/{self._shell_id()}/status", "rb") as status_file:
+            with open(f"/proc/{pid}/status", "rb") as status_file:
                 status = status_file.read()
         except OSError:
             return None
@@ -498,13 +568,16 @@ class LocalPtyBackend(PtyBackend):
         """
         slave = os.open(self._slave_path, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
         try:
-            # Polling an empty tty first takes in what was written and is still on its way through the kernel.
-            poller = select.poll()
-            poller.register(slave, select.POLLIN)
-            poller.poll(0)
-            return struct.unpack("i", fcntl.ioctl(slave, termios.FIONREAD, bytes(4)))[0]
+            return self._unread_on(slave)
         finally:
             os.close(slave)
+
+    def _unread_on(self, slave: int) -> int:
+        # Polling an empty tty first takes in what was written and is still on its way through the kernel.
+        poller = select.poll()
+        poller.register(slave, select.POLLIN)
+        poller.poll(0)
+        return struct.unpack("i", fcntl.ioctl(slave, termios.FIONREAD, bytes(4)))[0]
 
     def _read_pending_output(self) -> None:
         """Read what the PTY holds, so that it is in the queue now."""

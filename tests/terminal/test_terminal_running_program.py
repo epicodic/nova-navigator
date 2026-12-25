@@ -555,3 +555,44 @@ async def test_nothing_is_written_after_the_shell_state_was_reset(shell: _Shell)
     await _retries()
 
     assert shell.backend.writes == []
+
+
+# ---------------------------------------------------------------------------
+# A shell that is not the process on the terminal's PTY
+# ---------------------------------------------------------------------------
+
+# The rc file hands the terminal to ``script``, which runs a second shell on a PTY of its own.
+_THROUGH_SCRIPT = """if [ -z "$NN_INNER" ]; then export NN_INNER=1 SHELL=/bin/sh; exec script -qfc {shell} /dev/null; fi
+PS1='pp$ '"""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_shell_behind_another_pty_follows_and_protects_its_programs(home: Path, shell: str) -> None:
+    async with _real_shell(home, shell, 20, _THROUGH_SCRIPT.format(shell=shell)) as (terminal, _pilot):
+        for target in (home / "sub", home):
+            terminal.request_cd(target)
+            await _wait_until(lambda target=target: terminal.cwd == target, "the cd")
+        await asyncio.wait_for(terminal.run_command("true"), timeout=5)
+        await _type_ahead_cat(terminal)
+        (home / "go").touch()
+        await _wait_until((home / "f").exists, "cat to start")
+        await _processed(terminal)
+        with pytest.raises(TerminalBusyError):
+            await asyncio.wait_for(terminal.run_command("echo INJECTED"), timeout=5)
+        terminal.request_cd(home / "sub")
+        await _assert_program_got_nothing(terminal, home)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("home")
+async def test_a_reported_pid_of_another_process_does_not_decide() -> None:
+    # A shell in a container reports a process ID of its own namespace, which may name any process here.
+    async with _local_backend() as (backend, _open_files):
+        await _wait_until(lambda: backend.hidden_write_ready(line_editor=False), "the shell to read")
+        queue: asyncio.Queue[list[object]] = asyncio.Queue()
+        for pid in (os.getpid(), 1, 2**30):
+            backend._process_chunk(f"\033]7;panel=pid={pid};file:///\007".encode(), asyncio.get_running_loop(), queue)
+            assert backend.hidden_write_ready(line_editor=False), pid
+            backend._process_chunk(b"\033]7;panel=busy;\007", asyncio.get_running_loop(), queue)
+            assert not backend.hidden_write_ready(line_editor=False), pid
