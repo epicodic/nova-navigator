@@ -15,7 +15,7 @@ import yaml
 from tools import qa
 
 _REPOSITORY = Path(__file__).parent.parent.parent
-_REAL_SERVER_PASS = "Real-server tests (serial)"
+_REAL_SERVER_LABEL = "Real-server tests (serial)"
 
 
 def _steps(monkeypatch: pytest.MonkeyPatch, *options: str) -> dict[str, list[str]]:
@@ -33,19 +33,19 @@ def _steps(monkeypatch: pytest.MonkeyPatch, *options: str) -> dict[str, list[str
 
 
 def test_real_server_pass_reports_skip_reasons(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert "-rs" in _steps(monkeypatch)[_REAL_SERVER_PASS]
+    assert "-rs" in _steps(monkeypatch)[_REAL_SERVER_LABEL]
 
 
 def test_without_options_every_check_runs(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert list(_steps(monkeypatch)) == ["Ruff Lint", "Ruff Format", "Type Check", "Tests", "Wall-clock tests (serial)", _REAL_SERVER_PASS]
+    assert list(_steps(monkeypatch)) == ["Ruff Lint", "Ruff Format", "Type Check", "Tests", "Wall-clock tests (serial)", _REAL_SERVER_LABEL]
 
 
 def test_the_two_real_server_options_complement_each_other(monkeypatch: pytest.MonkeyPatch) -> None:
     everything = _steps(monkeypatch)
     without = _steps(monkeypatch, "--no-real-server-tests")
     only = _steps(monkeypatch, "--only-real-server-tests")
-    assert list(only) == [_REAL_SERVER_PASS]
-    assert list(without) == [label for label in everything if label != _REAL_SERVER_PASS]
+    assert list(only) == [_REAL_SERVER_LABEL]
+    assert list(without) == [label for label in everything if label != _REAL_SERVER_LABEL]
     assert {**without, **only} == everything
 
 
