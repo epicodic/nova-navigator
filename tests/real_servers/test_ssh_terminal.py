@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import logging
 import threading
 import time
 from collections.abc import AsyncIterator
@@ -24,7 +25,9 @@ from nova_navigator.commands import TerminalBusyError
 from nova_navigator.terminal.shell_driver import detect_driver
 from nova_navigator.terminal.ssh_pty_backend import SshPtyBackend
 from nova_navigator.terminal.terminal import Terminal
-from tests.real_servers.ssh import LOOPBACK, SshServer
+from nova_navigator.vfs import VPath
+from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
+from tests.real_servers.ssh import LOOPBACK, SshServer, limited_ssh_server
 from tests.terminal.test_terminal_has_input import _add_to_history, _HostApp, _send, _wait_until
 from tests.terminal.test_terminal_hidden_writes import _BASH_DUMP, _DUMP, _ZSH_DUMP, _prompt_drawn
 
@@ -118,6 +121,7 @@ class _Remote:
     proxy: _DelayProxy
     client: paramiko.SSHClient
     terminal: Terminal
+    filesystem: SSHFilesystem | None = None
 
     async def run(self, script: str, *args: str, input: bytes | None = None) -> bytes:
         return await asyncio.to_thread(self.server.run, f'cd "{self.directory}" && {{ {script}; }}', *args, input=input)
@@ -159,11 +163,22 @@ class _Remote:
 
 
 def _connect(server: SshServer, port: int) -> paramiko.SSHClient:
+    client = _client_for(server, port)
+    client.connect(LOOPBACK, port=port, username="nova", key_filename=str(server.identity), look_for_keys=False, allow_agent=False)
+    return client
+
+
+def _filesystem(server: SshServer, port: int) -> SSHFilesystem:
+    """A filesystem on a new connection, as the application has it next to the terminal."""
+    return SSHFilesystem(LOOPBACK, port=port, username="nova", key_filename=str(server.identity), ssh_client=_client_for(server, port))
+
+
+def _client_for(server: SshServer, port: int) -> paramiko.SSHClient:
+    """A client that knows the host key of *server* behind *port*, not connected yet."""
     host_key = server.run("cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub").decode().split()
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.RejectPolicy())
     client.get_host_keys().add(f"[{LOOPBACK}]:{port}", host_key[0], paramiko.PKey.from_type_string(host_key[0], base64.b64decode(host_key[1])))
-    client.connect(LOOPBACK, port=port, username="nova", key_filename=str(server.identity), look_for_keys=False, allow_agent=False)
     return client
 
 
@@ -185,7 +200,9 @@ def gnu_server(ssh_pair: dict[str, SshServer]) -> SshServer:
 
 
 @contextlib.asynccontextmanager
-async def _remote(server: SshServer, shell: str, *, delay: float = _DELAY, extra: str = "") -> AsyncIterator[_Remote]:
+async def _remote(
+    server: SshServer, shell: str, *, delay: float = _DELAY, extra: str = "", with_filesystem: bool = False
+) -> AsyncIterator[_Remote]:
     directory = f"{server.home}/term-{time.monotonic_ns()}"
     proxy = None
     client = None
@@ -195,13 +212,18 @@ async def _remote(server: SshServer, shell: str, *, delay: float = _DELAY, extra
         else:
             server.run('mkdir -p "$1/sub" && printf "cd %s\\nPS1=\'pp$ \'\\n" "$1" > ~/.profile', directory)
         proxy = _DelayProxy(server.port, delay)
-        client = await asyncio.to_thread(_connect, server, proxy.port)
+        filesystem = None
+        if with_filesystem:
+            filesystem = await asyncio.to_thread(_filesystem, server, proxy.port)
+            client = filesystem._ssh_client
+        else:
+            client = await asyncio.to_thread(_connect, server, proxy.port)
         terminal = Terminal("ssh", backend=SshPtyBackend(client), driver=detect_driver(shell), keep_alive=False, scrollback_lines=100)
         async with _HostApp(terminal, 20).run_test(size=(80, 30)):
             try:
                 await _wait_until(lambda: terminal._at_prompt, "the first prompt", 15.0)
                 await _wait_until(lambda: _prompt_drawn(terminal), "the first prompt on the screen", 15.0)
-                yield _Remote(server, PurePosixPath(directory), proxy, client, terminal)
+                yield _Remote(server, PurePosixPath(directory), proxy, client, terminal, filesystem)
             finally:
                 terminal.stop()
     finally:
@@ -441,3 +463,85 @@ async def test_the_users_zle_line_init_still_runs(gnu_server: SshServer) -> None
         await remote.wait_for_file("line-init-ran")
         await remote.follow("sub")
         assert time.monotonic() - start < 4.0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("max_sessions", [2, 3])
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_the_terminal_takes_no_session_of_the_connection(
+    gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    del gnu_server  # built by the fixture: the limited server uses the same image
+    server = limited_ssh_server(max_sessions)
+    async with _remote(server, shell, with_filesystem=True) as remote:
+        filesystem = remote.filesystem
+        assert filesystem is not None
+        here = VPath(str(remote.directory), filesystem)
+        # What an open terminal and the SFTP session leave of the sessions.
+        lists_by_exec = max_sessions > 2
+        with caplog.at_level(logging.ERROR, logger="paramiko"):
+            for index in range(10):
+                filesystem.refresh()
+                name = "" if index % 2 else "sub"
+                listing = asyncio.ensure_future(_list_after(filesystem, here / name, 2 * _DELAY * (index % 4) / 4))
+                await remote.follow(name)
+                await listing
+                # The server frees the session of the listing only when its channel is closed on both sides.
+                await remote.settle()
+            if lists_by_exec:
+                assert not filesystem._listing_via_sftp
+                assert "no more sessions" not in server.log()
+                result = await asyncio.to_thread(filesystem.exec_command, "echo from-menu", here)
+                assert result.output.strip() == "from-menu"
+            await asyncio.wait_for(remote.terminal.run_command("echo one >> log"), timeout=10)
+        assert await remote.run("cat sub/log log 2>/dev/null; true") == b"one\n"
+        refused = [record.getMessage() for record in caplog.records if "Secsh" in record.getMessage()]
+        # With two sessions both are taken, so the first listing command is refused and no other one is tried.
+        assert len(refused) == (0 if lists_by_exec else 1), refused
+
+
+async def _list_after(filesystem: SSHFilesystem, path: VPath, seconds: float) -> None:
+    await asyncio.sleep(seconds)
+    await asyncio.to_thread(lambda: asyncio.run(_drain(filesystem.iterdir(path))))
+
+
+async def _drain(entries: AsyncIterator[VPath]) -> None:
+    async for _ in entries:
+        pass
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_server_that_never_answers_still_gets_followed(gnu_server: SshServer, shell: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The replies to the terminal's requests are dropped, as if the server ignored them.
+    monkeypatch.setattr(SshPtyBackend, "_note_answer", lambda _self, _requests: None)
+    async with _remote(gnu_server, shell) as remote:
+        start = time.monotonic()
+        await remote.follow("sub")
+        assert 4.0 < time.monotonic() - start < 9.0
+        await remote.follow("")
+        await _type_ahead_cat(remote)
+        await remote.run("touch go")
+        await remote.wait_for_file("f")
+        await remote.settle()
+        remote.terminal.request_cd(remote.directory / "sub")
+        await asyncio.sleep(6)
+        await remote.terminal.send(_CTRL_D)
+        await _wait_until(lambda: remote.terminal.cwd == remote.directory / "sub", "the cd", 15.0)
+        assert await remote.read("f") == ""
+
+
+@pytest.mark.asyncio
+async def test_the_terminal_stops_while_a_request_is_unanswered(gnu_server: SshServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(SshPtyBackend, "_note_answer", lambda _self, _requests: None)
+    before = set(threading.enumerate())
+    start = 0.0
+    async with _remote(gnu_server, "bash") as remote:
+        remote.terminal.request_cd(remote.directory / "sub")
+        await remote.settle()
+        assert remote.terminal.cwd == remote.directory
+        start = time.monotonic()
+    assert time.monotonic() - start < 3.0
+    # Nothing that would hold up the end of the application: the pool of asyncio is left out.
+    await _wait_until(lambda: not [t for t in set(threading.enumerate()) - before if not t.daemon and not t.name.startswith("asyncio_")], "the threads")
+    await _wait_until(lambda: not [t for t in set(threading.enumerate()) - before if t.name.startswith("ssh-pty")], "the terminal's threads")

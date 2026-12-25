@@ -22,11 +22,16 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import logging
 import threading
 import time
+import weakref
+from collections.abc import Callable
+from typing import Any, cast
 
 import paramiko
+from paramiko.common import MSG_CHANNEL_FAILURE, MSG_CHANNEL_SUCCESS, cMSG_CHANNEL_REQUEST
 
 from nova_navigator.terminal.pty_backend import BRACKETED_PASTE, PtyBackend
 
@@ -38,8 +43,50 @@ __all__ = ["SshPtyBackend"]
 _START_GRACE = 0.1
 # Seconds after which a prompt counts as drawn although its marker did not come.
 _MARKER_TIMEOUT = 5.0
-# Round trips that may be on the way at once; a later one is not held up by one that became useless.
-_MAX_ROUND_TRIPS = 2
+# Seconds after which a request counts as answered by a server that has never answered one.
+_ANSWER_TIMEOUT = 5.0
+# A request on the shell's channel that does nothing.  The name is the one OpenSSH uses to ask a client
+# for a sign of life, so servers and gateways know it; a server answers it with "failure" (RFC 4254, 5.4).
+_REQUEST_TYPE = "keepalive@openssh.com"
+
+# Who takes the replies to the channel requests of a shell's channel.
+_reply_receivers: weakref.WeakKeyDictionary[paramiko.Channel, Callable[[], None]] = weakref.WeakKeyDictionary()
+
+
+def _receive_replies(channel: paramiko.Channel, receiver: Callable[[], None]) -> None:
+    """Call *receiver* in the transport's thread for every reply to a request on *channel*.
+
+    paramiko closes a channel when a request on it fails, so the replies of this channel must not
+    reach its own handlers.  Only this transport is changed, and other channels are handled as before.
+    """
+    transport = cast("Any", channel.get_transport())
+    _reply_receivers[channel] = receiver
+    table = dict(transport._channel_handler_table)
+    for message_type in (MSG_CHANNEL_SUCCESS, MSG_CHANNEL_FAILURE):
+        original = table[message_type]
+        if not getattr(original, "routes_replies", False):
+            table[message_type] = _reply_handler(original)
+    transport._channel_handler_table = table
+
+
+def _reply_handler(original: Callable[[paramiko.Channel, paramiko.Message], None]) -> Callable[[paramiko.Channel, paramiko.Message], None]:
+    def handle(channel: paramiko.Channel, message: paramiko.Message) -> None:
+        receiver = _reply_receivers.get(channel)
+        if receiver is None:
+            original(channel, message)
+        else:
+            receiver()
+
+    cast("Any", handle).routes_replies = True
+    return handle
+
+
+class _Requests:
+    """The requests made on one shell channel; its replies come in the order of the requests."""
+
+    def __init__(self) -> None:
+        self.sent = 0
+        self.answered = 0
 
 
 class SshPtyBackend(PtyBackend):
@@ -61,12 +108,11 @@ class SshPtyBackend(PtyBackend):
         self._recv_queue: asyncio.Queue[list[object]] | None = None
         self._stop_event: threading.Event = threading.Event()
         self._reader_thread: threading.Thread | None = None
-        # The state of hidden_write_ready, shared by the event loop, the reader and the round trips.
+        # The state of hidden_write_ready, shared by the event loop, the reader and the transport.
         self._ready_lock = threading.Lock()
-        # Counts what may have changed the shell's state; a round trip counts for the state it started in.
-        # Neither number is ever reset: a round trip of a previous shell may still be on the way.
+        # Counts what may have changed the shell's state; an answer counts for the state its request was made in.
         self._generation = 0
-        self._round_trips = 0
+        self._requests = _Requests()
         self._reset_ready_state()
 
     def _reset_ready_state(self) -> None:
@@ -75,12 +121,13 @@ class SshPtyBackend(PtyBackend):
         self._prompt_drawn = False
         self._marker_deadline = 0.0
         self._generation += 1
-        self._round_trip_generation = -1
-        # The state for which a round trip has been made, and when the grace after it ends.
+        # The latest request: the state it was made in, its number and when it was made.
+        self._asked: tuple[int, int, float] = (-1, 0, 0.0)
+        # The state whose request has been answered, and when the grace after that ends.
         self._passed: tuple[int, float] = (-1, 0.0)
 
     def _restart_check(self, *, new_prompt: bool) -> None:
-        """Forget the round trip made; with *new_prompt* also wait for the marker of another prompt."""
+        """Forget the answer received; with *new_prompt* also wait for the marker of another prompt."""
         with self._ready_lock:
             self._generation += 1
             if new_prompt:
@@ -105,53 +152,69 @@ class SshPtyBackend(PtyBackend):
         written so far, followed by ``_START_GRACE`` for the start report of a line the shell had
         waiting.  Writing, a report and a start report begin this anew.
 
-        Never blocks: the request is made by a thread, and a later call sees its result.  Other shells
-        are only checked for a start report.
+        The request is one on the shell's own channel: it takes no session and the server handles it
+        behind the input.  A server that has never answered a request is given ``_ANSWER_TIMEOUT``
+        instead; one that has answered before is waited for.
+
+        Never blocks: the answer arrives in the transport's thread, and a later call sees it.  Other
+        shells are only checked for a start report.
         """
         if not super().hidden_write_ready(line_editor=line_editor):
             return False
         transport = self._ssh_client.get_transport()
+        channel = self._channel
         with self._ready_lock:
             if not self._marks:
                 return True
-            if not self._prompt_drawn and time.monotonic() < self._marker_deadline:
+            now = time.monotonic()
+            if not self._prompt_drawn and now < self._marker_deadline:
                 return False
-            if transport is None or not transport.is_active():
+            if transport is None or not transport.is_active() or channel is None or channel.closed:
                 return False
             generation, grace_end = self._passed
             if generation == self._generation:
-                return time.monotonic() >= grace_end
-            if self._round_trip_generation == self._generation or self._round_trips >= _MAX_ROUND_TRIPS:
-                return False
-            generation = self._round_trip_generation = self._generation
-            self._round_trips += 1
-        threading.Thread(target=self._round_trip, args=(transport, generation), daemon=True, name="ssh-pty-round-trip").start()
+                return now >= grace_end
+            generation, _, asked_at = self._asked
+            if generation == self._generation:
+                return not self._requests.answered and now >= asked_at + _ANSWER_TIMEOUT
+        self._ask(channel)
         return False
 
-    def _round_trip(self, transport: paramiko.Transport, generation: int) -> None:
-        """Wait until the server has handled everything written to it before this call.
+    def _ask(self, channel: paramiko.Channel) -> None:
+        """Send a request for the present state.
 
-        A session channel is opened and closed again.  The server answers in the order it receives, a
-        refusal (``MaxSessions``) is an answer too, and every request waits on an event of its own, so
-        other users of the connection cannot answer it.  (paramiko's global requests share one event,
-        which a key exchange sets as well.)
+        Not under ``_ready_lock``: the transport's thread takes it for a reply, and sending may wait
+        for that thread.
         """
-        answered = False
+        transport = cast("Any", channel.get_transport())
+        # During a key exchange sending blocks; a later call asks.
+        if not transport.clear_to_send.is_set():
+            return
+        message = paramiko.Message()
+        message.add_byte(cMSG_CHANNEL_REQUEST)
+        message.add_int(cast("Any", channel).remote_chanid)
+        message.add_string(_REQUEST_TYPE)
+        message.add_boolean(True)
+        with self._ready_lock:
+            requests, before = self._requests, self._asked
+            requests.sent += 1
+            self._asked = asked = (self._generation, requests.sent, time.monotonic())
         try:
-            transport.open_session().close()
-            answered = True
-        except paramiko.ChannelException:
-            answered = True
+            transport._send_user_message(message)
         except (OSError, EOFError, paramiko.SSHException) as error:
-            _logger.debug("no answer from the server: %s", error)
-        finally:
+            _logger.debug("the request was not sent: %s", error)
             with self._ready_lock:
-                self._round_trips -= 1
-                if generation == self._generation:
-                    if answered:
-                        self._passed = (generation, time.monotonic() + _START_GRACE)
-                    else:
-                        self._round_trip_generation = -1
+                if self._asked == asked:
+                    requests.sent -= 1
+                    self._asked = before
+
+    def _note_answer(self, requests: _Requests) -> None:
+        """Count a reply to a request; called in the transport's thread."""
+        with self._ready_lock:
+            requests.answered += 1
+            generation, number, _ = self._asked
+            if requests is self._requests and generation == self._generation and requests.answered == number:
+                self._passed = (generation, time.monotonic() + _START_GRACE)
 
     def open(self, command: str, rows: int, cols: int) -> int | None:
         """Open a PTY session channel and start the shell.
@@ -170,8 +233,15 @@ class SshPtyBackend(PtyBackend):
         self._channel.get_pty(term="xterm-256color", width=cols, height=rows)
         self._channel.invoke_shell()
         self._reset_shell_report()
+        requests = _Requests()
+        _receive_replies(self._channel, functools.partial(self._note_answer, requests))
         with self._ready_lock:
+            self._requests = requests
             self._reset_ready_state()
+        # Shows early whether the server answers at all; the answer counts for no state.
+        self._ask(self._channel)
+        with self._ready_lock:
+            self._asked = (-1, 0, 0.0)
         self._stop_event.clear()
         return None
 

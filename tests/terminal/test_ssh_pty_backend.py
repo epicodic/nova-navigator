@@ -7,11 +7,12 @@ import threading
 import time
 from collections.abc import Generator
 from pathlib import Path
-from typing import cast
+from typing import ClassVar, cast
 from unittest.mock import MagicMock
 
 import paramiko
 import pytest
+from paramiko.common import MSG_CHANNEL_FAILURE, MSG_CHANNEL_SUCCESS
 
 from nova_navigator.terminal import ssh_pty_backend
 from nova_navigator.terminal.pty_backend import LocalPtyBackend
@@ -134,32 +135,63 @@ _START_REPORT = b"\x1b]7;panel=busy;\x07"
 
 
 class _FakeTransport:
-    """Answers ``open_session`` when the test says so."""
+    """Records the requests on the shell's channel; the server answers them when the test says so."""
+
+    _channel_handler_table: ClassVar = paramiko.Transport._channel_handler_table
 
     def __init__(self) -> None:
         self.active = True
         self.requests = 0
-        self.answer = threading.Event()
-        self.answer.set()
+        self.unanswered = 0
+        self.answers = True
         self.failure: Exception | None = None
+        self.clear_to_send = threading.Event()
+        self.clear_to_send.set()
+        self.channel = _FakeChannel(self)
 
     def is_active(self) -> bool:
         return self.active
 
     def open_session(self) -> _FakeChannel:
-        self.requests += 1
-        assert self.answer.wait(5)
+        return self.channel
+
+    def _send_user_message(self, _message: paramiko.Message) -> None:
         if self.failure is not None:
             raise self.failure
-        return _FakeChannel()
+        self.requests += 1
+        self.unanswered += 1
+        if self.answers:
+            self.answer()
+
+    def answer(self) -> None:
+        """The server answers every request it has, in the order they were made."""
+        handle = self._channel_handler_table[MSG_CHANNEL_FAILURE]
+        while self.unanswered:
+            self.unanswered -= 1
+            handle(cast("paramiko.Channel", self.channel), paramiko.Message())
 
 
 class _FakeChannel:
-    def close(self) -> None:
+    remote_chanid = 7
+
+    def __init__(self, transport: _FakeTransport) -> None:
+        self.transport = transport
+        self.closed = False
+
+    def get_transport(self) -> paramiko.Transport:
+        return cast("paramiko.Transport", self.transport)
+
+    def get_pty(self, **_kwargs: object) -> None:
+        pass
+
+    def invoke_shell(self) -> None:
         pass
 
     def send(self, _data: bytes) -> None:
         pass
+
+    def close(self) -> None:
+        self.closed = True
 
 
 class _FakeClient(paramiko.SSHClient):
@@ -174,10 +206,13 @@ class _FakeClient(paramiko.SSHClient):
 class _Prompted:
     """A backend whose shell output the test writes."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, answers: bool = True) -> None:
         self.transport = _FakeTransport()
+        self.transport.answers = answers
         self.backend = SshPtyBackend(_FakeClient(self.transport))
-        self.backend._channel = cast("paramiko.Channel", _FakeChannel())
+        self.backend.open("/bin/bash", rows=24, cols=80)
+        # The request made at the start of the shell.
+        self.transport.requests = 0
 
     def output(self, data: bytes) -> None:
         loop = MagicMock(spec=asyncio.AbstractEventLoop)
@@ -214,11 +249,11 @@ def test_no_write_before_the_marker() -> None:
 
 
 def test_a_write_waits_for_the_answer_and_the_grace(prompted: _Prompted) -> None:
-    prompted.transport.answer.clear()
+    prompted.transport.answers = False
     start = time.monotonic()
     assert not prompted.becomes_ready(0.3)
 
-    prompted.transport.answer.set()
+    prompted.transport.answer()
 
     assert prompted.becomes_ready()
     assert time.monotonic() - start >= 0.4
@@ -244,22 +279,21 @@ def test_a_bracketed_paste_of_lines_needs_no_other_prompt(prompted: _Prompted) -
 
 
 def test_an_answer_to_an_older_state_does_not_count(prompted: _Prompted) -> None:
-    prompted.transport.answer.clear()
+    prompted.transport.answers = False
     assert not prompted.ready()
-
     prompted.backend.write(b"x")
     assert not prompted.ready()
-    prompted.backend.write(b"y")
-    assert not prompted.ready()
-
-    # Only so many requests are on the way at once.
-    deadline = time.monotonic() + 2
-    while prompted.transport.requests < 2 and time.monotonic() < deadline:
-        time.sleep(0.005)
     assert prompted.transport.requests == 2
-    prompted.transport.answer.set()
+
+    # The answer to the first request only.
+    prompted.transport.unanswered = 1
+    prompted.transport.answer()
+    assert not prompted.becomes_ready(0.3)
+
+    prompted.transport.unanswered = 1
+    prompted.transport.answer()
     assert prompted.becomes_ready()
-    assert prompted.transport.requests == 3
+    assert prompted.transport.requests == 2
 
 
 def test_a_started_command_stops_the_writes(prompted: _Prompted) -> None:
@@ -282,18 +316,36 @@ def test_without_a_marker_the_write_waits_for_the_timeout(monkeypatch: pytest.Mo
     assert time.monotonic() - start >= 0.4
 
 
-def test_a_refused_request_is_an_answer(prompted: _Prompted) -> None:
-    prompted.transport.failure = paramiko.ChannelException(1, "Administratively prohibited")
+def test_the_request_takes_no_session(prompted: _Prompted, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(prompted.transport, "open_session", MagicMock(side_effect=AssertionError("a session was opened")))
+
+    assert prompted.becomes_ready()
+    assert prompted.transport.requests == 1
+
+
+def test_the_replies_of_other_channels_reach_paramiko(prompted: _Prompted) -> None:
+    other = MagicMock()
+
+    prompted.transport._channel_handler_table[MSG_CHANNEL_SUCCESS](other, paramiko.Message())
+
+    assert other.event.set.called
+
+
+def test_a_request_that_was_not_sent_is_made_again(prompted: _Prompted) -> None:
+    prompted.transport.failure = paramiko.SSHException("Key-exchange timed out")
+    assert not prompted.becomes_ready(0.3)
+
+    prompted.transport.failure = None
 
     assert prompted.becomes_ready()
 
 
-def test_a_failed_request_is_made_again(prompted: _Prompted) -> None:
-    prompted.transport.failure = paramiko.SSHException("Timeout opening channel.")
+def test_no_request_during_a_key_exchange(prompted: _Prompted) -> None:
+    prompted.transport.clear_to_send.clear()
     assert not prompted.becomes_ready(0.3)
-    assert prompted.transport.requests > 1
+    assert prompted.transport.requests == 0
 
-    prompted.transport.failure = None
+    prompted.transport.clear_to_send.set()
 
     assert prompted.becomes_ready()
 
@@ -306,15 +358,45 @@ def test_no_request_on_a_lost_connection(prompted: _Prompted) -> None:
 
 
 def test_the_check_does_not_block_while_the_server_is_silent(prompted: _Prompted) -> None:
-    prompted.transport.answer.clear()
+    prompted.transport.answers = False
     start = time.monotonic()
 
     for _ in range(100):
         assert not prompted.ready()
 
     assert time.monotonic() - start < 1
-    assert prompted.transport.requests <= 1
-    prompted.transport.answer.set()
+    assert prompted.transport.requests == 1
+
+
+def test_a_server_that_never_answers_is_given_time_instead(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ssh_pty_backend, "_ANSWER_TIMEOUT", 0.4)
+    shell = _Prompted(answers=False)
+    shell.output(_PROMPT_REPORT + _MARKER)
+    start = time.monotonic()
+
+    assert shell.becomes_ready()
+    assert time.monotonic() - start >= 0.4
+
+    # Every later state is given the same time, so following goes on.
+    shell.backend.write(b"x")
+    start = time.monotonic()
+    assert shell.becomes_ready()
+    assert time.monotonic() - start >= 0.4
+
+
+def test_the_time_does_not_replace_a_start_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ssh_pty_backend, "_ANSWER_TIMEOUT", 0.1)
+    shell = _Prompted(answers=False)
+    shell.output(_PROMPT_REPORT + _MARKER + _START_REPORT)
+
+    assert not shell.becomes_ready(0.4)
+
+
+def test_a_server_that_has_answered_is_waited_for(prompted: _Prompted, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ssh_pty_backend, "_ANSWER_TIMEOUT", 0.1)
+    prompted.transport.answers = False
+
+    assert not prompted.becomes_ready(0.5)
 
 
 def test_a_shell_without_marker_is_not_checked_with_the_server() -> None:

@@ -747,17 +747,27 @@ For bash and zsh, `SshPtyBackend.hidden_write_ready()` therefore asks for all of
 
 1. No start report.
 2. The prompt marker: the shell printed its prompt, so its precmd hooks are through.
-3. A round trip to the server that began after the last thing written to the shell, followed by 0.1 s.
+3. The server's answer to a request made after the last thing written to the shell, followed by 0.1 s.
    The server has then received all input, and a line that the shell had waiting has had time to report its start.
 
-A report, a start report and every write begin the round trip anew.
+A report, a start report and every write begin with another request.
 An entered line (a line end outside a bracketed paste), a report and a start report also call for a new marker.
 
-The round trip opens a session channel and closes it again.
-A server that refuses it (`MaxSessions`) has answered too.
+The request is a channel request of type `keepalive@openssh.com` on the shell's own channel, with "want reply".
+It takes no session of the connection (`MaxSessions`), and neither OpenSSH nor the application logs it.
+It does nothing: RFC 4254 (5.4) has a server answer a request it does not know with a failure, and the failure is the answer.
+The name is the one OpenSSH uses for its own sign-of-life requests, so that gateways are likely to know it.
+The server handles it behind the input that was written before it.
+paramiko closes a channel when a request on it fails, so the backend takes the replies of the shell's channel out of paramiko's handlers, on this connection only (`_receive_replies`).
+This uses paramiko's internal handler table and its method that sends a message, so a paramiko upgrade needs the SSH terminal tests.
 paramiko's global requests are not used: all of them wait on one event per connection, which a key exchange sets as well.
-At most two round trips are on the way at once, each in a thread of its own, so the check never blocks.
-While the server does not answer, nothing hidden is written; when the connection ends, the terminal is reset.
+Nothing is sent during a key exchange, and the check never blocks.
+
+A server that has never answered a request is given 5 s instead (`_ANSWER_TIMEOUT`), counted from the request.
+One request is made when the shell is opened, so a server that answers is known early.
+What protects the user with such a server is the same as without a marker: the start report, the marker, and 5 s for both to arrive.
+A server that has answered before is waited for: the connection stalls then, and nothing hidden is written.
+When the connection ends, the terminal is reset.
 
 bash prints the marker from `PS1`, between `\[` and `\]`, so it takes no room in the line.
 `PS1` only holds `\[${_nn_mark-}\]`; the variable is not exported, so a shell that inherits `PS1` prints nothing.
