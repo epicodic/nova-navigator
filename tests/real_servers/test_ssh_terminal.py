@@ -467,9 +467,7 @@ async def test_the_users_zle_line_init_still_runs(gnu_server: SshServer) -> None
 @pytest.mark.asyncio
 @pytest.mark.parametrize("max_sessions", [2, 3])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
-async def test_the_terminal_takes_no_session_of_the_connection(
-    gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_the_terminal_takes_no_session_of_the_connection(gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
     del gnu_server  # built by the fixture: the limited server uses the same image
     server = limited_ssh_server(max_sessions)
     async with _remote(server, shell, with_filesystem=True) as remote:
