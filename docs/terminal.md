@@ -709,8 +709,8 @@ The base answer only refuses while the last report says that a command runs.
    A shell that waits for a program, a signal or a pipe is not ready.
    This covers a program started by a line editor widget, also one whose output the widget captures (as fzf's widgets do), although that program runs in the shell's process group without a start report.
    Helpers that run beside the shell (coprocesses, background jobs, prompt workers) do not matter.
-4. With a line editor, the terminal is as the editor sets it: canonical mode and echo are off.
-   zsh waits for its editor in a read, like its builtins `read -k` and `read -q`, so then `INLCR` must also be on, which only the editor does.
+4. With a line editor, the terminal is as the editor sets it: canonical mode and echo are off, and Enter arrives as the editor wants it (zsh's editor turns `INLCR` on, readline turns `ICRNL` off).
+   The last part tells the editor from builtins such as `read -s -n` and `read -k`, which wait like it, in a read or, with a time limit, in `poll`.
 5. The output still in the PTY is read, and no start report is in it.
 
 The call blocks the event loop for the 2 ms, only when checks 1 to 4 pass.
@@ -719,6 +719,7 @@ The other checks take about 0.2 ms together.
 The terminal adds that no key is still in `send_queue` or held for a restore.
 
 With `report_overdue` (the watchdog, after a `cd` that brought no report), a shell that passes checks 1 to 4 with a line editor counts as ready even though the last report said that a command runs: the report that ended it is lost.
+The terminal settings of check 4 are the evidence for that, so this also works where the system call may not be read.
 Time alone never overrides a start report.
 
 #### The reporting shell
@@ -752,15 +753,22 @@ While a restore is due, user input is held and written after the restored text.
 Otherwise a line typed during a slow prompt or a slow precmd hook would run without the part that was set aside.
 There is no time limit; the input is let go when one of these happens:
 
-- the shell reads its line: the restore goes first;
-- a program, or a builtin of the shell, is seen reading the terminal for 50 ms (`program_reads_input()`): the input is its answer, and the line stays set aside until the next prompt;
-- Ctrl+C, Ctrl+Z or Ctrl+\ is typed: the key is written at once, the held input is dropped as the terminal driver drops typed input then, and the line stays set aside until the next prompt.
+- the shell reads its line: the restore goes first, and the held input follows **without entering a line**;
+- a program, or a builtin of the shell, is seen blocked in a read of the terminal for 50 ms (`program_reads_input()`): the input is written as typed, and the line stays set aside until the next prompt;
+- Ctrl+C, Ctrl+Z or Ctrl+\ is typed: the key is written at once and the held input is dropped, as the terminal driver drops typed input then.
+  The restore stays due, because no new prompt need follow, and is written 0.2 s later at the earliest.
+
+The terminal cannot tell whether something other than the line editor asked for held input, so it never submits it.
+Line ends at the end of the held input are dropped, as is Ctrl+O; line ends between text become newlines of the command line, inserted as a paste.
+A key that the user bound to enter the line is not recognised.
+So a user who presses Enter between a panel change and the next prompt has to press it again.
 
 Resizes and mouse reports are never held.
 `send()` returns after one second at the latest; the input stays held.
 
-A program that waits for keys with `poll` or `select` instead of a read is not seen.
-The keys for it stay held until the shell reaches its prompt or Ctrl+C is typed.
+Only a program blocked in a read is seen.
+One that waits with `poll` or `select`, one whose `/proc/<pid>/syscall` may not be read (`sudo`, `su`, `passwd`) and the builtin `read -t` get **nothing** while the input is held, and nothing on the screen says so.
+When they end, the text appears on the command line, unsubmitted; this includes a password typed for them, in clear text.
 
 #### Where hidden text can still reach a program
 
@@ -768,14 +776,17 @@ For a local bash or zsh:
 
 - Between the line editor taking the last byte of a line submitted by a key and leaving raw mode: microseconds, and a panel change must fall exactly there.
 - A builtin that reads a whole line through readline or the zsh line editor, started from the command line or from a hook without a start report: `read -e` in bash, `vared` and `select` in zsh.
-- A widget (bash `bind -x`, zsh `zle`) or a `zle -F` handler that reads the terminal itself looks like the line editor in bash `read -e`, and one that only waits in `poll` or `select` looks like it in both shells.
+- A widget (bash `bind -x`, zsh `zle`) or a `zle -F` handler that reads the terminal itself runs with the terminal as the editor set it and looks like the editor.
+- With `stty -icrnl`, bash's `read -s -n` looks like the line editor.
 - A shell behind `script` or the like: a start report that the program in between has not passed on yet.
 - A shell that is not found (see above): only the reports protect it, so a line typed ahead and a widget's program are not noticed.
-  The watchdog then never overrides a start report, so a precmd hook lost there is not repaired.
-- Where `/proc/<pid>/syscall` may not be read (Yama `ptrace_scope` 2 or 3, or an architecture other than x86-64 and ARM64), only `wchan` is seen: waiting for a program or a pipe is still refused, but the watchdog never overrides a start report.
+  The watchdog then never overrides a start report, so a precmd hook lost there is not repaired (see [Watchdog and hook repair](#watchdog-and-hook-repair)).
 
-Input is held only once the restore is due.
-A line entered while the hidden `cd` itself still runs, for example in a slow `cd` function or `chpwd` hook, goes to the shell at once and runs without the text that was set aside.
+- A program seen reading gets all held input at once, also further lines, which the shell can then run.
+
+Input is held only while a restore is due.
+A line entered while the hidden `cd` itself still runs, for example in a slow `cd` function or `chpwd` hook, goes to the shell at once and runs **without the text that was set aside**.
+The same applies to a line entered while the command of `run_command()` runs and does not read it.
 
 For `sh`, dash and other shells without a start report, a builtin `read` in a typed-ahead line or loop receives hidden text.
 Shells over SSH are not inspected, see [Reports older than user input](#reports-older-than-user-input).
@@ -963,6 +974,9 @@ Nothing is written while the shell is not ready, as while the `cd` still runs; t
 Here the check does not rely on reports (`report_overdue`), because the missing report may be the one that would end "a command runs".
 On the first timeout in a session the driver's `init_code()` is re-sent (after another `set_aside_sequence()`) followed by the `cd`; the init line's own precmd reports the old directory, so the normal chaining rule re-sends the `cd` and the transaction completes.
 On a second timeout the transaction gives up, restores what was set aside, ends draining, and resolves the future with the last known cwd.
+
+While the shell does not look ready, the watchdog neither repairs nor gives up.
+An Enter typed after the output was shown (two intervals) ends the wait: the future resolves with the last known cwd, the line stays set aside, and no later `cd` is awaited until a report arrives.
 
 ### Giving up on an unreachable target
 
