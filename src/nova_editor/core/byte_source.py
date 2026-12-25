@@ -6,11 +6,12 @@ file must raise `SourceChanged`, never a signal (REQ-14).
 
 from __future__ import annotations
 
+import contextlib
 import os
 import threading
 from bisect import bisect_left, bisect_right
 from collections import OrderedDict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from itertools import pairwise
@@ -179,8 +180,9 @@ class PreadSource:
                 kind = ChangeKind.TRUNCATED if identity.size < self._size else ChangeKind.MODIFIED
                 raise SourceChanged(f"file changed during the patch: size {self._size} -> {identity.size}", kind)
             try:
-                info = os.fstat(self._fd)
-            except OSError as error:
+                with self._holding_descriptor("patch"):
+                    info = os.fstat(self._fd)
+            except (OSError, ValueError) as error:  # ValueError: the source is closed
                 raise SourceChanged(f"descriptor check failed at the end of the patch: {error}", ChangeKind.UNREADABLE) from error
             if info.st_size != self._size:
                 kind = ChangeKind.TRUNCATED if info.st_size < self._size else ChangeKind.MODIFIED
@@ -240,10 +242,8 @@ class PreadSource:
             SourceChanged: The size or mtime of the descriptor differs from the recorded ones, or an earlier read failed this source.
             ValueError: The source is closed.
         """
-        with self._lock:
-            if self._closing:
-                raise ValueError("check of a closed source")
-        self._check()
+        with self._holding_descriptor("check"):
+            self._check()
 
     def unverified_reader(self) -> ByteSource:
         """Return a reader of the same descriptor that skips the size and mtime check.
@@ -256,12 +256,24 @@ class PreadSource:
     def read(self, offset: int, size: int, *, cache: bool = True) -> bytes:
         if offset < 0 or size < 0:
             raise ValueError("offset and size must not be negative")
+        with self._holding_descriptor("read"):
+            return self._read(offset, size, cache)
+
+    @contextlib.contextmanager
+    def _holding_descriptor(self, operation: str) -> Iterator[None]:
+        """Keep the descriptor open for the block: `close` waits for it. Every use of `_fd` needs this, a mere `os.fstat` too.
+
+        Once closed, the number may belong to any other file of the process.
+
+        Raises:
+            ValueError: The source is closed or closing; `operation` names the refused use.
+        """
         with self._lock:
             if self._closing:
-                raise ValueError("read of a closed source")
+                raise ValueError(f"{operation} of a closed source")
             self._inflight += 1
         try:
-            return self._read(offset, size, cache)
+            yield
         finally:
             with self._lock:
                 self._inflight -= 1
@@ -282,10 +294,10 @@ class PreadSource:
         return self._mask(offset, data[skip : skip + (end - offset)])
 
     def close(self) -> None:
-        """Close the file descriptor once every read in flight has finished.
+        """Close the file descriptor once every use of it in flight (a read or a stat) has finished.
 
-        This call blocks until reads already in flight return; it never interrupts them.
-        Reads that start after `close` began raise `ValueError`.
+        This call blocks until those already in flight return; it never interrupts them.
+        Reads and checks that start after `close` began raise `ValueError`.
         A second `close()` waits until the first one finished and then returns, also when `os.close` raised.
         Callers that share the source with a background scan should `cancel()` and `join()` the scan before closing, otherwise
         the scan's next read raises `ValueError` on its thread.
@@ -372,20 +384,11 @@ class PreadSource:
     def _read_unverified(self, offset: int, size: int) -> bytes:
         if offset < 0 or size < 0:
             raise ValueError("offset and size must not be negative")
-        with self._lock:
-            if self._closing:
-                raise ValueError("read of a closed source")
-            self._inflight += 1
-        try:
+        with self._holding_descriptor("read"):
             end = min(offset + size, self._size)
             if end <= offset:
                 return b""
             return self._mask(offset, self._pread_raw(offset, end - offset))
-        finally:
-            with self._lock:
-                self._inflight -= 1
-                if self._inflight == 0:
-                    self._lock.notify_all()
 
 
 class _UnverifiedReader:

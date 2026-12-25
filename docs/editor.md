@@ -156,7 +156,7 @@ Append-only publication under one lock per index (LineIndex uses a threading.Loc
 Callbacks registered via `subscribe()` run on the scan thread outside all locks.
 No lock is held across I/O.
 `subscribe()` on a scan that already completed or failed runs the callback once at subscription; a callback that raises is contained and logged at debug level.
-`PreadSource.close()` waits for reads in flight, and reads that start after `close()` began raise `ValueError`.
+`PreadSource.close()` waits for reads and descriptor stats in flight, and reads and checks that start after `close()` began raise `ValueError`.
 Callers should `cancel()` and `join()` a scan before closing its source.
 
 **Errors on the UI path:**

@@ -228,6 +228,61 @@ def test_close_waits_for_an_in_flight_read(tmp_path: Path, monkeypatch: pytest.M
         source.read(0, 1)
 
 
+@pytest.mark.parametrize("operation", ["check", "end_patch"])
+def test_close_waits_for_a_descriptor_stat_in_flight(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str) -> None:
+    path, _ = make_file(tmp_path)
+    source = PreadSource(path, block_size=BLOCK, cache_blocks=4)
+    identity = source.identity()
+    entered = threading.Event()
+    release = threading.Event()
+    real = os.fstat
+
+    def slow(fd: int) -> os.stat_result:
+        entered.set()
+        release.wait()
+        return real(fd)
+
+    monkeypatch.setattr(byte_source.os, "fstat", slow)
+    errors: list[BaseException] = []
+
+    def stat_the_descriptor() -> None:
+        try:
+            if operation == "check":
+                source.check()
+            else:
+                source.end_patch(identity)
+        except (ValueError, SourceChanged, OSError) as error:
+            errors.append(error)
+
+    checking = threading.Thread(target=stat_the_descriptor)
+    closing = threading.Thread(target=source.close)
+    try:
+        checking.start()
+        assert entered.wait(5)
+        closing.start()
+        closing.join(0.2)
+        assert closing.is_alive()  # close blocks while the descriptor is being stat'ed, so its number cannot be reused under it
+    finally:
+        release.set()
+        checking.join(5)
+        closing.join(5)
+    assert not closing.is_alive()
+    assert errors == []
+
+
+def test_end_patch_of_a_closed_source_does_not_stat_the_descriptor_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path, _ = make_file(tmp_path)
+    source = PreadSource(path, block_size=BLOCK, cache_blocks=4)
+    identity = source.identity()
+    source.close()
+    stats: list[int] = []
+    monkeypatch.setattr(byte_source.os, "fstat", stats.append)
+    with pytest.raises(SourceChanged) as raised:
+        source.end_patch(identity)
+    assert raised.value.kind is ChangeKind.UNREADABLE
+    assert stats == []  # the number may belong to another file by now
+
+
 def test_close_survives_raising_os_close(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "f.bin"
     path.write_bytes(b"abc")

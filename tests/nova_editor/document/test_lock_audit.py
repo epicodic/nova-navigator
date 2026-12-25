@@ -30,7 +30,7 @@ ROWS = (0, 1, 2, -1)
 JOIN_SECONDS = 20.0
 ROUNDS = 3
 EXPECTED = (RowUnavailable, WholeLineAccess, IndexError, ValueError, SourceChanged)
-UNEXPECTED = (AssertionError, TypeError, AttributeError, KeyError, RuntimeError, LookupError)
+UNEXPECTED = (AssertionError, TypeError, AttributeError, KeyError, RuntimeError, LookupError, OSError)
 
 Call = Callable[[LazyDocument, int], object]
 SAVE_GATE = threading.RLock()
