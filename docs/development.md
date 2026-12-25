@@ -135,7 +135,7 @@ The workflow in `.github/workflows/ci.yml` has two jobs, which run at the same t
 Each runs on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14, and each installs `zsh`.
 
 - `qa` runs `uv run qa --no-real-server-tests` with `PYTEST_ADDOPTS="-n 4 --dist worksteal -v"`.
-  It is stopped after 15 minutes.
+  It is stopped after 20 minutes.
 - `real-servers` prepares the Docker images, runs `uv run qa --only-real-server-tests` and then `uv run install_check`.
   It is stopped after 10 minutes.
 
