@@ -397,6 +397,33 @@ async def test_the_marker_is_not_shown_as_text_without_promptvars(gnu_server: Ss
         assert not any("_nn_" in remote.terminal._row_text(row) for row in range(remote.terminal._screen.lines))
 
 
+# Waits while the file "slow" exists, so that keys can be typed while a hidden cd runs.
+_SLOW_CD = {
+    "bash": 'cd() { while test -e slow || test -e ../slow; do sleep 0.02; done; builtin cd "$@"; }',
+    "zsh": "chpwd() { while test -e slow || test -e ../slow; do sleep 0.02; done }",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["\x1bOD", "\x01", "\x1b[200~\x1b[201~"], ids=["left", "ctrl-a", "paste"])
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_key_that_enters_no_line_does_not_delay_the_restore(gnu_server: SshServer, shell: str, key: str) -> None:
+    async with _remote(gnu_server, shell, extra=_SLOW_CD[shell]) as remote:
+        await _send(remote.terminal, "echo OLD ")
+        await remote.run("touch slow")
+        remote.terminal.request_cd(remote.directory / "sub")
+        await remote.settle()
+        await remote.terminal.send(key)
+        await remote.settle()
+        await remote.run("rm slow")
+        await _wait_until(lambda: remote.terminal.cwd == remote.directory / "sub", "the cd", 15.0)
+        for char in "touch RAN":
+            await remote.terminal.send(char)
+            await asyncio.sleep(0.03)
+        await remote.settle()
+        assert await remote.buffer() == "echo OLD touch RAN"
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("shell", "flavour"), [("sh", "busybox")])
 async def test_a_plain_shell_follows_as_before(ssh_pair: dict[str, SshServer], shell: str, flavour: str) -> None:

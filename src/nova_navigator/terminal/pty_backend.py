@@ -43,6 +43,8 @@ from nova_navigator.terminal.process_state import Wait, find_process, is_still, 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
 _OSC_CWD = 7
+# A paste the shell takes as text, whatever it holds.
+BRACKETED_PASTE = re.compile(r"\x1b\[200~.*?\x1b\[201~", re.DOTALL)
 # Payload of the report that the shell starts a command.
 _BUSY_PAYLOAD = "panel=busy;"
 # Payload of the marker that a shell prints with its prompt, see ``PtyBackend.needs_prompt_marker``.

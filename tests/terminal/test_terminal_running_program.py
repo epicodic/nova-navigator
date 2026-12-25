@@ -485,8 +485,8 @@ async def test_run_command_reports_a_busy_terminal_when_the_shell_stays_unready(
 async def _leave_a_restore_waiting(shell: _Shell) -> None:
     shell.terminal.request_cd(PurePath("/other"))
     shell.backend.ready = False
-    # A key sequence typed while the cd runs may have entered a line.
-    await shell.terminal.send(_UP)
+    # Ctrl+O typed while the cd runs may have entered a line.
+    await shell.terminal.send(_CTRL_O)
     await shell.report("/other")
     assert _PUT_BACK not in shell.backend.writes
     assert _SET_ASIDE in shell.backend.writes
@@ -536,6 +536,66 @@ async def test_a_restore_that_could_reach_a_program_waits_and_input_does_not(she
     await _wait_until(lambda: _PUT_BACK in shell.backend.writes, "the restore")
     await _retries()
     assert shell.backend.writes.count(_PUT_BACK) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "typed",
+    [
+        ("\r",),
+        ("\n",),
+        ("\x0f",),
+        ("cat\rmore",),
+        ("\x1ba",),
+        ("\x1b", "a"),
+        ("\x1b", "#"),
+        ("\x18", "\x05"),
+        ("\x1b[200~PP\x1b[201~\r",),
+    ],
+    ids=["enter", "ctrl-j", "ctrl-o", "unbracketed-paste", "alt-a", "escape-a", "escape-hash", "ctrl-x-ctrl-e", "paste-then-enter"],
+)
+async def test_input_that_may_enter_a_line_delays_the_restore(shell: _Shell, typed: tuple[str, ...]) -> None:
+    await shell.terminal.send("l")
+    shell.terminal.request_cd(PurePath("/other"))
+    shell.backend.ready = False
+    for data in typed:
+        await shell.terminal.send(data)
+    shell.terminal._unreached_input.clear()
+    shell.backend.writes.clear()
+
+    await shell.report("/other")
+    await _retries()
+
+    assert _PUT_BACK not in shell.backend.writes
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "typed",
+    [
+        ("\x1bOA",),
+        ("\x1b[5~",),
+        ("\x1b",),
+        ("\x1b", "\x1bOD"),
+        ("\x18", "\x18"),
+        ("\x05",),
+        ("a", "\x1b[1;5D"),
+        ("\x03",),
+        ("\x1b[200~a\rb\x1b[201~",),
+    ],
+    ids=["up", "page-up", "escape", "escape-left", "ctrl-x-ctrl-x", "ctrl-e", "ctrl-left", "ctrl-c", "paste-of-lines"],
+)
+async def test_input_that_enters_no_line_does_not_delay_the_restore(shell: _Shell, typed: tuple[str, ...]) -> None:
+    await shell.terminal.send("l")
+    shell.terminal.request_cd(PurePath("/other"))
+    shell.backend.ready = False
+    for data in typed:
+        await shell.terminal.send(data)
+    shell.backend.writes.clear()
+
+    await shell.report("/other")
+
+    assert shell.backend.writes == [_PUT_BACK]
 
 
 @pytest.mark.asyncio
@@ -813,7 +873,7 @@ async def _type_ahead_during_a_slow_cd(terminal: Terminal, home: Path, *typed: s
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("prompt", ["quick", "slow"])
-@pytest.mark.parametrize("enter", ["\r", _CTRL_T], ids=["enter", "bound-accept-line"])
+@pytest.mark.parametrize("enter", ["\r", _CTRL_O], ids=["enter", "ctrl-o"])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 async def test_a_restore_is_not_written_into_a_program_typed_ahead(home: Path, shell: str, enter: str, prompt: str) -> None:
     # With a slow prompt the terminal is still in canonical mode at the report, where a line that
@@ -839,6 +899,21 @@ async def test_a_restore_is_not_written_into_a_program_typed_ahead(home: Path, s
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_users_accept_key_that_enters_no_line_by_default_loses_nothing(home: Path, shell: str) -> None:
+    # A known gap: Ctrl+T is bound to accept-line here, so the program may read the keys of the
+    # restore.  It never reads a cd, and the line is back after the next folder change.
+    async with _editing_shell(home, shell, "emacs", f"{_SLOW_CD[shell]}\n{_ACCEPT_LINE[shell]}") as terminal:
+        await _type_ahead_during_a_slow_cd(terminal, home, "cat > ../f", _CTRL_T)
+        await _wait_until((home / "f").exists, "cat to start")
+        await asyncio.sleep(0.5)
+        await terminal.send(_CTRL_D)
+        await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
+        assert await _buffer(terminal, home) == "touch "
+        assert b"cd " not in (home / "f").read_bytes()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("key", ["\x03", "\x1c"], ids=["ctrl-c", "ctrl-backslash"])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 async def test_an_interrupted_program_typed_ahead_leaves_the_line(home: Path, shell: str, key: str) -> None:
@@ -848,6 +923,48 @@ async def test_an_interrupted_program_typed_ahead_leaves_the_line(home: Path, sh
         await asyncio.wait_for(terminal.send(key), timeout=1)
         await _wait_until(lambda: not terminal._nav_stashed, "the restore")
         assert await _buffer(terminal, home) == "touch "
+
+
+# ---------------------------------------------------------------------------
+# Keys that enter no line
+# ---------------------------------------------------------------------------
+
+# Keys that only move, edit or search by default, and what stands in front of the restored text then.
+_NO_LINE_ENTERED = {
+    "left": ("\x1bOD", ""),
+    "home": ("\x1bOH", ""),
+    "delete": ("\x1b[3~", ""),
+    "ctrl-a": ("\x01", ""),
+    "ctrl-l": ("\x0c", ""),
+    "ctrl-u": ("\x15", ""),
+    "ctrl-r": ("\x12", ""),
+    "paste": ("\x1b[200~PP\x1b[201~", "PP"),
+    "paste-of-lines": ("\x1b[200~PP\nQQ\x1b[201~", "PP\nQQ"),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("prompt", ["quick", "slow"])
+@pytest.mark.parametrize("key", _NO_LINE_ENTERED)
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_key_that_enters_no_line_does_not_delay_the_restore(home: Path, shell: str, key: str, prompt: str) -> None:
+    sent, in_front = _NO_LINE_ENTERED[key]
+    extra = _SLOW_CD[shell]
+    if prompt == "slow":
+        extra += "\n" + _HELD_PROMPT[shell].replace("/hold", "/hold-prompt")
+    async with _editing_shell(home, shell, "emacs", extra) as terminal:
+        if prompt == "slow":
+            # The prompt on the screen is through.
+            await asyncio.sleep(0.3)
+            (home / "hold-prompt").touch()
+        await _type_ahead_during_a_slow_cd(terminal, home, sent)
+        await _wait_until(lambda: terminal.cwd == home / "sub", "the cd")
+        # Typed the moment the report is handled: it has to follow the text that was set aside.
+        for char in "touch RAN":
+            await terminal.send(char)
+            await asyncio.sleep(0.03)
+        (home / "hold-prompt").unlink(missing_ok=True)
+        assert await _buffer(terminal, home) == f"{in_front}touch touch RAN"
 
 
 # ---------------------------------------------------------------------------

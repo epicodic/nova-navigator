@@ -28,7 +28,7 @@ import time
 
 import paramiko
 
-from nova_navigator.terminal.pty_backend import PtyBackend
+from nova_navigator.terminal.pty_backend import BRACKETED_PASTE, PtyBackend
 
 _logger = logging.getLogger(__name__)
 
@@ -179,7 +179,8 @@ class SshPtyBackend(PtyBackend):
         """Write raw bytes to the remote shell's stdin."""
         assert self._channel is not None
         # A line that is entered makes the shell draw another prompt, or start a command.
-        self._restart_check(new_prompt=b"\r" in data or b"\n" in data)
+        keys = BRACKETED_PASTE.sub("", data.decode("utf-8", errors="replace"))
+        self._restart_check(new_prompt="\r" in keys or "\n" in keys)
         self._channel.send(data)
 
     def resize(self, rows: int, cols: int) -> None:

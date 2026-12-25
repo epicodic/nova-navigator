@@ -62,7 +62,7 @@ from textual.strip import Strip
 
 from nova_navigator.commands.errors import TerminalBusyError
 from nova_navigator.terminal.palette import TerminalPalette
-from nova_navigator.terminal.pty_backend import LocalPtyBackend, PtyBackend
+from nova_navigator.terminal.pty_backend import BRACKETED_PASTE, LocalPtyBackend, PtyBackend
 from nova_navigator.terminal.shell_driver import RESTORE_SEQUENCE, STASH_SEQUENCE, ShellDriver, detect_driver
 from nova_widgets.theme_watch import stop_watching_app_theme
 
@@ -141,8 +141,13 @@ _NAV_DEFERRALS_BEFORE_SHOWING = 2
 _WRITE_RETRY_MIN = 0.01
 _WRITE_RETRY_MAX = 0.2
 _RUN_COMMAND_WAIT = 1.0  # seconds run_command waits for the shell to read its line
-# Input that may enter a line: a control character or the start of a key sequence, Tab apart.
-_MAY_ENTER = re.compile(r"[\x00-\x08\x0a-\x1f]")
+# Input that may enter a line by the default bindings of bash and zsh, in emacs and vi mode: a line end
+# (Enter, Ctrl+J, Ctrl+M), Ctrl+O, Ctrl+X Ctrl+E, and Escape or Alt before "a" (zsh accept-and-hold),
+# "h", "?" (zsh run-help, which-command), "z" (zsh execute-last-named-cmd), "#" (bash insert-comment)
+# and "v" (bash edit the line and run it).
+_MAY_ENTER = re.compile(r"[\r\n\x0f]|\x18\x05|\x1b[aAhH?zZ#v]")
+# First keys of the two-key sequences above, which arrive on their own.
+_PREFIX_KEYS = ("\x1b", "\x18")
 # Bytes below this are control characters; a terminal driver with echoctl shows them as ^X.
 _FIRST_PRINTABLE = 0x20
 _STARTUP_TIMEOUT = 5.0  # seconds a new shell may take to report its hook before its output is shown
@@ -598,6 +603,8 @@ class Terminal(ScrollView, can_focus=True):
         self._write_retry: TimerHandle | None = None
         # The user may have entered a line since the last hidden line was written, see _restore_input.
         self._typed_ahead: bool = False
+        # The last key, if it may be the first of a sequence that enters a line.
+        self._prefix_key: str = ""
         self._write_retry_delay: float = _WRITE_RETRY_MIN
         # The target most recently sent to the shell, and how many consecutive
         # times it has been (re)sent without the shell ever reporting it as cwd.
@@ -936,11 +943,13 @@ class Terminal(ScrollView, can_focus=True):
         prompt and the current ``owner`` is recorded as the command's owner.
         """
         self._input_since_precmd = True
-        if _MAY_ENTER.search(data):
+        keys = BRACKETED_PASTE.sub("", data)
+        if _MAY_ENTER.search(self._prefix_key + keys):
             self._typed_ahead = True
+        self._prefix_key = data[-1:] if data[-1:] in _PREFIX_KEYS else ""
         if self._nav_stashed or self._run_stashed:
             self._stash_held_input = True
-        submitted = submits or "\r" in data or "\n" in data
+        submitted = submits or "\r" in keys or "\n" in keys
         # A started shell is either still held back (_startup_output) or revealed without a report.
         if self._startup_output is not None or self._no_integration:
             self._startup_input = True
@@ -971,7 +980,8 @@ class Terminal(ScrollView, can_focus=True):
         The caller passes the result to ``_mark_input`` right before the data is written; until
         ``recv`` reaches that mark, prompt reports are older than this input.
         """
-        sent = self._track_input(submits=submits or "\r" in data or "\n" in data)
+        keys = BRACKETED_PASTE.sub("", data)
+        sent = self._track_input(submits=submits or "\r" in keys or "\n" in keys)
         self._note_user_input(data, submits=submits)
         return sent
 
@@ -1517,6 +1527,7 @@ class Terminal(ScrollView, can_focus=True):
         self._cancel_startup_timer()
         self._restore_due = False
         self._typed_ahead = False
+        self._prefix_key = ""
         self._cd_pending = False
         self._nav_deferrals = 0
         self._startup_output = None

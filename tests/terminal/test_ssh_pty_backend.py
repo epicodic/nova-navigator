@@ -237,6 +237,12 @@ def test_written_input_asks_the_server_again(prompted: _Prompted, data: bytes) -
     assert prompted.transport.requests == 1 + (b"\r" not in data)
 
 
+def test_a_bracketed_paste_of_lines_needs_no_other_prompt(prompted: _Prompted) -> None:
+    prompted.backend.write(b"\x1b[200~one\rtwo\n\x1b[201~")
+
+    assert prompted.becomes_ready()
+
+
 def test_an_answer_to_an_older_state_does_not_count(prompted: _Prompted) -> None:
     prompted.transport.answer.clear()
     assert not prompted.ready()
