@@ -135,6 +135,17 @@ _FLOOD_FPS: float = 20.0
 _ED_ERASE_SCROLLBACK = 3  # ED (erase in display) parameter for "erase saved lines"
 _NAV_WATCHDOG_TIMEOUT = 2.0
 _NAV_MAX_SAME_TARGET_ATTEMPTS = 3
+# Watchdog intervals without a ready shell after which the output of a hidden line is shown.
+_NAV_DEFERRALS_BEFORE_SHOWING = 2
+# A waiting hidden write is tried again after this many seconds, doubling up to the second value.
+_WRITE_RETRY_MIN = 0.01
+_WRITE_RETRY_MAX = 0.2
+_RUN_COMMAND_WAIT = 1.0  # seconds run_command waits for the shell to read its line
+_RESTORE_INPUT_WAIT = 10.0  # seconds user input waits, at most, for a restore that has to go first
+# Seconds the shell must have been off its way to the restore before held input goes on without it.
+_RESTORE_OFF_THE_WAY = 0.1
+# Ctrl+C, Ctrl+Z and Ctrl+\ must reach a hanging prompt at once.
+_INTERRUPT_KEYS = frozenset("\x03\x1a\x1c")
 # Bytes below this are control characters; a terminal driver with echoctl shows them as ^X.
 _FIRST_PRINTABLE = 0x20
 _STARTUP_TIMEOUT = 5.0  # seconds a new shell may take to report its hook before its output is shown
@@ -577,8 +588,17 @@ class Terminal(ScrollView, can_focus=True):
         """Set the state of the directory navigation transaction; ``_reset_shell_state`` clears it again."""
         # Newest requested directory not yet confirmed by the shell.
         self._nav_target: PurePath | None = None
-        # A cd has been written and its precmd is awaited.
+        # A transaction is active: a cd waits for the shell, or was written and its precmd is awaited.
         self._nav_busy: bool = False
+        # The cd of the transaction is not written yet: the shell does not read its line.
+        self._cd_pending: bool = False
+        # Watchdog intervals in a row in which the shell was not ready for the setup line.
+        self._nav_deferrals: int = 0
+        # A restore waits for the shell to read its line; the line stays set aside meanwhile.
+        self._restore_due: bool = False
+        # The next try of a waiting hidden write, see _write_pending.
+        self._write_retry: TimerHandle | None = None
+        self._write_retry_delay: float = _WRITE_RETRY_MIN
         # The target most recently sent to the shell, and how many consecutive
         # times it has been (re)sent without the shell ever reporting it as cwd.
         # Distinguishes "a newer target replaced this one" (reset, keep chaining)
@@ -925,6 +945,8 @@ class Terminal(ScrollView, can_focus=True):
         if submitted:
             self._at_prompt = False
             self._command_owner = self.owner
+            if self._nav_busy and self._cd_pending:
+                self._end_draining_if_on()
 
     def _forward_input(self, data: str, *, submits: bool = False) -> _SentInput:
         """Note user input that is on its way to the shell and count it as newer than the reports to come.
@@ -1100,12 +1122,13 @@ class Terminal(ScrollView, can_focus=True):
         Cancelling the awaiting coroutine does not stop the shell command; the
         terminal stays busy until its precmd arrives.
 
+        The line is written only once the shell reads it, which is waited for briefly.
+
         Raises:
             TerminalBusyError: The shell is not ready, runs a command, is
                 navigating, or holds typed input on a shell without line editing.
         """
-        if not self._started or not self._at_prompt or self._nav_busy or self._run_future is not None:
-            raise TerminalBusyError("The terminal is busy")
+        await self._wait_for_the_shell()
         has_input = self.has_input()
         if has_input and not self._edits_lines():
             raise TerminalBusyError("The terminal line holds typed input")
@@ -1116,11 +1139,33 @@ class Terminal(ScrollView, can_focus=True):
         if self._run_stashed:
             self._stash_input()
         self._at_prompt = False
+        # A restore still waiting follows this command with the rest of the line.
+        self._restore_due = False
         sent = self._track_input(submits=True, runs_command=True)
         self._command_owner = self.owner
         self._mark_input(sent)
         self._backend.write((line + "\n").encode())
         await future
+
+    async def _wait_for_the_shell(self) -> None:
+        """Wait until ``run_command`` may write its line.
+
+        Raises:
+            TerminalBusyError: The shell left its prompt or did not read its line in time.
+        """
+        deadline = asyncio.get_running_loop().time() + _RUN_COMMAND_WAIT
+        while True:
+            if not self._started or not self._at_prompt or self._nav_busy or self._run_future is not None:
+                raise TerminalBusyError("The terminal is busy")
+            if self._shell_reads_its_line():
+                return
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TerminalBusyError("The terminal is busy")
+            await asyncio.sleep(_WRITE_RETRY_MIN)
+
+    def _shell_reads_its_line(self) -> bool:
+        """True if a hidden line may be written now: the backend confirms the prompt and no key is on its way."""
+        return not self._queued_input and self._backend.hidden_write_ready(line_editor=self._edits_lines())
 
     def _finish_run(self, *, restore: bool = True) -> None:
         """Complete a pending ``run_command`` once its precmd arrives.
@@ -1183,27 +1228,119 @@ class Terminal(ScrollView, can_focus=True):
         return chars
 
     def _restore_input(self) -> None:
-        """Put back what ``_stash_input`` set aside.
+        """Put back what ``_stash_input`` set aside, as soon as the shell reads its line.
 
         Nothing is written when line editing was switched off meanwhile: the keys would stay on the
         line as text.  The shell keeps the saved line for the next restore.
         The line counts as occupied afterwards only if a stash saw input on it or the user typed while
         it was set aside; otherwise every navigation would make Enter on a panel go to the terminal.
         """
-        held_input, self._stash_held_input = self._stash_held_input, False
         if not self._edits_lines():
+            self._stash_held_input = False
             return
+        self._nav_stashed = True
+        self._restore_due = True
+        # The echo of the restored line arrives after the prompt and would be absorbed into
+        # the snapshot, so report input as present for this prompt line.
+        if self._stash_held_input:
+            self._input_since_precmd = True
+        self._write_retry_delay = _WRITE_RETRY_MIN
+        self._write_pending()
+
+    def _write_restore(self) -> None:
+        self._restore_due = False
+        self._nav_stashed = False
+        held_input, self._stash_held_input = self._stash_held_input, False
         if self._driver.supports_editor_protocol:
             self._backend.write(RESTORE_SEQUENCE)
         else:
             self._write_keys(self._driver.put_back_sequence())
-        # The echo of the restored line arrives after the prompt and would be absorbed into
-        # the snapshot, so report input as present for this prompt line.
         if held_input:
             self._input_since_precmd = True
 
+    async def _let_restore_go_first(self, data: str) -> None:
+        """Hold back user input *data* while a restore is due, so that it lands after the restored text.
+
+        It is held only while the shell is on its way to read its line.  Otherwise, and for keys that
+        interrupt, the restore waits for the next prompt and the input goes on at once.
+        """
+        if not self._restore_due:
+            return
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _RESTORE_INPUT_WAIT
+        off_the_way_since: float | None = None
+        interrupts = not _INTERRUPT_KEYS.isdisjoint(data)
+        while self._restore_due and not interrupts:
+            if self._backend.hidden_write_ready(line_editor=True):
+                self._write_restore()
+                return
+            now = loop.time()
+            if self._backend.hidden_write_ready(line_editor=False):
+                off_the_way_since = None
+            elif off_the_way_since is None:
+                off_the_way_since = now
+            if now >= deadline or (off_the_way_since is not None and now - off_the_way_since >= _RESTORE_OFF_THE_WAY):
+                break
+            await asyncio.sleep(_WRITE_RETRY_MIN)
+        self._restore_due = False
+
+    def _write_pending(self) -> None:
+        """Write the hidden text that waits for the shell, or try again later.
+
+        A restore goes first.  A ``cd`` waits for the shell's report; after a command started, the next
+        report starts it again.
+        """
+        self._cancel_write_retry()
+        if not self._started:
+            return
+        waiting = False
+        if self._restore_due and not self._nav_busy:
+            if self._backend.hidden_write_ready(line_editor=self._edits_lines()):
+                self._write_restore()
+            else:
+                waiting = True
+        if self._at_prompt and self._cd_waits():
+            if self._shell_reads_its_line():
+                if self._nav_busy:
+                    self._write_cd()
+                else:
+                    self._write_plain_cd()
+            else:
+                waiting = True
+        if waiting:
+            self._write_retry = asyncio.get_running_loop().call_later(self._write_retry_delay, self._write_pending)
+            self._write_retry_delay = min(2 * self._write_retry_delay, _WRITE_RETRY_MAX)
+
+    def _cd_waits(self) -> bool:
+        """True if a ``cd`` is to be written at this prompt."""
+        if self._nav_busy:
+            return self._cd_pending
+        # A shell without line editing gets its cd only onto an empty line.
+        return self._nav_target is not None and not self._edits_lines() and not self._no_integration and not self._holds_startup_input() and not self.has_input()
+
+    def _cancel_write_retry(self) -> None:
+        if self._write_retry is not None:
+            self._write_retry.cancel()
+            self._write_retry = None
+
     def _start_nav(self) -> None:
-        """Send the hidden ``cd`` for ``_nav_target``, setting the shell's line aside first.
+        """Start a transaction: the hidden ``cd`` for ``_nav_target`` is written once the shell reads its line."""
+        if not self._edits_lines():
+            self._send_plain_cd()
+            # A caller may wait since before the shell reported that it cannot edit lines.
+            if self._cwd is not None:
+                self._resolve_nav_future(self._cwd)
+            return
+        self._nav_busy = True
+        self._cd_pending = True
+        # A transaction in a chain hides the output until its cd is written; not for ever.
+        if self._draining:
+            self._arm_watchdog()
+        self._write_retry_delay = _WRITE_RETRY_MIN
+        self._write_pending()
+
+    def _write_cd(self) -> None:
+        """Write the hidden ``cd``, setting the shell's line aside first.
 
         Drivers with ``supports_editor_protocol`` get an atomic stash request,
         at most once per transaction chain and only with typed input.  Others get
@@ -1211,21 +1348,17 @@ class Terminal(ScrollView, can_focus=True):
         hold input that ``has_input`` cannot see, and the saved text accumulates
         until the one restore at the end of the chain.
         """
-        if not self._edits_lines():
-            self._send_plain_cd()
-            # A caller may wait since before the shell reported that it cannot edit lines.
-            if self._cwd is not None:
-                self._resolve_nav_future(self._cwd)
-            return
         assert self._nav_target is not None
         if self._nav_target == self._nav_last_sent_target:
             self._nav_same_target_attempts += 1
         else:
             self._nav_last_sent_target = self._nav_target
             self._nav_same_target_attempts = 1
-        self._nav_busy = True
+        self._cd_pending = False
         self._at_prompt = False
         self._draining = True
+        # A restore still waiting is made at the end of this transaction.
+        self._restore_due = False
         if not self._driver.supports_editor_protocol or (not self._nav_stashed and self.has_input()):
             self._nav_stashed = True
             self._stash_input()
@@ -1233,12 +1366,16 @@ class Terminal(ScrollView, can_focus=True):
         self._arm_watchdog()
 
     def _send_plain_cd(self) -> None:
-        """Write the pending ``cd`` for a shell without line editing, only onto an empty line.
+        """Write the pending ``cd`` for a shell without line editing, once the shell is ready for it.
 
-        With typed input the target is kept and tried again at the next precmd.
+        It goes only onto an empty line: with typed input the target is kept and tried again at the
+        next precmd.
         """
-        if self._nav_target is None or self.has_input():
-            return
+        self._write_retry_delay = _WRITE_RETRY_MIN
+        self._write_pending()
+
+    def _write_plain_cd(self) -> None:
+        assert self._nav_target is not None
         target, self._nav_target = self._nav_target, None
         self._at_prompt = False
         self._plain_cd_sent = True
@@ -1246,13 +1383,14 @@ class Terminal(ScrollView, can_focus=True):
 
     def _finish_nav(self, cwd: PurePath) -> None:
         """Complete the transaction chain: restore stashed text, end draining, resolve."""
-        if self._nav_stashed:
-            self._nav_stashed = False
-            self._restore_input()
+        stashed, self._nav_stashed = self._nav_stashed, False
         self._nav_target = None
         self._nav_busy = False
+        self._cd_pending = False
         self._nav_last_sent_target = None
         self._nav_same_target_attempts = 0
+        if stashed:
+            self._restore_input()
         self._end_draining()
         self._resolve_nav_future(cwd)
 
@@ -1318,7 +1456,8 @@ class Terminal(ScrollView, can_focus=True):
     def _on_nav_timeout(self) -> None:
         """Handle a ``cd`` that produced no precmd within the watchdog interval.
 
-        The realistic cause is a wiped precmd hook.  The first time this happens
+        Nothing is written while the shell is not ready, as while the ``cd`` still runs; the interval
+        then starts again.  The realistic cause is a wiped precmd hook.  The first time this happens
         in a session the init code is re-sent followed by the ``cd``; the init
         line's own precmd reports the old directory, so the normal chaining rule
         re-sends the ``cd`` and the transaction completes.  A second timeout
@@ -1331,17 +1470,37 @@ class Terminal(ScrollView, can_focus=True):
             # The awaited report may be waiting in front of that input; nothing is written until then.
             self._arm_watchdog()
             return
+        if self._cd_pending:
+            # The next cd of a chain still waits for the shell: show what the shell prints.
+            self._end_draining_if_on()
+            return
+        # The report that would end "command running" may be the one that is lost.
+        if self._queued_input or not self._backend.hidden_write_ready(line_editor=self._edits_lines(), report_overdue=True):
+            self._nav_deferrals += 1
+            if self._nav_deferrals >= _NAV_DEFERRALS_BEFORE_SHOWING:
+                self._end_draining_if_on()
+            self._arm_watchdog()
+            return
+        self._nav_deferrals = 0
         if not self._hook_repaired:
             self._hook_repaired = True
             _logger.warning("No precmd after cd; re-installing the shell hook")
             if not self._driver.supports_editor_protocol:
-                # The setup line is a hidden line too; _start_nav marks the line as set aside.
+                # The setup line is a hidden line too; _write_cd marks the line as set aside.
                 self._stash_input()
             self._backend.write(self._driver.init_code().encode())
-            self._start_nav()
+            # Both lines go into the shell that was just checked.
+            self._write_cd()
             return
         _logger.warning("Navigation to %s timed out; giving up", self._nav_target)
         self._finish_nav(self._cwd if self._cwd is not None else self._nav_target_or_root())
+        # The shell was just checked, and no report may ever come.
+        if self._restore_due:
+            self._write_restore()
+
+    def _end_draining_if_on(self) -> None:
+        if self._draining:
+            self._end_draining()
 
     def _nav_target_or_root(self) -> PurePath:
         return self._nav_target if self._nav_target is not None else PurePath("/")
@@ -1349,7 +1508,11 @@ class Terminal(ScrollView, can_focus=True):
     def _reset_shell_state(self) -> None:
         """Forget prompt and navigation state when the shell process goes away."""
         self._cancel_watchdog()
+        self._cancel_write_retry()
         self._cancel_startup_timer()
+        self._restore_due = False
+        self._cd_pending = False
+        self._nav_deferrals = 0
         self._startup_output = None
         self._shell_hooked = False
         fallback = self._cwd if self._cwd is not None else self._nav_target_or_root()
@@ -1382,6 +1545,9 @@ class Terminal(ScrollView, can_focus=True):
         When *mode* is ``"silent"`` and the backend supports precmd,
         the echo of *data* is suppressed until the next precmd fires.
         """
+        if not self._started or self._gave_up:
+            return
+        await self._let_restore_go_first(data)
         if not self._started or self._gave_up:
             return
         sent = self._forward_input(data)
@@ -1548,6 +1714,15 @@ class Terminal(ScrollView, can_focus=True):
             return
         self._note_hook_report(line_editing)
         cwd = PurePath(raw.strip())
+        # Whatever waited for the shell is decided anew.
+        self._cancel_write_retry()
+        self._restore_due = False
+        self._nav_deferrals = 0
+        # A cd that still waits cannot have caused this report: unless it reports the target, it ends
+        # a command of the user.
+        if self._nav_busy and self._cd_pending and cwd != self._nav_target:
+            self._nav_busy = False
+            self._cancel_watchdog()
         plain_cd_sent, self._plain_cd_sent = self._plain_cd_sent, False
         cwd_changed = cwd != self._cwd and not plain_cd_sent
         is_bootstrap_precmd = self._cwd is None
@@ -1600,8 +1775,13 @@ class Terminal(ScrollView, can_focus=True):
         before them.
         """
         self._at_prompt = False
-        if self._command_owner is None and not self._nav_busy and not self._plain_cd_sent:
+        # The line stays set aside until the next prompt.
+        self._restore_due = False
+        hidden_line = (self._nav_busy and not self._cd_pending) or self._plain_cd_sent
+        if self._command_owner is None and not hidden_line:
             self._command_owner = self.owner
+        if self._nav_busy and self._cd_pending:
+            self._end_draining_if_on()
 
     def _note_hook_report(self, line_editing: bool) -> None:
         """Record what any report says about the shell, however old: its hook works."""
@@ -2064,6 +2244,7 @@ class Terminal(ScrollView, can_focus=True):
             while True:
                 msg = list(await self.send_queue.get())
                 if msg[0] == "stdin":
+                    await self._let_restore_go_first(str(msg[1]))
                     if self._queued_input:
                         self._mark_input(self._queued_input.popleft())
                     self._backend.write(str(msg[1]).encode())

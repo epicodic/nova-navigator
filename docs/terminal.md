@@ -68,6 +68,7 @@ It manages the lifecycle of a shell process and provides byte-level I/O.
 | `attach_readers(loop, recv_queue)` | Register callbacks that push messages into recv_queue |
 | `detach_readers()` | Remove reader callbacks |
 | `post_after_output(loop, recv_queue, message)` | Queue *message* behind the output the shell has emitted so far (see [Reports older than user input](#reports-older-than-user-input)) |
+| `hidden_write_ready(line_editor, report_overdue)` | Whether hidden text may be written now (see [Readiness check](#readiness-check)) |
 | `teardown()` | Terminate the process and close all file descriptors |
 | `supports_precmd` | Property — True if this backend delivers precmd CWD notifications (always True) |
 
@@ -77,14 +78,28 @@ CWD tracking uses in-band OSC 7 escape sequences rather than an out-of-band pipe
 The shell's precmd hook (installed by `ShellDriver.init_code()`) emits:
 
 ```
-\033]7;panel=;file:///current/path\007
+\033]7;panel=pid=4711;file:///current/path\007
 ```
 
-bash emits `panel=noedit;` instead when it cannot set its line aside (see [bash without line editing](#bash-without-line-editing)).
+The `panel=` value is a comma-separated list.
+`pid=` is the process ID of the shell (`$$`).
+bash and zsh put `noedit` in it when they cannot set the line aside (see [bash without line editing](#bash-without-line-editing)).
+
+bash and zsh also report that they start a command:
+
+```
+\033]7;panel=busy;\007
+```
+
+bash prints it through `PS0` (bash 4.4 and newer), zsh through a `preexec` function.
+The report comes whatever key submitted the line.
+The user's own `PS0` and `preexec` stay; `PS0` gains the invisible report.
 
 The `panel=` prefix distinguishes Nova Navigator's own hook from third-party hooks (e.g. oh-my-zsh) that emit plain `file://` OSC 7 sequences.
 The inherited `PtyBackend._process_chunk()` method scans stdout for OSC sequences, strips them, and posts `["pre_cmd", path, from_nn]` messages.
 A `noedit` report adds `False` as a fourth field.
+A start report is posted as `["busy"]`.
+While scanning, the backend also records whether a command runs and which process the shell is.
 
 ### LocalPtyBackend
 
@@ -154,11 +169,12 @@ Nothing ends the shell when Nova Navigator itself crashes or is killed; it only 
 
 ### Concrete Drivers
 
-**ZshDriver** — installs a precmd hook via `precmd_functions+=(_nn_precmd)`.
-The hook emits an OSC 7 CWD sequence.
+**ZshDriver** — installs a precmd hook via `precmd_functions+=(_nn_precmd)` and the start report via `preexec_functions+=(_nn_preexec)`.
+The hook emits an OSC 7 CWD sequence, with `noedit` after `unsetopt zle`.
 The init code also installs the widgets and private key bindings for hidden writes.
 
 **BashDriver** — installs a precmd hook via `PROMPT_COMMAND`.
+The hook appends the start report to `PS0`, and appends it again when something has set `PS0` since.
 The same init line turns readline's `horizontal-scroll-mode` off in the embedded shell, because bash can loop forever with it (see [Two-row minimum](#two-row-minimum-and-the-one-row-view)).
 This overrides the user's `inputrc` or rc setting for that shell only, from the moment the init line has run.
 It also binds the private key sequences for hidden writes.
@@ -233,11 +249,14 @@ Runs that Rich would not record are omitted.
 | `_startup_input` | `bool` | User input was sent before the first hook report and no Enter has followed that report |
 | `_prompt_snapshot` | `tuple[int, int, str] \| None` | Cursor line, column, and row text captured after every stdout chunk until the first user byte |
 | `_rows_snapshot` | `dict[int, str]` | The other screen rows at the same moment, keyed by their distance from the cursor |
-| `_at_prompt` | `bool` | True while the shell waits for a command line |
+| `_at_prompt` | `bool` | True while the shell waits for a command line; cleared by a submitted line, a hidden line and a start report |
 | `owner` | `object \| None` | Token set by the host (the active pane); recorded on command submission |
 | `_command_owner` | `object \| None` | Copy of `owner` taken when the user submits a command; attached to the next user-initiated `PathChanged` |
 | `_nav_target` | `PurePath \| None` | Newest requested directory not yet confirmed by the shell |
-| `_nav_busy` | `bool` | A `cd` was written and its precmd is awaited |
+| `_nav_busy` | `bool` | A transaction is active: its `cd` waits for the shell, or was written and its precmd is awaited |
+| `_cd_pending` | `bool` | The `cd` of the transaction is not written yet |
+| `_restore_due` | `bool` | A restore waits for the shell to read its line |
+| `_write_retry` | `TimerHandle \| None` | Next try of a waiting hidden write |
 | `_nav_last_sent_target` | `PurePath \| None` | The target most recently written as a `cd`; used to tell a newer target from a repeated one |
 | `_nav_same_target_attempts` | `int` | Consecutive `cd` writes for `_nav_last_sent_target` without the shell reporting it as cwd |
 | `_nav_stashed` | `bool` | The line was set aside and is restored on completion |
@@ -274,6 +293,12 @@ Runs that Rich would not record are omitted.
 | `_CELL_CACHE_ATTRS` | `64` | attrs values memoised by `TerminalPyteScreen._cells_for` before the memo is reset |
 | `_NAV_WATCHDOG_TIMEOUT` | `2.0` | Seconds to wait for a precmd after a `cd` before repairing the hook |
 | `_NAV_MAX_SAME_TARGET_ATTEMPTS` | `3` | Consecutive `cd` attempts for one target before giving up on a mismatched cwd |
+| `_NAV_DEFERRALS_BEFORE_SHOWING` | `2` | Watchdog intervals without a ready shell after which the output of a hidden line is shown |
+| `_WRITE_RETRY_MIN`, `_WRITE_RETRY_MAX` | `0.01`, `0.2` | Seconds between tries of a waiting hidden write, doubling |
+| `_RUN_COMMAND_WAIT` | `1.0` | Seconds `run_command()` waits for the shell to read its line |
+| `_RESTORE_INPUT_WAIT` | `10.0` | Longest time user input waits for a restore that has to go first |
+| `_RESTORE_OFF_THE_WAY` | `0.1` | Seconds the shell must be off its way to the restore before held input goes on |
+| `_INTERRUPT_KEYS` | Ctrl+C, Ctrl+Z, Ctrl+\ | Input that never waits for a restore |
 
 ### Lifecycle
 
@@ -652,14 +677,46 @@ A pane-driven directory change is one serialised transaction per terminal.
 If the shell is running a command, the target waits and is applied on the next precmd.
 If the shell already reports *path* and nothing is pending, the request is a no-op.
 
-`_start_nav()` enables draining, has the shell set its line aside with the driver's `set_aside_sequence()`, writes ` cd <quoted>\n`, and arms the watchdog.
+`_start_nav()` starts the transaction; the `cd` is written once the [readiness check](#readiness-check) passes.
+`_write_cd()` then enables draining, has the shell set its line aside with the driver's `set_aside_sequence()`, writes ` cd <quoted>\n`, and arms the watchdog.
 This happens before every `cd`, also when the line looks empty, because the shell can hold input that `has_input()` cannot see.
 For a driver with `supports_editor_protocol` the stash request is sent only when `has_input()` is true, once per chain.
 
 The precmd hook's OSC 7 completes the step.
 If a newer target arrived meanwhile, `_handle_pre_cmd` chains directly into another `_start_nav()` while draining stays on, so intermediate prompts are never shown.
-Otherwise `_finish_nav()` restores what was set aside, once per chain, with the driver's `put_back_sequence()`, ends draining with the `\r\x1b[K` in-place redraw, and resolves `_nav_future`.
+Otherwise `_finish_nav()` restores what was set aside, once per chain, with the driver's `put_back_sequence()` (as soon as the shell reads its line), ends draining with the `\r\x1b[K` in-place redraw, and resolves `_nav_future`.
 See [Giving up on an unreachable target](#giving-up-on-an-unreachable-target) for what happens when the reported cwd keeps mismatching the *same* target instead.
+
+### Readiness check
+
+Hidden text (a `cd`, the setup line sent again, the line of `run_command()`, the set-aside and restore keys) is written only when the shell said it is at its prompt and the backend confirms it at that moment.
+It is never written into a program the user started.
+
+`PtyBackend.hidden_write_ready(line_editor=..., report_overdue=...)` answers for the moment of the call.
+A False answer is asked again later, so a backend may start a check in one call and answer it in a later one.
+The base answer only refuses while the last report says that a command runs.
+
+`LocalPtyBackend` also checks the PTY, in this order, which is the order in which a shell that takes a line changes these:
+
+1. No input waits to be read by the foreground of the terminal (`FIONREAD` on the slave, which is opened for this check only, with `O_NOCTTY`).
+   The slave is polled first, which takes in what was written and is still on its way through the kernel.
+   In canonical mode only complete lines count.
+2. With a line editor, the terminal is out of canonical mode.
+3. The foreground process group is the one of the shell that reported (`pid=`).
+4. The output still in the PTY is read, and no start report is in it.
+
+The terminal adds that no key is still in `send_queue`.
+
+A waiting write is tried again after 10 ms, doubling to 200 ms; nothing is given up.
+
+- A `cd` waits for the shell's report of the prompt.
+  When a command starts meanwhile, the next report starts it again.
+  A report that arrives while a `cd` waits ends a command of the user, unless it reports the target.
+- A restore waits likewise.
+  Input typed meanwhile is held back and written after the restored text, while the shell is on its way to read its line (checked without condition 2).
+  Ctrl+C, Ctrl+Z and Ctrl+\ are not held, and neither is input for a shell that has not been on its way for 100 ms; the line then stays set aside until the next prompt.
+  Input is held for at most ten seconds.
+- `run_command()` waits for up to one second and then raises `TerminalBusyError`.
 
 ### The line sequences are driver-specific
 
@@ -819,16 +876,16 @@ A report processed while a mark is still ahead is older than that input:
 What the report says about the shell itself (its directory, the hook, `noedit`) always applies.
 Mouse reports, resizes and hidden writes set no mark.
 
-Two cases are not covered, and in both a hidden write or a command can reach a running program:
+A report alone does not tell that the shell still waits: a line entered while a command ran is run after that command's report.
+The [readiness check](#readiness-check) and the start report cover this for local shells.
+Two cases remain for shells reached over SSH, where a hidden write or a command can reach a running program:
 
 - A report that is still on its way when the input is written is taken to be newer than the input.
-  For a local shell this is output the shell writes in the very instant of the key press.
-  For SSH it is everything still on the network or not yet read by the reader thread.
-- A line entered while a command is running is older than that command's report, so the report marks the shell as at a prompt although the shell has yet to run the line.
+- A line entered while a command is running is older than that command's report, and no check is made on the remote terminal.
 
 ### Precmd classification
 
-A precmd that arrives while `_nav_busy` is true belongs to the transaction.
+A precmd that arrives while `_nav_busy` is true belongs to the transaction, unless the transaction's `cd` is still waiting and the report is for another directory.
 Any other precmd is a user command cycle: a changed cwd posts `PathChanged` with the recorded `owner`, and a stored target is then applied.
 
 The shell's very first precmd (before `_cwd` is ever known) is a bootstrap exception: it reports
@@ -840,9 +897,10 @@ different directory is already in flight, clobbering it.
 ### Watchdog and hook repair
 
 If no precmd follows a `cd` within `_NAV_WATCHDOG_TIMEOUT`, the precmd hook was most likely removed by an rc file or plugin.
+Nothing is written while the shell is not ready, as while the `cd` still runs; the interval then starts again, and after two such intervals the output is shown.
+Here the check does not rely on reports (`report_overdue`), because the missing report may be the one that would end "a command runs".
 On the first timeout in a session the driver's `init_code()` is re-sent (after another `set_aside_sequence()`) followed by the `cd`; the init line's own precmd reports the old directory, so the normal chaining rule re-sends the `cd` and the transaction completes.
 On a second timeout the transaction gives up, restores what was set aside, ends draining, and resolves the future with the last known cwd.
-The keys of a hidden write reach a shell that is still busy later and in order, so the restore also follows then.
 
 ### Giving up on an unreachable target
 
@@ -891,7 +949,7 @@ Both settings are idempotent and have no effect on user-typed commands that do n
 ## Running Commands (`run_command`)
 
 `Terminal.run_command(line)` types *line* into the shell as if the user had typed it, then waits for it to finish.
-It refuses with `TerminalBusyError` when the shell is not at a prompt, is running a command, is navigating, or holds typed input on a shell without line editing.
+It refuses with `TerminalBusyError` when the shell is not at a prompt, is running a command, is navigating, holds typed input on a shell without line editing, or does not read its line within one second (see [Readiness check](#readiness-check)).
 A line-editing shell sets its line aside with the shared `_stash_input()` helper before the line is sent, also when it looks empty, and restores it with `_restore_input()` once the command's precmd fires; these are the same helpers the [Directory Navigation Flow](#directory-navigation-flow) uses to protect input around a `cd`.
 The line is sent to the real shell, so it is echoed on screen and recorded in the shell's history exactly like a command the user typed.
 
@@ -1024,6 +1082,8 @@ Both queues carry `list[object]` messages with a string command as the first ele
 | `setup` | `["setup", {}]` | `_run()` | Initial setup signal after readers are attached |
 | `stdout` | `["stdout", str]` | `_process_chunk` | Shell output (OSC sequences already stripped) |
 | `pre_cmd` | `["pre_cmd", path, from_nn]` | `_process_chunk` | CWD from OSC 7; `from_nn` is True for NN hooks |
+| `busy` | `["busy"]` | `_process_chunk` | The shell starts a command |
+| `input` | `["input", sent]` | `post_after_output` | Mark of user input written to the shell |
 | `disconnect` | `["disconnect", int]` | reader callback | Shell process exited or read error |
 
 The `recv()` loop drains up to `_RECV_DRAIN_LIMIT` (100) messages per wakeup to batch processing.
@@ -1055,6 +1115,7 @@ To add a new backend (e.g. a container-based PTY):
 
 CWD tracking works automatically via in-band OSC 7 sequences parsed by `_process_chunk()`.
 The `resume()` method can be a no-op for backends that don't support SIGCONT.
+Override `hidden_write_ready()` when the backend can see more about the shell than its reports.
 
 ---
 
@@ -1063,7 +1124,7 @@ The `resume()` method can be a no-op for backends that don't support SIGCONT.
 To add a new shell driver:
 
 1. Subclass `ShellDriver`.
-2. Implement `init_code()` — install a precmd hook that emits OSC 7 with the `panel=;file:///path` format.
+2. Implement `init_code()` — install a precmd hook that emits OSC 7 with the `panel=pid=<shell pid>;file:///path` format, and report `panel=busy;` when a command starts, if the shell can.
 3. Implement `quote(arg)` — return a safely quoted string for that shell's syntax.
 4. Pass `line_editing=True` to the base constructor if the shell has an emacs-style line editor.
 5. Override `min_rows` with 0 only if the shell is known to handle a one-row terminal.

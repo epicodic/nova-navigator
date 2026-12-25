@@ -7,15 +7,23 @@ What the terminal writes into ``cat`` ends up in the file, in front of the end o
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+import contextlib
+import os
+import signal
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path, PurePath
 
 import pytest
 import pytest_asyncio
 
+from nova_navigator.commands import TerminalBusyError
+from nova_navigator.terminal import terminal as terminal_module
+from nova_navigator.terminal.pty_backend import LocalPtyBackend
+from nova_navigator.terminal.shell_driver import ZshDriver
 from nova_navigator.terminal.terminal import Terminal
 from tests.terminal.test_terminal import FakePtyBackend, TerminalTestApp, _start_recv_only, _stop_recv_only
 from tests.terminal.test_terminal_has_input import _add_to_history, _real_shell, _send, _wait_until, home
+from tests.terminal.test_terminal_hidden_writes import _buffer, _editing_shell
 
 __all__ = ["home"]  # a fixture used by the tests below
 
@@ -24,6 +32,8 @@ _CTRL_D = "\x04"
 _CTRL_O = "\x0f"
 _CTRL_T = "\x14"
 _ALT_A = "\x1ba"
+_SET_ASIDE = ZshDriver().set_aside_sequence()
+_PUT_BACK = ZshDriver().put_back_sequence()
 
 
 async def _processed(terminal: Terminal) -> None:
@@ -101,15 +111,233 @@ async def test_users_ps0_and_preexec_still_run(home: Path, shell: str) -> None:
         assert (home / "users-hook").exists()
 
 
+# Runs until the test creates "go"; what is sent meanwhile waits in the terminal for the next command.
+_WAIT_FOR_GO = "until test -e go; do sleep 0.05; done\r"
+
+
+async def _type_ahead_cat(terminal: Terminal) -> None:
+    await terminal.send(_WAIT_FOR_GO)
+    await terminal.send("cat > f\r")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh", "sh"])
+async def test_typed_ahead_program_receives_no_cd(home: Path, shell: str) -> None:
+    async with _real_shell(home, shell, 20) as (terminal, _pilot):
+        await _type_ahead_cat(terminal)
+        (home / "go").touch()
+        await _change_directory_while_cat_runs(terminal, home)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh", "sh"])
+async def test_typed_ahead_program_receives_no_cd_requested_while_the_first_command_runs(home: Path, shell: str) -> None:
+    async with _real_shell(home, shell, 20) as (terminal, _pilot):
+        await _type_ahead_cat(terminal)
+        terminal.request_cd(home / "sub")
+        (home / "go").touch()
+        await _wait_until((home / "f").exists, "cat to start")
+        await _processed(terminal)
+        await _assert_program_got_nothing(terminal, home)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh", "sh"])
+async def test_typed_ahead_program_receives_no_run_command_line(home: Path, shell: str) -> None:
+    async with _real_shell(home, shell, 20) as (terminal, _pilot):
+        await _type_ahead_cat(terminal)
+        (home / "go").touch()
+        await _wait_until((home / "f").exists, "cat to start")
+        await _processed(terminal)
+        with pytest.raises(TerminalBusyError):
+            await asyncio.wait_for(terminal.run_command("echo INJECTED"), timeout=5)
+        terminal.request_cd(home / "sub")
+        await _assert_program_got_nothing(terminal, home)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_shell_follows_again_after_the_typed_ahead_program_ends_and_keeps_typed_text(home: Path, shell: str) -> None:
+    async with _editing_shell(home, shell, "emacs") as terminal:
+        await _type_ahead_cat(terminal)
+        terminal.request_cd(home / "sub")
+        (home / "go").touch()
+        await _wait_until((home / "f").exists, "cat to start")
+        await terminal.send(_CTRL_D)
+        # Typed before the shell is back at its prompt.
+        await terminal.send("touch EXECUTED")
+        await _wait_until(lambda: terminal.cwd == home / "sub", "the cd")
+        assert await _buffer(terminal, home) == "touch EXECUTED"
+        assert (home / "f").read_bytes() == b""
+        assert list(home.rglob("EXECUTED")) == []
+
+
+@pytest.mark.asyncio
+async def test_zsh_without_zle_does_not_hang_navigation(home: Path) -> None:
+    async with _real_shell(home, "zsh", 20, "PS1='pp$ '; unsetopt zle", zsh_keys="") as (terminal, _pilot):
+        for target in (home / "sub", home, home / "sub"):
+            terminal.request_cd(target)
+            await _wait_until(lambda target=target: terminal.cwd == target, "the cd")
+
+
+# The prompt is not drawn, and the line editor does not read, while the file "hold" exists.
+_HELD_PROMPT = {
+    "bash": """PS1='$(while test -e "$HOME/hold"; do sleep 0.02; done)pp$ '""",
+    "zsh": """setopt prompt_subst; PS1='$(while test -e "$HOME/hold"; do sleep 0.02; done)pp$ '""",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_slow_prompt_still_follows(home: Path, shell: str) -> None:
+    async with _editing_shell(home, shell, "emacs", _HELD_PROMPT[shell]) as terminal:
+        for target in (home / "sub", home, home / "sub"):
+            (home / "hold").touch()
+            # The report comes before the prompt, so the shell is now drawing it.
+            await asyncio.wait_for(terminal.run_command("true"), timeout=5)
+            terminal.request_cd(target)
+            await asyncio.sleep(0.3)
+            assert terminal.cwd != target
+            (home / "hold").unlink()
+            await _wait_until(lambda target=target: terminal.cwd == target, "the cd")
+        assert await _buffer(terminal, home) == ""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_slow_prompt_follows_after_keys_typed_ahead(home: Path, shell: str) -> None:
+    # zsh takes a line that was queued while it drew the prompt without leaving canonical mode, and
+    # changes the mode only when nothing is queued any more.
+    async with _editing_shell(home, shell, "emacs", _HELD_PROMPT[shell]) as terminal:
+        (home / "hold").touch()
+        await asyncio.wait_for(terminal.run_command("true"), timeout=5)
+        await terminal.send("\r")
+        await terminal.send("touch EXECUTED")
+        terminal.request_cd(home / "sub")
+        await asyncio.sleep(0.3)
+        (home / "hold").unlink()
+        await _wait_until(lambda: terminal.cwd == home / "sub", "the cd")
+        assert await _buffer(terminal, home) == "touch EXECUTED"
+        assert list(home.rglob("EXECUTED")) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_text_typed_while_a_restore_waits_follows_the_restored_text(home: Path, shell: str) -> None:
+    async with _editing_shell(home, shell, "emacs", _HELD_PROMPT[shell]) as terminal:
+        await _send(terminal, "touch ")
+        (home / "hold").touch()
+        # The cd is written at the drawn prompt; the prompt after it is held back.
+        await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
+        sending = asyncio.ensure_future(terminal.send("EXECUTED"))
+        await asyncio.sleep(0.3)
+        (home / "hold").unlink()
+        await asyncio.wait_for(sending, timeout=10)
+        assert await _buffer(terminal, home) == "touch EXECUTED"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_ctrl_c_reaches_a_slow_prompt_while_a_restore_waits(home: Path, shell: str) -> None:
+    async with _editing_shell(home, shell, "emacs", _HELD_PROMPT[shell]) as terminal:
+        await _send(terminal, "touch ")
+        (home / "hold").touch()
+        await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
+        await asyncio.wait_for(terminal.send("\x03"), timeout=1)
+        (home / "hold").unlink()
+        # The line stays set aside and comes back at the next prompt.
+        await terminal.send("\r")
+        await _wait_until(lambda: not terminal._nav_stashed, "the restore")
+        assert await _buffer(terminal, home) == "touch "
+
+
 # ---------------------------------------------------------------------------
-# Reports, without a shell
+# The check of the local PTY
 # ---------------------------------------------------------------------------
+
+
+@contextlib.asynccontextmanager
+async def _local_backend() -> AsyncIterator[tuple[LocalPtyBackend, Callable[[], int]]]:
+    """A running ``sh`` behind a ``LocalPtyBackend``; also yields a count of the open file descriptors."""
+    backend = LocalPtyBackend()
+    backend.open("/bin/sh", 24, 80)
+    queue: asyncio.Queue[list[object]] = asyncio.Queue()
+    backend.attach_readers(asyncio.get_running_loop(), queue)
+    pid = backend._pid
+    try:
+        yield backend, lambda: len(os.listdir("/proc/self/fd"))
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        backend.teardown()
+
+
+@pytest.mark.asyncio
+async def test_hidden_write_ready_needs_an_empty_input_queue_and_leaks_nothing(home: Path) -> None:
+    async with _local_backend() as (backend, open_files):
+        await _wait_until(lambda: backend.hidden_write_ready(line_editor=False), "the shell to read")
+        before = open_files()
+        for _ in range(50):
+            assert backend.hidden_write_ready(line_editor=False)
+        assert open_files() == before
+
+        # A builtin loop keeps the shell in the foreground; the line after it is not read.
+        backend.write(b": >busy; while :; do :; done\n")
+        await _wait_until((home / "busy").exists, "the loop")
+        assert backend.hidden_write_ready(line_editor=False)
+        assert not backend.hidden_write_ready(line_editor=True)
+        # What was just written is still on its way to the shell's input; it counts all the same.
+        for _ in range(20):
+            backend.write(b"unread\n")
+            assert not backend.hidden_write_ready(line_editor=False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("home")
+async def test_hidden_write_ready_refuses_while_a_program_is_in_the_foreground() -> None:
+    async with _local_backend() as (backend, _open_files):
+        await _wait_until(lambda: backend.hidden_write_ready(line_editor=False), "the shell to read")
+        backend.write(b"sleep 30\n")
+        await _wait_until(lambda: not backend.hidden_write_ready(line_editor=False), "sleep to take the terminal")
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("home")
+async def test_hidden_write_ready_is_false_for_an_ended_shell_and_after_teardown() -> None:
+    async with _local_backend() as (backend, _open_files):
+        await _wait_until(lambda: backend.hidden_write_ready(line_editor=False), "the shell to read")
+        os.kill(backend._pid, signal.SIGKILL)
+        await _wait_until(lambda: not backend.hidden_write_ready(line_editor=False), "the shell to end")
+        backend.teardown()
+        assert not backend.hidden_write_ready(line_editor=False)
+        assert not backend.hidden_write_ready(line_editor=False, report_overdue=True)
+
+
+# ---------------------------------------------------------------------------
+# Reports and waiting writes, without a shell
+# ---------------------------------------------------------------------------
+
+
+class _SwitchedBackend(FakePtyBackend):
+    """A shell whose readiness the test switches."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.ready = True
+        # What the check without the line editor answers: the shell is on its way to reading its line.
+        self.on_the_way = True
+
+    def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
+        return self.ready or (not line_editor and self.on_the_way)
+
+    def cds(self) -> list[bytes]:
+        return [write for write in self.writes if write.startswith(b" cd ")]
 
 
 class _Shell:
     """A started terminal whose shell is at its prompt, fed with reports through the backend."""
 
-    def __init__(self, terminal: Terminal, backend: FakePtyBackend) -> None:
+    def __init__(self, terminal: Terminal, backend: _SwitchedBackend) -> None:
         self.terminal = terminal
         self.backend = backend
 
@@ -131,7 +359,7 @@ class _Shell:
 
 @pytest_asyncio.fixture
 async def shell() -> AsyncIterator[_Shell]:
-    backend = FakePtyBackend()
+    backend = _SwitchedBackend()
     terminal = Terminal("/usr/bin/zsh", backend=backend)
     async with TerminalTestApp(terminal).run_test() as pilot:
         await pilot.pause()
@@ -160,3 +388,154 @@ async def test_start_report_leaves_the_prompt(shell: _Shell) -> None:
     await shell.report()
 
     assert any(write.startswith(b" cd ") for write in shell.backend.writes)
+
+
+async def _retries() -> None:
+    """Long enough for a waiting write to have been tried again several times."""
+    await asyncio.sleep(0.5)
+
+
+@pytest.mark.asyncio
+async def test_a_cd_waits_until_the_shell_is_ready(shell: _Shell) -> None:
+    shell.backend.ready = False
+
+    shell.terminal.request_cd(PurePath("/other"))
+    await _retries()
+    assert shell.backend.writes == []
+
+    shell.backend.ready = True
+    await _wait_until(lambda: bool(shell.backend.cds()), "the cd")
+    await _retries()
+    assert len(shell.backend.cds()) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_waiting_cd_is_not_written_after_a_command_started(shell: _Shell) -> None:
+    shell.backend.ready = False
+    shell.terminal.request_cd(PurePath("/other"))
+
+    await shell.output(b"\033]7;panel=busy;\007")
+    shell.backend.ready = True
+    await _retries()
+    assert shell.backend.writes == []
+
+    await shell.report()
+    await _wait_until(lambda: bool(shell.backend.cds()), "the cd")
+
+
+@pytest.mark.asyncio
+async def test_a_report_while_a_cd_waits_is_a_command_of_the_user(shell: _Shell) -> None:
+    shell.backend.ready = False
+    shell.terminal.request_cd(PurePath("/other"))
+
+    await shell.report("/typed")
+    await _retries()
+    shell.backend.ready = True
+    await _wait_until(lambda: bool(shell.backend.cds()), "the cd")
+
+    assert shell.terminal.cwd == PurePath("/typed")
+    assert len(shell.backend.cds()) == 1
+
+
+@pytest.mark.asyncio
+async def test_run_command_waits_for_the_shell(shell: _Shell) -> None:
+    shell.backend.ready = False
+    running = asyncio.ensure_future(shell.terminal.run_command("make"))
+    await asyncio.sleep(0.1)
+    assert shell.backend.writes == []
+
+    shell.backend.ready = True
+    await _wait_until(lambda: b"make\n" in shell.backend.writes, "the command line")
+    await shell.report()
+    await asyncio.wait_for(running, timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_run_command_reports_a_busy_terminal_when_the_shell_stays_unready(shell: _Shell, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(terminal_module, "_RUN_COMMAND_WAIT", 0.1)
+    shell.backend.ready = False
+
+    with pytest.raises(TerminalBusyError):
+        await asyncio.wait_for(shell.terminal.run_command("make"), timeout=5)
+
+    assert shell.backend.writes == []
+
+
+async def _leave_a_restore_waiting(shell: _Shell) -> None:
+    shell.terminal.request_cd(PurePath("/other"))
+    shell.backend.ready = False
+    await shell.report("/other")
+    assert _PUT_BACK not in shell.backend.writes
+    assert _SET_ASIDE in shell.backend.writes
+    shell.backend.writes.clear()
+
+
+@pytest.mark.asyncio
+async def test_input_waits_for_the_restore(shell: _Shell) -> None:
+    await shell.terminal.send("l")
+    await _leave_a_restore_waiting(shell)
+
+    sending = asyncio.ensure_future(shell.terminal.send("s\r"))
+    await _retries()
+    assert shell.backend.writes == []
+
+    shell.backend.ready = True
+    await asyncio.wait_for(sending, timeout=5)
+    assert shell.backend.writes == [_PUT_BACK, b"s\r"]
+
+
+@pytest.mark.asyncio
+async def test_input_still_waits_while_keys_are_briefly_unread(shell: _Shell) -> None:
+    # A line editor that has not yet read the last keys looks for a moment like a shell that reads something else.
+    await shell.terminal.send("l")
+    await _leave_a_restore_waiting(shell)
+    shell.backend.on_the_way = False
+
+    sending = asyncio.ensure_future(shell.terminal.send("s"))
+    await asyncio.sleep(0.02)
+    shell.backend.ready = True
+    await asyncio.wait_for(sending, timeout=5)
+
+    assert shell.backend.writes == [_PUT_BACK, b"s"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("data", ["\x03", "y\r"], ids=["interrupt", "program-reads"])
+async def test_input_for_someone_else_does_not_wait_for_the_restore(shell: _Shell, data: str) -> None:
+    await shell.terminal.send("l")
+    await _leave_a_restore_waiting(shell)
+    shell.backend.on_the_way = data == "\x03"
+
+    await asyncio.wait_for(shell.terminal.send(data), timeout=1)
+    shell.backend.ready = True
+    await _retries()
+
+    assert shell.backend.writes == [data.encode()]
+    await shell.report("/other")
+    await _wait_until(lambda: _PUT_BACK in shell.backend.writes, "the restore at the next prompt")
+
+
+@pytest.mark.asyncio
+async def test_the_watchdog_writes_nothing_while_the_shell_is_not_ready(shell: _Shell, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(terminal_module, "_NAV_WATCHDOG_TIMEOUT", 0.05)
+    shell.terminal.request_cd(PurePath("/other"))
+    shell.backend.writes.clear()
+    shell.backend.ready = False
+
+    await _retries()
+    assert shell.backend.writes == []
+
+    shell.backend.ready = True
+    await _wait_until(lambda: not shell.terminal._nav_busy, "the watchdog to give up")
+
+
+@pytest.mark.asyncio
+async def test_nothing_is_written_after_the_shell_state_was_reset(shell: _Shell) -> None:
+    shell.backend.ready = False
+    shell.terminal.request_cd(PurePath("/other"))
+
+    shell.terminal._reset_shell_state()
+    shell.backend.ready = True
+    await _retries()
+
+    assert shell.backend.writes == []

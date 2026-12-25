@@ -46,6 +46,9 @@ _OSC_CWD_PREFIX = f"\033]{_OSC_CWD};"
 # Reads that empty the PTY of a local shell; the kernel buffers far less than this many can take.
 _MAX_PENDING_READS = 64
 
+# Linux ioctl that names the slave of a PTY master; the termios module lacks it.
+_TIOCGPTN = 0x80045430
+
 _HANGUP_GRACE = 3.0  # seconds a shell may take to end after its terminal is closed, exit hooks included
 _EXIT_POLL_INTERVAL = 0.02  # seconds between checks whether such a shell has ended
 
@@ -128,6 +131,20 @@ class PtyBackend(ABC):
             remaining = remaining[: partial.start()]
         if remaining:
             loop.call_soon_threadsafe(recv_queue.put_nowait, ["stdout", remaining])
+
+    def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
+        """True when text written now reaches the shell's command line and no program the user started.
+
+        Asked from the event loop right before a hidden write; the answer holds for that moment only.
+        After False the caller asks again, so an implementation may start a check on one call and answer
+        it on a later one.  This one knows only what the reports of the hook say.
+
+        Args:
+            line_editor: The shell reads its line with a line editor, which takes the terminal out of
+                canonical mode.
+            report_overdue: A hidden line brought no report: do not rely on one having arrived.
+        """
+        return report_overdue or not self._command_running
 
     def post_after_output(
         self,
@@ -307,6 +324,7 @@ class LocalPtyBackend(PtyBackend):
         super().__init__()
         self._pid: int = -1
         self._master_fd: int = -1
+        self._slave_path: str = ""
         self._p_out: io.FileIO | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._on_readable: Callable[[], bool] | None = None
@@ -341,6 +359,8 @@ class LocalPtyBackend(PtyBackend):
         self._pid = pid
         self._master_fd = fd
         self._p_out = os.fdopen(fd, "w+b", 0)
+        number = struct.unpack("I", fcntl.ioctl(fd, _TIOCGPTN, bytes(4)))[0]
+        self._slave_path = f"/dev/pts/{number}"
         self.resize(rows, cols)
         return None
 
@@ -403,6 +423,41 @@ class LocalPtyBackend(PtyBackend):
     ) -> None:
         self._read_pending_output()
         super().post_after_output(loop, recv_queue, message)
+
+    def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
+        """Check the PTY: the shell is in the foreground, nothing waits to be read and no command runs.
+
+        With a line editor the terminal must also be out of canonical mode.  The checks are made in the
+        order in which a shell that takes a line changes these, ending with the output it printed.
+        """
+        if self._p_out is None or self._p_out.closed or self._pid <= 0:
+            return False
+        try:
+            if self._unread_input():
+                return False
+            if line_editor and termios.tcgetattr(self._master_fd)[3] & termios.ICANON:
+                return False
+            if os.tcgetpgrp(self._master_fd) != os.getpgid(self._shell_pid or self._pid):
+                return False
+        except (OSError, termios.error):
+            return False
+        self._read_pending_output()
+        return super().hidden_write_ready(line_editor=line_editor, report_overdue=report_overdue)
+
+    def _unread_input(self) -> int:
+        """Return how many input bytes wait to be read; in canonical mode only complete lines count.
+
+        The slave is opened for the check only: held open, it would hide the end of the shell.
+        """
+        slave = os.open(self._slave_path, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            # Polling an empty tty first takes in what was written and is still on its way through the kernel.
+            poller = select.poll()
+            poller.register(slave, select.POLLIN)
+            poller.poll(0)
+            return struct.unpack("i", fcntl.ioctl(slave, termios.FIONREAD, bytes(4)))[0]
+        finally:
+            os.close(slave)
 
     def _read_pending_output(self) -> None:
         """Read what the PTY holds, so that it is in the queue now."""
