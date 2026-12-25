@@ -772,11 +772,13 @@ When the connection ends, the terminal is reset.
 bash prints the marker from `PS1`, between `\[` and `\]`, so it takes no room in the line.
 `PS1` only holds `\[${_nn_mark-}\]`; the variable is not exported, so a shell that inherits `PS1` prints nothing.
 The hook appends it again when something has set `PS1` since, and takes it out while `promptvars` is off.
-zsh prints the marker from a `line-init` widget, added with `add-zle-hook-widget`, which keeps the user's `zle-line-init`.
+zsh prints the marker from a widget that the line editor calls once it waits for input.
+The hook registers it at every prompt with `zle -F` on a descriptor of `/dev/null`, which is always readable.
+It is none of the user's `zle-line-init` widgets, so their result and order do not matter to it, and they run and fail as they would without the terminal.
 Only a backend with `needs_prompt_marker` gets this code, so the local init line is unchanged.
 
 When no marker comes, the prompt counts as drawn 5 s after the report (or after the entered line).
-This happens when something sets `PS1` after the terminal's hook at every prompt, replaces `zle-line-init`, turns `promptvars` off, or after `unsetopt zle`.
+This happens when something sets `PS1` after the terminal's hook at every prompt, turns `promptvars` off, redefines the zsh marker widget, or after `unsetopt zle`.
 `run_command()` waits only one second, so it reports a busy terminal during those 5 s.
 
 `sh`, dash, ash and other shells have no start report and no marker, and are written to as soon as they report.
@@ -848,6 +850,7 @@ For a bash or zsh over SSH:
 - The server needs more than about 0.1 s to start a line that was typed ahead (a stalled or swapping server, a slow widget on `accept-line`).
   Closing this fully would need an answer from the line editor, which has to be asked for with input, and a running program would read that.
 - The prompt marker is missing and the prompt is drawn more than 5 s after its report.
+- A zsh `zle-line-init` widget that asks a question through the line editor (`zle recursive-edit`, `read-from-minibuffer`) receives it: the editor waits for input, so the marker has come.
 - A precmd hook that runs after the terminal's own, or a program in the prompt, waits for an answer for more than 5 s: no marker has come, so the text goes into it.
 - A widget (bash `bind -x`, zsh `zle`) that runs a program from the line, such as a history search or an editor: no start is reported and the marker of this prompt has arrived, so a panel change types into it.
 

@@ -238,16 +238,20 @@ class ZshDriver(ShellDriver):
         A ``preexec`` function reports that a command starts.  The hook reports
         ``noedit`` after ``unsetopt zle``.
 
-        With ``prompt_marker`` a ``line-init`` widget prints the marker when the line editor starts
-        on a new command line.  ``add-zle-hook-widget`` keeps the user's ``zle-line-init``.  It is
-        added once: added again over a plugin that wraps the widget, the two would call each other.
+        With ``prompt_marker`` the hook has the line editor call a widget as soon as it waits for input
+        (``zle -F`` on ``/dev/null``, which is always readable), and that widget prints the marker once.
+        It is not one of the user's ``zle-line-init`` widgets: their result and order do not matter to it,
+        and they run and fail as they would without the terminal.
         """
-        marker = ""
+        marker = arm = ""
         if self.prompt_marker:
             marker = (
-                f"_nn_line_init() {{ if [[ $CONTEXT == start ]]; then builtin printf '{_PROMPT_MARKER}' >/dev/tty; fi }}; "
-                "autoload -Uz add-zle-hook-widget && add-zle-hook-widget line-init _nn_line_init; "
+                "typeset -gi _nn_fd; "
+                "_nn_line_ready() { zle -F $1; emulate -L zsh; exec {_nn_fd}<&-; _nn_fd=0; "
+                f"if [[ $CONTEXT == start ]]; then builtin printf '{_PROMPT_MARKER}' >/dev/tty; fi }}; zle -N _nn_line_ready; "
+                "_nn_arm() { emulate -L zsh; (( _nn_fd )) || exec {_nn_fd}</dev/null; zle -F -w $_nn_fd _nn_line_ready }; "
             )
+            arm = "; _nn_arm"
         return (
             " setopt HIST_IGNORE_SPACE; "
             "_nn_insert() { REGION_ACTIVE=0; [[ $KEYMAP == main || $KEYMAP == emacs || $KEYMAP == viins ]] || zle -K main }; "
@@ -263,7 +267,7 @@ class ZshDriver(ShellDriver):
             "$'\\e[93~' vi-history-search-backward $'\\e[92~' send-break; done }; "
             f"_nn_preexec() {{ {_BUSY_REPORT} }}; preexec_functions+=(_nn_preexec); "
             f"{marker}"
-            f"_nn_precmd() {{ if [[ -o zle ]]; then {self._hook_body()}; else {self._hook_body('noedit')}; fi; _nn_bind }}; precmd_functions+=(_nn_precmd)\n"
+            f"_nn_precmd() {{ if [[ -o zle ]]; then {self._hook_body()}; else {self._hook_body('noedit')}; fi; _nn_bind{arm} }}; precmd_functions+=(_nn_precmd)\n"
         )
 
     def quote(self, arg: str) -> str:

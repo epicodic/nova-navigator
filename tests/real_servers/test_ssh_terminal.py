@@ -344,7 +344,7 @@ async def test_follows_and_runs_commands_with_a_slow_link(gnu_server: SshServer,
 # What a user does that keeps the marker from being printed.
 _REMOVE_MARKER = {
     "bash": """PROMPT_COMMAND=$PROMPT_COMMAND$'\\n'"PS1='pp$ '"\r""",
-    "zsh": "_mine() {}; zle -N zle-line-init _mine\r",
+    "zsh": "_nn_line_ready() { zle -F $1 }\r",
 }
 
 
@@ -545,3 +545,35 @@ async def test_the_terminal_stops_while_a_request_is_unanswered(gnu_server: SshS
     # Nothing that would hold up the end of the application: the pool of asyncio is left out.
     await _wait_until(lambda: not [t for t in set(threading.enumerate()) - before if not t.daemon and not t.name.startswith("asyncio_")], "the threads")
     await _wait_until(lambda: not [t for t in set(threading.enumerate()) - before if t.name.startswith("ssh-pty")], "the terminal's threads")
+
+
+# Widgets of the user that fail: a plain zle-line-init, one of several hooks, and a hook added at the first prompt.
+_FAILING_WIDGETS = {
+    "widget": "_mine() { : > line-init-ran; return 1 }; zle -N zle-line-init _mine",
+    "hooks": (
+        "autoload -Uz add-zle-hook-widget; _mine() { : > line-init-ran; return 1 }; _later() { : > later-ran }; "
+        "add-zle-hook-widget line-init _mine; add-zle-hook-widget line-init _later"
+    ),
+    "added later": (
+        "_mine() { : > line-init-ran; return 1 }; "
+        "_add() { precmd_functions=(${precmd_functions:#_add}); autoload -Uz add-zle-hook-widget; add-zle-hook-widget line-init _mine }; "
+        "precmd_functions+=(_add)"
+    ),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("widgets", _FAILING_WIDGETS)
+async def test_a_failing_line_init_widget_does_not_delay_the_marker(gnu_server: SshServer, widgets: str) -> None:
+    async with _remote(gnu_server, "zsh", extra=_FAILING_WIDGETS[widgets]) as remote:
+        # A second prompt, so that a hook added at the first one is in place.
+        await asyncio.wait_for(remote.terminal.run_command("rm -f line-init-ran later-ran"), timeout=10)
+        start = time.monotonic()
+        for _ in range(2):
+            await remote.follow("sub")
+            await remote.follow("")
+        await asyncio.wait_for(remote.terminal.run_command("true"), timeout=10)
+        assert time.monotonic() - start < 4.0
+        await remote.wait_for_file("line-init-ran")
+        # A failing widget still stops the hooks after it, as without the terminal.
+        assert not await remote.exists("later-ran")
