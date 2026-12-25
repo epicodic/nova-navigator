@@ -200,9 +200,7 @@ def gnu_server(ssh_pair: dict[str, SshServer]) -> SshServer:
 
 
 @contextlib.asynccontextmanager
-async def _remote(
-    server: SshServer, shell: str, *, delay: float = _DELAY, extra: str = "", with_filesystem: bool = False
-) -> AsyncIterator[_Remote]:
+async def _remote(server: SshServer, shell: str, *, delay: float = _DELAY, extra: str = "", with_filesystem: bool = False) -> AsyncIterator[_Remote]:
     directory = f"{server.home}/term-{time.monotonic_ns()}"
     proxy = None
     client = None
@@ -468,9 +466,7 @@ async def test_the_users_zle_line_init_still_runs(gnu_server: SshServer) -> None
 @pytest.mark.asyncio
 @pytest.mark.parametrize("max_sessions", [2, 3])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
-async def test_the_terminal_takes_no_session_of_the_connection(
-    gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture
-) -> None:
+async def test_the_terminal_takes_no_session_of_the_connection(gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture) -> None:
     del gnu_server  # built by the fixture: the limited server uses the same image
     server = limited_ssh_server(max_sessions)
     async with _remote(server, shell, with_filesystem=True) as remote:
@@ -550,10 +546,7 @@ async def test_the_terminal_stops_while_a_request_is_unanswered(gnu_server: SshS
 # Widgets of the user that fail: a plain zle-line-init, one of several hooks, and a hook added at the first prompt.
 _FAILING_WIDGETS = {
     "widget": "_mine() { : > line-init-ran; return 1 }; zle -N zle-line-init _mine",
-    "hooks": (
-        "autoload -Uz add-zle-hook-widget; _mine() { : > line-init-ran; return 1 }; _later() { : > later-ran }; "
-        "add-zle-hook-widget line-init _mine; add-zle-hook-widget line-init _later"
-    ),
+    "hooks": ("autoload -Uz add-zle-hook-widget; _mine() { : > line-init-ran; return 1 }; _later() { : > later-ran }; add-zle-hook-widget line-init _mine; add-zle-hook-widget line-init _later"),
     "added later": (
         "_mine() { : > line-init-ran; return 1 }; "
         "_add() { precmd_functions=(${precmd_functions:#_add}); autoload -Uz add-zle-hook-widget; add-zle-hook-widget line-init _mine }; "

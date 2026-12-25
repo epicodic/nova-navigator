@@ -7,7 +7,7 @@ import threading
 import time
 from collections.abc import Generator
 from pathlib import Path
-from typing import ClassVar, cast
+from typing import Any, ClassVar, cast
 from unittest.mock import MagicMock
 
 import paramiko
@@ -137,7 +137,7 @@ _START_REPORT = b"\x1b]7;panel=busy;\x07"
 class _FakeTransport:
     """Records the requests on the shell's channel; the server answers them when the test says so."""
 
-    _channel_handler_table: ClassVar = paramiko.Transport._channel_handler_table
+    _channel_handler_table: ClassVar = cast("Any", paramiko.Transport)._channel_handler_table
 
     def __init__(self) -> None:
         self.active = True

@@ -325,7 +325,7 @@ class BashDriver(ShellDriver):
         With ``prompt_marker`` the hook appends the marker to ``PS1`` in the same way.  ``PS1`` only names a
         variable that is not exported, so a shell that inherits an exported ``PS1`` and expands variables in it
         prints nothing.  The variable also holds readline's marks for invisible text, so that the marker takes no
-        room in the line: ``\\[`` in ``PS1`` itself would show in such a shell.  The marks are left out without
+        room in the line: the escapes for them in ``PS1`` itself would show in such a shell.  The marks are left out without
         line editing, when nothing removes them from the output.  Without ``promptvars`` the name would be shown
         as it is, so it is taken out of ``PS1`` then.
         """
