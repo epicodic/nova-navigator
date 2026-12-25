@@ -477,7 +477,7 @@ class LocalPtyBackend(PtyBackend):
         if asleep is None or shell is None or not shell.in_the_foreground:
             return False
         wait = waits_in(f"/proc/{pid}", shell.tty)
-        if wait is Wait.OTHER or not self._takes_input(shell, wait, line_editor=line_editor):
+        if wait is Wait.OTHER or not self._takes_input(shell, line_editor=line_editor):
             return False
         # A shell that waits for its output to be read must not pass for one that waits for input.
         self._read_pending_output()
@@ -485,8 +485,8 @@ class LocalPtyBackend(PtyBackend):
         if self._sleep_of(pid) != asleep:
             return False
         self._read_pending_output()
-        # A shell seen reading its line editor runs no command, whatever the last report said.
-        if report_overdue and line_editor and wait is not Wait.UNKNOWN:
+        # A shell whose terminal is as its line editor sets it runs no command, whatever the last report said.
+        if report_overdue and line_editor:
             return True
         return super().hidden_write_ready(line_editor=line_editor)
 
@@ -499,7 +499,7 @@ class LocalPtyBackend(PtyBackend):
             return False
         readers = reads_of_terminal(self._pid, shell.tty, shell.foreground_group)
         # The line editor of zsh reads the terminal too.
-        return any(reader != shell.pid or not self._takes_input(shell, Wait.TTY_READ, line_editor=True) for reader in readers)
+        return any(reader != shell.pid or not self._takes_input(shell, line_editor=True) for reader in readers)
 
     def _shell_process(self) -> int | None:
         """Return the process of the reporting shell, None when it is not below this PTY.
@@ -528,11 +528,12 @@ class LocalPtyBackend(PtyBackend):
             return None
         return _ReportingShell(pid, state.tty, state.tty == self._slave_device, state.foreground_group, state.process_group == state.foreground_group)
 
-    def _takes_input(self, shell: _ReportingShell, wait: Wait, *, line_editor: bool) -> bool:
+    def _takes_input(self, shell: _ReportingShell, *, line_editor: bool) -> bool:
         """True if the terminal of *shell* is as it is while the shell reads a command line.
 
-        A line editor turns canonical mode and echo off.  zsh waits for its editor in ``read``, as its
-        ``read -k`` and ``read -q`` do, but only the editor also turns ``INLCR`` on.
+        A line editor turns canonical mode and echo off, and so do builtins such as ``read -s -n``, which
+        also wait like it, in ``poll`` when they have a time limit.  Only the editors change how Enter
+        arrives: zsh's turns ``INLCR`` on, readline turns ``ICRNL`` off.
         """
         try:
             attributes, unread = self._terminal_of(shell)
@@ -546,7 +547,7 @@ class LocalPtyBackend(PtyBackend):
         input_flags, local_flags = attributes[0], attributes[3]
         if local_flags & (termios.ICANON | termios.ECHO):
             return False
-        return wait is not Wait.TTY_READ or bool(input_flags & termios.INLCR)
+        return bool(input_flags & termios.INLCR) or not input_flags & termios.ICRNL
 
     def _terminal_of(self, shell: _ReportingShell) -> tuple[list, int]:
         """Return the attributes of the terminal of *shell* and the bytes it has not read on another PTY."""
