@@ -70,7 +70,8 @@ It manages the lifecycle of a shell process and provides byte-level I/O.
 | `detach_readers()` | Remove reader callbacks |
 | `post_after_output(loop, recv_queue, message)` | Queue *message* behind the output the shell has emitted so far (see [Reports older than user input](#reports-older-than-user-input)) |
 | `hidden_write_ready(line_editor, report_overdue)` | Whether hidden text may be written now (see [Readiness check](#readiness-check)) |
-| `program_reads_input()` | Whether a program is seen waiting to read the terminal (see [Input held for a restore](#input-held-for-a-restore)) |
+| `program_reads_input()` | Whether a program is seen waiting to read the terminal, with echo on (see [Input held for a restore](#input-held-for-a-restore)) |
+| `private_input_expected()` | Whether a program asks without echo or key by key (see [Input held for a restore](#input-held-for-a-restore)) |
 | `teardown()` | Terminate the process and close all file descriptors |
 | `supports_precmd` | Property — True if this backend delivers precmd CWD notifications (always True) |
 
@@ -749,12 +750,22 @@ A waiting write is tried again after 10 ms, doubling to 200 ms; nothing is given
 
 #### Input held for a restore
 
-While a restore is due, user input is held and written after the restored text.
+While a restore is due, user input is held and written after the restored text, unless a program asks for it privately.
 Otherwise a line typed during a slow prompt or a slow precmd hook would run without the part that was set aside.
-There is no time limit; the input is let go when one of these happens:
+
+`private_input_expected()` is asked for each input before it is held:
+
+- a foreground process group that is not the shell's, with echo or canonical mode off (password prompts, editors, pagers), gets the input at once, as typed.
+  Only the terminal settings and the shell's `/proc` entry are read, so the program may wait in any system call and may be unreadable in `/proc` (`sudo`, `su`, `passwd`);
+- a builtin of the shell, or a program in the shell's process group, gets it at once when it is seen blocked in a read with echo off (`read -s`).
+
+Such input does not enter a line of the shell, so the shell stays at its prompt for the panels.
+Input held before is never written to such a program: it cannot be told whether it was typed before the question, so it waits for the command line.
+
+Held input has no time limit; it is let go when one of these happens:
 
 - the shell reads its line: the restore goes first, and the held input follows **without entering a line**;
-- a program, or a builtin of the shell, is seen blocked in a read of the terminal for 50 ms (`program_reads_input()`): the input is written as typed, and the line stays set aside until the next prompt;
+- a program, or a builtin of the shell, is seen blocked in a read of the terminal with echo on for 50 ms (`program_reads_input()`): the input is written as typed, and the line stays set aside until the next prompt;
 - Ctrl+C, Ctrl+Z or Ctrl+\ is typed: the key is written at once and the held input is dropped, as the terminal driver drops typed input then.
   The restore stays due, because no new prompt need follow, and is written 0.2 s later at the earliest.
 
@@ -766,9 +777,12 @@ So a user who presses Enter between a panel change and the next prompt has to pr
 Resizes and mouse reports are never held.
 `send()` returns after one second at the latest; the input stays held.
 
-Only a program blocked in a read is seen.
-One that waits with `poll` or `select`, one whose `/proc/<pid>/syscall` may not be read (`sudo`, `su`, `passwd`) and the builtin `read -t` get **nothing** while the input is held, and nothing on the screen says so.
-When they end, the text appears on the command line, unsubmitted; this includes a password typed for them, in clear text.
+With echo on, only a program blocked in a read is seen.
+One that waits with `poll` or `select`, or whose `/proc/<pid>/syscall` may not be read, gets **nothing** while the input is held, and nothing on the screen says so.
+When it ends, the text appears on the command line, unsubmitted.
+
+The same holds without echo for what runs in the shell's own process group and is not seen reading: the builtin `read -s -t`, and a program in a command substitution of a hook or prompt, such as `$(sudo ...)`.
+A password typed for one of these then appears on the command line in clear text.
 
 #### Where hidden text can still reach a program
 
@@ -782,10 +796,13 @@ For a local bash or zsh:
 - A shell that is not found (see above): only the reports protect it, so a line typed ahead and a widget's program are not noticed.
   The watchdog then never overrides a start report, so a precmd hook lost there is not repaired (see [Watchdog and hook repair](#watchdog-and-hook-repair)).
 
-- A program seen reading gets all held input at once, also further lines, which the shell can then run.
+- A program seen reading with echo on gets all held input at once, also further lines, which the shell can then run.
+- A program that turns echo off without reading, such as `stty -echo` around a long command in a hook, gets input at once.
+  What it leaves unread goes to the command line when it ends, and an Enter in it runs the line without the text that was set aside.
+- Input typed just before a program turns echo off, and not yet written by the terminal, can still go to it.
 
 Input is held only while a restore is due.
-A line entered while the hidden `cd` itself still runs, for example in a slow `cd` function or `chpwd` hook, goes to the shell at once and runs **without the text that was set aside**.
+A line entered while the hidden `cd` itself still runs, for example in a slow `cd` function or `chpwd` hook, goes to the shell at once and runs without the text that was on the line before, which comes back afterwards.
 The same applies to a line entered while the command of `run_command()` runs and does not read it.
 
 For `sh`, dash and other shells without a start report, a builtin `read` in a typed-ahead line or loop receives hidden text.

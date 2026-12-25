@@ -100,10 +100,12 @@
 - In a shell other than a local bash or zsh, a line that you enter while a command is still running, and that starts a program such as `cat` or `ssh`, is not noticed as running: after the first command ends, changing the panel's folder or running a command types into that program.
 - In an SSH terminal, the same can happen when you press Enter just after a command ended and before its new prompt has arrived from the server.
 - In a local terminal, a folder change or command can also type into a running program if the shell prints a prompt report at the very instant you press a key, or if a very large amount of output is still arriving at that moment.
-- In a local bash or zsh, a line that you enter while a folder change is still running (a slow `cd` function or `chpwd` hook), or while a command started from the menu runs without reading it, runs without the text that was on the command line before.
+- In a local bash or zsh, a line that you enter while a folder change is still running (a slow `cd` function or `chpwd` hook), or while a command started from the menu runs without reading it, runs without the text that was on the command line before, which comes back afterwards.
 - In a local bash or zsh, text typed after a folder change or command, before the text that was on the line is back, is held and then put behind it.
   Enter pressed then does not run the line; press it again.
-  A program that asks for input at that moment, such as `sudo` in a prompt hook, does not get it, and it appears on the command line in clear text when the program ends.
+  A password prompt, editor or pager that appears at that moment gets what you type from then on.
+  A program that asks with visible input and is not noticed gets nothing, and the text appears on the command line when it ends.
+  The same happens, also with a password in clear text, for `read -s -t` in a prompt hook and for a program such as `$(sudo ...)` in a command substitution there.
 - A line that the shell puts back at the prompt by itself (zsh `hist_verify`, `push-line`, `print -z`) is kept, but Enter on a file panel treats the command line as empty.
 - With zsh `hist_verify`, a user menu or other command that contains `!` is put back at the prompt instead of run.
 - In bash with line editing turned off (`set +o emacs` and no vi mode), and in bash older than 5, the shell follows the panels only on an empty command line, as plain shells do.

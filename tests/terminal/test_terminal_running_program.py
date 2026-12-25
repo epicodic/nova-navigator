@@ -346,12 +346,17 @@ class _SwitchedBackend(FakePtyBackend):
         self.ready = True
         # A program is seen reading the terminal.
         self.reading = False
+        # A program is there that asks without echo.
+        self.private = False
 
     def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
         return self.ready
 
     def program_reads_input(self) -> bool:
         return self.reading
+
+    def private_input_expected(self) -> bool:
+        return self.private
 
     def cds(self) -> list[bytes]:
         return [write for write in self.writes if write.startswith(b" cd ")]
@@ -540,6 +545,23 @@ async def test_input_for_a_program_that_reads_does_not_wait_for_the_restore(shel
     assert shell.backend.writes == [b"y\r"]
     await shell.report("/other")
     await _wait_until(lambda: _PUT_BACK in shell.backend.writes, "the restore at the next prompt")
+
+
+@pytest.mark.asyncio
+async def test_input_for_a_private_question_goes_at_once_and_earlier_input_stays(shell: _Shell) -> None:
+    await shell.terminal.send("l")
+    await _leave_a_restore_waiting(shell)
+    early = asyncio.ensure_future(shell.terminal.send("early\r"))
+    await asyncio.sleep(0.02)
+
+    shell.backend.private = True
+    await asyncio.wait_for(shell.terminal.send("secret\r"), timeout=1)
+    assert shell.backend.writes == [b"secret\r"]
+
+    shell.backend.private = False
+    shell.backend.ready = True
+    await asyncio.wait_for(early, timeout=5)
+    assert shell.backend.writes == [b"secret\r", _PUT_BACK, b"early"]
 
 
 @pytest.mark.asyncio
@@ -879,3 +901,90 @@ async def test_the_line_comes_back_after_an_interrupt_that_brings_no_prompt(home
         (home / "hold").unlink()
         await _wait_until(lambda: not terminal._nav_stashed, "the restore")
         assert await _buffer(terminal, home) == "touch "
+
+
+# ---------------------------------------------------------------------------
+# Questions without echo, or key by key, in a hook behind the report
+# ---------------------------------------------------------------------------
+
+# Asks as a password prompt does, then reads one answer in the given way.  Nothing typed before the
+# question is discarded, so what the terminal writes early would be read.
+_PROMPTER = """
+import ctypes, os, pathlib, select, sys, termios
+how, home = sys.argv[1], pathlib.Path(sys.argv[2])
+if how == "undumpable":
+    ctypes.CDLL(None).prctl(4, 0)  # PR_SET_DUMPABLE
+mode = termios.tcgetattr(0)
+asking = termios.tcgetattr(0)
+asking[3] &= ~(termios.ICANON if how == "cbreak" else termios.ECHO)
+termios.tcsetattr(0, termios.TCSANOW, asking)
+(home / "asking").touch()
+data = b""
+while not data.endswith(b"z" if how == "cbreak" else b"\\n"):
+    if how == "poll":
+        poller = select.poll()
+        poller.register(0, select.POLLIN)
+        ready = poller.poll(5000)
+    elif how == "read":
+        ready = True
+    else:
+        ready = select.select([0], [], [], 5)[0]
+    if not ready:
+        break
+    data += os.read(0, 100)
+termios.tcsetattr(0, termios.TCSANOW, mode)
+(home / "answer.part").write_bytes(data)
+(home / "answer.part").rename(home / "answer")
+"""
+
+# A program that keeps the prompt hook busy while the file "hold" exists.
+_WAIT_WHILE_HELD = """sh -c 'while test -e "$HOME/hold"; do sleep 0.02; done'"""
+
+
+async def _answer_a_question_after_typing_ahead(home: Path, shell: str, ask: str, answer: str) -> str:
+    """Type during a slow hook, then answer the question *ask* that follows; return what it read."""
+    hook = f"""_ask() {{ test -e "$HOME/ask" || return 0; command rm "$HOME/ask"; {_WAIT_WHILE_HELD}; {ask}; }}"""
+    add = {"bash": "PROMPT_COMMAND+=$'\\n'_ask", "zsh": "precmd_functions+=(_ask)"}
+    async with _editing_shell(home, shell, "emacs") as terminal:
+        await asyncio.wait_for(terminal.run_command(f"{hook}; {add[shell]}"), timeout=5)
+        await _send(terminal, "touch ")
+        (home / "ask").touch()
+        (home / "hold").touch()
+        await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
+        early = asyncio.ensure_future(terminal.send("EARLY\r"))
+        await asyncio.sleep(0.2)
+        (home / "hold").unlink()
+        await _wait_until((home / "asking").exists, "the question")
+        # As a person does who has read the question.
+        await asyncio.sleep(0.3)
+        await asyncio.wait_for(terminal.send(answer), timeout=1)
+        await _wait_until((home / "answer").exists, "the answer")
+        await asyncio.wait_for(early, timeout=10)
+        await _wait_until(lambda: not terminal._held_input, "the held input")
+        assert await _buffer(terminal, home) == "touch EARLY"
+        assert list(home.rglob("EARLY")) == []
+        # The answer did not enter the shell's line, so the shell follows without another Enter.
+        await terminal.send("\x15")
+        await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=5)
+        assert terminal.cwd == home
+        return (home / "answer").read_text()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("how", ["read", "poll", "select", "undumpable", "cbreak"])
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_private_question_gets_only_what_is_typed_for_it(home: Path, shell: str, how: str) -> None:
+    (home / "prompter.py").write_text(_PROMPTER)
+    ask = f"""{shlex.quote(sys.executable)} -I "$HOME/prompter.py" {how} "$HOME" """
+    answer = "xyz" if how == "cbreak" else "secret\r"
+    read = await _answer_a_question_after_typing_ahead(home, shell, ask, answer)
+    assert read == answer.replace("\r", "\n")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+async def test_a_builtin_that_asks_without_echo_gets_only_what_is_typed_for_it(home: Path, shell: str) -> None:
+    ask = """: >"$HOME/asking"; read -rs x; print -r -- "$x" >"$HOME/answer" """
+    if shell == "bash":
+        ask = ask.replace("print -r --", "printf '%s\\n'")
+    assert await _answer_a_question_after_typing_ahead(home, shell, ask, "secret\r") == "secret\n"

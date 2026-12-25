@@ -161,6 +161,14 @@ class PtyBackend(ABC):
         """
         return False
 
+    def private_input_expected(self) -> bool:
+        """True when a program is there that must get only what is typed from now on, and gets it at once.
+
+        This is a question without echo, or one answered key by key, such as a password prompt or an
+        editor.  Input held for a restore stays held.  A backend that cannot tell says False.
+        """
+        return False
+
     def post_after_output(
         self,
         loop: asyncio.AbstractEventLoop,
@@ -491,12 +499,36 @@ class LocalPtyBackend(PtyBackend):
         return super().hidden_write_ready(line_editor=line_editor)
 
     def program_reads_input(self) -> bool:
-        if self._p_out is None or self._p_out.closed or self._pid <= 0:
-            return False
-        pid = self._shell_process()
-        shell = None if pid is None else self._inspect(pid)
+        shell = self._reporting_shell()
+        return shell is not None and self._seen_reading(shell) and not self.private_input_expected()
+
+    def private_input_expected(self) -> bool:
+        """True for a foreground program that is not the shell, with echo or canonical mode off.
+
+        The program itself is not inspected, so this also holds for one whose ``/proc`` entry may not be
+        read, such as ``sudo``, and for any way of waiting.  A builtin of the shell counts when it is seen
+        reading with echo off.
+        """
+        shell = self._reporting_shell()
         if shell is None:
             return False
+        try:
+            local_flags = self._terminal_of(shell)[0][3]
+        except (OSError, termios.error):
+            return False
+        hidden = not local_flags & termios.ECHO
+        if not shell.in_the_foreground:
+            return hidden or not local_flags & termios.ICANON
+        return hidden and self._seen_reading(shell)
+
+    def _reporting_shell(self) -> _ReportingShell | None:
+        if self._p_out is None or self._p_out.closed or self._pid <= 0:
+            return None
+        pid = self._shell_process()
+        return None if pid is None else self._inspect(pid)
+
+    def _seen_reading(self, shell: _ReportingShell) -> bool:
+        """True if a foreground process is blocked in a read of the terminal of *shell*, its editor apart."""
         readers = reads_of_terminal(self._pid, shell.tty, shell.foreground_group)
         # The line editor of zsh reads the terminal too.
         return any(reader != shell.pid or not self._takes_input(shell, line_editor=True) for reader in readers)

@@ -1324,9 +1324,10 @@ class Terminal(ScrollView, can_focus=True):
     def _deliver(self, data: str, sent: _SentInput | None, *, silent: bool = False) -> asyncio.Future[None] | None:
         """Write user input *data* to the shell, behind a restore that is due.
 
-        Held input is written after the restored text, without its line ends, because a program that was
-        not seen reading may have asked for it.  It waits until the shell reads its line, or until a program
-        is seen reading the terminal, which the input then answers.  Keys that interrupt never wait: what
+        Input typed while a program asks without echo or key by key (``private_input_expected``) goes to it
+        at once.  Other input waits until the shell reads its line, or until a program is seen reading the
+        terminal with echo on, which it then answers.  After a restore it is written without its line ends,
+        because a program that was not seen may have asked for it.  Keys that interrupt never wait: what
         was typed before them is dropped, as the terminal driver drops it.
 
         Returns:
@@ -1340,6 +1341,9 @@ class Terminal(ScrollView, can_focus=True):
                 self._restore_not_before = asyncio.get_running_loop().time() + _INTERRUPT_SETTLE
                 self._retry_later()
             return None
+        if (self._restore_due or self._held_input) and self._backend.private_input_expected():
+            self._answer_program(data, sent, silent=silent)
+            return None
         if self._restore_due and not self._held_input and self._may_restore(line_editor=True):
             self._write_restore()
         if not self._restore_due and not self._held_input:
@@ -1352,6 +1356,14 @@ class Terminal(ScrollView, can_focus=True):
         if self._holding is None or self._holding.done():
             self._holding = asyncio.create_task(self._hold_input())
         return done
+
+    def _answer_program(self, data: str, sent: _SentInput | None, *, silent: bool) -> None:
+        """Write *data* past the held input, to a program: it does not enter a line of the shell."""
+        if sent is not None and sent.submits:
+            sent.submits = False
+            self._command_owner = sent.previous_owner
+            self._at_prompt = True
+        self._write_input(data, sent, silent=silent)
 
     def _write_input(self, data: str, sent: _SentInput | None, *, silent: bool) -> None:
         if silent and self._backend.supports_precmd:
