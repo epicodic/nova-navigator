@@ -70,8 +70,7 @@ It manages the lifecycle of a shell process and provides byte-level I/O.
 | `detach_readers()` | Remove reader callbacks |
 | `post_after_output(loop, recv_queue, message)` | Queue *message* behind the output the shell has emitted so far (see [Reports older than user input](#reports-older-than-user-input)) |
 | `hidden_write_ready(line_editor, report_overdue)` | Whether hidden text may be written now (see [Readiness check](#readiness-check)) |
-| `program_reads_input()` | Whether a program is seen waiting to read the terminal, with echo on (see [Input held for a restore](#input-held-for-a-restore)) |
-| `private_input_expected()` | Whether a program asks without echo or key by key (see [Input held for a restore](#input-held-for-a-restore)) |
+| `command_running` | Property — True while the last report says that the shell runs a command |
 | `teardown()` | Terminate the process and close all file descriptors |
 | `supports_precmd` | Property — True if this backend delivers precmd CWD notifications (always True) |
 
@@ -258,7 +257,8 @@ Runs that Rich would not record are omitted.
 | `_nav_target` | `PurePath \| None` | Newest requested directory not yet confirmed by the shell |
 | `_nav_busy` | `bool` | A transaction is active: its `cd` waits for the shell, or was written and its precmd is awaited |
 | `_cd_pending` | `bool` | The `cd` of the transaction is not written yet |
-| `_restore_due` | `bool` | A restore waits for the shell to read its line |
+| `_restore_due` | `bool` | A restore waits for the shell to read its line (see [Writing the restore](#writing-the-restore)) |
+| `_typed_ahead` | `bool` | The user sent a control character or key sequence, Tab apart, since the last hidden line was written |
 | `_write_retry` | `TimerHandle \| None` | Next try of a waiting hidden write |
 | `_nav_last_sent_target` | `PurePath \| None` | The target most recently written as a `cd`; used to tell a newer target from a repeated one |
 | `_nav_same_target_attempts` | `int` | Consecutive `cd` writes for `_nav_last_sent_target` without the shell reporting it as cwd |
@@ -299,9 +299,6 @@ Runs that Rich would not record are omitted.
 | `_NAV_DEFERRALS_BEFORE_SHOWING` | `2` | Watchdog intervals without a ready shell after which the output of a hidden line is shown |
 | `_WRITE_RETRY_MIN`, `_WRITE_RETRY_MAX` | `0.01`, `0.2` | Seconds between tries of a waiting hidden write, doubling |
 | `_RUN_COMMAND_WAIT` | `1.0` | Seconds `run_command()` waits for the shell to read its line |
-| `_SEND_WAIT` | `1.0` | Seconds `send()` waits, at most, for held input to be written |
-| `_READER_SETTLE` | `0.05` | Seconds a program must be seen reading the terminal before held input goes to it |
-| `_INTERRUPT_KEYS` | Ctrl+C, Ctrl+Z, Ctrl+\ | Input that is never held for a restore |
 
 ### Lifecycle
 
@@ -687,13 +684,14 @@ For a driver with `supports_editor_protocol` the stash request is sent only when
 
 The precmd hook's OSC 7 completes the step.
 If a newer target arrived meanwhile, `_handle_pre_cmd` chains directly into another `_start_nav()` while draining stays on, so intermediate prompts are never shown.
-Otherwise `_finish_nav()` restores what was set aside, once per chain, with the driver's `put_back_sequence()` (as soon as the shell reads its line), ends draining with the `\r\x1b[K` in-place redraw, and resolves `_nav_future`.
+Otherwise `_finish_nav()` restores what was set aside, once per chain, with the driver's `put_back_sequence()` (see [Writing the restore](#writing-the-restore)), ends draining with the `\r\x1b[K` in-place redraw, and resolves `_nav_future`.
 See [Giving up on an unreachable target](#giving-up-on-an-unreachable-target) for what happens when the reported cwd keeps mismatching the *same* target instead.
 
 ### Readiness check
 
 Hidden text is a `cd`, the setup line sent again, the line of `run_command()`, and the set-aside and restore keys.
 It is written only when the shell said it is at its prompt and the backend confirms it at that moment.
+The restore at a prompt report is the exception, see [Writing the restore](#writing-the-restore).
 The aim is that it never reaches a program the user started; [the remaining windows](#where-hidden-text-can-still-reach-a-program) are listed below.
 
 `PtyBackend.hidden_write_ready(line_editor=..., report_overdue=...)` answers for the moment of the call.
@@ -717,7 +715,7 @@ The base answer only refuses while the last report says that a command runs.
 The call blocks the event loop for the 2 ms, only when checks 1 to 4 pass.
 The other checks take about 0.2 ms together.
 
-The terminal adds that no key is still in `send_queue` or held for a restore.
+For a `cd` and the line of `run_command()` the terminal adds that no key is still in `send_queue`.
 
 With `report_overdue` (the watchdog, after a `cd` that brought no report), a shell that passes checks 1 to 4 with a line editor counts as ready even though the last report said that a command runs: the report that ended it is lost.
 The terminal settings of check 4 are the evidence for that, so this also works where the system call may not be read.
@@ -745,44 +743,31 @@ A waiting write is tried again after 10 ms, doubling to 200 ms; nothing is given
 - A `cd` waits for the shell's report of the prompt.
   When a command starts meanwhile, the next report starts it again.
   A report that arrives while a `cd` waits ends a command of the user, unless it reports the target.
-- A restore waits likewise, and [input typed meanwhile](#input-held-for-a-restore) waits behind it.
+- A restore that has to wait does so likewise; input typed meanwhile does not wait for it.
 - `run_command()` waits for up to one second and then raises `TerminalBusyError`, saying that the shell is not at its prompt yet.
 
-#### Input held for a restore
+#### Writing the restore
 
-While a restore is due, user input is held and written after the restored text, unless a program asks for it privately.
-Otherwise a line typed during a slow prompt or a slow precmd hook would run without the part that was set aside.
+User input is never held back, changed or dropped for a restore; it is written in the order typed.
 
-`private_input_expected()` is asked for each input before it is held:
+At the prompt report that ends a `cd` or the line of `run_command()`, the restore keys are written at once, without the readiness check.
+Input typed from then on follows them, so it follows the restored text, also while a slow prompt or a slow precmd hook keeps the shell from reading.
+The terminal driver holds keys and input until the shell reads.
 
-- a foreground process group that is not the shell's, with echo or canonical mode off (password prompts, editors, pagers), gets the input at once, as typed.
-  Only the terminal settings and the shell's `/proc` entry are read, so the program may wait in any system call and may be unreadable in `/proc` (`sudo`, `su`, `passwd`);
-- a builtin of the shell, or a program in the shell's process group, gets it at once when it is seen blocked in a read with echo off (`read -s`).
+The restore waits for the readiness check instead when a line may have been typed ahead, which could have started a program:
 
-Such input does not enter a line of the shell, so the shell stays at its prompt for the panels.
-Input held before is never written to such a program: it cannot be told whether it was typed before the question, so it waits for the command line.
+- the user sent a control character or a key sequence, Tab apart, since the hidden line was written (Enter, a key bound to enter the line, Ctrl+O, an arrow key);
+- or a start report says that a command runs.
 
-Held input has no time limit; it is let go when one of these happens:
+Unread input alone does not decide this: in canonical mode a line that only a bound key enters does not count, and in raw mode a typed Tab does.
 
-- the shell reads its line: the restore goes first, and the held input follows **without entering a line**;
-- a program, or a builtin of the shell, is seen blocked in a read of the terminal with echo on for 50 ms (`program_reads_input()`): the input is written as typed, and the line stays set aside until the next prompt;
-- Ctrl+C, Ctrl+Z or Ctrl+\ is typed: the key is written at once and the held input is dropped, as the terminal driver drops typed input then.
-  The restore stays due, because no new prompt need follow, and is written 0.2 s later at the earliest.
+A waiting restore is tried again like a waiting `cd`, and at the next prompt report it is decided anew.
+The shell keeps the line until a restore reaches it, so it comes back once, behind what was typed at the new prompt before it.
+A line entered at that prompt before the restore is written runs without the earlier text.
 
-The terminal cannot tell whether something other than the line editor asked for held input, so it never submits it.
-Line ends at the end of the held input are dropped, as is Ctrl+O; line ends between text become newlines of the command line, inserted as a paste.
-A key that the user bound to enter the line is not recognised.
-So a user who presses Enter between a panel change and the next prompt has to press it again.
-
-Resizes and mouse reports are never held.
-`send()` returns after one second at the latest; the input stays held.
-
-With echo on, only a program blocked in a read is seen.
-One that waits with `poll` or `select`, or whose `/proc/<pid>/syscall` may not be read, gets **nothing** while the input is held, and nothing on the screen says so.
-When it ends, the text appears on the command line, unsubmitted.
-
-The same holds without echo for what runs in the shell's own process group and is not seen reading: the builtin `read -s -t`, and a program in a command substitution of a hook or prompt, such as `$(sudo ...)`.
-A password typed for one of these then appears on the command line in clear text.
+An interrupt has no special handling.
+When restore keys are still unread, the terminal driver discards them together with the rest of the typed input.
+The shell then still has the saved line, and the next panel change or command puts it back.
 
 #### Where hidden text can still reach a program
 
@@ -795,13 +780,21 @@ For a local bash or zsh:
 - A shell behind `script` or the like: a start report that the program in between has not passed on yet.
 - A shell that is not found (see above): only the reports protect it, so a line typed ahead and a widget's program are not noticed.
   The watchdog then never overrides a start report, so a precmd hook lost there is not repaired (see [Watchdog and hook repair](#watchdog-and-hook-repair)).
+- A program that a precmd hook or the prompt starts after the report reads the restore keys that the shell has not read, see below.
 
-- A program seen reading with echo on gets all held input at once, also further lines, which the shell can then run.
-- A program that turns echo off without reading, such as `stty -echo` around a long command in a hook, gets input at once.
-  What it leaves unread goes to the command line when it ends, and an Enter in it runs the line without the text that was set aside.
-- Input typed just before a program turns echo off, and not yet written by the terminal, can still go to it.
+#### A program behind the report
 
-Input is held only while a restore is due.
+A precmd hook that runs after the terminal's own, or a program in the prompt, can ask for input while the restore keys are still unread.
+The keys are then the first thing it reads:
+
+- `sudo` (classic and `sudo-rs`) takes them as the start of the password, rejects the first attempt and asks again.
+- `read -s` returns them in front of what is typed, so a password compared by the hook does not match.
+- `su` and Python's `getpass` discard unread input first, so they get the password alone.
+
+Nothing is shown or run.
+The text that was set aside is not on the line at this prompt; the next panel change or command puts it back.
+The Enter that answers the program also counts as a line entered in the shell, so the shell follows the panels again only after the next prompt report.
+
 A line entered while the hidden `cd` itself still runs, for example in a slow `cd` function or `chpwd` hook, goes to the shell at once and runs without the text that was on the line before, which comes back afterwards.
 The same applies to a line entered while the command of `run_command()` runs and does not read it.
 
