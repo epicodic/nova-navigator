@@ -1056,7 +1056,11 @@ async def test_a_password_prompt_in_a_hook_gets_the_password(home: Path, shell: 
 @pytest.mark.parametrize(("key", "trap"), [("\x1a", ":"), ("\x03", 'trap "" INT')], ids=["ctrl-z", "ignored-ctrl-c"])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 async def test_the_line_is_kept_after_an_interrupt_that_brings_no_prompt(home: Path, shell: str, key: str, trap: str) -> None:
-    program = f"""sh -c '{trap}; : >"$HOME/waiting"; n=0; while test -e "$HOME/hold" && test $n -lt 100; do sleep 0.02; n=$((n+1)); done'"""
+    # The program starts no process while it waits: Ctrl+Z can stop a child before its exec, and then
+    # the shell that waits for it hangs.
+    os.mkfifo(home / "never")
+    wait = 'while test -e "$HOME/hold" && test $SECONDS -lt 3; do read -t 0.02 -u 3; done'
+    program = f"""bash -c '{trap}; exec 3<>"$HOME/never"; : >"$HOME/waiting"; {wait}'"""
     add = {"bash": "PROMPT_COMMAND+=$'\\n'_slow", "zsh": "precmd_functions+=(_slow)"}
     async with _editing_shell(home, shell, "emacs") as terminal:
         await asyncio.wait_for(terminal.run_command(f"_slow() {{ {program}; }}; {add[shell]}"), timeout=5)
