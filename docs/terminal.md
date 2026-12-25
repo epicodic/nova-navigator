@@ -769,9 +769,13 @@ What protects the user with such a server is the same as without a marker: the s
 A server that has answered before is waited for: the connection stalls then, and nothing hidden is written.
 When the connection ends, the terminal is reset.
 
-bash prints the marker from `PS1`, between `\[` and `\]`, so it takes no room in the line.
-`PS1` only holds `\[${_nn_mark-}\]`; the variable is not exported, so a shell that inherits `PS1` prints nothing.
-The hook appends it again when something has set `PS1` since, and takes it out while `promptvars` is off.
+bash prints the marker from `PS1`.
+`PS1` only holds `${_nn_mark-}`; the variable is not exported.
+It holds readline's marks for invisible text around the marker, so the marker takes no room in the line; without line editing it holds the marker alone.
+A shell started from the terminal inherits `PS1` only when the user exports it.
+sh, dash, ash and bash expand the unset variable to nothing there, so nothing is shown.
+zsh expands no variables in a prompt unless `prompt_subst` is set, so a zsh that inherits such a `PS1` and sets no prompt of its own shows the text `${_nn_mark-}`.
+The hook appends the reference again when something has set `PS1` since, and takes it out while `promptvars` is off.
 zsh prints the marker from a widget that the line editor calls once it waits for input.
 The hook registers it at every prompt with `zle -F` on a descriptor of `/dev/null`, which is always readable.
 It is none of the user's `zle-line-init` widgets, so their result and order do not matter to it, and they run and fail as they would without the terminal.

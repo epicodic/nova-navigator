@@ -577,3 +577,16 @@ async def test_a_failing_line_init_widget_does_not_delay_the_marker(gnu_server: 
         await remote.wait_for_file("line-init-ran")
         # A failing widget still stops the hooks after it, as without the terminal.
         assert not await remote.exists("later-ran")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("nested", ["sh", "bash --norc", "bash --posix --norc", "zsh -f"])
+async def test_an_exported_ps1_shows_nothing_of_the_marker_in_a_nested_shell(gnu_server: SshServer, nested: str) -> None:
+    async with _remote(gnu_server, "bash", extra="export PS1") as remote:
+        await remote.follow("sub")
+        await remote.terminal.send(f"clear; {nested}\r")
+        await remote.settle()
+        screen = "\n".join(remote.terminal._row_text(row).rstrip() for row in range(remote.terminal._screen.lines))
+        # zsh expands no variables in a prompt it inherits, so the reference itself shows there, see docs/terminal.md.
+        assert screen.strip() == ("pp$ ${_nn_mark-}" if nested == "zsh -f" else "pp$")
+        await remote.terminal.send("exit\r")

@@ -322,18 +322,23 @@ class BashDriver(ShellDriver):
         The hook appends a report to ``PS0``, which bash prints when it starts a command (bash 4.4
         and newer), and appends it again when something has set ``PS0`` since.
 
-        With ``prompt_marker`` the hook appends the marker to ``PS1`` in the same way, between
-        readline's marks for invisible text so that it takes no room in the line.  ``PS1`` only names a variable that
-        is not exported, so a shell that inherits ``PS1`` prints nothing.  Without ``promptvars`` the
-        name would be shown as it is, so it is taken out of ``PS1`` then.
+        With ``prompt_marker`` the hook appends the marker to ``PS1`` in the same way.  ``PS1`` only names a
+        variable that is not exported, so a shell that inherits an exported ``PS1`` and expands variables in it
+        prints nothing.  The variable also holds readline's marks for invisible text, so that the marker takes no
+        room in the line: ``\\[`` in ``PS1`` itself would show in such a shell.  The marks are left out without
+        line editing, when nothing removes them from the output.  Without ``promptvars`` the name would be shown
+        as it is, so it is taken out of ``PS1`` then.
         """
         editing = f"(( BASH_VERSINFO[0] >= {_BASH_MIN_EDITING_VERSION} )) && [[ -o emacs || -o vi ]]"
         hook = f"if {editing}; then {self._hook_body()}; else {self._hook_body('noedit')}; fi"
         hook += "; [[ ${PS0-} == *panel=busy* ]] || PS0=${PS0-}${_nn_ps0-}"
         marker = ""
         if self.prompt_marker:
-            marker = f"_nn_mark=$'{_PROMPT_MARKER}'; export -n _nn_mark; _nn_ref='\\[${{_nn_mark-}}\\]'; "
-            hook += '; if shopt -q promptvars; then [[ ${PS1-} == *_nn_mark* ]] || PS1=${PS1-}${_nn_ref-}; else PS1=${PS1//"${_nn_ref-}"/}; fi'
+            marker = "_nn_ref='${_nn_mark-}'; "
+            hook += (
+                f"; if [[ -o emacs || -o vi ]]; then _nn_mark=$'\\001{_PROMPT_MARKER}\\002'; else _nn_mark=$'{_PROMPT_MARKER}'; fi; export -n _nn_mark"
+                '; if shopt -q promptvars; then [[ ${PS1-} == *_nn_mark* ]] || PS1=${PS1-}${_nn_ref-}; else PS1=${PS1//"${_nn_ref-}"/}; fi'
+            )
         # An empty macro does nothing: outside vi command mode there is no mode to change.
         return (
             f" bind 'set horizontal-scroll-mode off' 2>/dev/null; "
