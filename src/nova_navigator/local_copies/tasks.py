@@ -24,6 +24,8 @@ class TaskResult:
     copy: LocalCopy | None = None
     conflict: bool = False
     opened: bool = False
+    writing: bool = False
+    """Set once the task starts to write the local copy to its source."""
     error: str | None = None
     details: list[str] = field(default_factory=list)
 
@@ -60,6 +62,7 @@ async def reopen_copy_task(ctx: TaskContext, copy: LocalCopy, result: TaskResult
             destructive=True,
         )
         if answer == Response.OVERWRITE:
+            result.writing = True
             copy.write_back()
         elif answer == Response.DISCARD:
             copy.refresh()

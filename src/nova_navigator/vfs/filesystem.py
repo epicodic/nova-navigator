@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import tempfile
 import threading
 from abc import ABC, abstractmethod
@@ -7,7 +8,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import ExitStack, asynccontextmanager
 from dataclasses import dataclass
 from pathlib import PurePath
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from .types import ExecResult, Stat
 from .vpath import VPath
@@ -27,16 +28,32 @@ class StreamWriterLike(Protocol):
     def close(self) -> None: ...
 
 
+@runtime_checkable
 class AtomicWriterLike(Protocol):
     """Writer whose ``close()`` publishes all data at once and ``abort()`` discards it.
 
     Callers must call exactly one of ``close()`` or ``abort()`` — typically ``abort()``
-    from an ``except`` block when writing fails partway through.
+    from an ``except`` block when writing fails partway through. Use :func:`finish_writer`
+    to do that.
     """
 
     def write(self, data: bytes) -> int: ...
     def close(self) -> None: ...
     def abort(self) -> None: ...
+
+
+def finish_writer(writer: StreamWriterLike, *, failed: bool) -> None:
+    """Finish *writer* after a copy: discard an atomic writer when *failed*, otherwise close it.
+
+    An atomic writer aborted here keeps its destination unchanged. An error from ``abort()``
+    is suppressed so it cannot replace the error that caused the abort. Any other writer is closed,
+    as before, whether or not the copy failed.
+    """
+    if failed and isinstance(writer, AtomicWriterLike):
+        with contextlib.suppress(Exception):
+            writer.abort()
+        return
+    writer.close()
 
 
 class _SpooledAtomicWriter:
@@ -67,11 +84,13 @@ class _SpooledAtomicWriter:
         try:
             self._spool.seek(0)
             writer = self._filesystem.write(self._path)
+            failed = True
             try:
                 while chunk := self._spool.read(1024 * 1024):
                     writer.write(chunk)
+                failed = False
             finally:
-                writer.close()
+                finish_writer(writer, failed=failed)
         finally:
             self._exit_stack.close()
 
@@ -106,6 +125,16 @@ class FilesystemCapabilities:
 
     read_only: bool = False
     """True if the filesystem does not allow changes to its contents."""
+
+    rename_replaces: bool = False
+    """True if :meth:`Filesystem.rename` of a non-directory atomically replaces an existing destination entry."""
+
+    move_aside_writes: bool = False
+    """True if an existing regular file can be moved aside and a new file created at its name.
+
+    Such a filesystem supports :meth:`Filesystem.is_regular_file`, :meth:`Filesystem.check_writable` and
+    :meth:`Filesystem.create_file`.
+    """
 
 
 class Filesystem(ABC):
@@ -179,6 +208,10 @@ class Filesystem(ABC):
         if target.startswith("/"):
             return self.path(target)
         return self.parent(path) / target
+
+    def is_same_storage(self, other: Filesystem) -> bool:
+        """Return True if a path means the same entry on this filesystem and on *other*."""
+        return self == other
 
     @abstractmethod
     def is_same_device(self, path1: VPath, path2: VPath) -> bool:
@@ -338,3 +371,23 @@ class Filesystem(ABC):
         """Opaque token that changes whenever *path* is rewritten or replaced; None if unavailable."""
         self._assert_vpath(path)
         return None
+
+    def is_regular_file(self, path: VPath) -> bool:
+        """Return True if *path* is a regular file, following links; only with ``move_aside_writes``."""
+        raise NotImplementedError(f"{type(self).__name__} cannot tell regular files")
+
+    def check_writable(self, path: VPath) -> None:
+        """Raise the error a write to the existing regular file *path* would raise, without changing it.
+
+        Only with ``move_aside_writes``. The file is opened for writing without truncation.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot probe writability")
+
+    def create_file(self, path: VPath, mode: int, like: VPath | None = None) -> StreamWriterLike:
+        """Create a new file exclusively at *path* and return a writer for it; only with ``move_aside_writes``.
+
+        The file gets *mode* before any data is written, and is never more permissive than *mode* at any moment.
+        *like* is the entry the file replaces (already moved aside); filesystems that keep ACLs copy it from there.
+        Raises ``FileExistsError`` when *path* exists on a local filesystem; SSH raises a plain ``OSError`` for an existing name.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot create files exclusively")

@@ -35,6 +35,8 @@ def main(argv: Sequence[str] | None = None) -> int | None:
     apply_runtime_patches()
     with profile_session(enabled=profiling_enabled()) as report:
         NovaNavigator(tune_gc=True).run()
+    if report.problem is not None:
+        print(report.problem, file=sys.stderr)
     if report.path is not None:
         print(f"Profile report: {report.path}", file=sys.stderr)
     debug_analytics.cleanup()

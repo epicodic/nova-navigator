@@ -173,6 +173,7 @@ NN_PROFILE=1 uv run nn                                               # a whole i
 ```
 
 `NN_PROFILE=1` is handled by `nova_navigator/profiling.py`.
+pyinstrument is a development dependency, so an installed `nn` without it runs unprofiled and says so after exit.
 It samples only the main thread, the Textual event loop, and writes `nn-<timestamp>-<pid>.html` on exit into `~/.cache/nova-navigator/profiles` by default.
 `--profile DIR` uses the same writer with `DIR` as the output directory.
 Profiling slows the process, so use the timings of a profiled run for the call breakdown, not as measurements.

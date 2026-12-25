@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 from collections.abc import Callable
@@ -10,6 +11,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
 from .change_detector import file_digest
+from .filesystem import Filesystem
 from .filesystems.archive import ArchiveFilesystem
 from .filesystems.local import LocalFilesystem
 from .vpath import VPath
@@ -17,6 +19,7 @@ from .vpath import VPath
 _MAX_SEGMENT_BYTES = 255
 _MAX_SUFFIX_BYTES = 16
 _CHUNK_SIZE = 1024 * 1024
+MAX_LINK_HOPS = 40  # Linux refuses longer chains of links (ELOOP); the link walks in both places stop here
 
 
 def sanitize_segment(segment: str) -> str:
@@ -109,6 +112,24 @@ def is_local_source(source: VPath) -> bool:
     return isinstance(source.filesystem.unwrap(), LocalFilesystem) and not isinstance(source.filesystem, ArchiveFilesystem)
 
 
+def _final_target(filesystem: Filesystem, path: VPath) -> VPath:
+    """Follow the links at *path* to the file they name, which may be missing.
+
+    Raises:
+        OSError: ``ELOOP`` when the links do not end within the hop limit.
+    """
+    current = path
+    for _ in range(MAX_LINK_HOPS):
+        try:
+            stat = filesystem.stat_uncached(current)
+        except FileNotFoundError:
+            return current  # the last name of the chain: a write creates it
+        if not stat.is_symlink:
+            return current
+        current = filesystem.resolve_link(current)
+    raise OSError(errno.ELOOP, "Too many levels of symbolic links", str(path.path))
+
+
 class LocalCopy:
     """A local file standing in for a VFS source, with a baseline for change decisions."""
 
@@ -152,8 +173,9 @@ class LocalCopy:
         # chmod every ancestor below and including root explicitly.
         for parent in path.relative_to(root).parents:
             (root / parent).chmod(0o700)
-        copy = cls(source, path, Baseline(SourceFingerprint.of(source), ""), read_only=read_only, pass_through=False)
-        copy._download(progress)
+        fingerprint = SourceFingerprint.of(source)
+        copy = cls(source, path, Baseline(fingerprint, ""), read_only=read_only, pass_through=False)
+        copy._baseline = Baseline(fingerprint, copy._download(progress))
         return copy
 
     @property
@@ -206,9 +228,28 @@ class LocalCopy:
         return ReuseAction.REFRESH if changed else ReuseAction.REUSE
 
     def refresh(self, progress: ProgressCallback | None = None) -> None:
-        """Replace the local file with the current source content."""
-        self._baseline = Baseline(SourceFingerprint.of(self._source), "")
-        self._download(progress)
+        """Replace the local file with the current source content.
+
+        The baseline moves only when the download succeeds; a failed refresh keeps the old one,
+        so the source still counts as changed and the local file as the old content.
+        """
+        fingerprint = SourceFingerprint.of(self._source)
+        digest = self._download(progress)
+        self._baseline = Baseline(fingerprint, digest)
+
+    def _write_target(self) -> VPath:
+        """The file a write-back replaces: the target of a link, so that the link stays."""
+        filesystem = self._source.filesystem
+        try:
+            if not filesystem.stat_uncached(self._source).is_symlink:
+                return self._source
+        except FileNotFoundError:
+            return self._source
+        try:
+            start = filesystem.real_path(self._source) or self._source
+        except FileNotFoundError:
+            start = self._source  # dangling link: the file it names is created (docs/editor.md)
+        return _final_target(filesystem, start)
 
     def write_back(self, progress: ProgressCallback | None = None) -> None:
         """Replace the source with the local file's content and advance the baseline.
@@ -220,7 +261,8 @@ class LocalCopy:
             raise PermissionError(f"Local copy is read-only: {self._source.uri}")
         if self._pass_through:
             return
-        writer = self._source.filesystem.write_atomic(self._source)
+        filesystem = self._source.filesystem
+        writer = filesystem.write_atomic(self._write_target())
         digest = hashlib.sha256()
         try:
             with self._path.open("rb") as reader:
@@ -233,6 +275,7 @@ class LocalCopy:
             writer.abort()
             raise
         writer.close()
+        filesystem.refresh(filesystem.parent(self._source))  # the writer refreshes only the target's directory
         self._baseline = Baseline(SourceFingerprint.of(self._source), digest.hexdigest())
 
     def rebase_container(self) -> None:
@@ -252,10 +295,11 @@ class LocalCopy:
         if not self._pass_through:
             self._path.unlink(missing_ok=True)
 
-    def _download(self, progress: ProgressCallback | None) -> None:
+    def _download(self, progress: ProgressCallback | None) -> str:
         """Write the source's current content to ``path`` via a sibling temp file and rename.
 
         An editor holding the old file's inode open never sees a half-written copy.
+        Returns the SHA-256 digest of the new content; the caller records the baseline.
         """
         reader = self._source.filesystem.read(self._source)
         digest = hashlib.sha256()
@@ -275,4 +319,4 @@ class LocalCopy:
             reader.close()
         if self._read_only:
             self._path.chmod(0o400)
-        self._baseline = Baseline(self._baseline.source, digest.hexdigest())
+        return digest.hexdigest()

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import argparse
 
+from nova_navigator.filemanager.tasks import is_into_itself, would_overwrite_source
 from nova_navigator.terminal.vfs_shell.command import Command, ShellArgumentParser, ShellContext
+from nova_navigator.vfs.filesystem import finish_writer
+from nova_navigator.vfs.overwrite_guard import open_destination
 from nova_navigator.vfs.vpath import VPath
 
 
@@ -45,6 +48,10 @@ class CpCommand(Command):
                     ctx.write_error(f"cp: -r not specified; omitting directory '{src_str}'\r\n")
                     exit_code = 1
                     continue
+                if is_into_itself(src, dest):
+                    ctx.write_error(f"cp: cannot copy a directory, '{src_str}', into itself, '{dest_str}'\r\n")
+                    exit_code = 1
+                    continue
                 result = await self._cp_tree(src, dest, src_str, ctx)
                 if result != 0:
                     exit_code = result
@@ -73,27 +80,47 @@ class CpCommand(Command):
 
     def _cp_file(self, src: VPath, dest: VPath, src_str: str, ctx: ShellContext) -> int:
         """Copy a single file."""
+        if would_overwrite_source(src, dest):
+            ctx.write_error(f"cp: '{src_str}' and '{dest.path}' are the same file\r\n")
+            return 1
         try:
             reader = ctx.filesystem.read(src)
         except OSError as e:
             ctx.write_error(f"cp: cannot open '{src_str}': {e}\r\n")
             return 1
 
+        reader_closed = False
         try:
-            writer = ctx.filesystem.write(dest)
+            destination = open_destination(dest)
+            writer = destination.writer
             try:
                 while True:
                     chunk = reader.read(65536)
                     if not chunk:
                         break
                     writer.write(chunk)
-            finally:
+                # The reader is closed before the writer is finished, as in copy_file: a failing close
+                # must abort an atomic writer rather than publish the member.
+                reader_closed = True
+                reader.close()
+            except BaseException as exc:
+                try:
+                    finish_writer(writer, failed=True)  # an atomic writer discards the partial data
+                finally:
+                    destination.rollback(exc)  # the old file is moved back; a failure to do so is raised
+                raise
+            try:
                 writer.close()
+            except BaseException as exc:
+                destination.rollback(exc)
+                raise
+            destination.commit()
         except OSError as e:
             ctx.write_error(f"cp: cannot create '{dest.path}': {e}\r\n")
             return 1
         finally:
-            reader.close()
+            if not reader_closed:
+                reader.close()
         return 0
 
     async def _cp_tree(self, src: VPath, dest: VPath, src_str: str, ctx: ShellContext) -> int:

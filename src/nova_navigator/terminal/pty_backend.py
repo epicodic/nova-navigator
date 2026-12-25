@@ -26,15 +26,26 @@ import logging
 import os
 import pty
 import re
+import select
 import shlex
 import signal
 import struct
 import termios
+import threading
+import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
 _OSC_CWD = 7
+# Start of a prompt report, see ``PtyBackend.post_after_output``.
+_OSC_CWD_PREFIX = f"\033]{_OSC_CWD};"
+# Reads that empty the PTY of a local shell; the kernel buffers far less than this many can take.
+_MAX_PENDING_READS = 64
+
+_HANGUP_GRACE = 3.0  # seconds a shell may take to end after its terminal is closed, exit hooks included
+_EXIT_POLL_INTERVAL = 0.02  # seconds between checks whether such a shell has ended
 
 _logger = logging.getLogger(__name__)
 
@@ -50,8 +61,14 @@ class PtyBackend(ABC):
     → ``detach_readers()`` → ``teardown()``.
     """
 
+    # Messages of post_after_output waiting for the rest of a report, and the lock that orders them
+    # against a reader thread.
+    _held_messages: tuple[list[object], ...] = ()
+    _chunk_lock = threading.Lock()
+
     def __init__(self) -> None:
         self._osc_buf: str = ""
+        self._chunk_lock = threading.Lock()
 
     @property
     def supports_precmd(self) -> bool:
@@ -75,6 +92,15 @@ class PtyBackend(ABC):
         posted as ``["stdout", ...]`` in document order.  A trailing incomplete
         sequence is saved to ``_osc_buf`` for the next chunk.
         """
+        with self._chunk_lock:
+            self._scan_chunk(data, loop, recv_queue)
+
+    def _scan_chunk(
+        self,
+        data: bytes,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+    ) -> None:
         text = self._osc_buf + data.decode("utf-8", errors="replace")
         self._osc_buf = ""
         pos = 0
@@ -83,6 +109,7 @@ class PtyBackend(ABC):
                 loop.call_soon_threadsafe(recv_queue.put_nowait, ["stdout", text[pos : m.start()]])
             self._on_osc(int(m.group(1)), m.group(2), loop, recv_queue)
             pos = m.end()
+            self._release_held_messages(loop, recv_queue)
         remaining = text[pos:]
         partial = _OSC_PARTIAL.search(remaining)
         if partial:
@@ -90,6 +117,34 @@ class PtyBackend(ABC):
             remaining = remaining[: partial.start()]
         if remaining:
             loop.call_soon_threadsafe(recv_queue.put_nowait, ["stdout", remaining])
+
+    def post_after_output(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+        message: list[object],
+    ) -> None:
+        """Put *message* into *recv_queue* behind everything the shell has emitted so far.
+
+        Must be called from the thread of *loop*.  Output not read yet is read first, as far as the
+        backend can tell that it is there, and a message posted while a prompt report has only partly
+        arrived follows that report.
+        """
+        with self._chunk_lock:
+            start = self._osc_buf[: len(_OSC_CWD_PREFIX)]
+            if start and _OSC_CWD_PREFIX.startswith(start):
+                self._held_messages += (message,)
+            else:
+                loop.call_soon_threadsafe(recv_queue.put_nowait, message)
+
+    def _release_held_messages(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+    ) -> None:
+        for message in self._held_messages:
+            loop.call_soon_threadsafe(recv_queue.put_nowait, message)
+        self._held_messages = ()
 
     def _on_osc(
         self,
@@ -104,7 +159,8 @@ class PtyBackend(ABC):
         The payload may be ``panel=;file:///path`` (NN format, ``from_nn=True``) or
         plain ``file:///path`` (third-party chpwd hook, ``from_nn=False``).
         ``from_nn`` lets callers ignore third-party hooks that would miscount
-        in-flight navigations.
+        in-flight navigations.  A hook that reports ``panel=noedit;`` (the shell
+        cannot set its line aside) adds ``False`` to the message.
         All other OSC codes, including OSC 133 prompt markers emitted by
         third-party shell integrations, are silently discarded.
         """
@@ -122,7 +178,10 @@ class PtyBackend(ABC):
                 else:
                     slash = remainder.find("/")
                     path = remainder[slash:] if slash != -1 else "/"
-                loop.call_soon_threadsafe(recv_queue.put_nowait, ["pre_cmd", path, from_nn])
+                message: list[object] = ["pre_cmd", path, from_nn]
+                if data.startswith("panel=noedit;"):
+                    message.append(False)
+                loop.call_soon_threadsafe(recv_queue.put_nowait, message)
 
     @abstractmethod
     def open(self, command: str, rows: int, cols: int) -> int | None:
@@ -169,7 +228,43 @@ class PtyBackend(ABC):
 
     @abstractmethod
     def teardown(self) -> None:
-        """Terminate the shell process and close all file objects."""
+        """Terminate the shell process and close all file objects.
+
+        Safe to call before ``open()`` and more than once.
+        """
+
+
+def _reap_if_exited(pid: int) -> bool:
+    """Reap the child *pid* if it has ended; return True when there is no child left to end."""
+    try:
+        return os.waitpid(pid, os.WNOHANG)[0] == pid
+    except ChildProcessError:
+        return True
+
+
+def _kill_child(pid: int) -> None:
+    """Kill and reap the child *pid*, which must not have been reaped yet.
+
+    Only the child is signalled, not its jobs.
+    """
+    try:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    except OSError as error:
+        _logger.warning("cannot kill shell %d: %s", pid, error)
+
+
+def _end_child(pid: int) -> None:
+    """Reap the child *pid*, killing it first when it does not end within ``_HANGUP_GRACE`` seconds.
+
+    Nothing else reaps *pid*, so until it is reaped here it cannot belong to another process.
+    """
+    deadline = time.monotonic() + _HANGUP_GRACE
+    while not _reap_if_exited(pid):
+        if time.monotonic() >= deadline:
+            _kill_child(pid)
+            return
+        time.sleep(_EXIT_POLL_INTERVAL)
 
 
 class LocalPtyBackend(PtyBackend):
@@ -186,24 +281,34 @@ class LocalPtyBackend(PtyBackend):
         self._master_fd: int = -1
         self._p_out: io.FileIO | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
+        self._on_readable: Callable[[], bool] | None = None
 
     def open(self, command: str, rows: int, cols: int) -> int | None:
         pid, fd = pty.fork()
         if pid == 0:
-            # Child process
-            argv = shlex.split(command)
-            env = os.environ.copy()
-            env["TERM"] = "xterm-256color"
-            env["LC_ALL"] = "en_US.UTF-8"
-            # Remove virtualenv variables inherited from the parent process
-            # (e.g. when launched via ``uv run``).  The child shell has no
-            # ``deactivate`` function, so plugins like autoswitch_virtualenv
-            # break when they see $VIRTUAL_ENV and try to call it.
-            env.pop("VIRTUAL_ENV", None)
-            env.pop("VIRTUAL_ENV_PROMPT", None)
-            os.execvpe(argv[0], argv, env)
-            raise RuntimeError("execvpe failed")
+            # Child process.  It must never return into the application: any failure
+            # is reported on the terminal and ends the child with status 127.
+            try:
+                argv = shlex.split(command)
+                env = os.environ.copy()
+                env["TERM"] = "xterm-256color"
+                env["LC_ALL"] = "en_US.UTF-8"
+                # Remove virtualenv variables inherited from the parent process
+                # (e.g. when launched via ``uv run``).  The child shell has no
+                # ``deactivate`` function, so plugins like autoswitch_virtualenv
+                # break when they see $VIRTUAL_ENV and try to call it.
+                env.pop("VIRTUAL_ENV", None)
+                env.pop("VIRTUAL_ENV_PROMPT", None)
+                os.execvpe(argv[0], argv, env)
+            except (OSError, ValueError, IndexError) as error:
+                with contextlib.suppress(OSError):
+                    os.write(2, f"nn: cannot start {command}: {error}\r\n".encode())
+            finally:
+                os._exit(127)
 
+        # pty.fork() returns an inheritable master.  No later child may hold it open,
+        # or closing it in teardown() would not hang up the terminal.
+        os.set_inheritable(fd, False)
         self._pid = pid
         self._master_fd = fd
         self._p_out = os.fdopen(fd, "w+b", 0)
@@ -211,10 +316,15 @@ class LocalPtyBackend(PtyBackend):
         return None
 
     def write(self, data: bytes) -> None:
+        """Write raw bytes to the shell's stdin; ignored after ``teardown()``."""
         assert self._p_out is not None
-        self._p_out.write(data)
+        if not self._p_out.closed:
+            self._p_out.write(data)
 
     def resize(self, rows: int, cols: int) -> None:
+        """Resize the terminal; ignored while no master is open."""
+        if self._master_fd < 0:
+            return
         winsize = struct.pack("HH", rows, cols)
         fcntl.ioctl(self._master_fd, termios.TIOCSWINSZ, winsize)
 
@@ -232,7 +342,14 @@ class LocalPtyBackend(PtyBackend):
         p_out = self._p_out
         assert p_out is not None
 
-        def on_output() -> None:
+        def on_output() -> bool:
+            """Read once if there is output; return False when there is nothing more to read now."""
+            poller = select.poll()
+            poller.register(p_out, select.POLLIN)
+            # _read_pending_output may have taken what a scheduled call was for: a read would block.
+            # On Linux polling a PTY master also delivers output still on its way through the kernel.
+            if not poller.poll(0):
+                return False
             try:
                 data = p_out.read(65536)
                 self._process_chunk(data, loop, recv_queue)
@@ -240,16 +357,63 @@ class LocalPtyBackend(PtyBackend):
                 _logger.warning("decode error: %s", error)
             except Exception:  # noqa: BLE001
                 loop.remove_reader(p_out)
-                recv_queue.put_nowait(["disconnect", 1])
+                self._on_readable = None
+                # Behind the output already on its way into the queue.
+                loop.call_soon_threadsafe(recv_queue.put_nowait, ["disconnect", 1])
+                return False
+            return bool(data)
 
+        self._on_readable = on_output
         loop.add_reader(p_out, on_output)
 
+    def post_after_output(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+        message: list[object],
+    ) -> None:
+        self._read_pending_output()
+        super().post_after_output(loop, recv_queue, message)
+
+    def _read_pending_output(self) -> None:
+        """Read what the PTY holds, so that it is in the queue now."""
+        for _ in range(_MAX_PENDING_READS):
+            if self._on_readable is None or self._p_out is None or self._p_out.closed:
+                return
+            if not self._on_readable():
+                return
+
     def detach_readers(self) -> None:
+        self._on_readable = None
         if self._loop is not None and self._p_out is not None:
             with contextlib.suppress(Exception):
                 self._loop.remove_reader(self._p_out)
 
     def teardown(self) -> None:
-        with contextlib.suppress(OSError):
-            if self._pid > 0:
+        """Hang up the terminal and signal the shell to end, without waiting for it.
+
+        A shell that is still alive afterwards is watched by a thread, which reaps it and, after
+        ``_HANGUP_GRACE`` seconds, kills it.  The thread is not a daemon, so the interpreter does
+        not exit before the shell is gone.  When no thread can be started the shell is killed at once.
+        """
+        # The reader must go first: the loop cannot remove it once the file is closed.
+        self.detach_readers()
+        if self._pid > 0:
+            with contextlib.suppress(OSError):
                 os.kill(self._pid, signal.SIGTERM)
+        # Interactive shells ignore SIGTERM.  Closing the master hangs up the terminal.
+        if self._p_out is not None:
+            self._p_out.close()
+            self._master_fd = -1
+        if self._pid <= 0:
+            return
+        # The child is reaped here or by the thread.  Once reaped the pid may be reused by another
+        # process, so it is forgotten and never signalled again.
+        pid, self._pid = self._pid, -1
+        if _reap_if_exited(pid):
+            return
+        try:
+            threading.Thread(target=_end_child, args=(pid,), name=f"end-shell-{pid}").start()
+        except RuntimeError as error:
+            _logger.warning("cannot watch shell %d, killing it: %s", pid, error)
+            _kill_child(pid)

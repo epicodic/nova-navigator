@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import asyncio
-import mimetypes
 import os
 import threading
 from collections.abc import AsyncIterator
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
+
+from nova_navigator.file_mimetype import guess_mimetype
 
 from .types import Stat
 
@@ -143,8 +144,7 @@ class VPath:
 
     def guess_mimetype(self) -> str | None:
         """Return the MIME type guessed from the filename, or ``None`` if unknown."""
-        mimetype, _ = mimetypes.guess_type(self._path.as_posix())
-        return mimetype
+        return guess_mimetype(self._path.as_posix())
 
     def joinpath(self, *other: os.PathLike[str] | str) -> VPath:
         """Return a new :class:`VPath` by appending path segments to this path."""

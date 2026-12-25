@@ -215,7 +215,7 @@ async def test_save_after_a_change_asks_for_confirmation_and_starts_nothing(tmp_
         await pilot.press("x")
         change(path)
         assert area.save() is False
-        await pilot.pause(0.1)
+        await wait_until(pilot, lambda: host.confirmations() == [(kind, path)])
         assert not area.saving
         assert host.confirmations() == [(kind, path)]
         assert host.terminals() == []
@@ -379,7 +379,7 @@ async def test_save_as_onto_an_existing_file_after_a_change_needs_confirmation(t
         await pilot.press("x")
         _append(path)
         assert area.save(target) is False
-        await pilot.pause(0.1)
+        await wait_until(pilot, lambda: host.confirmations() == [(ChangeKind.EXISTS, target)])
         assert host.confirmations() == [(ChangeKind.EXISTS, target)]
         assert target.read_bytes() == b"taken"
 
@@ -397,8 +397,9 @@ async def test_reload_discards_edits_and_clears_the_stale_state(tmp_path: Path) 
         _append(path)
         assert area.check_external_change() is ChangeKind.MODIFIED
         assert area.reload() is True
-        await pilot.pause(0.1)
         await wait_until(pilot, lambda: area.cursor_location == (5, 0))
+        await wait_until(pilot, lambda: host.reloaded == 1)
+        await pilot.pause(0.1)
         assert host.reloaded == 1
         assert not area.modified
         assert not area.history.undo_stack
@@ -461,6 +462,7 @@ async def test_reload_moves_the_cursor_to_the_last_row_when_its_row_is_gone(tmp_
         await pilot.pause(0.1)
         path.write_bytes(b"a\nb\nc")
         assert area.reload() is True
+        await wait_until(pilot, lambda: host.reloaded == 1)
         await pilot.pause(0.1)
         assert area.cursor_location == (2, 0)
         assert host.reloaded == 1

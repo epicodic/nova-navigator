@@ -331,6 +331,8 @@ ALLOWED: list[Allowed] = [
     Allowed("nova_navigator/debug_analytics.py", "*", "permanent", _DEBUG_REASON),
     Allowed("nova_widgets/icon.py", "rgb(*", "permanent", "markup format template, the value comes from the caller"),
     Allowed("nova_navigator/remotes/remote.py", "azure", "permanent", "scheme name 'azure' (not a color; Textual color name collision)"),
+    Allowed("nova_navigator/profiling.py", "azure", "permanent", "extra name in 'nova-navigator[azure]' (not a color; Textual color name collision)"),
+    Allowed("nova_navigator/vfs/filesystems/azure.py", "azure", "permanent", "extra name in 'nova-navigator[azure]' (not a color; Textual color name collision)"),
     Allowed("nova_widgets/theme/contrast/check.py", "Color(*background.blend(foreground, DIM_BLEND).rgb)", "permanent", _CONTRAST_REASON),
     Allowed("nova_widgets/theme/contrast/resolve.py", "Color(*(backdrop + color).rgb)", "permanent", _CONTRAST_REASON),
     Allowed("nova_widgets/theme/contrast/resolve.py", "Color(*background.rgb)", "permanent", _CONTRAST_REASON),

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import errno
+import hashlib
 import os
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -9,6 +11,7 @@ from typing import override
 
 import pytest
 
+from nova_navigator.vfs.filesystem import StreamReaderLike
 from nova_navigator.vfs.filesystems.archive import ArchiveFilesystem
 from nova_navigator.vfs.filesystems.local import LocalFilesystem
 from nova_navigator.vfs.local_copy import LocalCopy, ReuseAction, SourceFingerprint, is_local_source, relative_copy_path, sanitize_segment
@@ -120,6 +123,62 @@ def test_read_only_copy_refresh_replaces_content_and_stays_read_only(tmp_path: P
     copy.refresh()
     assert copy.path.read_bytes() == b"server side change"
     assert copy.path.stat().st_mode & 0o777 == 0o400
+
+
+def _fail_next_read(monkeypatch: pytest.MonkeyPatch, fs: SchemeFs) -> None:
+    """Make the next ``read`` of *fs* fail with an I/O error; later reads work as usual."""
+    original = fs.read
+    failed = False
+
+    def flaky_read(path: VPath) -> StreamReaderLike:
+        nonlocal failed
+        if not failed:
+            failed = True
+            raise OSError(errno.EIO, "Input/output error")
+        return original(path)
+
+    monkeypatch.setattr(fs, "read", flaky_read)
+
+
+def test_failed_first_download_raises_and_leaves_no_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fs = SchemeFs({"/d/f.txt": b"hello"})
+    _fail_next_read(monkeypatch, fs)
+    with pytest.raises(OSError, match="Input/output error"):
+        LocalCopy.create(fs.path("/d/f.txt"), tmp_path)
+    assert not (tmp_path / "ssh/user@host:2222/d/f.txt").exists()
+    assert not list((tmp_path / "ssh/user@host:2222/d").glob("*.nn-download"))
+
+
+def test_failed_refresh_keeps_the_old_baseline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fs, copy = _copy(tmp_path, {"/d/f.txt": b"hello"})
+    before = copy.baseline
+    overwrite(fs, "/d/f.txt", b"server side change")
+    _fail_next_read(monkeypatch, fs)
+    with pytest.raises(OSError, match="Input/output error"):
+        copy.refresh()
+    assert copy.baseline == before
+    assert copy.source_changed()
+    assert copy.path.read_bytes() == b"hello"
+
+
+def test_local_edit_after_failed_refresh_is_a_conflict(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fs, copy = _copy(tmp_path, {"/d/f.txt": b"hello"})
+    overwrite(fs, "/d/f.txt", b"server side change")
+    _fail_next_read(monkeypatch, fs)
+    with pytest.raises(OSError, match="Input/output error"):
+        copy.refresh()
+    copy.path.write_bytes(b"edited")
+    assert copy.reuse_action() is ReuseAction.CONFLICT
+
+
+def test_successful_refresh_records_the_fresh_fingerprint_and_digest(tmp_path: Path) -> None:
+    fs, copy = _copy(tmp_path, {"/d/f.txt": b"hello"})
+    overwrite(fs, "/d/f.txt", b"server side change")
+    copy.refresh()
+    assert copy.baseline.source == SourceFingerprint.of(fs.path("/d/f.txt"))
+    assert copy.baseline.digest == hashlib.sha256(b"server side change").hexdigest()
+    assert not copy.is_modified()
+    assert not copy.source_changed()
 
 
 def test_local_source_is_pass_through(tmp_path: Path) -> None:

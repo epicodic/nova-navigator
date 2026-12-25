@@ -61,6 +61,7 @@ def test_flood_delay_returns_remaining_when_shorter_than_a_frame() -> None:
     assert delay == pytest.approx(0.005)
 
 
+@pytest.mark.wall_clock
 @pytest.mark.asyncio
 async def test_small_message_is_rebuilt_once_within_two_frames(monkeypatch: pytest.MonkeyPatch) -> None:
     terminal = _terminal()
@@ -75,6 +76,7 @@ async def test_small_message_is_rebuilt_once_within_two_frames(monkeypatch: pyte
         await _stop_recv_only(terminal)
 
 
+@pytest.mark.wall_clock
 @pytest.mark.asyncio
 async def test_flood_is_coalesced_and_last_frame_follows_quickly(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(terminal_module, "_FEED_SLICE", 64)

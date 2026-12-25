@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from nova_navigator import main as main_module
 from nova_navigator.profiling import ProfileReport, profile_session, profiling_enabled
 
 
@@ -63,3 +67,38 @@ def test_report_is_written_when_session_raises(tmp_path: Path) -> None:
 
     assert report.path is not None
     assert report.path.exists()
+
+
+def test_importing_the_app_does_not_import_pyinstrument() -> None:
+    code = "import sys; import nova_navigator.main; print('pyinstrument' in sys.modules)"
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60)
+
+    assert result.stdout.strip() == "False"
+
+
+def test_missing_pyinstrument_runs_unprofiled_and_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "pyinstrument", None)  # makes the import raise ImportError
+    ran = False
+
+    with profile_session(enabled=True, output_dir=tmp_path) as report:
+        ran = True
+
+    assert ran
+    assert report.path is None
+    assert report.problem is not None
+    assert "pyinstrument" in report.problem
+    assert "nova-navigator[azure]" in report.problem, "uv tool install drops an extra that is not named again"
+    assert "pipx inject nova-navigator pyinstrument" in report.problem
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_nn_prints_the_problem_after_the_app_ended(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setitem(sys.modules, "pyinstrument", None)
+    monkeypatch.setenv("NN_PROFILE", "1")
+    monkeypatch.setattr(main_module, "NovaNavigator", lambda **_kwargs: SimpleNamespace(run=lambda: None))
+    monkeypatch.setattr(main_module, "apply_runtime_patches", lambda: None)
+    monkeypatch.setattr(main_module.debug_analytics, "cleanup", lambda: None)
+
+    main_module.main([])
+
+    assert "NN_PROFILE: pyinstrument is not installed" in capsys.readouterr().err

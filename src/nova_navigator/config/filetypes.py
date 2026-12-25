@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import mimetypes
 import re
 from dataclasses import dataclass
 from pathlib import PurePath
@@ -11,6 +10,7 @@ from typing import ClassVar
 from nova_navigator.config.filetype_colors import FileTypeColorResolver
 from nova_navigator.config.loader import ListConfig
 from nova_navigator.config.model import BaseModel, computed, key_field
+from nova_navigator.file_mimetype import guess_mimetype
 from nova_navigator.icons import ICONS
 from nova_widgets import Icon
 
@@ -86,7 +86,7 @@ class FileTypeConfig(ListConfig):
         return cmd
 
     def _find_section_for_path(self, path: PurePath) -> Section:
-        mimetype = mimetypes.guess_type(path.as_posix())[0]
+        mimetype = guess_mimetype(path.as_posix())
         for section in self._sections:
             if section.mimetype and mimetype and section.mimetype_pattern is not None and section.mimetype_pattern.search(mimetype):
                 return section

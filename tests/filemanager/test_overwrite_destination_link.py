@@ -285,7 +285,7 @@ async def test_copy_onto_link_to_folder_skip_keeps_link(link_fs: Filesystem, tmp
 
 
 @pytest.mark.asyncio
-async def test_copy_over_regular_file_keeps_inode(tmp_path: Path) -> None:
+async def test_copy_over_regular_file_replaces_the_file(tmp_path: Path) -> None:
     src_file, dst, _link, _target = _link_tree(tmp_path, "file")
     plain = dst / "plain"
     plain.write_bytes(b"old")
@@ -295,7 +295,7 @@ async def test_copy_over_regular_file_keeps_inode(tmp_path: Path) -> None:
     await copy_between((LocalFilesystem(), LocalFilesystem()), [src_file.parent / "plain"], dst, FileCopyOptions(overwrite="overwrite"))
 
     assert plain.read_bytes() == _NEW
-    assert plain.stat().st_ino == inode
+    assert plain.stat().st_ino != inode
 
 
 @pytest.mark.asyncio

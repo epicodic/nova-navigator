@@ -29,6 +29,7 @@ from unittest import mock
 from textual.pilot import Pilot
 
 import nova_navigator.nova_navigator as app_module
+from nova_navigator import session_state
 from nova_navigator.config import conf_, loader
 from nova_navigator.dialogs.files_dialog import CopyMoveFilesDialog
 from nova_navigator.dialogs.input_name_dialog import InputNameDialog
@@ -274,7 +275,7 @@ VIEWS: dict[str, _ViewAction] = {
 
 @contextmanager
 def _isolated(config_dir: Path, sample: Path) -> Iterator[None]:
-    """Pin everything that would otherwise make a render depend on the host: config, cwd, time zone, PTY, orphans."""
+    """Pin what would make a render depend on the host or change it: config, session state, cwd, time zone, PTY, orphans."""
     previous_cwd = Path.cwd()
     previous_tz = os.environ.get("TZ")
     os.environ["TZ"] = "UTC"  # listing times are formatted in local time
@@ -283,6 +284,8 @@ def _isolated(config_dir: Path, sample: Path) -> Iterator[None]:
     try:
         with (
             mock.patch.object(loader, "_APP_CONFIG_DIR", config_dir),
+            # The app restores the last folder of the right panel from this file, and writes it back when it ends.
+            mock.patch.object(session_state, "_STATE_FILE", config_dir / "state.toml"),
             mock.patch.object(app_module, "find_orphans", list),
             mock.patch.object(terminal_module, "LocalPtyBackend", FakePtyBackend),
         ):
