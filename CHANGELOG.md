@@ -97,11 +97,20 @@
   In bash, an Alt+P or Alt+N search drops a line recalled from the history.
 - A bash completion question (`Display all ... possibilities?`) or `--More--` list is closed by a change of the panel's folder or by a command.
 - A pending zsh vi search or named command (`/`, `?`, `:`, Alt+x) is cancelled by a change of the panel's folder.
-- In a shell other than a local bash or zsh, a line that you enter while a command is still running, and that starts a program such as `cat` or `ssh`, is not noticed as running: after the first command ends, changing the panel's folder or running a command types into that program.
-- In an SSH terminal, the same can happen when you press Enter just after a command ended and before its new prompt has arrived from the server.
+- In `sh`, `dash`, `ash` and other shells than bash and zsh, a line that you enter while a command is still running, and that starts a program such as `cat` or `ssh`, is not noticed as running: after the first command ends, changing the panel's folder or running a command types into that program.
+  In an SSH terminal with such a shell, the same happens when you press Enter just after a command ended and before its new prompt has arrived.
+- In an SSH terminal with bash or zsh, a folder change or command can type into a program that you started if the server needs more than about 0.1 s to start a line that you typed ahead.
+- In an SSH terminal with bash or zsh, when a prompt theme or setting removes the marker that the terminal prints with the prompt, the terminal waits 5 s instead: a prompt that takes longer can lead to the same.
+  Until then a command from the menu is refused as busy.
+  The same applies to a question that a prompt hook asks for more than 5 s.
+- In an SSH terminal, a folder change or command types into a program that a line editor key binding runs at the prompt, such as a history search or an editor opened from the line.
+- In an SSH terminal with bash or zsh, the shell follows the panels and runs commands later by the network round trip plus about 0.1 s.
 - In a local terminal, a folder change or command can also type into a running program if the shell prints a prompt report at the very instant you press a key, or if a very large amount of output is still arriving at that moment.
-- In a local bash or zsh, a line that you enter while a folder change is still running (a slow `cd` function or `chpwd` hook), or while a command started from the menu runs without reading it, runs without the text that was on the command line before, which comes back afterwards.
-- In a local bash or zsh, the text that was on the command line is put back behind the new prompt.
+- In bash and zsh, a line that you enter while a folder change is still running (a slow `cd` function or `chpwd` hook), or while a command started from the menu runs without reading it, runs without the text that was on the command line before, which comes back afterwards.
+  In vi mode, Escape followed by `a`, `h`, `v`, `z`, `#` or `?` during such a folder change counts as entering a line, so a line entered just after it can run without that text too.
+- A key of your own that is bound to run the line, a printable one or for example Ctrl+T, is not noticed: a program that it starts while a folder change still runs receives control characters from the terminal, and the text that was on the command line comes back with the next folder change or command.
+  Enter, Ctrl+J, Ctrl+M and Ctrl+O are noticed.
+- In bash and zsh, the text that was on the command line is put back behind the new prompt.
   A program that a prompt hook or the prompt itself starts may read the keys that do this: `sudo` rejects the first password and asks again, and `read -s` returns a password with extra characters in front.
   The text then comes back with the next folder change or command, and the shell follows the panels again after the next Enter.
 - Ctrl+C, Ctrl+Z or Ctrl+\ pressed while a slow prompt or prompt hook runs after a folder change or command leaves the command line empty; the text that was on it comes back with the next folder change or command.

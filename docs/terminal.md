@@ -103,6 +103,8 @@ A `noedit` report adds `False` as a fourth field.
 A start report is posted as `["busy"]`.
 While scanning, the backend also records whether a command runs and which process the shell is.
 
+Over SSH, bash and zsh add `mark` to the `panel=` list and print a second sequence with their prompt, `\033]7;panel=prompt;\007` (see [Over SSH](#over-ssh)).
+
 ### LocalPtyBackend
 
 `LocalPtyBackend` is the concrete implementation for local shell processes.
@@ -123,6 +125,7 @@ The callback polls the master before it reads, because `post_after_output()` may
 `SshPtyBackend` runs a shell over a paramiko SSH channel.
 A daemon thread reads from `channel.recv()` and forwards data through `_process_chunk()`.
 The `resume()` method is a no-op since SIGSTOP is not used over SSH.
+The shell process cannot be inspected, so `hidden_write_ready()` works as described under [Over SSH](#over-ssh).
 
 ### Lifecycle
 
@@ -258,7 +261,8 @@ Runs that Rich would not record are omitted.
 | `_nav_busy` | `bool` | A transaction is active: its `cd` waits for the shell, or was written and its precmd is awaited |
 | `_cd_pending` | `bool` | The `cd` of the transaction is not written yet |
 | `_restore_due` | `bool` | A restore waits for the shell to read its line (see [Writing the restore](#writing-the-restore)) |
-| `_typed_ahead` | `bool` | The user sent a control character or key sequence, Tab apart, since the last hidden line was written |
+| `_typed_ahead` | `bool` | The user sent input that may have entered a line since the last hidden line was written (see [Writing the restore](#writing-the-restore)) |
+| `_prefix_key` | `str` | The last key, if it was Escape or Ctrl+X, which begin a two-key sequence that enters a line |
 | `_write_retry` | `TimerHandle \| None` | Next try of a waiting hidden write |
 | `_nav_last_sent_target` | `PurePath \| None` | The target most recently written as a `cd`; used to tell a newer target from a repeated one |
 | `_nav_same_target_attempts` | `int` | Consecutive `cd` writes for `_nav_last_sent_target` without the shell reporting it as cwd |
@@ -736,9 +740,44 @@ This is a shell that no descendant of the started process is, such as one in a c
 It is also the answer when two descendants use the same number.
 A tmux or screen started from an rc file swallows the reports, so such a shell is a [plain terminal](#startup-bootstrap).
 
+#### Over SSH
+
+The shell runs on the server, where the backend can inspect neither the process nor its terminal.
+For bash and zsh, `SshPtyBackend.hidden_write_ready()` therefore asks for all of these since the last prompt report:
+
+1. No start report.
+2. The prompt marker: the shell printed its prompt, so its precmd hooks are through.
+3. A round trip to the server that began after the last thing written to the shell, followed by 0.1 s.
+   The server has then received all input, and a line that the shell had waiting has had time to report its start.
+
+A report, a start report and every write begin the round trip anew.
+An entered line (a line end outside a bracketed paste), a report and a start report also call for a new marker.
+
+The round trip opens a session channel and closes it again.
+A server that refuses it (`MaxSessions`) has answered too.
+paramiko's global requests are not used: all of them wait on one event per connection, which a key exchange sets as well.
+At most two round trips are on the way at once, each in a thread of its own, so the check never blocks.
+While the server does not answer, nothing hidden is written; when the connection ends, the terminal is reset.
+
+bash prints the marker from `PS1`, between `\[` and `\]`, so it takes no room in the line.
+`PS1` only holds `\[${_nn_mark-}\]`; the variable is not exported, so a shell that inherits `PS1` prints nothing.
+The hook appends it again when something has set `PS1` since, and takes it out while `promptvars` is off.
+zsh prints the marker from a `line-init` widget, added with `add-zle-hook-widget`, which keeps the user's `zle-line-init`.
+Only a backend with `needs_prompt_marker` gets this code, so the local init line is unchanged.
+
+When no marker comes, the prompt counts as drawn 5 s after the report (or after the entered line).
+This happens when something sets `PS1` after the terminal's hook at every prompt, replaces `zle-line-init`, turns `promptvars` off, or after `unsetopt zle`.
+`run_command()` waits only one second, so it reports a busy terminal during those 5 s.
+
+`sh`, dash, ash and other shells have no start report and no marker, and are written to as soon as they report.
+
+A hidden write is delayed by the round trip time plus about 0.1 s.
+With a round trip of 0, 50, 200 and 400 ms, a panel change took 0.12, 0.22, 0.52 and 0.92 s instead of 0, 0.05, 0.2 and 0.4 s, and a command from the menu about the same.
+With a round trip of more than about 0.85 s, `run_command()` reports a busy terminal.
+
 #### Waiting writes
 
-A waiting write is tried again after 10 ms, doubling to 200 ms; nothing is given up.
+A waiting write is tried again after 10 ms, doubling to 200 ms (20 ms over SSH); nothing is given up.
 
 - A `cd` waits for the shell's report of the prompt.
   When a command starts meanwhile, the next report starts it again.
@@ -756,13 +795,30 @@ The terminal driver holds keys and input until the shell reads.
 
 The restore waits for the readiness check instead when a line may have been typed ahead, which could have started a program:
 
-- the user sent a control character or a key sequence, Tab apart, since the hidden line was written (Enter, a key bound to enter the line, Ctrl+O, an arrow key);
+- the user sent input that enters a line by the default bindings of bash and zsh, in emacs or vi mode, since the hidden line was written;
 - or a start report says that a command runs.
+
+These inputs count:
+
+| Input | Default binding |
+|---|---|
+| Enter, Ctrl+J, Ctrl+M, an unbracketed paste with a line end | accept the line |
+| Ctrl+O | bash `operate-and-get-next`, zsh `accept-line-and-down-history` |
+| Ctrl+X Ctrl+E | bash `edit-and-execute-command` |
+| Escape or Alt, then `a` or `A` | zsh `accept-and-hold` |
+| Escape or Alt, then `h`, `H` or `?` | zsh `run-help`, `which-command` |
+| Escape or Alt, then `z` | zsh `execute-last-named-cmd` |
+| Escape or Alt, then `#` or `v` | bash `insert-comment`; bash vi `#`, `v` |
+
+All other keys do not count: cursor keys, Home, End, Delete, Page keys, function keys, the other Ctrl letters, and a bracketed paste, also one with several lines.
+In vi mode, Escape followed by one of the letters above counts too, so the restore then waits although no line was entered.
+A key of your own that enters a line and is not in the table is not covered, see [the remaining windows](#where-hidden-text-can-still-reach-a-program).
 
 Unread input alone does not decide this: in canonical mode a line that only a bound key enters does not count, and in raw mode a typed Tab does.
 
 A waiting restore is tried again like a waiting `cd`, and at the next prompt report it is decided anew.
-The shell keeps the line until a restore reaches it, so it comes back once, behind what was typed at the new prompt before it.
+The shell keeps the line until a restore reaches it, so it comes back once.
+What was typed at the new prompt before it is then on the line too: bash appends the restored text behind it, zsh inserts it at the cursor.
 A line entered at that prompt before the restore is written runs without the earlier text.
 
 An interrupt has no special handling.
@@ -770,6 +826,20 @@ When restore keys are still unread, the terminal driver discards them together w
 The shell then still has the saved line, and the next panel change or command puts it back.
 
 #### Where hidden text can still reach a program
+
+For bash and zsh, local or over SSH:
+
+- A key of your own that is bound to enter a line and is not in the table above, a printable key or for example Ctrl+T: the restore is not held back, so a program that the line starts while the hidden `cd` runs reads the restore keys.
+  A `cd` or a command does not reach it: the start report covers those.
+  The set-aside text comes back with the next folder change or command.
+
+For a bash or zsh over SSH:
+
+- The server needs more than about 0.1 s to start a line that was typed ahead (a stalled or swapping server, a slow widget on `accept-line`).
+  Closing this fully would need an answer from the line editor, which has to be asked for with input, and a running program would read that.
+- The prompt marker is missing and the prompt is drawn more than 5 s after its report.
+- A precmd hook that runs after the terminal's own, or a program in the prompt, waits for an answer for more than 5 s: no marker has come, so the text goes into it.
+- A widget (bash `bind -x`, zsh `zle`) that runs a program from the line, such as a history search or an editor: no start is reported and the marker of this prompt has arrived, so a panel change types into it.
 
 For a local bash or zsh:
 
@@ -799,7 +869,7 @@ A line entered while the hidden `cd` itself still runs, for example in a slow `c
 The same applies to a line entered while the command of `run_command()` runs and does not read it.
 
 For `sh`, dash and other shells without a start report, a builtin `read` in a typed-ahead line or loop receives hidden text.
-Shells over SSH are not inspected, see [Reports older than user input](#reports-older-than-user-input).
+Over SSH, `sh`, dash and ash receive hidden text in every program that was started by a line typed ahead or entered just before the new prompt arrived.
 
 ### The line sequences are driver-specific
 
@@ -961,10 +1031,7 @@ Mouse reports, resizes and hidden writes set no mark.
 
 A report alone does not tell that the shell still waits: a line entered while a command ran is run after that command's report.
 The [readiness check](#readiness-check) and the start report cover this for local shells that the backend can inspect.
-Two cases remain for shells reached over SSH, where a hidden write or a command can reach a running program:
-
-- A report that is still on its way when the input is written is taken to be newer than the input.
-- A line entered while a command is running is older than that command's report, and no check is made on the remote terminal.
+Over SSH, the backend cannot inspect the shell; what covers these cases there is described under [Over SSH](#over-ssh).
 
 ### Precmd classification
 
