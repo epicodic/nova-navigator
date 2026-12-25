@@ -368,19 +368,19 @@ def test_detect_driver_command_with_arguments() -> None:
 def test_zsh_driver_init_code_contains_osc7_printf() -> None:
     driver = ZshDriver()
     code = driver.init_code()
-    assert r"\033]7;panel=;file://%s\007" in code
+    assert r"\033]7;panel=pid=%s;file://%s\007" in code
 
 
 def test_bash_driver_init_code_contains_osc7_printf() -> None:
     driver = BashDriver()
     code = driver.init_code()
-    assert r"\033]7;panel=;file://%s\007" in code
+    assert r"\033]7;panel=pid=%s;file://%s\007" in code
 
 
 def test_fallback_driver_init_code_contains_osc7_printf() -> None:
     driver = FallbackDriver()
     code = driver.init_code()
-    assert r"\033]7;panel=;file://%s\007" in code
+    assert r"\033]7;panel=pid=%s;file://%s\007" in code
 
 
 def test_fallback_driver_init_code_redirects_to_dev_tty() -> None:

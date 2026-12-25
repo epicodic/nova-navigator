@@ -39,6 +39,8 @@ from collections.abc import Callable
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
 _OSC_CWD = 7
+# Payload of the report that the shell starts a command.
+_BUSY_PAYLOAD = "panel=busy;"
 # Start of a prompt report, see ``PtyBackend.post_after_output``.
 _OSC_CWD_PREFIX = f"\033]{_OSC_CWD};"
 # Reads that empty the PTY of a local shell; the kernel buffers far less than this many can take.
@@ -65,6 +67,10 @@ class PtyBackend(ABC):
     # against a reader thread.
     _held_messages: tuple[list[object], ...] = ()
     _chunk_lock = threading.Lock()
+    # What the reports of the hook said last, recorded while the output is scanned, so that it is
+    # newer than or as new as anything the terminal has handled.
+    _command_running: bool = False
+    _shell_pid: int = 0
 
     def __init__(self) -> None:
         self._osc_buf: str = ""
@@ -78,6 +84,11 @@ class PtyBackend(ABC):
         by ``ShellDriver.init_code()``.
         """
         return True
+
+    def _reset_shell_report(self) -> None:
+        """Forget what the reports of the previous shell said."""
+        self._command_running = False
+        self._shell_pid = 0
 
     def _process_chunk(
         self,
@@ -159,17 +170,25 @@ class PtyBackend(ABC):
         The payload may be ``panel=;file:///path`` (NN format, ``from_nn=True``) or
         plain ``file:///path`` (third-party chpwd hook, ``from_nn=False``).
         ``from_nn`` lets callers ignore third-party hooks that would miscount
-        in-flight navigations.  A hook that reports ``panel=noedit;`` (the shell
-        cannot set its line aside) adds ``False`` to the message.
+        in-flight navigations.  The ``panel=`` value is a comma-separated list: ``noedit``
+        (the shell cannot set its line aside) adds ``False`` to the message, and ``pid=``
+        is the process ID of the shell.  ``panel=busy;`` without a URI reports that the
+        shell starts a command and is posted as ``["busy"]``.
         All other OSC codes, including OSC 133 prompt markers emitted by
         third-party shell integrations, are silently discarded.
         """
         if code == _OSC_CWD:
+            if data == _BUSY_PAYLOAD:
+                self._command_running = True
+                loop.call_soon_threadsafe(recv_queue.put_nowait, ["busy"])
+                return
             payload = data
+            flags: list[str] = []
             from_nn = data.startswith("panel=")
             if from_nn:
                 semi = data.find(";", 6)
                 if semi != -1:
+                    flags = data[6:semi].split(",")
                     payload = data[semi + 1 :]
             if payload.startswith("file://"):
                 remainder = payload[len("file://") :]
@@ -179,9 +198,18 @@ class PtyBackend(ABC):
                     slash = remainder.find("/")
                     path = remainder[slash:] if slash != -1 else "/"
                 message: list[object] = ["pre_cmd", path, from_nn]
-                if data.startswith("panel=noedit;"):
+                if "noedit" in flags:
                     message.append(False)
+                if from_nn:
+                    self._note_prompt_report(flags)
                 loop.call_soon_threadsafe(recv_queue.put_nowait, message)
+
+    def _note_prompt_report(self, flags: list[str]) -> None:
+        """Record a prompt report of the own hook; reports of third parties say nothing about commands."""
+        self._command_running = False
+        for flag in flags:
+            if flag.startswith("pid=") and flag[4:].isdigit():
+                self._shell_pid = int(flag[4:])
 
     @abstractmethod
     def open(self, command: str, rows: int, cols: int) -> int | None:
@@ -309,6 +337,7 @@ class LocalPtyBackend(PtyBackend):
         # pty.fork() returns an inheritable master.  No later child may hold it open,
         # or closing it in teardown() would not hang up the terminal.
         os.set_inheritable(fd, False)
+        self._reset_shell_report()
         self._pid = pid
         self._master_fd = fd
         self._p_out = os.fdopen(fd, "w+b", 0)

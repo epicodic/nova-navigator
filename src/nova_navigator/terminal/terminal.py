@@ -1593,6 +1593,16 @@ class Terminal(ScrollView, can_focus=True):
                 self._apply_pending_target(cwd)
         self.post_message(Terminal.PreCmd(self, cwd))
 
+    def _note_command_start(self) -> None:
+        """The shell reports that it starts a command, whatever key submitted it: it left the prompt.
+
+        The hidden lines of the terminal report their start too; they keep the owner of the command
+        before them.
+        """
+        self._at_prompt = False
+        if self._command_owner is None and not self._nav_busy and not self._plain_cd_sent:
+            self._command_owner = self.owner
+
     def _note_hook_report(self, line_editing: bool) -> None:
         """Record what any report says about the shell, however old: its hook works."""
         # Keys written before this report were read by now, or their echo has arrived before it.
@@ -1607,7 +1617,7 @@ class Terminal(ScrollView, can_focus=True):
         self._cancel_startup_timer()
 
     async def recv(self) -> None:
-        """Process messages from recv_queue: stdout, pre_cmd, setup, disconnect.
+        """Process messages from recv_queue: stdout, pre_cmd, busy, setup, disconnect.
 
         Stdout is fed in time-sliced pieces, and the drain yields to the event loop whenever ``_FEED_BUDGET_S`` is
         spent.
@@ -1623,6 +1633,8 @@ class Terminal(ScrollView, can_focus=True):
                     cmd = message[0]
                     if cmd == "setup":
                         self._send_size()
+                    elif cmd == "busy":
+                        self._note_command_start()
                     elif cmd == "input":
                         self._reach_input(cast("_SentInput", message[1]))
                     elif cmd == "pre_cmd":

@@ -59,6 +59,9 @@ _DISMISS_SEQUENCE = b"\x1b[93\x07"
 _ZSH_SEARCH_SEQUENCE = b"\x1b[93~"
 _ZSH_BREAK_SEQUENCE = b"\x1b[92~"
 
+# Shell command that reports the start of a command, so that nothing is written into it.
+_BUSY_REPORT = "printf '\\033]7;panel=busy;\\007'"
+
 
 def _ansi_c_quote(arg: str) -> str:
     r"""Quote *arg* using ANSI-C ``$'...'`` syntax with octal escapes.
@@ -168,9 +171,11 @@ class ShellDriver(ABC):
         The payload format is ``panel=;file:///path``.  The ``panel=`` prefix
         marks the sequence as originating from Nova Navigator's own hook
         (as opposed to third-party chpwd hooks that emit plain ``file://``).
-        *panel* is ``noedit`` when the shell cannot set its line aside.
+        *panel* is ``noedit`` when the shell cannot set its line aside.  The report
+        also carries the process ID of the shell (``pid=``).
         """
-        return f"printf '\\033]7;panel={panel};file://%s\\007' \"$(pwd)\""
+        flags = f"{panel}," if panel else ""
+        return f'printf \'\\033]7;panel={flags}pid=%s;file://%s\\007\' "$$" "$(pwd)"'
 
     @abstractmethod
     def init_code(self) -> str:
@@ -221,6 +226,8 @@ class ZshDriver(ShellDriver):
         syntax that an option such as ``sh_glob`` changes.  ``read`` and ``print``
         are named as builtins, so that a function or alias of the user's does not
         take their place and lose saved lines.
+        A ``preexec`` function reports that a command starts.  The hook reports
+        ``noedit`` after ``unsetopt zle``.
         """
         return (
             " setopt HIST_IGNORE_SPACE; "
@@ -235,7 +242,8 @@ class ZshDriver(ShellDriver):
             "_nn_bind() { emulate -L zsh; local map; for map in $keymaps; do case $map in .safe|isearch|command) continue;; esac; bindkey -M $map "
             "$'\\e[95~' _nn_insert $'\\e[96~' _nn_stash $'\\e[94~' _nn_restore "
             "$'\\e[93~' vi-history-search-backward $'\\e[92~' send-break; done }; "
-            f"_nn_precmd() {{ {self._hook_body()}; _nn_bind }}; precmd_functions+=(_nn_precmd)\n"
+            f"_nn_preexec() {{ {_BUSY_REPORT} }}; preexec_functions+=(_nn_preexec); "
+            f"_nn_precmd() {{ if [[ -o zle ]]; then {self._hook_body()}; else {self._hook_body('noedit')}; fi; _nn_bind }}; precmd_functions+=(_nn_precmd)\n"
         )
 
     def quote(self, arg: str) -> str:
@@ -286,9 +294,13 @@ class BashDriver(ShellDriver):
         height.  A bash without line editing only warns about each ``bind``, which is discarded.
         The stash function keeps the line in a variable, not in the kill ring, which stays as it was.
         It appends, so a second stash never overwrites the saved line.
+
+        The hook appends a report to ``PS0``, which bash prints when it starts a command (bash 4.4
+        and newer), and appends it again when something has set ``PS0`` since.
         """
         editing = f"(( BASH_VERSINFO[0] >= {_BASH_MIN_EDITING_VERSION} )) && [[ -o emacs || -o vi ]]"
         hook = f"if {editing}; then {self._hook_body()}; else {self._hook_body('noedit')}; fi"
+        hook += "; [[ ${PS0-} == *panel=busy* ]] || PS0=${PS0-}${_nn_ps0-}"
         # An empty macro does nothing: outside vi command mode there is no mode to change.
         return (
             f" bind 'set horizontal-scroll-mode off' 2>/dev/null; "
@@ -302,6 +314,7 @@ class BashDriver(ShellDriver):
             """bind -m $_nn_map -x '"\\e[94~": _nn_restore' 2>/dev/null; done; unset _nn_map; """
             """bind -m vi-command '"\\e[95~": vi-insertion-mode' 2>/dev/null; """
             """bind -m vi-command '"\\e[93\\C-g": ""' 2>/dev/null; """
+            "_nn_ps0='\\e]7;panel=busy;\\a'; "
             f"HISTCONTROL=\"${{HISTCONTROL:+${{HISTCONTROL}}:}}ignorespace\"; _nn_precmd() {{ {hook}; }}; PROMPT_COMMAND=${{PROMPT_COMMAND:+${{PROMPT_COMMAND}}$'\\n'}}_nn_precmd\n"
         )
 

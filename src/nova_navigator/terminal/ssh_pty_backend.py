@@ -64,6 +64,7 @@ class SshPtyBackend(PtyBackend):
         self._channel = transport.open_session()
         self._channel.get_pty(term="xterm-256color", width=cols, height=rows)
         self._channel.invoke_shell()
+        self._reset_shell_report()
         self._stop_event.clear()
         return None
 
