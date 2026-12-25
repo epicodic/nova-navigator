@@ -489,6 +489,7 @@ class Terminal(ScrollView, can_focus=True):
         self.keep_alive = keep_alive
         self._backend = backend or LocalPtyBackend()
         self._driver = driver or detect_driver(command)
+        self._driver.prompt_marker = self._backend.needs_prompt_marker
         self._started = False
         self._draining = False
         self.ncol = 80
@@ -1308,7 +1309,7 @@ class Terminal(ScrollView, can_focus=True):
                 waiting = True
         if waiting:
             self._retry_later()
-            self._write_retry_delay = min(2 * self._write_retry_delay, _WRITE_RETRY_MAX)
+            self._write_retry_delay = min(2 * self._write_retry_delay, _WRITE_RETRY_MAX, self._backend.write_retry_max)
 
     def _retry_later(self) -> None:
         self._cancel_write_retry()

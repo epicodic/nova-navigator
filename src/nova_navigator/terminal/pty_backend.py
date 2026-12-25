@@ -23,6 +23,7 @@ import contextlib
 import fcntl
 import io
 import logging
+import math
 import os
 import pty
 import re
@@ -44,6 +45,8 @@ _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
 _OSC_CWD = 7
 # Payload of the report that the shell starts a command.
 _BUSY_PAYLOAD = "panel=busy;"
+# Payload of the marker that a shell prints with its prompt, see ``PtyBackend.needs_prompt_marker``.
+_PROMPT_PAYLOAD = "panel=prompt;"
 # Start of a prompt report, see ``PtyBackend.post_after_output``.
 _OSC_CWD_PREFIX = f"\033]{_OSC_CWD};"
 # Reads that empty the PTY of a local shell; the kernel buffers far less than this many can take.
@@ -80,6 +83,14 @@ class PtyBackend(ABC):
     # newer than or as new as anything the terminal has handled.
     _command_running: bool = False
     _shell_pid: int = 0
+    # The marker of a prompt has been scanned; used by a backend with needs_prompt_marker.
+    _prompt_drawn: bool = False
+
+    # True for a backend that cannot see whether the shell reads its input and asks its driver for a
+    # marker printed with every prompt instead.
+    needs_prompt_marker: bool = False
+    # The longest pause between two tries of a hidden write that waits for hidden_write_ready.
+    write_retry_max: float = math.inf
 
     def __init__(self) -> None:
         self._osc_buf: str = ""
@@ -202,14 +213,18 @@ class PtyBackend(ABC):
         in-flight navigations.  The ``panel=`` value is a comma-separated list: ``noedit``
         (the shell cannot set its line aside) adds ``False`` to the message, and ``pid=``
         is the process ID of the shell.  ``panel=busy;`` without a URI reports that the
-        shell starts a command and is posted as ``["busy"]``.
+        shell starts a command and is posted as ``["busy"]``.  ``panel=prompt;`` is the marker
+        printed with a prompt; it is only recorded.
         All other OSC codes, including OSC 133 prompt markers emitted by
         third-party shell integrations, are silently discarded.
         """
         if code == _OSC_CWD:
             if data == _BUSY_PAYLOAD:
-                self._command_running = True
+                self._note_command_start()
                 loop.call_soon_threadsafe(recv_queue.put_nowait, ["busy"])
+                return
+            if data == _PROMPT_PAYLOAD:
+                self._prompt_drawn = True
                 return
             payload = data
             flags: list[str] = []
@@ -232,6 +247,10 @@ class PtyBackend(ABC):
                 if from_nn:
                     self._note_prompt_report(flags)
                 loop.call_soon_threadsafe(recv_queue.put_nowait, message)
+
+    def _note_command_start(self) -> None:
+        """Record that the shell starts a command."""
+        self._command_running = True
 
     def _note_prompt_report(self, flags: list[str]) -> None:
         """Record a prompt report of the own hook; reports of third parties say nothing about commands."""

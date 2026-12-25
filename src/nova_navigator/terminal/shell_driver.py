@@ -61,6 +61,8 @@ _ZSH_BREAK_SEQUENCE = b"\x1b[92~"
 
 # Shell command that reports the start of a command, so that nothing is written into it.
 _BUSY_REPORT = "printf '\\033]7;panel=busy;\\007'"
+# Printed with the prompt by a shell that has ``prompt_marker`` set: it follows the precmd hooks.
+_PROMPT_MARKER = "\\033]7;panel=prompt;\\007"
 
 
 def _ansi_c_quote(arg: str) -> str:
@@ -107,6 +109,11 @@ def _posix_octal_escape(arg: str) -> str:
 
 class ShellDriver(ABC):
     """Abstract base class for shell-specific terminal integration."""
+
+    # Set for a backend that cannot see whether the shell reads its input (see
+    # ``PtyBackend.needs_prompt_marker``): bash and zsh then report ``mark`` and print a marker with
+    # every prompt.
+    prompt_marker = False
 
     def __init__(self, *, line_editing: bool) -> None:
         self._line_editing = line_editing
@@ -175,6 +182,8 @@ class ShellDriver(ABC):
         also carries the process ID of the shell (``pid=``).
         """
         flags = f"{panel}," if panel else ""
+        if self.prompt_marker and self._line_editing:
+            flags += "mark,"
         return f'printf \'\\033]7;panel={flags}pid=%s;file://%s\\007\' "$$" "$(pwd)"'
 
     @abstractmethod
@@ -228,7 +237,17 @@ class ZshDriver(ShellDriver):
         take their place and lose saved lines.
         A ``preexec`` function reports that a command starts.  The hook reports
         ``noedit`` after ``unsetopt zle``.
+
+        With ``prompt_marker`` a ``line-init`` widget prints the marker when the line editor starts
+        on a new command line.  ``add-zle-hook-widget`` keeps the user's ``zle-line-init``.  It is
+        added once: added again over a plugin that wraps the widget, the two would call each other.
         """
+        marker = ""
+        if self.prompt_marker:
+            marker = (
+                f"_nn_line_init() {{ if [[ $CONTEXT == start ]]; then builtin printf '{_PROMPT_MARKER}' >/dev/tty; fi }}; "
+                "autoload -Uz add-zle-hook-widget && add-zle-hook-widget line-init _nn_line_init; "
+            )
         return (
             " setopt HIST_IGNORE_SPACE; "
             "_nn_insert() { REGION_ACTIVE=0; [[ $KEYMAP == main || $KEYMAP == emacs || $KEYMAP == viins ]] || zle -K main }; "
@@ -243,6 +262,7 @@ class ZshDriver(ShellDriver):
             "$'\\e[95~' _nn_insert $'\\e[96~' _nn_stash $'\\e[94~' _nn_restore "
             "$'\\e[93~' vi-history-search-backward $'\\e[92~' send-break; done }; "
             f"_nn_preexec() {{ {_BUSY_REPORT} }}; preexec_functions+=(_nn_preexec); "
+            f"{marker}"
             f"_nn_precmd() {{ if [[ -o zle ]]; then {self._hook_body()}; else {self._hook_body('noedit')}; fi; _nn_bind }}; precmd_functions+=(_nn_precmd)\n"
         )
 
@@ -297,10 +317,19 @@ class BashDriver(ShellDriver):
 
         The hook appends a report to ``PS0``, which bash prints when it starts a command (bash 4.4
         and newer), and appends it again when something has set ``PS0`` since.
+
+        With ``prompt_marker`` the hook appends the marker to ``PS1`` in the same way, between
+        readline's marks for invisible text so that it takes no room in the line.  ``PS1`` only names a variable that
+        is not exported, so a shell that inherits ``PS1`` prints nothing.  Without ``promptvars`` the
+        name would be shown as it is, so it is taken out of ``PS1`` then.
         """
         editing = f"(( BASH_VERSINFO[0] >= {_BASH_MIN_EDITING_VERSION} )) && [[ -o emacs || -o vi ]]"
         hook = f"if {editing}; then {self._hook_body()}; else {self._hook_body('noedit')}; fi"
         hook += "; [[ ${PS0-} == *panel=busy* ]] || PS0=${PS0-}${_nn_ps0-}"
+        marker = ""
+        if self.prompt_marker:
+            marker = f"_nn_mark=$'{_PROMPT_MARKER}'; export -n _nn_mark; _nn_ref='\\[${{_nn_mark-}}\\]'; "
+            hook += '; if shopt -q promptvars; then [[ ${PS1-} == *_nn_mark* ]] || PS1=${PS1-}${_nn_ref-}; else PS1=${PS1//"${_nn_ref-}"/}; fi'
         # An empty macro does nothing: outside vi command mode there is no mode to change.
         return (
             f" bind 'set horizontal-scroll-mode off' 2>/dev/null; "
@@ -315,6 +344,7 @@ class BashDriver(ShellDriver):
             """bind -m vi-command '"\\e[95~": vi-insertion-mode' 2>/dev/null; """
             """bind -m vi-command '"\\e[93\\C-g": ""' 2>/dev/null; """
             "_nn_ps0='\\e]7;panel=busy;\\a'; "
+            f"{marker}"
             f"HISTCONTROL=\"${{HISTCONTROL:+${{HISTCONTROL}}:}}ignorespace\"; _nn_precmd() {{ {hook}; }}; PROMPT_COMMAND=${{PROMPT_COMMAND:+${{PROMPT_COMMAND}}$'\\n'}}_nn_precmd\n"
         )
 
