@@ -146,6 +146,10 @@ _RUN_COMMAND_WAIT = 1.0  # seconds run_command waits for the shell to read its l
 # "h", "?" (zsh run-help, which-command), "z" (zsh execute-last-named-cmd), "#" (bash insert-comment)
 # and "v" (bash edit the line and run it).
 _MAY_ENTER = re.compile(r"[\r\n\x0f]|\x18\x05|\x1b[aAhH?zZ#v]")
+# An Escape of its own, not the start of a key sequence such as a cursor key: it may have left bash in
+# vi command mode, where "v" and "#" enter the line also after other keys have moved in it.
+_ESCAPE = re.compile(r"\x1b(?![\[O])")
+_VI_COMMAND_ENTERS = re.compile(r"[v#]")
 # First keys of the two-key sequences above, which arrive on their own.
 _PREFIX_KEYS = ("\x1b", "\x18")
 # Bytes below this are control characters; a terminal driver with echoctl shows them as ^X.
@@ -605,6 +609,8 @@ class Terminal(ScrollView, can_focus=True):
         self._typed_ahead: bool = False
         # The last key, if it may be the first of a sequence that enters a line.
         self._prefix_key: str = ""
+        # An Escape was sent since the last hidden line was written.
+        self._escaped: bool = False
         self._write_retry_delay: float = _WRITE_RETRY_MIN
         # The target most recently sent to the shell, and how many consecutive
         # times it has been (re)sent without the shell ever reporting it as cwd.
@@ -944,7 +950,8 @@ class Terminal(ScrollView, can_focus=True):
         """
         self._input_since_precmd = True
         keys = BRACKETED_PASTE.sub("", data)
-        if _MAY_ENTER.search(self._prefix_key + keys):
+        self._escaped = self._escaped or _ESCAPE.search(keys) is not None
+        if _MAY_ENTER.search(self._prefix_key + keys) or (self._escaped and _VI_COMMAND_ENTERS.search(keys)):
             self._typed_ahead = True
         self._prefix_key = data[-1:] if data[-1:] in _PREFIX_KEYS else ""
         if self._nav_stashed or self._run_stashed:
@@ -1168,7 +1175,7 @@ class Terminal(ScrollView, can_focus=True):
         self._at_prompt = False
         # A restore still waiting follows this command with the rest of the line.
         self._restore_due = False
-        self._typed_ahead = False
+        self._typed_ahead = self._escaped = False
         sent = self._track_input(submits=True, runs_command=True)
         self._command_owner = self.owner
         self._mark_input(sent)
@@ -1370,7 +1377,7 @@ class Terminal(ScrollView, can_focus=True):
             self._nav_same_target_attempts = 1
         self._cd_pending = False
         self._at_prompt = False
-        self._typed_ahead = False
+        self._typed_ahead = self._escaped = False
         self._draining = True
         # A restore still waiting is made at the end of this transaction.
         self._restore_due = False
@@ -1526,7 +1533,7 @@ class Terminal(ScrollView, can_focus=True):
         self._cancel_write_retry()
         self._cancel_startup_timer()
         self._restore_due = False
-        self._typed_ahead = False
+        self._typed_ahead = self._escaped = False
         self._prefix_key = ""
         self._cd_pending = False
         self._nav_deferrals = 0

@@ -549,10 +549,12 @@ async def test_a_restore_that_could_reach_a_program_waits_and_input_does_not(she
         ("\x1ba",),
         ("\x1b", "a"),
         ("\x1b", "#"),
+        ("\x1b", "k", "v"),
+        ("\x1b", "k", "k", "#"),
         ("\x18", "\x05"),
         ("\x1b[200~PP\x1b[201~\r",),
     ],
-    ids=["enter", "ctrl-j", "ctrl-o", "unbracketed-paste", "alt-a", "escape-a", "escape-hash", "ctrl-x-ctrl-e", "paste-then-enter"],
+    ids=["enter", "ctrl-j", "ctrl-o", "unbracketed-paste", "alt-a", "escape-a", "escape-hash", "escape-k-v", "escape-k-k-hash", "ctrl-x-ctrl-e", "paste-then-enter"],
 )
 async def test_input_that_may_enter_a_line_delays_the_restore(shell: _Shell, typed: tuple[str, ...]) -> None:
     await shell.terminal.send("l")
@@ -582,8 +584,10 @@ async def test_input_that_may_enter_a_line_delays_the_restore(shell: _Shell, typ
         ("a", "\x1b[1;5D"),
         ("\x03",),
         ("\x1b[200~a\rb\x1b[201~",),
+        ("v", "#"),
+        ("\x1bOA", "v"),
     ],
-    ids=["up", "page-up", "escape", "escape-left", "ctrl-x-ctrl-x", "ctrl-e", "ctrl-left", "ctrl-c", "paste-of-lines"],
+    ids=["up", "page-up", "escape", "escape-left", "ctrl-x-ctrl-x", "ctrl-e", "ctrl-left", "ctrl-c", "paste-of-lines", "v-hash", "up-v"],
 )
 async def test_input_that_enters_no_line_does_not_delay_the_restore(shell: _Shell, typed: tuple[str, ...]) -> None:
     await shell.terminal.send("l")
@@ -967,6 +971,30 @@ async def test_a_key_that_enters_no_line_does_not_delay_the_restore(home: Path, 
             await asyncio.sleep(0.03)
         (home / "hold-prompt").unlink(missing_ok=True)
         assert await _buffer(terminal, home) == f"{in_front}touch touch RAN"
+
+
+# Records what a program finds on the terminal in its first second.
+_RECORDING_EDITOR = """#!/bin/sh
+: > "$HOME/editing"
+stty raw -echo min 0 time 10
+cat > "$HOME/got"
+stty sane
+: > "$HOME/edited"
+"""
+
+
+@pytest.mark.asyncio
+async def test_no_restore_reaches_an_editor_opened_after_moving_in_bash_vi_command_mode(home: Path) -> None:
+    editor = home / "editor"
+    editor.write_text(_RECORDING_EDITOR)
+    editor.chmod(0o700)
+    extra = f'{_SLOW_CD["bash"]}\nexport VISUAL="$HOME/editor"'
+    async with _editing_shell(home, "bash", "vi-insert", extra) as terminal:
+        await _add_to_history(terminal, "bash", "true")
+        # Escape, up to the line before, and "v": that opens the editor, without Escape in front of it.
+        await _type_ahead_during_a_slow_cd(terminal, home, "\x1b", "k", "v")
+        await _wait_until((home / "edited").exists, "the editor to end")
+        assert (home / "got").read_bytes() == b""
 
 
 # ---------------------------------------------------------------------------

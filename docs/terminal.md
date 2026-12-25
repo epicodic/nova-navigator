@@ -825,9 +825,12 @@ These inputs count:
 | Escape or Alt, then `h`, `H` or `?` | zsh `run-help`, `which-command` |
 | Escape or Alt, then `z` | zsh `execute-last-named-cmd` |
 | Escape or Alt, then `#` or `v` | bash `insert-comment`; bash vi `#`, `v` |
+| `#` or `v` at any time after an Escape | bash vi `#`, `v` in command mode, also after other keys have moved in the line |
 
 All other keys do not count: cursor keys, Home, End, Delete, Page keys, function keys, the other Ctrl letters, and a bracketed paste, also one with several lines.
 In vi mode, Escape followed by one of the letters above counts too, so the restore then waits although no line was entered.
+The same holds for a `v` or `#` that is typed as text after an Escape.
+An Escape that starts a key sequence, as in a cursor key, does not count as an Escape here.
 A key of your own that enters a line and is not in the table is not covered, see [the remaining windows](#where-hidden-text-can-still-reach-a-program).
 
 Unread input alone does not decide this: in canonical mode a line that only a bound key enters does not count, and in raw mode a typed Tab does.
