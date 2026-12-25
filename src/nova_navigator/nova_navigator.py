@@ -770,10 +770,14 @@ class MainScreen(ActionsSupport, Screen[None]):
         target_path = PurePosixPath(os.path.normpath(str(other_base.path / rel)))
         target = VPath(target_path, other_base.filesystem)
 
-        stat = target.stat_or_none
+        msg = f"Mirror path does not exist: {target_path}"
+        try:
+            stat = target.stat_or_none
+        except OSError as error:  # its parent may not be listed, or the connection is lost
+            stat = None
+            msg = f"Mirror path cannot be read: {target_path} ({error.strerror or error})"
         if stat is None or not stat.is_directory:
             source.set_path(prev_path, record_history=False)
-            msg = f"Mirror path does not exist: {target_path}"
             self.app.call_after_refresh(self.app.notify, msg, title="Synchronized Browsing", severity="warning")
             return
 

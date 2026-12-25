@@ -18,6 +18,7 @@ import pytest
 from nova_navigator.terminal import Terminal
 from nova_navigator.vfs import VPath
 from nova_navigator.vfs.filesystems import LocalFilesystem
+from nova_navigator.vfs.types import Stat
 from tests.integration.conftest import AppCtx, poll_until, set_panels
 
 # ---------------------------------------------------------------------------
@@ -187,6 +188,40 @@ async def test_sync_browsing_rolls_back_panel_when_mirror_missing(app_ctx: AppCt
 
     assert app_ctx.screen._left_panel.path.path == PurePosixPath(app_ctx.src_dir)
     assert app_ctx.screen._right_panel.path.path == PurePosixPath(app_ctx.dst_dir)
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "error",
+    [PermissionError(13, "Permission denied"), OSError(5, "Input/output error")],
+    ids=["permission", "io"],
+)
+async def test_sync_browsing_rolls_back_panel_when_mirror_cannot_be_looked_at(app_ctx: AppCtx, error: OSError) -> None:
+    """A mirror path whose parent cannot be listed is treated like a missing one; the app goes on."""
+    (app_ctx.src_dir / "sub").mkdir()
+    (app_ctx.dst_dir / "sub").mkdir()
+    await set_panels(app_ctx)
+    enable_sync(app_ctx)
+    mirror = PurePosixPath(app_ctx.dst_dir / "sub")
+    real_stat = app_ctx.fs.stat
+
+    def stat(path: VPath) -> Stat:
+        if path.path == mirror:
+            raise error
+        return real_stat(path)
+
+    with patch.object(app_ctx.fs, "stat", side_effect=stat), patch.object(app_ctx.app, "notify") as notify:
+        app_ctx.screen._left_panel.set_path(VPath(app_ctx.src_dir / "sub", app_ctx.fs))
+        await poll_until(app_ctx.pilot, lambda: bool(notify.call_args_list))
+
+    assert app_ctx.screen._left_panel.path.path == PurePosixPath(app_ctx.src_dir)
+    assert app_ctx.screen._right_panel.path.path == PurePosixPath(app_ctx.dst_dir)
+    assert app_ctx.screen._sync_state is not None
+    message = notify.call_args.args[0]
+    assert str(mirror) in message
+    assert error.strerror
+    assert error.strerror in message
 
 
 @pytest.mark.asyncio
