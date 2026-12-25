@@ -176,7 +176,7 @@ def test_every_job_is_time_limited_and_the_build_uses_no_cache() -> None:
     # A job that calls a reusable workflow cannot set a limit; the called jobs have their own.
     for name, job in _jobs().items():
         assert ("timeout-minutes" in job) != ("uses" in job), name
-    assert {name: job["timeout-minutes"] for name, job in _load("ci.yml")["jobs"].items()} == {"qa": 15, "real-servers": 10}
+    assert {name: job["timeout-minutes"] for name, job in _load("ci.yml")["jobs"].items()} == {"qa": 20, "real-servers": 10}
     setup = next(step for step in _steps("build") if "setup-uv" in step.get("uses", ""))
     assert setup["with"] == {"enable-cache": False}
 
