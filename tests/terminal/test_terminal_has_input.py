@@ -68,8 +68,20 @@ async def _wait_until(predicate: Callable[[], bool], what: str, seconds: float =
 
 
 @contextlib.asynccontextmanager
-async def _real_shell(home: Path, shell: str, height: int, prompt: str = "PS1='pp$ '", *, at_bottom: bool = False, zsh_keys: str = "bindkey -e") -> AsyncIterator[tuple[Terminal, Pilot[None]]]:
-    """Run *shell* in a terminal widget of *height* rows; the shell is killed at the end in any case."""
+async def _real_shell(
+    home: Path,
+    shell: str,
+    height: int,
+    prompt: str = "PS1='pp$ '",
+    *,
+    at_bottom: bool = False,
+    zsh_keys: str = "bindkey -e",
+    drawn: Callable[[Terminal], bool] | None = None,
+) -> AsyncIterator[tuple[Terminal, Pilot[None]]]:
+    """Run *shell* in a terminal widget of *height* rows; the shell is killed at the end in any case.
+
+    *drawn* tells whether the first prompt is on the screen; without it the prompt gets a fixed time.
+    """
     (home / ".bashrc").write_text(f"{prompt}\n")
     (home / ".zshrc").write_text(f"{prompt}\n{zsh_keys}\nHISTSIZE=100\n")
     (home / "shrc").write_text(f"{prompt}\n")
@@ -85,7 +97,10 @@ async def _real_shell(home: Path, shell: str, height: int, prompt: str = "PS1='p
             await pilot.pause()
             await _wait_until(lambda: terminal._at_prompt, "the first prompt")
             # The prompt is printed after the hook has reported.
-            await asyncio.sleep(0.5)
+            if drawn is None:
+                await asyncio.sleep(0.5)
+            else:
+                await _wait_until(lambda: drawn(terminal), "the first prompt on the screen")
             if at_bottom:
                 await asyncio.wait_for(terminal.run_command("seq 40"), timeout=5)
                 await asyncio.sleep(0.3)

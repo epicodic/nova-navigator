@@ -26,6 +26,7 @@ import logging
 import os
 import pty
 import re
+import select
 import shlex
 import signal
 import struct
@@ -33,10 +34,15 @@ import termios
 import threading
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 _OSC_COMPLETE = re.compile(r"\033\](\d+);(.*?)(?:\007|\033\\)", re.DOTALL)
 _OSC_PARTIAL = re.compile(r"\033\].*$", re.DOTALL)
 _OSC_CWD = 7
+# Start of a prompt report, see ``PtyBackend.post_after_output``.
+_OSC_CWD_PREFIX = f"\033]{_OSC_CWD};"
+# Reads that empty the PTY of a local shell; the kernel buffers far less than this many can take.
+_MAX_PENDING_READS = 64
 
 _HANGUP_GRACE = 3.0  # seconds a shell may take to end after its terminal is closed, exit hooks included
 _EXIT_POLL_INTERVAL = 0.02  # seconds between checks whether such a shell has ended
@@ -55,8 +61,14 @@ class PtyBackend(ABC):
     → ``detach_readers()`` → ``teardown()``.
     """
 
+    # Messages of post_after_output waiting for the rest of a report, and the lock that orders them
+    # against a reader thread.
+    _held_messages: tuple[list[object], ...] = ()
+    _chunk_lock = threading.Lock()
+
     def __init__(self) -> None:
         self._osc_buf: str = ""
+        self._chunk_lock = threading.Lock()
 
     @property
     def supports_precmd(self) -> bool:
@@ -80,6 +92,15 @@ class PtyBackend(ABC):
         posted as ``["stdout", ...]`` in document order.  A trailing incomplete
         sequence is saved to ``_osc_buf`` for the next chunk.
         """
+        with self._chunk_lock:
+            self._scan_chunk(data, loop, recv_queue)
+
+    def _scan_chunk(
+        self,
+        data: bytes,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+    ) -> None:
         text = self._osc_buf + data.decode("utf-8", errors="replace")
         self._osc_buf = ""
         pos = 0
@@ -88,6 +109,7 @@ class PtyBackend(ABC):
                 loop.call_soon_threadsafe(recv_queue.put_nowait, ["stdout", text[pos : m.start()]])
             self._on_osc(int(m.group(1)), m.group(2), loop, recv_queue)
             pos = m.end()
+            self._release_held_messages(loop, recv_queue)
         remaining = text[pos:]
         partial = _OSC_PARTIAL.search(remaining)
         if partial:
@@ -95,6 +117,34 @@ class PtyBackend(ABC):
             remaining = remaining[: partial.start()]
         if remaining:
             loop.call_soon_threadsafe(recv_queue.put_nowait, ["stdout", remaining])
+
+    def post_after_output(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+        message: list[object],
+    ) -> None:
+        """Put *message* into *recv_queue* behind everything the shell has emitted so far.
+
+        Must be called from the thread of *loop*.  Output not read yet is read first, as far as the
+        backend can tell that it is there, and a message posted while a prompt report has only partly
+        arrived follows that report.
+        """
+        with self._chunk_lock:
+            start = self._osc_buf[: len(_OSC_CWD_PREFIX)]
+            if start and _OSC_CWD_PREFIX.startswith(start):
+                self._held_messages += (message,)
+            else:
+                loop.call_soon_threadsafe(recv_queue.put_nowait, message)
+
+    def _release_held_messages(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+    ) -> None:
+        for message in self._held_messages:
+            loop.call_soon_threadsafe(recv_queue.put_nowait, message)
+        self._held_messages = ()
 
     def _on_osc(
         self,
@@ -231,6 +281,7 @@ class LocalPtyBackend(PtyBackend):
         self._master_fd: int = -1
         self._p_out: io.FileIO | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
+        self._on_readable: Callable[[], bool] | None = None
 
     def open(self, command: str, rows: int, cols: int) -> int | None:
         pid, fd = pty.fork()
@@ -291,7 +342,14 @@ class LocalPtyBackend(PtyBackend):
         p_out = self._p_out
         assert p_out is not None
 
-        def on_output() -> None:
+        def on_output() -> bool:
+            """Read once if there is output; return False when there is nothing more to read now."""
+            poller = select.poll()
+            poller.register(p_out, select.POLLIN)
+            # _read_pending_output may have taken what a scheduled call was for: a read would block.
+            # On Linux polling a PTY master also delivers output still on its way through the kernel.
+            if not poller.poll(0):
+                return False
             try:
                 data = p_out.read(65536)
                 self._process_chunk(data, loop, recv_queue)
@@ -299,11 +357,34 @@ class LocalPtyBackend(PtyBackend):
                 _logger.warning("decode error: %s", error)
             except Exception:  # noqa: BLE001
                 loop.remove_reader(p_out)
-                recv_queue.put_nowait(["disconnect", 1])
+                self._on_readable = None
+                # Behind the output already on its way into the queue.
+                loop.call_soon_threadsafe(recv_queue.put_nowait, ["disconnect", 1])
+                return False
+            return bool(data)
 
+        self._on_readable = on_output
         loop.add_reader(p_out, on_output)
 
+    def post_after_output(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        recv_queue: asyncio.Queue[list[object]],
+        message: list[object],
+    ) -> None:
+        self._read_pending_output()
+        super().post_after_output(loop, recv_queue, message)
+
+    def _read_pending_output(self) -> None:
+        """Read what the PTY holds, so that it is in the queue now."""
+        for _ in range(_MAX_PENDING_READS):
+            if self._on_readable is None or self._p_out is None or self._p_out.closed:
+                return
+            if not self._on_readable():
+                return
+
     def detach_readers(self) -> None:
+        self._on_readable = None
         if self._loop is not None and self._p_out is not None:
             with contextlib.suppress(Exception):
                 self._loop.remove_reader(self._p_out)

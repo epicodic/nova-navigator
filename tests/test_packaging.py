@@ -42,6 +42,12 @@ def test_azure_is_an_extra_and_debugpy_is_development_only() -> None:
     assert "nova-navigator[azure]" in data["dependency-groups"]["dev"]
 
 
+def test_pyinstrument_is_development_only() -> None:
+    data = _load(_ROOT / "pyproject.toml")
+    assert "pyinstrument" not in " ".join(data["project"]["dependencies"])
+    assert "pyinstrument" in " ".join(data["dependency-groups"]["dev"])
+
+
 def test_development_commands_live_in_devtools() -> None:
     scripts = _load(_ROOT / "devtools" / "pyproject.toml")["project"]["scripts"]
     assert {"qa", "dialog_tester"} <= set(scripts)

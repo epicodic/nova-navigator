@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping, Sequence
 from enum import Enum
 from typing import Any, get_type_hints
 
@@ -59,7 +60,7 @@ class ModelEditor(Widget):
         .me-comment {
             width: 1fr;
             padding-top: 1;
-            color: $text-muted;
+            color: $on-dialog 75%;
         }
     }
     """
@@ -67,9 +68,15 @@ class ModelEditor(Widget):
     _field_controls: dict[str, Checkbox | Input | Select[Any]]
     _field_types: dict[str, type]
 
-    def __init__(self, model: BaseModel, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        model: BaseModel,
+        choices: Mapping[str, Sequence[str]] | None = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self._model = model
+        self._choices: dict[str, list[str]] = {name: list(options) for name, options in (choices or {}).items()}
         self._field_controls = {}
         self._field_types = {}
 
@@ -99,6 +106,12 @@ class ModelEditor(Widget):
                 control = Input(value=str(current_value), type="integer", classes="me-control")
             elif field_type is float:
                 control = Input(value=str(current_value), type="number", classes="me-control")
+            elif f.name in self._choices:
+                options = list(self._choices[f.name])
+                current = str(current_value)
+                if current not in options:
+                    options.insert(0, current)  # keep a saved-but-unlisted value so OK stays lossless
+                control = Select([(n, n) for n in options], value=current, allow_blank=False, classes="me-control")
             elif field_type is str:
                 control = Input(value=str(current_value), classes="me-control")
             elif _is_enum_type(field_type):

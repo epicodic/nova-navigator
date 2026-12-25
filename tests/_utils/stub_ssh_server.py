@@ -22,6 +22,7 @@ import fcntl
 import os
 import pty
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -320,6 +321,8 @@ class StubSSHServerInterface(paramiko.ServerInterface):
         self._pty_rows: int = 24
         self._pty_cols: int = 80
         self._pty_master_fd: int = -1
+        # Held while the master is written, resized or closed, so a closed (and reused) descriptor is never touched.
+        self._pty_lock = threading.Lock()
 
     def check_auth_password(self, username: str, password: str) -> int:
         """Accept any password."""
@@ -417,7 +420,10 @@ class StubSSHServerInterface(paramiko.ServerInterface):
             raise RuntimeError("execvpe failed")
 
         # Parent: store master fd for resize; bridge PTY <-> channel in threads.
+        # pty.fork() returns an inheritable master; no later child of the test process may hold it open.
+        os.set_inheritable(master_fd, False)
         self._pty_master_fd = master_fd
+        closed = threading.Event()
 
         def _pty_to_channel() -> None:
             try:
@@ -426,6 +432,16 @@ class StubSSHServerInterface(paramiko.ServerInterface):
                     channel.send(data)
             except OSError:
                 pass
+            finally:
+                # The shell or the channel is gone.  This thread alone closes the master and reaps the shell.
+                with self._pty_lock:
+                    closed.set()
+                    if self._pty_master_fd == master_fd:
+                        self._pty_master_fd = -1
+                    os.close(master_fd)
+                    with contextlib.suppress(ProcessLookupError):
+                        os.kill(pid, signal.SIGKILL)
+                    os.waitpid(pid, 0)
 
         def _channel_to_pty() -> None:
             try:
@@ -433,9 +449,18 @@ class StubSSHServerInterface(paramiko.ServerInterface):
                     data = channel.recv(65536)
                     if not data:
                         break
-                    os.write(master_fd, data)
+                    with self._pty_lock:
+                        if closed.is_set():
+                            break
+                        os.write(master_fd, data)
             except OSError:
                 pass
+            finally:
+                # The client is done with the channel: ending the shell ends the read in the other thread.
+                with self._pty_lock:
+                    if not closed.is_set():
+                        with contextlib.suppress(ProcessLookupError):
+                            os.killpg(pid, signal.SIGKILL)
 
         threading.Thread(target=_pty_to_channel, daemon=True, name="stub-pty-out").start()
         threading.Thread(target=_channel_to_pty, daemon=True, name="stub-pty-in").start()
@@ -450,10 +475,11 @@ class StubSSHServerInterface(paramiko.ServerInterface):
         pixelheight: int,
     ) -> bool:
         """Apply window size change to the forked PTY."""
-        if self._pty_master_fd >= 0:
-            winsize = struct.pack("HH", height, width)
-            with contextlib.suppress(OSError):
-                fcntl.ioctl(self._pty_master_fd, termios.TIOCSWINSZ, winsize)
+        with self._pty_lock:
+            if self._pty_master_fd >= 0:
+                winsize = struct.pack("HH", height, width)
+                with contextlib.suppress(OSError):
+                    fcntl.ioctl(self._pty_master_fd, termios.TIOCSWINSZ, winsize)
         return True
 
 

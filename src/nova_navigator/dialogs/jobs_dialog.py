@@ -85,18 +85,18 @@ class JobListView(ScrollView, can_focus=False):
         border: none;
         padding: 0;
     }
-    JobListView .job-list--running    { background: $panel; }
+    JobListView .job-list--running    { background: $popup; }
     JobListView .job-list--completed  { background: $success 20%; }
     JobListView .job-list--canceled   { background: $error 15%; }
     JobListView .job-list--failed     { background: $error 20%; }
-    JobListView .job-list--separator  { color: $panel-lighten-2; }
+    JobListView .job-list--separator  { color: $popup-lighten-2; }
     JobListView .job-list--muted      { color: $text-muted; }
     JobListView .job-list--error      { color: $error; }
     JobListView .job-list--skipped    { color: $warning; }
     JobListView .job-list--bar-fill   { color: $primary; }
     JobListView .job-list--bar-complete { color: $success; }
     JobListView .job-list--bar-muted  { color: $primary 20%; }
-    JobListView .job-list--btn        { background: $panel-lighten-2; }
+    JobListView .job-list--btn        { background: $popup-lighten-2; }
     JobListView .job-list--btn-hover  { background: $primary; }
     """
 
@@ -161,7 +161,7 @@ class JobListView(ScrollView, can_focus=False):
             return
         self._cached_theme = current
 
-        # $panel is fully opaque — use it as the compositing base for all blended colors.
+        # $popup is fully opaque — use it as the compositing base for all blended colors.
         panel = self.get_component_styles("job-list--running").background
 
         def composite_bg(name: str) -> Style:
@@ -187,12 +187,13 @@ class JobListView(ScrollView, can_focus=False):
         }
         self._bar_muted_style = composite_color("job-list--bar-muted")
 
-        white = Color(255, 255, 255)
+        # Hover lightens toward the theme text color; this darkens the hover in light themes.
+        blend_target = Color.parse(self.app.get_css_variables()["foreground"])
         self._hover_styles_by_state = {}
         for state, state_style in self._styles_by_state.items():
             if state_style.bgcolor is not None:
                 bg = Color.from_rich_color(state_style.bgcolor)
-                self._hover_styles_by_state[state] = Style(bgcolor=bg.blend(white, 0.1).rich_color)
+                self._hover_styles_by_state[state] = Style(bgcolor=bg.blend(blend_target, 0.1).rich_color)
             else:
                 self._hover_styles_by_state[state] = state_style
 
@@ -463,7 +464,7 @@ class JobsDialog(PopupWidget, can_focus=True):
         width: 100%;
         height: 1;
         border: none;
-        background: $panel-lighten-1;
+        background: $popup-lighten-1;
         color: $text-muted;
     }
     """

@@ -66,8 +66,9 @@ The second runs the `wall_clock` tests serially with `-n 0`.
 The third runs the `real_server` tests serially with `-n 0`, because they start Docker containers; `--no-integration-tests` skips it.
 New elapsed-time assertions must carry the marker.
 
-CI runs `uv run qa` in parallel and `uv run install_check` on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14.
-Each CI job is stopped after 15 minutes.
+CI runs two jobs, each on Ubuntu 24.04 and 26.04 with Python 3.12, 3.13 and 3.14.
+The job `qa` runs `uv run qa --no-real-server-tests`, with the tests in parallel, and is stopped after 15 minutes.
+The job `real-servers` runs `uv run qa --only-real-server-tests` and `uv run install_check`, and is stopped after 10 minutes.
 
 ### Quality Assurance (lint, type check, tests)
 
@@ -109,6 +110,7 @@ Key documents in `docs/` — read every one whose topic overlaps with your task:
 | `docs/scheduler.md` | Async task scheduler framework — read before touching `scheduler/` or long-running operations |
 | `docs/directory_browser.md` | Directory browser widget design — read before touching `widgets/directory_browser.py` |
 | `docs/terminal.md` | Terminal sub-package architecture — read before touching `terminal/` |
+| `docs/terminal_measurements.md` | Terminal measurement tools (`measure_terminal`, `profile_summary`) — read before measuring terminal performance or touching `tools/measure_terminal.py`, `tools/profile_summary.py` or `tools/_terminal_workloads.py` |
 | `docs/remote-uri-scheme.md` | `remote://` URI scheme design — read before touching `vfs/` or remote connection handling |
 | `docs/keymap.md` | Keymap system architecture — read before touching `nova_widgets/keymap/`, `nova_navigator/keymap/`, or key-handling code |
 | `docs/user_menu.md` | User menu (F2) config and behaviour — read before touching `usermenu/` |
@@ -117,6 +119,7 @@ Key documents in `docs/` — read every one whose topic overlaps with your task:
 | `docs/symlinks.md` | Symbolic links in the VFS and in copy/move — read before touching `Filesystem.readlink/symlink/real_path`, link handling in `filemanager/tasks.py`, or `terminal/vfs_shell/commands/{rm,cp}.py` |
 | `docs/testing.md` | Real-server tests in `tests/real_servers/` (Docker, `real_server` marker, the `qa` passes) — read before touching `tests/real_servers/` or the test runner |
 | `docs/azure_verification.md` | Manual checklist against a real Azure storage account — read before touching `vfs/filesystems/azure.py` or `remotes/azure.py` |
+| `docs/themes.md` | Theme format, loader API and CSS variables — read before touching `nova_widgets/theme/` (loader and shipped themes) or any theme consumer |
 
 ---
 

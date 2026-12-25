@@ -15,6 +15,7 @@ from textual.widgets import Footer, Label, Rule, Static
 from nova_widgets import Button, Checkbox, Input, Select
 from nova_widgets.menu import MenuBar
 from nova_widgets.menu import constructor as mc
+from nova_widgets.theme import variable_defaults
 
 _SELECT_OPTIONS: list[tuple[str, str]] = [
     ("Alpha", "alpha"),
@@ -26,6 +27,10 @@ _SELECT_OPTIONS: list[tuple[str, str]] = [
 
 class WidgetTesterApp(App[None]):
     """Developer tool: all standard UI widgets rendered with the app stylesheet."""
+
+    def get_theme_variable_defaults(self) -> dict[str, str]:
+        """Return the Nova CSS variable defaults so the widgets' CSS parses under any Textual theme."""
+        return variable_defaults()
 
     TITLE = "Nova Navigator — Widget Tester"
     BINDINGS: ClassVar = [("q", "quit", "Quit")]

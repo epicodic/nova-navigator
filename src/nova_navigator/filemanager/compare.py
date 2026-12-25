@@ -12,10 +12,10 @@ class CompareMode(Enum):
     BY_MODIFICATION_TIME = "mtime"
 
 
-# TODO: make these colors configurable by using styles
-LEFT_ONLY_COLOR = "yellow"
-RIGHT_ONLY_COLOR = "cyan"
-DIFFERENT_COLOR = "red"
+# Component class names; the directory browser resolves them against the active theme.
+LEFT_ONLY_CLASS = "highlight-left-only"
+RIGHT_ONLY_CLASS = "highlight-right-only"
+DIFFERENT_CLASS = "highlight-different"
 
 
 def compare_directories(
@@ -23,7 +23,7 @@ def compare_directories(
     right_items: list[VPath],
     mode: CompareMode | None,
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """Compare two directory listings and return per-filename color dicts.
+    """Compare two directory listings and return per-filename highlight class dicts.
 
     Directories are compared by name only.
     Files are compared by name, and optionally by size or modification time.
@@ -36,8 +36,8 @@ def compare_directories(
         mode: Comparison criterion for files, or None for name-presence only.
 
     Returns:
-        ``(left_colors, right_colors)`` — each maps filename to a Rich color
-        string.  Files with no special state are omitted.
+        ``(left_classes, right_classes)`` — each maps filename to a component
+        class name.  Files with no special state are omitted.
     """
     left_by_name: dict[str, VPath] = {p.name: p for p in left_items}
     right_by_name: dict[str, VPath] = {p.name: p for p in right_items}
@@ -51,12 +51,12 @@ def compare_directories(
         right_item = right_by_name.get(name)
 
         if left_item is None:
-            right_colors[name] = RIGHT_ONLY_COLOR
+            right_colors[name] = RIGHT_ONLY_CLASS
         elif right_item is None:
-            left_colors[name] = LEFT_ONLY_COLOR
+            left_colors[name] = LEFT_ONLY_CLASS
         elif mode is not None and not left_item.stat.is_directory and _files_differ(left_item, right_item, mode):
-            left_colors[name] = DIFFERENT_COLOR
-            right_colors[name] = DIFFERENT_COLOR
+            left_colors[name] = DIFFERENT_CLASS
+            right_colors[name] = DIFFERENT_CLASS
 
     return left_colors, right_colors
 

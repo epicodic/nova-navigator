@@ -9,7 +9,7 @@ from textual.containers import Vertical
 from textual.screen import ModalScreen
 from textual.widget import Widget
 
-from nova_widgets import ButtonBox, Response
+from nova_widgets import Button, ButtonBox, Response
 
 from ..format_utils import format_size
 from ..scheduler import ResponseRequest
@@ -34,11 +34,20 @@ class ResponseDialog(ModalScreen[Response]):
         align: center middle;
 
         #dialog_box {
-            border: round $accent;
-            background: darkred;
+            border: round $response-frame;
+            border-title-color: $response-title;
+            background: $response-background;
+            color: $on-response-background;
             width: 50%;
             height: auto;
             padding: 1 1 0 1;
+        }
+
+        #dialog_box.-destructive {
+            border: round $destructive-response-frame;
+            border-title-color: $destructive-response-title;
+            background: $destructive-response-box;
+            color: $on-destructive-response-box;
         }
 
         #button_box {
@@ -75,7 +84,7 @@ class ResponseDialog(ModalScreen[Response]):
             text = expected_response.tr
             _logger.warning(text)
             variant = "success" if expected_response.is_accepted else "error"
-            btn = widgets.Button(text, id=expected_response.name, variant=variant, flat=True)
+            btn = Button(text, id=expected_response.name, variant=variant)
             if expected_response.is_to_all:
                 to_all_buttons.append(btn)
             else:
@@ -91,6 +100,7 @@ class ResponseDialog(ModalScreen[Response]):
             *self._details_content(),
             ButtonBox(rows, id="button_box"),
             id="dialog_box",
+            classes="-destructive" if self._request.destructive else None,
         )
         dialog_box.border_title = self._request.title
         yield dialog_box
@@ -123,9 +133,13 @@ class OverwriteResponseDialog(ResponseDialog):
         + """
     OverwriteResponseDialog {
         #file_info {
-            color: $text;
+            color: $on-response-background;
             padding: 0 1;
             margin: 1 0;
+        }
+
+        #dialog_box.-destructive #file_info {
+            color: $on-destructive-response-box;
         }
     }
     """

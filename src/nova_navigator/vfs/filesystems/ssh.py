@@ -223,6 +223,14 @@ _ATTR_FLAG_ACMODTIME = 0x8
 _ATTR_FLAG_EXTENDED = 0x80000000
 
 
+class _RawChannel(Protocol):
+    def _send_eof(self) -> paramiko.Message | None: ...
+
+
+class _RawTransport(Protocol):
+    def _send_user_message(self, data: paramiko.Message) -> None: ...
+
+
 class _RawSftp(Protocol):
     """The request channel of ``paramiko.SFTPClient`` that the directory reader needs (it is not part of the paramiko stubs)."""
 
@@ -331,6 +339,23 @@ def _stream_errors() -> Iterator[None]:
         yield
     except (EOFError, paramiko.SSHException, paramiko.SFTPError) as exc:
         raise OSError(str(exc) or "SSH connection lost") from exc
+
+
+def _close_stdin(stdin: paramiko.channel.ChannelStdinFile) -> None:
+    """Close the input of an exec channel; its EOF is on the wire before the channel can be closed.
+
+    paramiko marks the EOF as sent before it sends it.  The server closes the channel as soon as the command ends, and
+    paramiko's transport thread then answers with its own close, which overtakes an EOF that is still waiting for a busy
+    transport.  OpenSSH drops the whole connection for an EOF of a closed channel.  That answer takes the channel's
+    lock, so holding the lock while the EOF is sent keeps the order.
+    """
+    channel = stdin.channel
+    sender = cast("_RawChannel", channel)
+    with channel.lock:
+        message = sender._send_eof()
+        if message is not None:
+            cast("_RawTransport", channel.transport)._send_user_message(message)
+    stdin.close()
 
 
 class _SendFailedError(OSError):
@@ -1354,9 +1379,8 @@ class SSHFilesystem(Filesystem):
         _logger.debug("Running SSH stat command: %s", command)
         try:
             stdin, stdout, stderr = self._ssh_client.exec_command(command)
-            # Send the EOF now.  Left to the garbage collector, it can follow the close of the channel when other
-            # threads keep the transport busy, and the server then drops the whole connection.
-            stdin.close()
+            # Send the EOF now: left to the garbage collector, it can follow the close of the channel.
+            _close_stdin(stdin)
         except paramiko.SSHException as exc:
             transport = self._ssh_client.get_transport()
             if transport is not None and transport.is_active():
@@ -1565,7 +1589,7 @@ class SSHFilesystem(Filesystem):
             stdin, stdout, _ = self._ssh_client.exec_command(f"sh -c {shlex.quote(script)} 2>&1")
         except paramiko.SSHException as exc:
             raise OSError(str(exc)) from exc
-        stdin.close()
+        _close_stdin(stdin)
         channel = stdout.channel
         tail = TailBuffer(OUTPUT_TAIL_LIMIT)
         try:

@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import pytest_asyncio
@@ -37,6 +37,7 @@ from textual.pilot import Pilot
 
 from nova_navigator.config import loader
 from nova_navigator.nova_navigator import MainScreen, NovaNavigator
+from nova_navigator.scheduler import Job
 from nova_navigator.vfs import VPath
 from nova_navigator.vfs.filesystems import LocalFilesystem
 from nova_widgets import Response
@@ -163,6 +164,28 @@ async def poll_until(
         await pilot.pause(delay=interval)
         if predicate():
             return
+
+
+async def press_and_wait_for_job(pilot: Pilot[None], key: str, *, max_wait: float = 30.0) -> Job:
+    """Press *key* and return the job it starts, once that job has finished.
+
+    Use this before reading a destination that is being replaced: until the job ends, the old file may be moved
+    aside and the new one missing or partly written.
+    """
+    app = pilot.app
+    assert isinstance(app, NovaNavigator)
+    start_job = app.start_job
+    finished: list[Job] = []
+
+    async def record_start_job(job: Job) -> None:
+        await start_job(job)
+        finished.append(job)
+
+    with patch.object(app, "start_job", record_start_job):
+        await pilot.press(key)
+        await poll_until(pilot, lambda: bool(finished), max_wait=max_wait)
+    assert finished, f"no job started by {key!r} finished within {max_wait} seconds"
+    return finished[0]
 
 
 # ---------------------------------------------------------------------------

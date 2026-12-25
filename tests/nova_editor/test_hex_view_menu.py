@@ -127,7 +127,7 @@ async def test_arrow_keys_skip_the_disabled_items(tmp_path: Path) -> None:
         await pilot.press("down")
         assert highlighted_text(menu) == "Hex Mode"
         await pilot.press("down")
-        assert highlighted_text(menu) == "Hex Mode"
+        assert highlighted_text(menu) == "Theme…"  # Theme… follows Hex Mode, the last item before it was added
         await pilot.press("up")
         assert highlighted_text(menu) == "Hex Mode"
 

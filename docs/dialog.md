@@ -124,6 +124,21 @@ async def _on_key(self, event: events.Key) -> None:
 
 Do **not** call `prevent_default()` if you only handle a subset of keys and want `Dialog._on_key` to run for the rest.
 
+## Destructive Dialogs
+
+A dialog that can lose data is marked destructive and gets the theme's destructive style (see `docs/themes.md`, "Destructive dialog keys").
+`Dialog.DESTRUCTIVE` is a class attribute, `False` by default.
+When it is `True`, `Dialog.compose()` adds the class `-destructive` to `#dialog_box`, and the CSS draws the box and its buttons with the `$destructive-*` variables.
+`DeleteFilesDialog` sets it.
+
+The response dialog is chosen per request, because one dialog class serves safe and dangerous prompts.
+`ResponseRequest.destructive` is `False` by default, and `TaskContext.request_response(..., destructive=True)` sets it.
+`ResponseDialog` then adds `-destructive` to its box.
+Six callers pass it: the copy overwrite prompt (also for replacing a link), the two move overwrite prompts and the non-empty directory delete in `filemanager/tasks.py`, and the two local-copy prompts ("both changed" and "source changed") in `local_copies/tasks.py`.
+
+A theme opts out by leaving the eight keys unset: every destructive variable then equals the variable the dialog drew before, so the marked dialog looks as an unmarked one.
+`MessageBox` and the error box have no marker and are not affected.
+
 ## Registering a New Dialog
 
 Every new dialog class must be registered in `src/tools/dialog_tester.py` with a `DialogEntry`.

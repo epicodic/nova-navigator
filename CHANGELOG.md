@@ -34,6 +34,13 @@
 - Icons from a Nerd Font when one is installed; Unicode icons otherwise.
 - A menu bar; arrow keys, Enter and Esc work once a menu is open.
 - F1 opens help.
+- Ten colour themes, chosen with `Theme…` or in the settings dialog, with a live preview.
+  They cover the panels, dialogs, file type colours, the embedded terminal and the editor's syntax highlighting.
+  Own themes are TOML files in `~/.config/nova-navigator/themes/`.
+  `ned` has the shipped themes and saves its choice separately.
+  `nn --check-themes` reports low-contrast colour pairs.
+- Prompts that can overwrite or delete data are drawn in a warning style in all shipped themes.
+- A lot of output in the embedded terminal is processed in small slices, so the application keeps reacting to keys.
 - F3 views a file read-only.
 - The right panel's folder and sort order are restored when the application starts again.
 - Azure Blob Storage, installed with the optional `azure` extra.
@@ -90,6 +97,9 @@
   In bash, an Alt+P or Alt+N search drops a line recalled from the history.
 - A bash completion question (`Display all ... possibilities?`) or `--More--` list is closed by a change of the panel's folder or by a command.
 - A pending zsh vi search or named command (`/`, `?`, `:`, Alt+x) is cancelled by a change of the panel's folder.
+- A line that you enter while a command is still running, and that starts a program such as `cat` or `ssh`, is not noticed as running: after the first command ends, changing the panel's folder or running a command types into that program.
+- In an SSH terminal, the same can happen when you press Enter just after a command ended and before its new prompt has arrived from the server.
+- In a local terminal, a folder change or command can also type into a running program if the shell prints a prompt report at the very instant you press a key, or if a very large amount of output is still arriving at that moment.
 - A line that the shell puts back at the prompt by itself (zsh `hist_verify`, `push-line`, `print -z`) is kept, but Enter on a file panel treats the command line as empty.
 - With zsh `hist_verify`, a user menu or other command that contains `!` is put back at the prompt instead of run.
 - In bash with line editing turned off (`set +o emacs` and no vi mode), and in bash older than 5, the shell follows the panels only on an empty command line, as plain shells do.

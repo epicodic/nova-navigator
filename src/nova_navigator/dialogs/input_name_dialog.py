@@ -29,7 +29,7 @@ class InputNameDialog(Dialog):
 
     def compose_content(self) -> ComposeResult:
         yield Label(self._prompt, id="prompt")
-        yield Input(value=self._initial_value, id="name_input")
+        yield Input(value=self._initial_value, id="name_input", classes="dialog-field")
 
     def on_mount(self) -> None:
         self.query_one("#name_input", Input).focus()

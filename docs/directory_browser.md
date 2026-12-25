@@ -192,10 +192,20 @@ It is gated by `old_row != new_row` internally to avoid needless refreshes.
 
 `_highlight_style` applies two independent layers per row:
 
-1. Per-filename foreground/background from `conf_.filetypes.get_colors_for_filename()`.
+1. Per-filename foreground/background from `_resolve_filetype_color()`, which resolves the section's `color` and `background_color` from theme names.
 2. Component class styles for file type and selection state.
 
+The file-type color is resolved from theme names by `FileTypeColorResolver` and is the lowest layer; component classes and `_item_colors` override it.
+
 On cursor rows, `render_line` captures `style.bgcolor` before applying item styles and then restores it as a `force_bgcolor` override so the cursor background is never overridden by file-type colors.
+
+The text colour of the cursor row is a switch, the module constant `CURSOR_ROW_KEEPS_ITEM_COLOUR` in `directory_browser.py`.
+`False` (the default) draws the cursor row in the one colour `$on-cursor` (`$on-cursor-blurred` when the pane is not focused), whatever the file type, unless the name has a compare highlight (`_item_colors`).
+`True` keeps the file-type colour on the cursor row, as the application did before themes existed.
+The default stays `False` until the owner decides; changing it is a one-line edit.
+Nova dark differs from `732fa39` in the text of the cursor row, which is `#F5EBDD` where `732fa39` drew `#FFFFFF` (Textual passed the `auto 87%` colour to Rich without its alpha).
+The footer also offers `F1 Help` and `F3 View` (at 120 columns `Ctrl+B Bookmarks` no longer fits), and the gear menu has a `Help` row.
+`tests/nova_navigator/test_cursor_row_switch.py` covers both values of the switch.
 
 ## Messages
 

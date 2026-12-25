@@ -1,0 +1,114 @@
+dark = true
+
+[ui]
+primary = "#F79F52"
+secondary = "#0057AE"
+accent = "#F0D5C2"
+warning = "#B08000"
+error = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors), = dialog-error-frame
+success = "#006E28"
+foreground = "#FFE8DF"
+background = "#262423"
+surface = "#1E1D1D"
+panel = "#393532"
+cursor = "#F79F52"
+on-fill = "#000000"
+selected = "#F79F52"
+on-cursor = "#262423"
+dialog = "#262423"
+menubar = "#262423"
+focus-ring = "#F0D5C2"
+dialog-primary = "#F0D5C2"  # DecorationFocus: the focus edge of a dialog control, the colour of the focus fill of the other fields (no ring is drawn)
+cursor-blurred = "#5E3900"
+on-menubar = "#FFE8DF"
+menu = "#262423"
+on-menu = "#FFE8DF"
+menu-shortcut = "#FFE8DF"
+menu-disabled = "#898887"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#393532"  # Button BackgroundNormal (OxygenDark.colors), the flat value of the gradient
+on-dialog-button = "#FFEAE1"  # ButtonText (OxygenDark.colors [Colors:Button] ForegroundNormal)
+dialog-button-edge = "#393532"  # edge = fill (Nova dark template, flat), DEC-99 R1: the slab is Button BackgroundNormal; the calcShadowColor edge (RES1) is not drawn by the original
+dialog-button-ring = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors): the focus glow as the focused fill (not #FFD9BE, DEC-76 Q9)
+focus-fill-alpha = 25  # Nova template: Oxygen has no focus fill in the original (ACT18 design T1)
+on-dialog-button-ring = "#262423"  # [Colors:Selection] ForegroundNormal (OxygenDark.colors)
+error-box = "#262423"  # Oxygen shows a Window with a red icon: [Colors:Window] BackgroundNormal (T7)
+on-error-box = "#FFE8DF"  # [Colors:Window] ForegroundNormal
+dialog-error-frame = "#BF0303"  # [Colors:Window] ForegroundNegative
+response-background = "#262423"  # [Colors:Window]: the confirm box is the same Window surface (T7)
+collapsible = "#262423"  # [Colors:Window] BackgroundNormal (T5)
+on-collapsible = "#FFEAE1"  # design §3.7: ButtonText colour on #262423 (T5)
+popup = "#1E1D1D"  # [Colors:View] BackgroundNormal (T8)
+on-popup = "#FFE6DE"  # [Colors:View] ForegroundNormal
+popup-border = "#141312"  # the popup frame: Oxygen dark draws a popup in the shadow edge colour calcShadowColor (design §3.6, §3.7, F1); not a button edge, the button edges are flat since DEC-99 R1
+popup-title = "#F0D5C2"  # the dialog title colour of the theme (accent, View DecorationFocus; R2)
+response-frame = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors): the confirm box frame (T7)
+destructive-box = "#BF0303"  # [Colors:Window] ForegroundNegative (OxygenDark.colors)
+on-destructive-box = "#FFE8DF"  # [Colors:Window] ForegroundNormal (OxygenDark.colors)
+destructive-frame = "#FFE8DF"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-title = "#FFE8DF"  # [Colors:Window] ForegroundNormal: frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#393532"  # [Colors:Button] BackgroundNormal (OxygenDark.colors): the dialog button
+on-destructive-button = "#FFEAE1"  # [Colors:Button] ForegroundNormal (OxygenDark.colors)
+destructive-button-focus = "#F0D5C2"  # View DecorationFocus (OxygenDark.colors): the focused button fill
+on-destructive-button-focus = "#262423"  # [Colors:Selection] ForegroundNormal (OxygenDark.colors)
+
+[filetype]
+default = "#FFE6DE"
+video = "#FF80E0"
+image = "#3AA7DD"
+python = "#80FF80"
+archive = "#FFDD00"
+pdf = "#F79F52"
+deb = "#F79F52"
+audio = "#58ACFF"
+cpp = "#6ED6FF"
+text = "#FFF2E4"
+model = "#DACEC3"
+executable = "#80FF80"
+broken-symlink = "#ED1515"
+
+[terminal]
+foreground = "#FCFCFC"
+background = "#232627"
+black = "#232627"
+red = "#ED1515"
+green = "#11D116"
+yellow = "#F67400"
+blue = "#1D99F3"
+magenta = "#9B59B6"
+cyan = "#1ABC9C"
+white = "#FCFCFC"
+bright-black = "#7F8C8D"
+bright-red = "#C0392B"
+bright-green = "#1CDC9A"
+bright-yellow = "#FDBC4B"
+bright-blue = "#3DAEE9"
+bright-magenta = "#8E44AD"
+bright-cyan = "#16A085"
+bright-white = "#FFFFFF"
+
+[syntax]
+foreground = "#FFE6DE"
+background = "#1E1D1D"
+gutter-foreground = "#898887"
+cursor-foreground = "#1E1D1D"
+cursor-background = "#FFE6DE"
+cursor-line-background = "#211F1E"
+selection-background = "#0057AE"
+bracket-match-background = "#323130"
+comment = "#898887"
+string = "#80FF80"
+keyword = "#F79F52"
+keyword-flow = "#F79F52"
+number = "#FFDD00"
+constant = "#FFDD00"
+function = "#58ACFF"
+class = "#FF80E0"
+type = "#6ED6FF"
+builtin-type = "#6ED6FF"
+tag = "#F79F52"
+property = "#58ACFF"
+operator = "#FFE6DE"
+link = "#58ACFF"
+heading = "#F79F52"
+marker = "#898887"

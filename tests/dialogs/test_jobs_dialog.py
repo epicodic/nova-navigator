@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from textual.app import App, ComposeResult
+from textual.color import Color
 
 from nova_navigator.dialogs.jobs_dialog import JobListView, JobsDialog, _generate_progress_bar_segments
 from nova_navigator.scheduler import Job
@@ -385,3 +386,23 @@ def test_bar_segments_total_width() -> None:
         ratio = steps / 16
         fill, muted = _generate_progress_bar_segments(ratio, 8)
         assert len(fill) + len(muted) == 8, f"width mismatch at step {steps}/16"
+
+
+@pytest.mark.asyncio
+async def test_hover_blend_follows_the_theme_foreground() -> None:
+    view = JobListView()
+    app = _ListViewApp(view)
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        hovers: dict[str, object] = {}
+        for theme in ("textual-light", "textual-dark"):
+            app.theme = theme
+            await pilot.pause()
+            view._resolve_theme_styles()
+            foreground = Color.parse(app.get_css_variables()["foreground"])
+            running_bg = Color.from_rich_color(view._styles_by_state[Job.State.RUNNING].bgcolor)
+            expected = running_bg.blend(foreground, 0.1).rich_color
+            hover = view._hover_styles_by_state[Job.State.RUNNING].bgcolor
+            assert hover == expected
+            hovers[theme] = hover
+        assert hovers["textual-light"] != hovers["textual-dark"]

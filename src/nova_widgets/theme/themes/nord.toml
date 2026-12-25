@@ -1,0 +1,121 @@
+dark = true
+
+[ui]
+primary = "#88C0D0"
+secondary = "#88C0D0"
+accent = "#8FBCBB"
+warning = "#EBCB8B"
+error = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194), = error-box
+success = "#A3BE8C"
+foreground = "#D8DEE9"
+background = "#2E3440"
+surface = "#2E3440"
+panel = "#3B4252"
+border-blurred = "#3B4252"
+border-focused = "#88C0D0"
+cursor = "#88C0D0"
+selected = "#4C566A"
+on-cursor = "#2E3440"
+cursor-blurred = "#434C5E"
+menu = "#3B4252"
+on-menu = "#D8DEE9"
+menu-frame = "#3B4252"
+menu-highlight = "#88C0D0"
+on-menu-highlight = "#2E3440"
+on-fill = "#2E3440"
+menubar-active = "#88C0D0"
+on-menubar-active = "#2E3440"
+input = "#3B4252"
+on-input = "#D8DEE9"
+pane-focus-tint = 0  # original draws no tint (DEC-58, DEC-68.3)
+dialog-button = "#434C5E"  # button.secondaryBackground (nord-color-theme.json:20): OK and Cancel alike (N1)
+on-dialog-button = "#D8DEE9"  # button.secondaryForeground (nord-color-theme.json:21)
+dialog-button-edge = "#434C5E"  # no button.border in the port: the edge is the fill
+dialog-button-ring = "#88C0D0"  # button.background (nord-color-theme.json:17-19, alpha stripped): the focused button fill
+dialog-border = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214)
+dialog-title = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214)
+dialog-field-edge = "#3B4252"  # edge = fill: input.border equals input.background (nord-color-theme.json:144)
+focus-ring = "#88C0D0"  # list.focusBackground (nord-color-theme.json:165): the focus colour of a field
+focus-fill-alpha = 60  # list.focusBackground #88C0D099 (0x99 = 60 %)
+on-dialog-button-ring = "#2E3440"  # button.foreground (nord-color-theme.json:18)
+collapsible = "#2E3440"  # editorWidget.background (T5)
+on-collapsible = "#D8DEE9"  # foreground (nord-color-theme.json:7; T5)
+error-box = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194)
+on-error-box = "#2E3440"  # notification.errorForeground (nord-color-theme.json:195)
+dialog-error-frame = "#BF616A"  # notification.errorBackground: frame = fill (S4)
+response-background = "#BF616A"  # notification.errorBackground (T7)
+popup = "#3B4252"  # dropdown.background (nord-color-theme.json:42)
+on-popup = "#D8DEE9"  # dropdown.foreground (nord-color-theme.json:44)
+popup-border = "#3B4252"  # dropdown.border (nord-color-theme.json:43)
+popup-title = "#88C0D0"  # panelTitle.activeForeground (nord-color-theme.json:214): the dialog title colour (R2)
+response-frame = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194): frame = fill (S4, T7)
+dialog-tab-inactive-alpha = 40  # tab.inactiveForeground #D8DEE966 (nord-color-theme.json:267; 0x66 = 40 %)
+destructive-box = "#BF616A"  # notification.errorBackground (nord-color-theme.json:194)
+on-destructive-box = "#2E3440"  # notification.errorForeground (nord-color-theme.json:195)
+destructive-frame = "#BF616A"  # notification.errorBackground: frame = fill, as the error box (S4)
+destructive-title = "#2E3440"  # notification.errorForeground (nord-color-theme.json:195): frame and title are the text colour on the red fill (DEC-107 Q3)
+destructive-button = "#434C5E"  # button.secondaryBackground (nord-color-theme.json:20): the dialog button
+on-destructive-button = "#D8DEE9"  # button.secondaryForeground (nord-color-theme.json:21)
+destructive-button-focus = "#88C0D0"  # button.background (nord-color-theme.json:17-19, alpha stripped): the focused button fill
+on-destructive-button-focus = "#2E3440"  # button.foreground (nord-color-theme.json:18)
+
+[filetype]
+default = "#D8DEE9"
+video = "#8FBCBB"
+image = "#8FBCBB"
+python = "#A3BE8C"
+archive = "#EBCB8B"
+pdf = "#EBCB8B"
+deb = "#EBCB8B"
+audio = "#8FBCBB"
+cpp = "#88C0D0"
+text = "#D8DEE9"
+model = "#88C0D0"
+executable = "#A3BE8C"
+broken-symlink = "#BF616A"
+
+[terminal]
+foreground = "#D8DEE9"
+background = "#2E3440"
+black = "#3B4252"
+red = "#BF616A"
+green = "#A3BE8C"
+yellow = "#EBCB8B"
+blue = "#81A1C1"
+magenta = "#B48EAD"
+cyan = "#88C0D0"
+white = "#E5E9F0"
+bright-black = "#4C566A"
+bright-red = "#BF616A"
+bright-green = "#A3BE8C"
+bright-yellow = "#EBCB8B"
+bright-blue = "#81A1C1"
+bright-magenta = "#B48EAD"
+bright-cyan = "#8FBCBB"
+bright-white = "#ECEFF4"
+
+[syntax]
+foreground = "#D8DEE9"
+background = "#2E3440"
+gutter-foreground = "#8FBCBB"
+cursor-foreground = "#2E3440"
+cursor-background = "#D8DEE9"
+cursor-line-background = "#3B4252"
+selection-background = "#434C5E"
+bracket-match-background = "#4C566A"
+comment = "#81A1C1"
+string = "#A3BE8C"
+keyword = "#88C0D0"
+keyword-flow = "#88C0D0"
+number = "#EBCB8B"
+constant = "#D8DEE9"
+function = "#88C0D0"
+class = "#8FBCBB"
+type = "#8FBCBB"
+builtin-type = "#8FBCBB"
+tag = "#88C0D0"
+property = "#8FBCBB"
+operator = "#D8DEE9"
+link = "#88C0D0"
+heading = "#88C0D0"
+marker = "#8FBCBB"

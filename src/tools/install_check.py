@@ -38,7 +38,7 @@ dist = metadata.distribution("nova-navigator")
 commands = {e.name for e in dist.entry_points if e.group == "console_scripts"}
 assert commands == {"nn", "ned"}, commands
 assert dist.version == sys.argv[1], dist.version
-for name in ("tools", "debugpy", "azure.identity", "azure.storage.blob"):
+for name in ("tools", "debugpy", "pyinstrument", "azure.identity", "azure.storage.blob"):
     assert not installed(name), name + " must not be installed"
 for name in ("nova_navigator.main", "nova_editor.app", "nova_widgets"):
     import_module(name)
@@ -48,6 +48,13 @@ package = Path(nova_navigator.__file__).parent
 assert package.is_relative_to(sys.prefix), package
 for data in ("_default/icons.csv", "_default/usermenu.toml", "nn.tcss"):
     assert (package / data).is_file(), data + " is missing"
+
+import nova_widgets
+widgets = Path(nova_widgets.__file__).parent
+assert (widgets / "theme" / "textual_widgets.tcss").is_file(), "textual_widgets.tcss is missing"
+from nova_widgets.theme import SHIPPED_ORDER, load_themes, shipped_themes_dir
+loaded = load_themes([shipped_themes_dir()]).themes
+assert set(SHIPPED_ORDER) <= set(loaded), "themes are missing: " + str(set(SHIPPED_ORDER) - set(loaded))
 
 from nova_navigator.vfs.filesystems import AzureFilesystem, MissingAzureExtraError
 try:

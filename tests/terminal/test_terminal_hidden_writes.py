@@ -39,6 +39,12 @@ _BASH_DUMP = """for m in emacs vi-insert vi-command; do bind -m $m -x '"\\C-x\\C
 _ZSH_DUMP = '_dump() { print -rn -- "$BUFFER" >"$HOME/buffer.part"; command mv "$HOME/buffer.part" "$HOME/buffer" }; zle -N _dump; for m in emacs viins vicmd; do bindkey -M $m "^X^P" _dump; done'
 
 
+def _prompt_drawn(terminal: Terminal) -> bool:
+    """True once the cursor waits behind a prompt: every prompt of these tests ends in "$ "."""
+    cursor = terminal._screen.cursor
+    return terminal._row_text(cursor.y)[: cursor.x].endswith("$ ")
+
+
 @contextlib.asynccontextmanager
 async def _editing_shell(home: Path, shell: str, mode: str, extra: str = "") -> AsyncIterator[Terminal]:
     vi = mode != "emacs"
@@ -48,7 +54,7 @@ async def _editing_shell(home: Path, shell: str, mode: str, extra: str = "") -> 
         prompt += f"\nset -o {'vi' if vi else 'emacs'}\n{_BASH_DUMP}\n{extra}"
     else:
         zsh_keys += f"\n{_ZSH_DUMP}\n{extra}"
-    async with _real_shell(home, shell, 20, prompt, zsh_keys=zsh_keys) as (terminal, _pilot):
+    async with _real_shell(home, shell, 20, prompt, zsh_keys=zsh_keys, drawn=_prompt_drawn) as (terminal, _pilot):
         yield terminal
 
 
@@ -58,17 +64,36 @@ async def _enter_mode(terminal: Terminal, mode: str) -> None:
 
 
 async def _buffer(terminal: Terminal, home: Path) -> str:
+    """The line editor's buffer.
+
+    The shell reads its input in order, so when the dump is there, everything written before has been
+    handled and every command it ran has finished: a check made after this needs no waiting time.
+    """
     dump = home / "buffer"
     dump.unlink(missing_ok=True)
-    await _send(terminal, _DUMP)
+    await terminal.send(_DUMP)
     await _wait_until(dump.exists, "the buffer dump")
     return dump.read_text()
 
 
+async def _leave_the_dump() -> None:
+    """Wait until the dump of ``_buffer`` has returned.
+
+    The file is there before the line editor is back. Keys that follow are queued meanwhile, but a
+    signal or a hidden write would meet the dump's ``mv`` and not the line editor.
+    """
+    await asyncio.sleep(0.3)
+
+
 async def _change_directory(terminal: Terminal, home: Path) -> None:
+    """``cd`` to "sub".
+
+    What was set aside is put back by the time this returns, but the shell may not have handled it yet:
+    follow with ``_buffer``, or sleep before a check that something did not happen.
+    """
     await asyncio.wait_for(terminal.set_terminal_directory(home / "sub"), timeout=10)
-    await asyncio.sleep(0.5)
-    assert terminal.cwd == home / "sub"
+    # A shell without line editing gets a plain cd that nothing awaits.
+    await _wait_until(lambda: terminal.cwd == home / "sub", "the cd")
 
 
 def _executed(home: Path) -> list[str]:
@@ -76,10 +101,10 @@ def _executed(home: Path) -> list[str]:
 
 
 async def _assert_line_survives(terminal: Terminal, home: Path, line: str) -> None:
-    assert _executed(home) == []
     assert await _buffer(terminal, home) == line
+    assert _executed(home) == []
     # The cursor is at the end of the restored line, in a mode that takes typed text.
-    await _send(terminal, "Z")
+    await terminal.send("Z")
     assert await _buffer(terminal, home) == line + "Z"
 
 
@@ -156,6 +181,7 @@ async def test_cd_runs_nothing_typed_after_zsh_has_reset_its_key_bindings(home: 
         await asyncio.sleep(0.3)
         await _send(terminal, "touch EXECUTED; echo ")
         await _change_directory(terminal, home)
+        await asyncio.sleep(0.5)
         assert _executed(home) == []
 
 
@@ -167,6 +193,7 @@ async def test_cd_runs_nothing_typed_while_a_key_is_pending(home: Path, shell: s
         # Anything appended to this line would belong to the echo, so the touch would run.
         await _send(terminal, "touch EXECUTED; echo ", pending)
         await _change_directory(terminal, home)
+        await asyncio.sleep(0.5)
         assert _executed(home) == []
 
 
@@ -180,7 +207,6 @@ async def test_run_command_runs_only_its_own_line(home: Path, shell: str, mode: 
             await _send(terminal, typed)
         await _enter_mode(terminal, mode)
         await asyncio.wait_for(terminal.run_command("touch RAN"), timeout=5)
-        await asyncio.sleep(0.5)
         assert (home / "RAN").exists()
         await _assert_line_survives(terminal, home, typed)
 
@@ -198,7 +224,6 @@ async def test_setup_line_sent_again_runs_nothing_typed(home: Path, shell: str, 
         terminal._draining = True
         terminal._on_nav_timeout()
         await _wait_until(lambda: not terminal._nav_busy, "the navigation to end")
-        await asyncio.sleep(0.5)
         assert terminal.cwd == home / "sub"
         await _assert_line_survives(terminal, home, "")
 
@@ -231,6 +256,7 @@ async def test_cd_runs_nothing_typed_with_an_own_zsh_main_keymap(home: Path, whe
             await asyncio.sleep(0.3)
         await _send(terminal, "touch EXECUTED; echo ")
         await _change_directory(terminal, home)
+        await asyncio.sleep(0.5)
         assert _executed(home) == []
         # The restored line is the typed one: running it now creates exactly that file.
         await _send(terminal, "\r")
@@ -246,6 +272,7 @@ _NO_EDITING = "set +o emacs"
 async def test_cd_on_an_empty_line_works_without_bash_line_editing(home: Path) -> None:
     async with _editing_shell(home, "bash", "emacs", _NO_EDITING) as terminal:
         await _change_directory(terminal, home)
+        await asyncio.sleep(0.5)
         await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
         await asyncio.sleep(0.5)
         assert terminal.cwd == home
@@ -328,8 +355,8 @@ async def test_a_command_that_switches_bash_line_editing_off_gets_no_restore_key
         await _wait_until(lambda: terminal._shell_edits, "line editing to be reported")
         await _send(terminal, "echo ")
         await _change_directory(terminal, home)
-        assert _executed(home) == []
         assert await _buffer(terminal, home) == "touch EXECUTEDecho "
+        assert _executed(home) == []
 
 
 # Lines that the shell puts at the prompt by itself, without a key press after that prompt.
@@ -353,9 +380,10 @@ async def _put_back(terminal: Terminal, case: str) -> None:
 
 async def _assert_put_back_lines_survive(terminal: Terminal, home: Path, case: str) -> None:
     _rc, _history, _keys, line, below = _PUT_BACK[case]
-    assert _executed(home) == []
     assert await _buffer(terminal, home) == line
+    assert _executed(home) == []
     # Discard the line: zsh puts the next entry of its buffer stack at the new prompt.
+    await _leave_the_dump()
     await _send(terminal, "\x03")
     assert await _buffer(terminal, home) == below
     assert _executed(home) == []
@@ -367,8 +395,12 @@ async def test_cd_keeps_a_line_that_zsh_put_back(home: Path, case: str) -> None:
     async with _editing_shell(home, "zsh", "emacs", _PUT_BACK[case][0]) as terminal:
         await _put_back(terminal, case)
         await _change_directory(terminal, home)
-        await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
+        # The next cd meets a line that was just restored, with no key pressed since: a buffer dump
+        # here would count as input. Nothing on the screen tells a restored line from the one before
+        # the cd, so the shell gets a fixed time.
         await asyncio.sleep(0.5)
+        assert terminal.has_input() is (case == "entry-and-typed")
+        await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
         await _assert_put_back_lines_survive(terminal, home, case)
 
 
@@ -378,7 +410,6 @@ async def test_run_command_keeps_a_line_that_zsh_put_back(home: Path, case: str)
     async with _editing_shell(home, "zsh", "emacs", _PUT_BACK[case][0]) as terminal:
         await _put_back(terminal, case)
         await asyncio.wait_for(terminal.run_command("touch RAN"), timeout=5)
-        await asyncio.sleep(0.5)
         assert (home / "RAN").exists()
         await _assert_put_back_lines_survive(terminal, home, case)
 
@@ -395,7 +426,6 @@ async def test_setup_line_sent_again_keeps_the_saved_lines(home: Path, case: str
         terminal._draining = True
         terminal._on_nav_timeout()
         await _wait_until(lambda: not terminal._nav_busy, "the navigation to end")
-        await asyncio.sleep(0.5)
         await _assert_put_back_lines_survive(terminal, home, case)
 
 
@@ -410,7 +440,6 @@ async def test_setup_line_sent_again_keeps_a_typed_line(home: Path, shell: str) 
         terminal._draining = True
         terminal._on_nav_timeout()
         await _wait_until(lambda: not terminal._nav_busy, "the navigation to end")
-        await asyncio.sleep(0.5)
         assert terminal.cwd == home / "sub"
         await _assert_line_survives(terminal, home, "touch EXECUTED")
 
@@ -459,6 +488,7 @@ async def test_a_navigation_leaves_an_empty_line_counting_as_empty(home: Path, s
         if typed:
             await _send(terminal, typed)
         await _change_directory(terminal, home)
+        await asyncio.sleep(0.5)
         assert terminal.has_input() is bool(typed)
         await asyncio.wait_for(terminal.run_command("true"), timeout=5)
         await asyncio.sleep(0.5)
@@ -488,7 +518,7 @@ async def test_cd_keeps_the_zsh_buffer_stack_with_unusual_options(home: Path, op
 async def test_cd_keeps_the_zsh_buffer_stack_when_read_and_print_are_overridden(home: Path, override: str) -> None:
     async with _editing_shell(home, "zsh", "emacs", override) as terminal:
         # The buffer dump of the helper uses print too, so it names the builtin from here on.
-        await asyncio.wait_for(terminal.run_command('_dump() { builtin print -rn -- "$BUFFER" >"$HOME/buffer" }'), timeout=5)
+        await asyncio.wait_for(terminal.run_command('_dump() { builtin print -rn -- "$BUFFER" >"$HOME/buffer.part"; command mv "$HOME/buffer.part" "$HOME/buffer" }'), timeout=5)
         await asyncio.sleep(0.3)
         await _send(terminal, "builtin print -z 'touch EXECUTED1'; builtin print -z 'touch EXECUTED2'\r")
         await _change_directory(terminal, home)
@@ -505,6 +535,7 @@ async def test_cd_waits_while_bash_shows_an_expanded_line_for_review(home: Path)
         assert _executed(home) == []
         assert terminal.cwd == home
         assert await _buffer(terminal, home) == "touch EXECUTED"
+        await _leave_the_dump()
         await _send(terminal, "\x03")
         await _wait_until(lambda: terminal.cwd == home / "sub", "the cd after the line was cancelled")
         assert _executed(home) == []
@@ -556,8 +587,10 @@ async def test_cd_cancels_a_pending_zsh_reader_and_keeps_the_line(home: Path, re
         if partial:
             await _send(terminal, partial)
         await _change_directory(terminal, home)
-        await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
+        # No key between the two cds, as in test_cd_keeps_a_line_that_zsh_put_back.
         await asyncio.sleep(0.5)
+        assert terminal.has_input()
+        await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
         assert terminal.cwd == home
         # The cd arrived on its own, not by way of the watchdog's second try.
         assert not terminal._hook_repaired
@@ -573,7 +606,6 @@ async def test_run_command_cancels_a_pending_zsh_reader(home: Path, reader: str)
         await _enter_mode(terminal, mode)
         await _send(terminal, key, "tou")
         await asyncio.wait_for(terminal.run_command("touch RAN"), timeout=5)
-        await asyncio.sleep(0.5)
         assert (home / "RAN").exists()
         await _assert_line_survives(terminal, home, "touch EXECUTED")
 
@@ -589,8 +621,9 @@ async def test_cd_on_zsh_with_hardly_any_history_gets_one_prompt_report(home: Pa
         before = len((home / "prompts").read_text())
         await _send(terminal, "touch EXECUTED")
         await _change_directory(terminal, home)
-        assert len((home / "prompts").read_text()) == before + 1
         await _assert_line_survives(terminal, home, "touch EXECUTED")
+        # Counted after the dump: every precmd function of every report has run by then.
+        assert len((home / "prompts").read_text()) == before + 1
 
 
 _NO_EDITING_REPORT = False  # the fourth field of a pre_cmd message

@@ -49,25 +49,36 @@ class Menu(Widget, Action, ActionCollection, can_focus=True):
         offset: 0 0;
         height: 0;
         width: 0;
-        background: $primary;
+        background: $menu;
+        color: $on-menu;
 
         .highlight {
-            background: $accent;
-            color: $text;
+            background: $menu-highlight;
+            color: $on-menu-highlight;
+        }
+
+        .highlight-frame {
+            color: $menu-highlight-frame;
+        }
+
+        .frame {
+            color: $menu-frame;
         }
 
         .disabled {
-            color: $text-disabled;
+            color: $menu-disabled;
         }
 
         .shortcut {
-            color: $text-muted;
+            color: $menu-shortcut;
         }
     }
     """
     COMPONENT_CLASSES: ClassVar[set[str]] = {
         "disabled",
+        "frame",
         "highlight",
+        "highlight-frame",
         "shortcut",
     }
     BINDINGS: ClassVar[list[BindingType]] = [
@@ -336,37 +347,42 @@ class Menu(Widget, Action, ActionCollection, can_focus=True):
         if y < 0 or y > len(self._actions) + 2:
             return Strip.blank(0)
 
-        style = self.rich_style
-
-        box_chars = BOX_CHARS[self._border_style]
+        base_style = self.rich_style
+        # Frame and separators: `$menu-frame` (the text colour when the theme gives none).
+        style = base_style + Style(color=self.get_component_rich_style("frame").color)
         if y == 0:
-            # top border
-            left, mid, right = box_chars[0]
-            line = left + mid * (self.size.width - 2) + right
-            return Strip([Segment(line, style)])
+            return self._frame_strip(0, style)
         if y == len(self._actions) + 1:
-            # bottom border
-            left, mid, right = box_chars[3]
-            line = left + mid * (self.size.width - 2) + right
-            return Strip([Segment(line, style)])
+            return self._frame_strip(3, style)
 
         index = y - 1
         action = self._actions[index]
         if action.is_separator:
-            left, mid, right = box_chars[2]
-            line = left + mid * (self.size.width - 2) + right
-            return Strip([Segment(line, style)])
+            return self._frame_strip(2, style)
+        return self._item_strip(index, action, base_style, style)
 
-        item_style = style
+    def _frame_strip(self, box: int, style: Style) -> Strip:
+        """Return a full-width border or separator line; ``box`` indexes the border characters of the border style."""
+        left, mid, right = BOX_CHARS[self._border_style][box]
+        return Strip([Segment(left + mid * (self.size.width - 2) + right, style)])
+
+    def _item_strip(self, index: int, action: Action, base_style: Style, style: Style) -> Strip:
+        """Return one menu row; the highlighted row takes the highlight fill and, when given, its own frame colour."""
+        item_style = base_style
+        side_style = style
         if not action.enabled:
             item_style += self.get_component_rich_style("disabled")
         elif self._highlighted is not None and self._highlighted == index:
             item_style += self.get_component_rich_style("highlight")
+            highlight_frame = self.get_component_rich_style("highlight-frame").color
+            if highlight_frame != style.color:
+                # A highlight frame colour: the side borders of the highlighted row take it on the highlight fill.
+                side_style = Style(color=highlight_frame, bgcolor=item_style.bgcolor)
 
-        left, mid, right = box_chars[1]
+        left, _, right = BOX_CHARS[self._border_style][1]
         segments: list[Segment] = []
         # left border
-        segments.append(Segment(left, style))
+        segments.append(Segment(left, side_style))
 
         fill_size = self._item_width - len(action.text)
         if action.shortcut:
@@ -400,7 +416,7 @@ class Menu(Widget, Action, ActionCollection, can_focus=True):
             segments.append(Segment("  ", item_style))
 
         # right border
-        segments.append(Segment(right, style))
+        segments.append(Segment(right, side_style))
 
         return Strip(segments)
 

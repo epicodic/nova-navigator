@@ -6,9 +6,9 @@ import dataclasses
 from pathlib import PurePosixPath
 
 from nova_navigator.filemanager.compare import (
-    DIFFERENT_COLOR,
-    LEFT_ONLY_COLOR,
-    RIGHT_ONLY_COLOR,
+    DIFFERENT_CLASS,
+    LEFT_ONLY_CLASS,
+    RIGHT_ONLY_CLASS,
     CompareMode,
     compare_directories,
     identical_file_names,
@@ -55,7 +55,7 @@ def test_file_only_in_left_gets_left_only_color() -> None:
 
     left_colors, right_colors = compare_directories(left_items, right_items, mode=None)
 
-    assert left_colors == {"alpha.txt": LEFT_ONLY_COLOR}
+    assert left_colors == {"alpha.txt": LEFT_ONLY_CLASS}
     assert right_colors == {}
 
 
@@ -67,7 +67,7 @@ def test_file_only_in_right_gets_right_only_color() -> None:
     left_colors, right_colors = compare_directories(left_items, right_items, mode=None)
 
     assert left_colors == {}
-    assert right_colors == {"beta.txt": RIGHT_ONLY_COLOR}
+    assert right_colors == {"beta.txt": RIGHT_ONLY_CLASS}
 
 
 def test_file_in_both_with_no_mode_gets_no_color() -> None:
@@ -97,8 +97,8 @@ def test_same_name_different_size_both_get_different_color() -> None:
 
     left_colors, right_colors = compare_directories(left_items, right_items, mode=CompareMode.BY_SIZE)
 
-    assert left_colors == {"data.bin": DIFFERENT_COLOR}
-    assert right_colors == {"data.bin": DIFFERENT_COLOR}
+    assert left_colors == {"data.bin": DIFFERENT_CLASS}
+    assert right_colors == {"data.bin": DIFFERENT_CLASS}
 
 
 def test_same_name_same_size_gets_no_color() -> None:
@@ -147,8 +147,8 @@ def test_same_name_different_mtime_both_get_different_color() -> None:
 
     left_colors, right_colors = compare_directories(left_items, right_items, mode=CompareMode.BY_MODIFICATION_TIME)
 
-    assert left_colors == {"log.txt": DIFFERENT_COLOR}
-    assert right_colors == {"log.txt": DIFFERENT_COLOR}
+    assert left_colors == {"log.txt": DIFFERENT_CLASS}
+    assert right_colors == {"log.txt": DIFFERENT_CLASS}
 
 
 def test_same_name_same_mtime_gets_no_color() -> None:
@@ -205,7 +205,7 @@ def test_directory_only_in_left_gets_left_only_color() -> None:
 
     left_colors, right_colors = compare_directories(left_items, right_items, mode=None)
 
-    assert left_colors == {"subdir": LEFT_ONLY_COLOR}
+    assert left_colors == {"subdir": LEFT_ONLY_CLASS}
     assert right_colors == {}
 
 
@@ -225,8 +225,8 @@ def test_mixed_listing_returns_correct_colors_for_all_entries() -> None:
 
     left_colors, right_colors = compare_directories(left_items, right_items, mode=CompareMode.BY_SIZE)
 
-    assert left_colors == {"common.txt": DIFFERENT_COLOR, "left_only.txt": LEFT_ONLY_COLOR}
-    assert right_colors == {"common.txt": DIFFERENT_COLOR, "right_only.txt": RIGHT_ONLY_COLOR}
+    assert left_colors == {"common.txt": DIFFERENT_CLASS, "left_only.txt": LEFT_ONLY_CLASS}
+    assert right_colors == {"common.txt": DIFFERENT_CLASS, "right_only.txt": RIGHT_ONLY_CLASS}
 
 
 # ---------------------------------------------------------------------------

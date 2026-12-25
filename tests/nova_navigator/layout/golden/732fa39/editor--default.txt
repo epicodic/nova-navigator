@@ -1,0 +1,69 @@
+# rows
+00| File  Edit  Search  View                                                         /tmp/nn-layout-sample/sample/hello.py
+01|▊▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▎
+02|▊ 1  def greet(name):                                                                                                  ▎
+03|▊ 2      return f"hello {name}"                                                                                        ▎
+04|▊ 3                                                                                                                    ▎
+05|▊ 4  print(greet("nova"))                                                                                              ▎
+06|▊ 5                                                                                                                    ▎
+07|▊                                                                                                                      ▎
+08|▊                                                                                                                      ▎
+09|▊                                                                                                                      ▎
+10|▊                                                                                                                      ▎
+11|▊                                                                                                                      ▎
+12|▊                                                                                                                      ▎
+13|▊                                                                                                                      ▎
+14|▊                                                                                                                      ▎
+15|▊                                                                                                                      ▎
+16|▊                                                                                                                      ▎
+17|▊                                                                                                                      ▎
+18|▊                                                                                                                      ▎
+19|▊                                                                                                                      ▎
+20|▊                                                                                                                      ▎
+21|▊                                                                                                                      ▎
+22|▊                                                                                                                      ▎
+23|▊                                                                                                                      ▎
+24|▊                                                                                                                      ▎
+25|▊                                                                                                                      ▎
+26|▊                                                                                                                      ▎
+27|▊                                                                                                                      ▎
+28|▊                                                                                                                      ▎
+29|▊                                                                                                                      ▎
+30|▊                                                                                                                      ▎
+31|▊                                                                                                                      ▎
+32|▊                                                                                                                      ▎
+33|▊                                                                                                                      ▎
+34|▊                                                                                                                      ▎
+35|▊                                                                                                                      ▎
+36|▊                                                                                                                      ▎
+37|▊▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▎
+38|hello.py  Ln 1  Col 1  Byte 0 (0%)  No wrap  5 lines  LF
+39| Ctrl+S  Save   Ctrl+Q  Quit   Ctrl+F  Find…   Ctrl+G  Go to…   F5  Reload   Ctrl+Shift+S  Save As…   F10  Wrap Mode
+# regions
+Button id=find_next classes=-style-default -textual-compact x=0 y=0 w=0 h=0
+Button id=find_previous classes=-style-default -textual-compact x=0 y=0 w=0 h=0
+Checkbox id=find_case classes=-on -textual-compact x=0 y=0 w=0 h=0
+Checkbox id=find_hex classes=-textual-compact x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=0 h=0
+Horizontal id=- classes=- x=0 y=0 w=81 h=1
+Horizontal id=- classes=- x=0 y=0 w=120 h=1
+Input id=- classes=-textual-compact x=0 y=0 w=0 h=0
+Input id=- classes=-textual-compact x=0 y=0 w=0 h=0
+MenuBar id=- classes=- x=0 y=0 w=120 h=1
+MenuBarItem id=- classes=- x=0 y=0 w=6 h=1
+Static id=find_label classes=- x=0 y=0 w=0 h=0
+Static id=find_status classes=- x=0 y=0 w=0 h=0
+Static id=goto_label classes=- x=0 y=0 w=0 h=0
+Static id=goto_message classes=- x=0 y=0 w=0 h=0
+MenuBarItem id=- classes=- x=6 y=0 w=6 h=1
+MenuBarItem id=- classes=- x=12 y=0 w=8 h=1
+MenuBarItem id=- classes=- x=20 y=0 w=6 h=1
+Horizontal id=- classes=- x=81 y=0 w=39 h=1
+Static id=path_label classes=- x=81 y=0 w=39 h=1
+TimedNovaTextArea id=editor classes=- x=0 y=1 w=120 h=37
+StatusLine id=status_line classes=- x=0 y=38 w=120 h=1
+HintBar id=- classes=- x=0 y=39 w=120 h=1
+# focused
+TimedNovaTextArea id=editor classes=- x=0 y=1 w=120 h=37

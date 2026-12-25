@@ -119,13 +119,28 @@ async def test_menu_view_hex_mode_switches_and_the_mark_mirrors(tmp_path: Path) 
     async with app.run_test(size=WIDE) as pilot:
         await pilot.pause()
         screen = screen_of(app)
-        assert await view_marks(pilot, screen) == {"Line Numbers": True, "Wrap Mode": False, "Hex Mode": False}
+        assert await view_marks(pilot, screen) == {
+            "Line Numbers": True,
+            "Wrap Mode": False,
+            "Hex Mode": False,
+            "Theme…": False,
+        }
         await choose_view_item(pilot, screen, "Hex Mode")
         await wait_until(pilot, lambda: screen.document.hex_mode and screen.focused is screen.document.hex_view)
-        assert await view_marks(pilot, screen) == {"Line Numbers": True, "Wrap Mode": False, "Hex Mode": True}
+        assert await view_marks(pilot, screen) == {
+            "Line Numbers": True,
+            "Wrap Mode": False,
+            "Hex Mode": True,
+            "Theme…": False,
+        }
         await choose_view_item(pilot, screen, "Hex Mode")
         await wait_until(pilot, lambda: not screen.document.hex_mode and screen.focused is screen.document.editor)
-        assert await view_marks(pilot, screen) == {"Line Numbers": True, "Wrap Mode": False, "Hex Mode": False}
+        assert await view_marks(pilot, screen) == {
+            "Line Numbers": True,
+            "Wrap Mode": False,
+            "Hex Mode": False,
+            "Theme…": False,
+        }
 
 
 @pytest.mark.asyncio

@@ -22,14 +22,21 @@ class MessageBox(Dialog):
     MessageBox {
         #dialog_box.-success {
             background: $success-darken-3;
+            border: round $dialog-frame-success;
+            border-title-color: $dialog-frame-success;
         }
 
         #dialog_box.-warning {
             background: $warning-darken-3;
+            border: round $dialog-frame-warning;
+            border-title-color: $dialog-frame-warning;
         }
 
         #dialog_box.-error {
-            background: $error-darken-3;
+            background: $error-box;
+            color: $on-error-box;
+            border: round $dialog-error-frame;
+            border-title-color: $error-box-title;
         }
     }
     """
