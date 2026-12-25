@@ -69,6 +69,7 @@ It manages the lifecycle of a shell process and provides byte-level I/O.
 | `detach_readers()` | Remove reader callbacks |
 | `post_after_output(loop, recv_queue, message)` | Queue *message* behind the output the shell has emitted so far (see [Reports older than user input](#reports-older-than-user-input)) |
 | `hidden_write_ready(line_editor, report_overdue)` | Whether hidden text may be written now (see [Readiness check](#readiness-check)) |
+| `shell_may_read_its_line()` | Whether input now can still only reach the shell's command line |
 | `teardown()` | Terminate the process and close all file descriptors |
 | `supports_precmd` | Property — True if this backend delivers precmd CWD notifications (always True) |
 
@@ -696,14 +697,17 @@ It is never written into a program the user started.
 A False answer is asked again later, so a backend may start a check in one call and answer it in a later one.
 The base answer only refuses while the last report says that a command runs.
 
-`LocalPtyBackend` also checks the PTY, in this order, which is the order in which a shell that takes a line changes these:
+`LocalPtyBackend` also checks the PTY and the shell, in this order:
 
-1. No input waits to be read by the foreground of the terminal (`FIONREAD` on the slave, which is opened for this check only, with `O_NOCTTY`).
+1. No input waits to be read on the terminal (`FIONREAD` on the slave, which is opened for this check only, with `O_NOCTTY`).
    The slave is polled first, which takes in what was written and is still on its way through the kernel.
    In canonical mode only complete lines count.
-2. With a line editor, the terminal is out of canonical mode.
-3. The foreground process group is the one of the shell that reported (`pid=`).
-4. The output still in the PTY is read, and no start report is in it.
+2. The shell that reported (`pid=`) sleeps, and does not run once during the next 2 ms (`/proc/<pid>/status`).
+   A shell that has just taken a line passes the other checks until it acts on it.
+   The call blocks the event loop for these 2 ms, only when all other checks pass.
+3. With a line editor, the terminal is out of canonical mode.
+4. The foreground process group is the shell's.
+5. The output still in the PTY is read, and no start report is in it.
 
 The terminal adds that no key is still in `send_queue`.
 
@@ -713,7 +717,8 @@ A waiting write is tried again after 10 ms, doubling to 200 ms; nothing is given
   When a command starts meanwhile, the next report starts it again.
   A report that arrives while a `cd` waits ends a command of the user, unless it reports the target.
 - A restore waits likewise.
-  Input typed meanwhile is held back and written after the restored text, while the shell is on its way to read its line (checked without condition 2).
+  Input typed meanwhile is held back and written after the restored text, while the shell is on its way to read its line.
+  `shell_may_read_its_line()` tells that; it makes the same checks without conditions 2 and 3.
   Ctrl+C, Ctrl+Z and Ctrl+\ are not held, and neither is input for a shell that has not been on its way for 100 ms; the line then stays set aside until the next prompt.
   Input is held for at most ten seconds.
 - `run_command()` waits for up to one second and then raises `TerminalBusyError`.

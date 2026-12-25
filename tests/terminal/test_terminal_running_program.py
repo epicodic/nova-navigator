@@ -284,12 +284,25 @@ async def test_hidden_write_ready_needs_an_empty_input_queue_and_leaks_nothing(h
         # A builtin loop keeps the shell in the foreground; the line after it is not read.
         backend.write(b": >busy; while :; do :; done\n")
         await _wait_until((home / "busy").exists, "the loop")
-        assert backend.hidden_write_ready(line_editor=False)
-        assert not backend.hidden_write_ready(line_editor=True)
+        assert backend.shell_may_read_its_line()
         # What was just written is still on its way to the shell's input; it counts all the same.
         for _ in range(20):
             backend.write(b"unread\n")
-            assert not backend.hidden_write_ready(line_editor=False)
+            assert not backend.shell_may_read_its_line()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("mode", "line_editor"), [("icanon", False), ("-icanon", True)], ids=["canonical", "raw"])
+async def test_hidden_write_ready_refuses_a_shell_that_still_runs(home: Path, mode: str, line_editor: bool) -> None:
+    # As a shell that has taken a line and not yet started what it says: nothing unread, in the foreground,
+    # the terminal still as it was and no report.
+    async with _local_backend() as (backend, _open_files):
+        await _wait_until(lambda: backend.hidden_write_ready(line_editor=False), "the shell to read")
+        backend.write(f"stty {mode}; : >busy; while :; do :; done\n".encode())
+        await _wait_until((home / "busy").exists, "the loop")
+        for _ in range(10):
+            assert not backend.hidden_write_ready(line_editor=line_editor)
+            await asyncio.sleep(0.01)
 
 
 @pytest.mark.asyncio
@@ -328,7 +341,10 @@ class _SwitchedBackend(FakePtyBackend):
         self.on_the_way = True
 
     def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
-        return self.ready or (not line_editor and self.on_the_way)
+        return self.ready
+
+    def shell_may_read_its_line(self) -> bool:
+        return self.ready or self.on_the_way
 
     def cds(self) -> list[bytes]:
         return [write for write in self.writes if write.startswith(b" cd ")]

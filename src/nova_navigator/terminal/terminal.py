@@ -1275,7 +1275,7 @@ class Terminal(ScrollView, can_focus=True):
                 self._write_restore()
                 return
             now = loop.time()
-            if self._backend.hidden_write_ready(line_editor=False):
+            if self._backend.shell_may_read_its_line():
                 off_the_way_since = None
             elif off_the_way_since is None:
                 off_the_way_since = now

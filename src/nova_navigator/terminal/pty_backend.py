@@ -49,6 +49,9 @@ _MAX_PENDING_READS = 64
 # Linux ioctl that names the slave of a PTY master; the termios module lacks it.
 _TIOCGPTN = 0x80045430
 
+# Seconds a shell must sleep without running to count as waiting for its input.
+_SETTLE_TIME = 0.002
+
 _HANGUP_GRACE = 3.0  # seconds a shell may take to end after its terminal is closed, exit hooks included
 _EXIT_POLL_INTERVAL = 0.02  # seconds between checks whether such a shell has ended
 
@@ -145,6 +148,13 @@ class PtyBackend(ABC):
             report_overdue: A hidden line brought no report: do not rely on one having arrived.
         """
         return report_overdue or not self._command_running
+
+    def shell_may_read_its_line(self) -> bool:
+        """True while nothing shows that input now would go anywhere but to the shell's command line.
+
+        Weaker than ``hidden_write_ready``: the shell may still be drawing its prompt.
+        """
+        return not self._command_running
 
     def post_after_output(
         self,
@@ -425,24 +435,61 @@ class LocalPtyBackend(PtyBackend):
         super().post_after_output(loop, recv_queue, message)
 
     def hidden_write_ready(self, *, line_editor: bool, report_overdue: bool = False) -> bool:
-        """Check the PTY: the shell is in the foreground, nothing waits to be read and no command runs.
+        """Check the PTY and the shell: it sleeps in the foreground, nothing waits to be read and no command runs.
 
-        With a line editor the terminal must also be out of canonical mode.  The checks are made in the
-        order in which a shell that takes a line changes these, ending with the output it printed.
+        With a line editor the terminal must also be out of canonical mode.  A shell that has just taken
+        a line passes these checks until it acts on the line, so it must also stay asleep, without running
+        once, for ``_SETTLE_TIME``.  This call blocks that long when everything else passes.
         """
-        if self._p_out is None or self._p_out.closed or self._pid <= 0:
+        # The unread input comes first: a shell that took it before is then seen running or acting.
+        if not self._nothing_unread():
             return False
-        try:
-            if self._unread_input():
-                return False
-            if line_editor and termios.tcgetattr(self._master_fd)[3] & termios.ICANON:
-                return False
-            if os.tcgetpgrp(self._master_fd) != os.getpgid(self._shell_pid or self._pid):
-                return False
-        except (OSError, termios.error):
+        asleep = self._sleeping_shell()
+        if asleep is None or not self._in_the_foreground(canonical_refused=line_editor):
+            return False
+        # A shell that waits for its output to be read must not pass for one that waits for input.
+        self._read_pending_output()
+        time.sleep(_SETTLE_TIME)
+        if self._sleeping_shell() != asleep:
             return False
         self._read_pending_output()
         return super().hidden_write_ready(line_editor=line_editor, report_overdue=report_overdue)
+
+    def shell_may_read_its_line(self) -> bool:
+        if not (self._nothing_unread() and self._in_the_foreground(canonical_refused=False)):
+            return False
+        self._read_pending_output()
+        return super().shell_may_read_its_line()
+
+    def _shell_id(self) -> int:
+        return self._shell_pid or self._pid
+
+    def _nothing_unread(self) -> bool:
+        if self._p_out is None or self._p_out.closed or self._pid <= 0:
+            return False
+        try:
+            return not self._unread_input()
+        except OSError:
+            return False
+
+    def _in_the_foreground(self, *, canonical_refused: bool) -> bool:
+        try:
+            if canonical_refused and termios.tcgetattr(self._master_fd)[3] & termios.ICANON:
+                return False
+            return os.tcgetpgrp(self._master_fd) == os.getpgid(self._shell_id())
+        except (OSError, termios.error):
+            return False
+
+    def _sleeping_shell(self) -> bytes | None:
+        """Return the context switch counts of the shell while it sleeps, None otherwise."""
+        try:
+            with open(f"/proc/{self._shell_id()}/status", "rb") as status_file:
+                status = status_file.read()
+        except OSError:
+            return None
+        if not status.partition(b"\nState:\t")[2].startswith(b"S"):
+            return None
+        return status.partition(b"\nvoluntary_ctxt_switches:")[2]
 
     def _unread_input(self) -> int:
         """Return how many input bytes wait to be read; in canonical mode only complete lines count.
