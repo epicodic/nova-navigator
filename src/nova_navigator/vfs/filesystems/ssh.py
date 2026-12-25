@@ -92,6 +92,7 @@ _REPLACEMENT_BYTES = "�".encode()
 # or it does not.  Shell-independent, unlike the wording of the ``cd`` error message.
 _CD_FAILED_EXIT = 120
 _CD_MISSING_EXIT = 121
+_NAME_MAX = 255  # bytes of one path component
 # Printed by the listing and probe scripts after their last record, unless ``find`` was killed by a signal.  Without it
 # there is no answer: the output was cut off, or something else than the script ran (a forced command, say).  Neither
 # may pass for an empty directory.  No record contains "//", because every name field is ``./name``.
@@ -1488,10 +1489,11 @@ class SSHFilesystem(Filesystem):
             except PermissionError as exc:
                 raise PermissionError(13, "Permission denied", path) from exc
             except OSError:
-                # The server could not look either (a name of more than 255 bytes, say), which contradicts nothing.
-                # On a lost connection the next request fails too.
-                self._sftp_client.stat(b"/")
-                return
+                # A name no file system takes: no such directory can exist, however the server words that.  Any other
+                # failure to look (a stale handle, a dead mount, a broken disk) says nothing about the directory.
+                if any(len(name) > _NAME_MAX for name in os.fsencode(path).split(b"/")):
+                    return
+                raise
         if attrs.st_mode is None or stat.S_ISDIR(attrs.st_mode):
             raise OSError(errno.EIO, "Cannot enter the directory", path)
 

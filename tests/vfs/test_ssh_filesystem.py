@@ -614,12 +614,36 @@ def test_dir_stat_below_an_unsearchable_directory_raises_permission_error() -> N
     assert ("/locked/inner", False) not in fs._stat_cache
 
 
-def test_dir_stat_is_empty_when_the_server_cannot_look_at_the_path() -> None:
-    """OpenSSH answers "Bad message" for a name of more than 255 bytes; that does not contradict the shell."""
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/" + "n" * 256,
+        "/" + "n" * 256 + "/inner",
+        "/d/" + "\u00e9" * 128,  # 128 characters, 256 bytes
+        "/d/" + "\udcff" * 256,  # undecodable bytes, sent as they were
+    ],
+    ids=["last", "middle", "multi-byte", "non-utf8"],
+)
+def test_dir_stat_is_empty_for_a_name_too_long_to_exist(path: str) -> None:
     fs, mock_ssh, mock_sftp = _make_fs()
-    mock_sftp.stat.side_effect = [OSError("Bad message"), MagicMock()]  # the session still answers
+    mock_sftp.stat.side_effect = OSError("Failure")
     _set_exec_error(mock_ssh, exit_code=121, stderr_text="")
-    assert fs._dir_stat("/" + "n" * 300, follow_symlinks=False) == {}
+    assert fs._dir_stat(path, follow_symlinks=False) == {}
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/mnt/stale", "/" + "n" * 255, "/d/" + "\udcff" * 255, "/" + "/".join(["n" * 200] * 3)],
+    ids=["short", "longest-name", "longest-non-utf8-name", "long-path-of-short-names"],
+)
+def test_dir_stat_server_failure_to_look_is_oserror_and_not_cached(path: str) -> None:
+    """A stale handle, a dead mount or an I/O error: the directory may well have entries."""
+    fs, mock_ssh, mock_sftp = _make_fs()
+    mock_sftp.stat.side_effect = [OSError("Failure"), MagicMock()]  # the session still answers
+    _set_exec_error(mock_ssh, exit_code=121, stderr_text="")
+    with pytest.raises(OSError, match="Failure"):
+        fs._dir_stat(path, follow_symlinks=False)
+    assert (path, False) not in fs._stat_cache
 
 
 @pytest.mark.parametrize(
