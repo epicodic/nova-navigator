@@ -213,7 +213,11 @@ async def test_sync_browsing_rolls_back_panel_when_mirror_cannot_be_looked_at(ap
 
     with patch.object(app_ctx.fs, "stat", side_effect=stat), patch.object(app_ctx.app, "notify") as notify:
         app_ctx.screen._left_panel.set_path(VPath(app_ctx.src_dir / "sub", app_ctx.fs))
-        await poll_until(app_ctx.pilot, lambda: bool(notify.call_args_list))
+        # The warning comes before the rolled-back panel has been listed again.
+        await poll_until(
+            app_ctx.pilot,
+            lambda: (bool(notify.call_args_list) and app_ctx.screen._left_panel.path.path == PurePosixPath(app_ctx.src_dir)),
+        )
 
     assert app_ctx.screen._left_panel.path.path == PurePosixPath(app_ctx.src_dir)
     assert app_ctx.screen._right_panel.path.path == PurePosixPath(app_ctx.dst_dir)
