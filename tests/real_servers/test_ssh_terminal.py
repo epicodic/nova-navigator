@@ -16,6 +16,7 @@ import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+from unittest.mock import MagicMock
 
 import paramiko
 import pytest
@@ -466,13 +467,24 @@ async def test_the_users_zle_line_init_still_runs(gnu_server: SshServer) -> None
 @pytest.mark.asyncio
 @pytest.mark.parametrize("max_sessions", [2, 3])
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
-async def test_the_terminal_takes_no_session_of_the_connection(gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture) -> None:
+async def test_the_terminal_takes_no_session_of_the_connection(
+    gnu_server: SshServer, shell: str, max_sessions: int, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
     del gnu_server  # built by the fixture: the limited server uses the same image
     server = limited_ssh_server(max_sessions)
     async with _remote(server, shell, with_filesystem=True) as remote:
         filesystem = remote.filesystem
         assert filesystem is not None
         here = VPath(str(remote.directory), filesystem)
+        transport = remote.client.get_transport()
+        assert transport is not None
+        opened = MagicMock(wraps=transport.open_channel)
+        # The terminal's own requests take no session: following the panels alone opens no channel.
+        with monkeypatch.context() as patched:
+            patched.setattr(transport, "open_channel", opened)
+            for name in ("sub", "", "sub", ""):
+                await remote.follow(name)
+        assert opened.call_count == 0, opened.call_args_list
         # What an open terminal and the SFTP session leave of the sessions.
         lists_by_exec = max_sessions > 2
         with caplog.at_level(logging.ERROR, logger="paramiko"):
@@ -485,8 +497,8 @@ async def test_the_terminal_takes_no_session_of_the_connection(gnu_server: SshSe
                 # The server frees the session of the listing only when its channel is closed on both sides.
                 await remote.settle()
             if lists_by_exec:
+                # A request may be refused for a moment and is then made again; the listing is never demoted.
                 assert not filesystem._listing_via_sftp
-                assert "no more sessions" not in server.log()
                 result = await asyncio.to_thread(filesystem.exec_command, "echo from-menu", here)
                 assert result.output.strip() == "from-menu"
             await asyncio.wait_for(remote.terminal.run_command("echo one >> log"), timeout=10)

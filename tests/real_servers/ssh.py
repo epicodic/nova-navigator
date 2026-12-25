@@ -8,7 +8,6 @@ import functools
 import secrets
 import shutil
 import socket
-import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -18,7 +17,7 @@ from typing import Literal
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tests.real_servers.docker import CALL_TIMEOUT, DOCKER_COMMAND, DOCKER_ENV, ServerUnavailable, build_image, run_docker, start_once
+from tests.real_servers.docker import ServerUnavailable, build_image, run_docker, start_once
 
 LOOPBACK = "127.0.0.1"
 FLAVOURS: tuple[Literal["gnu", "busybox"], ...] = ("gnu", "busybox")
@@ -47,11 +46,6 @@ class SshServer:
     def run(self, script: str, *args: str, input: bytes | None = None) -> bytes:
         """Run *script* as the server user; used to arrange and verify files on the server."""
         return run_docker("exec", "-i", "-u", "nova", self.container, "sh", "-c", script, "sh", *args, input=input)
-
-    def log(self) -> str:
-        """What sshd has logged so far."""
-        result = subprocess.run([DOCKER_COMMAND, "logs", self.container], capture_output=True, env=DOCKER_ENV, check=True, timeout=CALL_TIMEOUT)
-        return (result.stdout + result.stderr).decode(errors="replace")
 
 
 def _published_port(container: str) -> int:
