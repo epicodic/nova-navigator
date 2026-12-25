@@ -472,7 +472,7 @@ async def test_run_command_reports_a_busy_terminal_when_the_shell_stays_unready(
     monkeypatch.setattr(terminal_module, "_RUN_COMMAND_WAIT", 0.1)
     shell.backend.ready = False
 
-    with pytest.raises(TerminalBusyError):
+    with pytest.raises(TerminalBusyError, match="the shell is not at its prompt yet"):
         await asyncio.wait_for(shell.terminal.run_command("make"), timeout=5)
 
     assert shell.backend.writes == []

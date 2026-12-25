@@ -1174,7 +1174,7 @@ class Terminal(ScrollView, can_focus=True):
             if self._shell_reads_its_line():
                 return
             if asyncio.get_running_loop().time() >= deadline:
-                raise TerminalBusyError("The terminal is busy")
+                raise TerminalBusyError("The terminal is busy: the shell is not at its prompt yet")
             await asyncio.sleep(_WRITE_RETRY_MIN)
 
     def _shell_reads_its_line(self) -> bool:
