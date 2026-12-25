@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from pathlib import Path
 from typing import Any, ClassVar, cast
 from unittest.mock import MagicMock
@@ -123,6 +123,39 @@ async def test_detach_readers_does_not_post_disconnect(
 
     disconnect_msgs = [m for m in messages if m[0] == "disconnect"]
     assert disconnect_msgs == [], f"Unexpected disconnect messages: {disconnect_msgs}"
+
+
+def _wait_for(condition: Callable[[], bool], what: str) -> None:
+    deadline = time.monotonic() + 5.0
+    while not condition():
+        assert time.monotonic() < deadline, f"paramiko changed: {what}"
+        time.sleep(0.005)
+
+
+def test_paramiko_routes_the_replies_of_a_refused_request_to_the_backend(
+    ssh_backend: tuple[SshPtyBackend, StubSSHServer],
+) -> None:
+    """The private paramiko members that the backend's requests depend on, against a real ``Transport``.
+
+    The server refuses the request, as OpenSSH does.  paramiko's own handler would close the shell's channel.
+    """
+    backend, _ = ssh_backend
+    backend.open("/bin/sh", rows=24, cols=80)  # makes the first request
+    channel = backend._channel
+    assert channel is not None
+
+    for number in (1, 2):
+        if number > 1:
+            backend._ask(channel)
+        _wait_for(lambda number=number: backend._requests.answered == number, f"reply {number} did not reach the backend")
+        assert not channel.closed, "paramiko changed: a refused request closed the channel"
+
+    # A channel request of another kind on another channel is still answered to paramiko itself.
+    transport = channel.get_transport()
+    other = transport.open_session(timeout=5)
+    other.get_pty()  # raises or hangs if its reply does not arrive
+    assert backend._requests.answered == 2
+    assert not other.closed
 
 
 # ---------------------------------------------------------------------------
