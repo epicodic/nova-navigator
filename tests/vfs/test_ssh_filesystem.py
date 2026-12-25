@@ -60,17 +60,23 @@ def _make_fs(cwd: str = "/home/user", login_dir: str | None = "/home/user") -> t
 def _set_exec_output(mock_ssh: MagicMock, output: bytes) -> None:
     """Configure mock_ssh.exec_command to return *output* as raw stdout bytes."""
     stdout = MagicMock()
-    stdout.read.return_value = output
+    stdout.read.return_value = output + _END_MARK
     stdout.channel.recv_exit_status.return_value = 0
     stderr = MagicMock()
     stderr.read.return_value = b""
     mock_ssh.exec_command.return_value = (MagicMock(), stdout, stderr)
 
 
-def _exec_result(stdout: bytes = b"", exit_code: int = 0, stderr: str = "") -> tuple[MagicMock, MagicMock, MagicMock]:
-    """One ``exec_command`` result: (stdin, stdout, stderr) with the given output, exit status and stderr text."""
+_END_MARK = b"//end\0"  # what the listing and probe scripts print after their last record
+
+
+def _exec_result(stdout: bytes = b"", exit_code: int = 0, stderr: str = "", ran: bool = True) -> tuple[MagicMock, MagicMock, MagicMock]:
+    """One ``exec_command`` result: (stdin, stdout, stderr) with the given output, exit status and stderr text.
+
+    With *ran* the script came to its end, so its end mark follows *stdout*.
+    """
     out = MagicMock()
-    out.read.return_value = stdout
+    out.read.return_value = stdout + _END_MARK if ran else stdout
     out.channel.recv_exit_status.return_value = exit_code
     err = MagicMock()
     err.read.return_value = stderr.encode()
@@ -80,7 +86,7 @@ def _exec_result(stdout: bytes = b"", exit_code: int = 0, stderr: str = "") -> t
 def _set_exec_error(mock_ssh: MagicMock, exit_code: int, stderr_text: str) -> None:
     """Configure mock_ssh.exec_command to simulate a failed command (empty stdout)."""
     stdout = MagicMock()
-    stdout.read.return_value = b""
+    stdout.read.return_value = _END_MARK
     stdout.channel.recv_exit_status.return_value = exit_code
     stderr = MagicMock()
     stderr.read.return_value = stderr_text.encode()
@@ -337,7 +343,8 @@ def test_dir_stat_raises_permission_error_on_exit_120() -> None:
 
 
 def test_dir_stat_returns_empty_for_missing_directory() -> None:
-    fs, mock_ssh, _ = _make_fs()
+    fs, mock_ssh, mock_sftp = _make_fs()
+    mock_sftp.stat.side_effect = FileNotFoundError
     _set_exec_error(mock_ssh, exit_code=121, stderr_text="")
     assert fs._dir_stat("/missing", follow_symlinks=False) == {}
 
@@ -492,7 +499,7 @@ def test_listing_and_probe_commands_run_in_the_c_locale(follow: bool) -> None:
 def test_dir_stat_exit_minus_one_without_output_probes_and_switches() -> None:
     """A server that accepts the exec request and then closes the channel without an exit status (an SFTP-only account)."""
     fs, mock_ssh, _ = _make_fs()
-    mock_ssh.exec_command.side_effect = [_exec_result(exit_code=-1), _exec_result(exit_code=-1)]
+    mock_ssh.exec_command.side_effect = [_exec_result(exit_code=-1, ran=False), _exec_result(exit_code=-1, ran=False)]
     with patch.object(fs, "_sftp_dir_stat", return_value={}):
         fs._dir_stat("/d", follow_symlinks=False)
     assert fs._listing_via_sftp is True
@@ -536,6 +543,52 @@ def test_dir_stat_exec_error_on_a_dead_transport_is_oserror_and_does_not_switch(
     else:
         mock_ssh.get_transport.return_value.is_active.return_value = False
     with pytest.raises(OSError, match="Channel closed"):
+        fs._dir_stat("/d", follow_symlinks=False)
+    assert fs._listing_via_sftp is False
+
+
+# ── no answer is not an empty directory ───────────────────────────────────────
+
+
+def test_dir_stat_exit_zero_without_the_end_mark_is_not_an_empty_directory() -> None:
+    """A forced command answers the exec request instead of the script and exits 0 without any output."""
+    fs, mock_ssh, _ = _make_fs()
+    mock_ssh.exec_command.side_effect = [_exec_result(ran=False), _exec_result(ran=False)]
+    entry = _parse_stat_output(_stat_record("x"))["x"]
+    with patch.object(fs, "_sftp_dir_stat", return_value={"x": entry}) as sftp_listing:
+        assert fs._dir_stat("/d", follow_symlinks=False) == {"x": entry}
+    sftp_listing.assert_called_once_with("/d", False)
+
+
+@pytest.mark.parametrize(
+    "output",
+    [b"", _stat_record("a"), _stat_record("a")[:-4]],
+    ids=["nothing", "whole-records", "half-a-record"],
+)
+def test_dir_stat_output_cut_off_on_a_gnu_host_raises_and_is_not_cached(output: bytes) -> None:
+    fs, mock_ssh, _ = _make_fs()
+    fs._gnu_confirmed = True
+    mock_ssh.exec_command.return_value = _exec_result(output, ran=False)
+    with pytest.raises(OSError, match="listing command failed") as info:
+        fs._dir_stat("/d", follow_symlinks=False)
+    assert info.value.errno == errno.EIO
+    assert ("/d", False) not in fs._stat_cache
+
+
+def test_dir_stat_cut_off_output_with_dangling_link_errors_is_not_an_empty_directory() -> None:
+    fs, mock_ssh, _ = _make_fs()
+    fs._gnu_confirmed = True
+    mock_ssh.exec_command.return_value = _exec_result(exit_code=1, stderr=_DANGLING, ran=False)
+    with pytest.raises(OSError, match="cannot statx"):
+        fs._dir_stat("/d", follow_symlinks=True)
+    assert ("/d", True) not in fs._stat_cache
+
+
+def test_dir_stat_connection_lost_during_the_probe_is_oserror_and_does_not_switch() -> None:
+    fs, mock_ssh, _ = _make_fs()
+    mock_ssh.get_transport.return_value.is_active.return_value = False
+    mock_ssh.exec_command.side_effect = [_exec_result(ran=False), _exec_result(exit_code=-1, ran=False)]
+    with pytest.raises(OSError, match="listing command failed"):
         fs._dir_stat("/d", follow_symlinks=False)
     assert fs._listing_via_sftp is False
 

@@ -50,6 +50,8 @@
 
 - A failed re-download of a file opened from a remote server is retried the next time it is opened or saved, instead of being treated as current.
 
+- A folder on an SSH server is no longer shown as empty when the server did not answer the listing: when the output was cut off, when a forced command ran instead of the listing, or when a folder above it may not be searched.
+
 - New File refuses a name that exists, whether it is a file, a link to a file or a folder, and leaves it as it was.
 
 - A move onto an existing file on the same device keeps the old entry when it fails or is cancelled.

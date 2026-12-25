@@ -245,12 +245,14 @@ The SSH terminal runs the remote shell, which starts in the login directory by i
 
 Directories are listed with one GNU command per directory (`find` with `stat --printf`).
 The command runs in follow mode and in no-follow mode as needed.
-If it fails in a way that is not a permission or missing-directory failure, a probe runs the same pipeline on `/`.
+The script prints an end mark after the last entry, unless `find` was killed by a signal.
+Output without the mark is no answer: it was cut off, or something else than the script ran, such as a forced command.
+If there is no answer, or it fails in a way that is not a permission or missing-directory failure, a probe runs the same pipeline on `/`.
 If the probe fails too, the remote lacks GNU `find` or `stat`, and the connection lists through SFTP from then on.
 A server that refuses the exec request (an SFTP-only account) is treated the same way, without a probe.
 The method is decided once per connection and never reverted.
-Exit status 0 with empty output and empty stderr is an empty directory and decides nothing, because a non-GNU host answers an empty directory the same way.
-Exit status 0 with empty output but error text on stderr is an unexplained result (a BusyBox-style `find` can exit 0 although `stat` failed), so the probe runs.
+Exit status 0 with the end mark, no entries and empty stderr is an empty directory and decides nothing, because a non-GNU host answers an empty directory the same way.
+Exit status 0 with no entries but error text on stderr is an unexplained result (a BusyBox-style `find` can exit 0 although `stat` failed), so the probe runs.
 
 SFTP listing opens the directory and reads it in packets, and it keeps the names as bytes.
 Names with spaces, quotes, newlines and non-UTF-8 bytes therefore list exactly once.
@@ -263,6 +265,7 @@ Errors are the same in both modes:
 
 - An unreadable directory raises a permission error.
 - A missing path and a path that is not a directory list as empty.
+  When the shell cannot enter a path and does not find a directory there, SFTP is asked, so that a directory below one you may not search raises a permission error.
 - A dead transport raises an error; it never switches the listing method.
 - Any other failure raises an error and is not cached.
   A listing is empty only when the command succeeded and found no entries.
@@ -279,8 +282,7 @@ When all error lines are of that kind, the directory has no followed entries and
   The connection then lists through SFTP for its lifetime.
 - The remote listing and probe commands run with `LC_ALL=C`, so the stderr wording they are matched against does not depend on the remote language.
 - The SFTP reader uses one paramiko-internal call (`SFTPClient._request`), because `listdir_attr` decodes names strictly and leaks the server handle on an undecodable name.
-- The behaviour is verified against the stub server only.
-  No real OpenSSH server and no real non-GNU host are part of the tests.
+- The tests run against a stub server and against real OpenSSH servers with GNU and BusyBox tools.
 
 ---
 

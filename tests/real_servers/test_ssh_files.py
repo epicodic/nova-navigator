@@ -14,7 +14,7 @@ import pytest
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_navigator.vfs.vpath import VPath
 from tests.real_servers.fakes import ConnectFactory
-from tests.real_servers.ssh import SshServer, limited_ssh_server
+from tests.real_servers.ssh import SshServer, limited_ssh_server, sftp_only_ssh_server
 
 pytestmark = [pytest.mark.real_server, pytest.mark.integration, pytest.mark.ssh]
 
@@ -191,3 +191,14 @@ async def test_listings_reuse_the_session_beside_an_open_terminal(connect: Conne
         assert not fs._listing_via_sftp
     finally:
         terminal.close()
+
+
+@pytest.mark.asyncio
+async def test_an_account_whose_commands_are_answered_by_sftp_lists_its_files(connect: ConnectFactory, workdir: Callable[[SshServer], str]) -> None:
+    # The exec request succeeds and ends with status 0 and no output, because the SFTP server reads no command.
+    server = sftp_only_ssh_server()
+    base = workdir(server)
+    server.run('echo x > "$1/here"', base)
+    fs = await connect(server)
+
+    assert [vp.name async for vp in VPath(base, fs).iterdir()] == ["here"]

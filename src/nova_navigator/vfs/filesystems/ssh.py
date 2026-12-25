@@ -92,6 +92,11 @@ _REPLACEMENT_BYTES = "�".encode()
 # or it does not.  Shell-independent, unlike the wording of the ``cd`` error message.
 _CD_FAILED_EXIT = 120
 _CD_MISSING_EXIT = 121
+# Printed by the listing and probe scripts after their last record, unless ``find`` was killed by a signal.  Without it
+# there is no answer: the output was cut off, or something else than the script ran (a forced command, say).  Neither
+# may pass for an empty directory.  No record contains "//", because every name field is ``./name``.
+_END_MARK = b"//end\0"
+_END_COMMAND = "s=$?\n[ $s -lt 128 ] && printf '//end\\0'\nexit $s"
 
 
 def _decode(data: bytes) -> str:
@@ -153,13 +158,14 @@ def _build_list_command(path: str, follow_symlinks: bool) -> str:
     stat_opts = "-L " if follow_symlinks else ""
     script = (
         f"{prelude}cd -- {quoted} 2>/dev/null || {{ [ -d {quoted} ] && exit {_CD_FAILED_EXIT}; exit {_CD_MISSING_EXIT}; }}\n"
-        f"find . -maxdepth 1 -mindepth 1 -exec stat {stat_opts}--printf '{_STAT_FORMAT}' -- {{}} +"
+        f"find . -maxdepth 1 -mindepth 1 -exec stat {stat_opts}--printf '{_STAT_FORMAT}' -- {{}} +\n"
+        f"{_END_COMMAND}"
     )
     return f"sh -c {shlex.quote(script)}"
 
 
 # Capability probe, run only after an unexplained listing failure: the production pipeline on "/" (always present and statable).
-_PROBE_SCRIPT = f"{_C_LOCALE}\nfind / -maxdepth 0 -exec stat --printf '{_STAT_FORMAT}' -- {{}} +"
+_PROBE_SCRIPT = f"{_C_LOCALE}\nfind / -maxdepth 0 -exec stat --printf '{_STAT_FORMAT}' -- {{}} +\n{_END_COMMAND}"
 _PROBE_COMMAND = f"sh -c {shlex.quote(_PROBE_SCRIPT)}"
 _NO_ERROR_TEXT = "listing command failed"
 
@@ -171,6 +177,10 @@ class _CommandRun:
     stdout: bytes
     stderr: str
     exit_code: int
+
+    def answer(self) -> bytes | None:
+        """The records of a listing or probe script, ``None`` when it did not come to its end (see ``_END_MARK``)."""
+        return self.stdout.removesuffix(_END_MARK) if self.stdout.endswith(_END_MARK) else None
 
 
 _DANGLING_LINK_ERRORS = ("no such file or directory", "too many levels of symbolic links")
@@ -1439,17 +1449,21 @@ class SSHFilesystem(Filesystem):
         if run.exit_code == _CD_FAILED_EXIT:
             raise PermissionError(13, "Permission denied", path)
         if run.exit_code == _CD_MISSING_EXIT:
+            self._confirm_no_directory(path)
             return self._cache_listing(key, {})
-        if run.stdout:
-            result = _parse_stat_output(run.stdout)
+        records = run.answer()
+        if records is None:
+            return self._after_unexplained_failure(path, follow_symlinks, run)
+        if records:
+            result = _parse_stat_output(records)
             if result:
                 self._gnu_confirmed = True
-                if _REPLACEMENT_BYTES in run.stdout:
+                if _REPLACEMENT_BYTES in records:
                     return self._sftp_dir_stat(path, follow_symlinks)
                 return self._cache_listing(key, result)
         elif run.exit_code == 0:
             if run.stderr.strip():
-                # A BusyBox-style find can exit 0 with empty stdout although stat failed: not an empty directory.
+                # A BusyBox-style find can exit 0 with no records although stat failed: not an empty directory.
                 return self._after_unexplained_failure(path, follow_symlinks, run)
             # Genuinely empty.  This decides nothing about the tools: a non-GNU host also exits 0 for an empty directory.
             return self._cache_listing(key, {})
@@ -1459,14 +1473,29 @@ class SSHFilesystem(Filesystem):
                 raise PermissionError(13, "Permission denied", path)
         return self._after_unexplained_failure(path, follow_symlinks, run)
 
+    def _confirm_no_directory(self, path: str) -> None:
+        """Ask over SFTP about a *path* the shell did not take for a directory; raise unless there is none to list.
+
+        The shell's test is false for every failure to look, such as a directory below one that may not be searched.
+        """
+        try:
+            with _stream_errors(), self._sftp_lock:
+                attrs = self._sftp_client.stat(os.fsencode(path))
+        except FileNotFoundError:
+            return
+        except PermissionError as exc:
+            raise PermissionError(13, "Permission denied", path) from exc
+        if attrs.st_mode is None or stat.S_ISDIR(attrs.st_mode):
+            raise OSError(errno.EIO, "Cannot enter the directory", path)
+
     def _after_unexplained_failure(self, path: str, follow_symlinks: bool, run: _CommandRun) -> dict[str, StatEntry]:
-        """Handle a failed GNU listing that is neither a permission nor a missing-directory failure.
+        """Handle a GNU listing without an answer, or a failed one that is neither a permission nor a missing-directory failure.
 
         On a host where GNU works (confirmed earlier or by the probe) the failure is real and raised.
         Otherwise the host lacks GNU find or stat and the connection lists through SFTP from now on.
         """
         message = next(iter(run.stderr.strip().splitlines()), _NO_ERROR_TEXT)
-        if follow_symlinks and _only_dangling_link_errors(run.stderr):
+        if follow_symlinks and run.answer() is not None and _only_dangling_link_errors(run.stderr):
             # Only GNU ``stat -L`` words its failures like this, so no probe is needed.
             # A directory of only links it cannot follow has no followed entries.
             return self._cache_listing((path, follow_symlinks), {})
@@ -1490,7 +1519,12 @@ class SSHFilesystem(Filesystem):
     def _gnu_probe_succeeds(self) -> bool:
         """Run the probe; a transport error raises ``OSError`` (a broken connection must not demote the listing method)."""
         run = self._run_command(_PROBE_COMMAND)
-        works = run.exit_code == 0 and len(_parse_stat_output(run.stdout)) == 1
+        records = run.answer()
+        if records is None:
+            transport = self._ssh_client.get_transport()
+            if transport is None or not transport.is_active():
+                raise OSError(_NO_ERROR_TEXT)
+        works = run.exit_code == 0 and records is not None and len(_parse_stat_output(records)) == 1
         if works:
             self._gnu_confirmed = True
         return works

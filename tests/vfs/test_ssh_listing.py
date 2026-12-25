@@ -179,6 +179,20 @@ async def test_permission_denied_directory(fs: SSHFilesystem, tmp_path: Path) ->
         locked.chmod(0o755)
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+@pytest.mark.asyncio
+async def test_directory_below_an_unsearchable_one_is_not_empty(fs: SSHFilesystem, tmp_path: Path) -> None:
+    locked = tmp_path / "locked"
+    (locked / "inner").mkdir(parents=True)
+    (locked / "inner" / "f").write_text("x")
+    locked.chmod(0o000)
+    try:
+        with pytest.raises(PermissionError):
+            await _names(fs, locked / "inner")
+    finally:
+        locked.chmod(0o755)
+
+
 @pytest.mark.asyncio
 async def test_missing_directory_lists_empty(fs: SSHFilesystem, tmp_path: Path) -> None:
     assert await _names(fs, tmp_path / "nope") == set()

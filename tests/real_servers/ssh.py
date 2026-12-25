@@ -153,6 +153,12 @@ def limited_ssh_server(max_sessions: int) -> SshServer:
     return _further_server(f"gnu-max-{max_sessions}", f"-o MaxSessions={max_sessions}")
 
 
+@functools.cache
+def sftp_only_ssh_server() -> SshServer:
+    """Start a gnu server whose forced command answers every request, a command included, with the SFTP server."""
+    return _further_server("gnu-sftp-only", "-o ForceCommand=/usr/lib/openssh/sftp-server")
+
+
 def _further_server(alias: str, options: str) -> SshServer:
     """A gnu server beside the two flavours; *alias* is its own name on their network."""
     setup = _setup()
