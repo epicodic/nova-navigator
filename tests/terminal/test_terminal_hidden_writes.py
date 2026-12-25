@@ -395,8 +395,11 @@ async def test_cd_keeps_a_line_that_zsh_put_back(home: Path, case: str) -> None:
     async with _editing_shell(home, "zsh", "emacs", _PUT_BACK[case][0]) as terminal:
         await _put_back(terminal, case)
         await _change_directory(terminal, home)
-        await _buffer(terminal, home)
-        await _leave_the_dump()
+        # The next cd meets a line that was just restored, with no key pressed since: a buffer dump
+        # here would count as input. Nothing on the screen tells a restored line from the one before
+        # the cd, so the shell gets a fixed time.
+        await asyncio.sleep(0.5)
+        assert terminal.has_input() is (case == "entry-and-typed")
         await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
         await _assert_put_back_lines_survive(terminal, home, case)
 
@@ -584,8 +587,9 @@ async def test_cd_cancels_a_pending_zsh_reader_and_keeps_the_line(home: Path, re
         if partial:
             await _send(terminal, partial)
         await _change_directory(terminal, home)
-        await _buffer(terminal, home)
-        await _leave_the_dump()
+        # No key between the two cds, as in test_cd_keeps_a_line_that_zsh_put_back.
+        await asyncio.sleep(0.5)
+        assert terminal.has_input()
         await asyncio.wait_for(terminal.set_terminal_directory(home), timeout=10)
         assert terminal.cwd == home
         # The cd arrived on its own, not by way of the watchdog's second try.
