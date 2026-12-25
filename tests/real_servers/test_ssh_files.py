@@ -8,8 +8,11 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import PurePosixPath
+from typing import Any, cast
 
+import paramiko
 import pytest
+from paramiko.common import MSG_CHANNEL_CLOSE
 
 from nova_navigator.vfs.filesystems.ssh import SSHFilesystem
 from nova_navigator.vfs.vpath import VPath
@@ -176,6 +179,29 @@ async def test_copy_within_one_connection(ssh_server: SshServer, connect: Connec
     ssh_server.run('cmp -- "$1" "$2"', f"{directory}/src", f"{directory}/dst")
 
 
+# Far longer than all pauses before a refused session is asked for again.
+_LATE_ANSWER = 1.0
+
+
+def _answer_closes_late(transport: paramiko.Transport, timers: list[threading.Timer]) -> None:
+    """Make paramiko answer the server's close of a channel only after ``_LATE_ANSWER``.
+
+    Its transport thread sends that answer at some time of its own.  A listing that leaves the close to it therefore
+    finds the session taken when it asks for the next one, every time and not only when that thread is slow.
+    """
+    raw = cast("Any", transport)
+    table = dict(raw._channel_handler_table)
+    handle_close = table[MSG_CHANNEL_CLOSE]
+
+    def late(channel: paramiko.Channel, message: paramiko.Message) -> None:
+        timer = threading.Timer(_LATE_ANSWER, handle_close, (channel, message))
+        timers.append(timer)
+        timer.start()
+
+    table[MSG_CHANNEL_CLOSE] = late
+    raw._channel_handler_table = table
+
+
 @pytest.mark.asyncio
 async def test_listings_reuse_the_session_beside_an_open_terminal(connect: ConnectFactory, ssh_pair: dict[str, SshServer]) -> None:
     del ssh_pair  # builds the image of the limited server
@@ -184,12 +210,16 @@ async def test_listings_reuse_the_session_beside_an_open_terminal(connect: Conne
     transport = fs._ssh_client.get_transport()
     assert transport is not None
     terminal = transport.open_session()  # with the SFTP session this leaves one for the listing command
+    timers: list[threading.Timer] = []
     try:
-        for _ in range(20):
+        _answer_closes_late(transport, timers)
+        for _ in range(3):
             fs.refresh()
             assert [vp.name async for vp in VPath("/etc", fs).iterdir()]
         assert not fs._listing_via_sftp
     finally:
+        for timer in timers:
+            timer.join()
         terminal.close()
 
 
