@@ -58,6 +58,8 @@ _logger = logging.getLogger(__name__)
 
 _EXEC_POLL_INTERVAL = 0.05
 _EXEC_CHUNK_SIZE = 65536
+# Pauses before a refused session is asked for again, see SSHFilesystem._exec_when_a_session_is_free.
+_SESSION_RETRY_DELAYS = (0.05, 0.2)
 
 
 @dataclass
@@ -1378,7 +1380,7 @@ class SSHFilesystem(Filesystem):
         """Run *command*; a refused exec request on a live transport raises ``_ExecRefusedError``, other SSH errors ``OSError``."""
         _logger.debug("Running SSH stat command: %s", command)
         try:
-            stdin, stdout, stderr = self._ssh_client.exec_command(command)
+            stdin, stdout, stderr = self._exec_when_a_session_is_free(command)
             # Send the EOF now: left to the garbage collector, it can follow the close of the channel.
             _close_stdin(stdin)
         except paramiko.SSHException as exc:
@@ -1397,6 +1399,19 @@ class SSHFilesystem(Filesystem):
         except paramiko.SSHException as exc:
             raise OSError(str(exc)) from exc
         return _CommandRun(output, stderr_output, exit_code)
+
+    def _exec_when_a_session_is_free(self, command: str) -> tuple[paramiko.channel.ChannelStdinFile, paramiko.ChannelFile, paramiko.channel.ChannelStderrFile]:
+        """``exec_command``, tried again for a moment when the server refuses to open a session.
+
+        The server frees the session of a closed channel a little later, so with few sessions per
+        connection a request that follows the command before at once can be refused.
+        """
+        for delay in _SESSION_RETRY_DELAYS:
+            try:
+                return self._ssh_client.exec_command(command)
+            except paramiko.ChannelException:
+                time.sleep(delay)
+        return self._ssh_client.exec_command(command)
 
     def _cache_listing(self, key: tuple[str, bool], result: dict[str, StatEntry]) -> dict[str, StatEntry]:
         with self._stat_cache_lock:

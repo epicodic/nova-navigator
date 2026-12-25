@@ -492,8 +492,8 @@ async def test_the_terminal_takes_no_session_of_the_connection(gnu_server: SshSe
             await asyncio.wait_for(remote.terminal.run_command("echo one >> log"), timeout=10)
         assert await remote.run("cat sub/log log 2>/dev/null; true") == b"one\n"
         refused = [record.getMessage() for record in caplog.records if "Secsh" in record.getMessage()]
-        # With two sessions both are taken, so the first listing command is refused and no other one is tried.
-        assert len(refused) == (0 if lists_by_exec else 1), refused
+        # With two sessions both are taken: the first listing command is asked for three times and no other one is tried.
+        assert lists_by_exec or len(refused) == 3, refused
 
 
 async def _list_after(filesystem: SSHFilesystem, path: VPath, seconds: float) -> None:

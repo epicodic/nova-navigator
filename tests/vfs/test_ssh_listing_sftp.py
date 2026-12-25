@@ -588,6 +588,24 @@ async def test_dir_stat_refused_exec_switches_to_sftp(fs: SSHFilesystem, refusin
     assert via_sftp == await _snapshot(fs, tmp_path)
 
 
+@pytest.mark.asyncio
+async def test_dir_stat_tries_again_when_no_session_is_free_yet(fs: SSHFilesystem, tmp_path: Path) -> None:
+    """The session of the command before is freed a moment after its channel is closed."""
+    _make_tree(tmp_path)
+    exec_command = fs._ssh_client.exec_command
+    refusals = [paramiko.ChannelException(2, "Connect failed")]
+
+    def refused_once(command: str) -> object:
+        if refusals:
+            raise refusals.pop()
+        return exec_command(command)
+
+    with patch.object(fs._ssh_client, "exec_command", side_effect=refused_once):
+        assert "file.txt" in await _names(fs, tmp_path)
+    assert not refusals
+    assert fs._listing_via_sftp is False
+
+
 @pytest.fixture(scope="module")
 def replacing_server(tmp_path_factory: pytest.TempPathFactory) -> Generator[StubSSHServer, None, None]:
     server = StubSSHServer(
